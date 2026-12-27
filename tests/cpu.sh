@@ -39,6 +39,7 @@ python3 -B tests/test_baseline.py
 python3 -B tests/test_selector.py
 python3 -B tests/test_compare_frames.py
 python3 -B tests/test_gap_report.py
+python3 -B tests/test_mesh_times.py
 python3 -B tests/test_paving.py
 python3 -B tests/test_activation.py
 python3 -B tests/test_lab_suite.py

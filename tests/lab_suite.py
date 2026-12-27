@@ -1,5 +1,5 @@
 """Verify a freshly built private lab. --run also runs guarded D3D9 fixtures."""
-import argparse, hashlib, json, os, re, subprocess, sys
+import argparse, hashlib, json, os, re, struct, subprocess, sys
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1]
 FIXTURES=('stone','roof','basestone','marble','eaves','door','trim2','trim1','door2','ornament',
@@ -9,7 +9,7 @@ SOURCES=('tests/stone.c','tests/dressing_gpu.c','tests/paving_gpu.c','tests/test
          'tools/next.py','tools/build.py','tools/baseline.py','stable/release.json','stable/gfx_hd.tsv')
 FILES=tuple(n+'.exe' for n in FIXTURES)+('wide.ps','soft.ps','test.ps','test.vs','gfx_lab.dll','run.sh','launch.sh',
     '3ca97557.vs','4d76bef0.vs','6ee815b7.vs','90aab900.ps','gfx_hd/grit.tex')+tuple(
-    'gfx_hd/w_'+key+'.tex' for key in ('fc1f7b74','0ee03349','8cf6cf8c','4ca101b6','a9ad9535','f1349b86',
+    'gfx_hd/w_'+key+'.tex' for key in ('0ee03349','fc1f7b74','8cf6cf8c','4ca101b6','a9ad9535','f1349b86',
                                             '9f798707','8e294ee9','0567e7f1','b1ac1478',
                                             '3d35fdda','56fe7441','8737c7d1'))
 
@@ -91,6 +91,26 @@ def idle():
     return subprocess.run(['pgrep','-ix',r'ACBSP\.exe|ACRSP\.exe|test\.exe|probe\.exe|strandtest\.exe'],
                           stdout=subprocess.DEVNULL).returncode==1
 
+def check_chunks(lab,name):
+    p=lab/'acbw-mesh.bin'
+    dest=lab/(name+'-mesh.bin')
+    require(p.is_file() and not p.is_symlink() and not os.path.lexists(dest),'Missing or stale mesh trace')
+    data=p.read_bytes()
+    require(len(data)==4097*64,'Mesh trace length')
+    h=struct.unpack_from('<16I',data)
+    require(h[:3]==(0x314d4253,1,0) and h[3] and 0<h[4]<=80,'Unexpected mesh header')
+    first=0
+    keys=[int(Path(f).stem[2:],16) for f in FILES if f.startswith('gfx_hd/w_')]
+    key=keys[FIXTURES.index(name)]
+    for i in range(1,h[4]+1):
+        r=struct.unpack_from('<16I',data,(i+1)*64)
+        require(r[0]==r[-1]==i and r[1]==0 and 1000<r[2]<=1080 and r[3]==key,'Mesh trace identity')
+        require(r[4]==first and r[5]>0 and r[4]+r[5]<=r[6] and 0<r[7]<=2600 and not r[13],
+                'Unexpected mesh chunk')
+        first+=r[5]
+    require(first==r[6],'Incomplete mesh trace')
+    p.rename(dest)
+
 def run(lab,dist):
     candidate=check(lab,dist)
     print('Verified inputs for',candidate,flush=True)
@@ -99,11 +119,13 @@ def run(lab,dist):
         if not idle():return 75
         result=lab/(name+'-test.txt')
         require(not os.path.lexists(result),'Choose a fresh lab to exclude stale reports')
+        require(not os.path.lexists(lab/'acbw-mesh.bin'),'Unexpected old trace')
         status=subprocess.run(['flock','-n','-E','75','/tmp/acb-heavy.lock','nice','-n','15',
                                'bash',str(lab/'run.sh'),name+'.exe']).returncode
         if status:return status
         require(result.is_file() and not result.is_symlink(),'No lab report')
         records[name]=interpret(name,result.read_text(encoding='ascii',errors='replace'))
+        if name in FIXTURES[:-3]: check_chunks(lab,name)
         print(name,records[name],flush=True)
     require(check(lab,dist)==candidate,'Inputs changed during verification')
     with (lab/'suite.json').open('x') as out:

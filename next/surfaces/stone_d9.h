@@ -5,6 +5,7 @@
 #define STONE_D9_H
 #include "stone_mesh.h"
 #include "stone_rim.h"
+#include "stone_time.h"
 #include "stone_budget.h"
 #include "stone_vs.h"
 #define SW_SLOTS SW_ACTIVE
@@ -83,6 +84,7 @@ static void swFreeSlot(SwSlot *c) {
     c->vb=0; c->ib=0; c->done=0; c->input.count=0; c->mapOK=0;
 }
 static void swRelease(void) {
+    swTimeClose();
     for(int i=0;i<SW_SLOTS;i++) swFreeSlot(sw.slot+i);
     if(sw.decl) IDirect3DVertexDeclaration9_Release(sw.decl);
     for(int k=0;k<2;k++) if(sw.vs[k]) IDirect3DVertexShader9_Release(sw.vs[k]);
@@ -108,6 +110,7 @@ static void swInit(Dev *d) {
     sw.budget.enabled=!len || (len==1 && v[0]=='1');
     len=GetEnvironmentVariableA("ACB_RELIEF_LIGHT",v,8);
     sw.tilt=!len || (len==1 && v[0]=='1');
+    if(sw.mode==2) swTimeInit(0);
     swLog(0,sw.mode,SW_NV);
 }
 static void swDrop(SwOld *o) {
@@ -374,6 +377,8 @@ static int swBuild(Dev *d,SwSlot *c) {
     int count=swBuildCount(&sw.builds,sw.budget.enabled,frameNo,&sw.lastSlice,
                            (int)(c-sw.slot),c->distance,(int)c->input.faces-c->done,c->plan.vpf);
     if(!count) return 0;
+    SwWatch timing;
+    timing.step=0; swMark(&timing);
     if(!c->done && sw.eaves && c->plan.courses){
         swRimBoundaries(&c->input,c->plan.exposed);
         c->plan.overhang=&c->overhang;
@@ -382,17 +387,22 @@ static int swBuild(Dev *d,SwSlot *c) {
         swPrepareTilt(&c->input,&c->plan,c->grad);
         c->plan.tilts=&c->tilts;
     }
+    swMark(&timing);
     if(!c->vb && (IDirect3DDevice9_CreateVertexBuffer(d,c->plan.vertices*sizeof(SwVertex),0,0,D3DPOOL_MANAGED,&c->vb,0) ||
        IDirect3DDevice9_CreateIndexBuffer(d,c->plan.indices*2,0,D3DFMT_INDEX16,D3DPOOL_MANAGED,&c->ib,0))) goto bad;
+    swMark(&timing);
     SwVertex *v=0; SwU16 *ii=0;
     if(IDirect3DVertexBuffer9_Lock(c->vb,c->done*c->plan.vpf*sizeof(*v),count*c->plan.vpf*sizeof(*v),(void**)&v,0)) goto bad;
     if(IDirect3DIndexBuffer9_Lock(c->ib,c->done*c->plan.ipf*2,count*c->plan.ipf*2,(void**)&ii,0)) {
         IDirect3DVertexBuffer9_Unlock(c->vb); goto bad;
     }
+    swMark(&timing);
     if(v && ii) for(int j=0;j<count;j++) c->lipVertices+=swFace(&c->input,&c->plan,c->map,c->done+j,
                                                 c->amplitude/c->scale,v+j*c->plan.vpf,ii+j*c->plan.ipf);
+    swMark(&timing);
     HRESULT vh=IDirect3DVertexBuffer9_Unlock(c->vb),ih=IDirect3DIndexBuffer9_Unlock(c->ib);
     if(vh || ih || !v || !ii) goto bad;
+    swTimePublish(&timing,c->key,c->done,count,c->input.faces,count*c->plan.vpf,0);
     c->done+=count;
     if(c->done!=(int)c->input.faces) return 0;
     c->start=frameNo;
@@ -401,6 +411,7 @@ static int swBuild(Dev *d,SwSlot *c) {
     if(c->overhang) swLog(18,c->overhang,c->plan.vertices);
     return 1;
 bad:
+    swTimePublish(&timing,c->key,c->done,count,c->input.faces,count*c->plan.vpf,1);
     swLog(11,c->done,0); swFreeSlot(c); sw.error=1; return 0;
 }
 static int swSubmit(Dev *d,SwSlot *c,SwOld *o,float weight,HRESULT *result) {

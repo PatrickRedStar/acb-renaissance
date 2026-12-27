@@ -19,6 +19,11 @@ def clone_tree(target):
 def plugin(gfx,name,stamp=0,flags=FLAGS):
     script=gfx/'plug.sh'
     orig=script.read_text()
+    if (gfx/'stone_time.h').is_file():
+        if orig.count('GetTickCount@0')!=1: raise ValueError('Check kernel32 imports')
+        orig=orig.replace('GetTickCount@0','GetTickCount@0 QueryPerformanceCounter@4 '
+                          'QueryPerformanceFrequency@4 CreateFileMappingA@24 MapViewOfFile@20 '
+                          'UnmapViewOfFile@4 GetCurrentProcessId@0')
     if orig.count('lld-link /dll ')!=1: raise ValueError('Review plug.sh')
     cmd=gfx/'compile-local.sh'
     cmd.write_text(orig.replace('lld-link /dll ',f'lld-link /timestamp:{stamp:d} /dll '))

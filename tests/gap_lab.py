@@ -35,6 +35,14 @@ def validate_log(lab):
             'Missing module entry point')
     require('STONE code=0 ' in log,'Missing relief initialization')
     require((lab/'acbw.bin').stat().st_size==18092032,'Wrong ring size')
+    with (lab/'acbw.bin').open('rb') as f:
+        engine=struct.unpack('<16I',f.read(64))
+    mesh=lab/'acbw-mesh.bin'
+    require(mesh.is_file() and not mesh.is_symlink() and mesh.stat().st_size==4097*64,'Missing mesh clock')
+    with mesh.open('rb') as f:
+        ring=struct.unpack('<16I',f.read(64))
+    require(ring[:6]==(0x314d4253,1,engine[2],engine[3],0,engine[11]) and all(ring[i] for i in [2,3,5]),
+            'Clock mismatch or spurious mesh in triangle test')
     lines=(lab/'gap-test.txt').read_text(encoding='ascii').splitlines()
     require(lines and lines[-1].startswith('PASS') and not any('FAIL' in x for x in lines),'Incomplete device run')
 
@@ -94,7 +102,8 @@ def run(bundle,folder,gpu):
     ranges=[dict(module=s['module'],**s['frame_ranges']) for s in split]
     require(ranges[1]['after_30']['gt50']>=2,'Missing steady-state pauses')
     payload=dict(proxy_sha256=hashes['d3d9.dll'],module_sha256=hashes['gfx_roma01.dll'],
-                 fixture_sha256=hashes['gap.exe'],telemetry=result,frame_ranges=ranges)
+                 fixture_sha256=hashes['gap.exe'],telemetry=result,frame_ranges=ranges,
+                 mesh_clock_matched=True,unrelated_mesh_rows=0)
     with (lab.parent/'verified.json').open('x') as f:
         json.dump(payload,f,indent=2)
     print(json.dumps(result))

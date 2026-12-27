@@ -7,6 +7,7 @@ int TestStoneWall(Dev *device, int fr, UINT count, UINT faces,
         InitializeCriticalSection(&hlL); InitializeCriticalSection(&suL);
         base=device->lpVtbl->DrawIndexedPrimitive;
         wallInit(device);
+        swTimeInit(1); /* Synthetic device. No ACBW, no inferred global frame. */
     }
     static const struct { UINT faces,bit; DWORD pair[4]; } material[]={
         {28, 2,{0x37b3f468,0x0ee03349,0,0}},

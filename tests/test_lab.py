@@ -83,7 +83,7 @@ def prepare(work, game, lab):
     if (info["branch"] != "next" or "surfaces" not in info["layers"]
             or info["flags"] != FLAGS):
         raise ValueError("Expected a next build with the surfaces layer")
-    for name in ("stone_d9.h", "stone_mesh.h", "stone_budget.h","stone_tilt.h","stone_vs.h","stone_rim.h"):
+    for name in ("stone_d9.h", "stone_mesh.h", "stone_budget.h","stone_tilt.h","stone_vs.h","stone_rim.h","stone_time.h"):
         if sha(g / name) != sha(ROOT / "next/surfaces" / name):
             raise ValueError("Surface sources changed. Rebuild next first.")
     if "light" not in info["layers"]:

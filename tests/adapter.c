@@ -80,6 +80,7 @@ static void Log(const char *fmt,...) {
     puts("");
     fflush(stdout);
 }
+static char dir[MAX_PATH];
 #include "../next/surfaces/stone_d9.h"
 int stone_test(Dev *d, IDirect3DTexture9 *height, int frame, UINT nv, HRESULT *result) {
     frameNo=frame;
