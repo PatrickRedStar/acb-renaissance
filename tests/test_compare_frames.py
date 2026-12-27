@@ -83,6 +83,23 @@ class Compare(unittest.TestCase):
         self.assertEqual(worst[-1]["preceding_post"]["upload_ms"], 50)
         self.assertIsNone(worst[1]["preceding_post"])
 
+    def test_gap_index_and_draw_sequence_are_separate(self):
+        s, = self.summary([
+            frame(1, 61, stage="between_draws", draw_count=105, max_gap_ms=60,
+                  next_draw_id=57, max_draw_seq=124757591, max_draw_ms=.003),
+            frame(2, 52, stage="before_draw", before_draw_ms=51, draw_count=36,
+                  max_gap_ms=.04, next_draw_id=25),
+            frame(3, 48, stage="between_draws", draw_count=9, next_draw_id=57, max_gap_ms=47),
+            frame(4, 46, stage="between_draws", draw_count=60, next_draw_id=57,
+                  max_gap_ms=42, flags="thread_skips"),
+            frame(5, 37, stage="before_draw", before_draw_ms=35, draw_count=0),
+        ])
+        worst=s["worst_gt25"]
+        self.assertEqual([r["pause_before_draw"] for r in worst],[57,1,None,None,None])
+        self.assertEqual(worst[0]["max_draw_seq"],124757591)
+        self.assertEqual(worst[1]["next_draw_id"],25)
+        self.assertIsNone(worst[4]["next_draw_id"])
+
     def test_adjacent_gpu_upload_and_draw_context(self):
         s, = self.summary([
             frame(1, 16, gpu_ms=49, uploaded_bytes=42, draw_count=1589),

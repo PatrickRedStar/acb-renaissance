@@ -26,10 +26,13 @@ python3 -B tests/test_material_batch.py
 python3 -B tests/test_contour_batch.py
 clang++ -std=c++17 -Wall -Wextra -Werror -fsanitize=address,undefined -fno-sanitize-recover=all -O1 tests/contour.cpp -o "$T/contour"
 "$T/contour"
+clang++ -std=c++17 -Wall -Wextra -Werror -fsanitize=address,undefined -fno-sanitize-recover=all -O1 tests/prefilter.cpp -o "$T/filter"
+"$T/filter" "$T/normals.tex"
 python3 -B tests/test_check_material_pack.py
 python3 -B tests/test_pack_lab.py
 python3 -B tests/test_pack_matrix.py
 python3 -B tests/test_motion_summary.py
+python3 -B tests/test_motion_view.py
 python3 -B tests/test_overlay_proxy.py
 python3 -B tests/test_overlay_trial.py
 python3 -B tests/test_baseline.py

@@ -125,7 +125,49 @@ static Pixel update(Pixel p,const Detail& d,bool normal,bool bc3){
     };
     return {channel(p.r,1.f),channel(p.g,-.14f),channel(p.b,-.95f),p.a};
 }
-static void apply(Texture& input,const Level& dim,const Surface& residual,bool normal,Counts& stats){
+// Suppress the subpixel component on receding surfaces. Decode the old
+// mip before rewriting blocks so neighbouring taps do not depend on order.
+// A hard normal break must not seed the opposite side of the discontinuity.
+struct Prefilter {
+    struct XY { Byte u,v; };
+    int width;
+    float strength,detail;
+    std::vector<XY> grid;
+    Prefilter(const Texture& input,const Level& dim,Kind kind,bool enabled):
+        width(dim.w),strength(0),detail(1) {
+        if(!enabled)return;
+        bool full=dim.w==input.levels[0].w;
+        bool profile=kind==Profile;
+        float gain=kind==Metal||kind==Marble?.4f:1.f;
+        strength=gain*(full?.075f:.36f);
+        detail=full?(profile?.78f:1.f):(profile?.22f:.46f);
+        grid.resize(dim.w*dim.h);
+        const Byte* ptr=input.bytes.data()+dim.offset;
+        for(int y=0;y<dim.h;y+=4)for(int x=0;x<dim.w;x+=4,ptr+=input.step) {
+            Pixel q[16];decode(ptr,input.bc3,q);
+            for(int j=0;j<16;j++){
+                Pixel p=q[j];
+                grid[(y+j/4)*dim.w+x+j%4]={input.bc3?p.a:p.r,p.g};
+            }
+        }
+    }
+    void adjust(Detail& d,int x,int y,float weight)const {
+        if(grid.empty())return;
+        int i=y*width+x;
+        XY p=grid[i];float u=0,v=0;
+        for(int j:{i-1,i+1,i-width,i+width}){
+            int a=grid[j].u-p.u,b=grid[j].v-p.v;
+            float gain=1.f-smooth((a*a+b*b-1024.f)/4608.f);
+            u+=gain*a;v+=gain*b;
+        }
+        float k=weight*strength*(.25f/127.5f);
+        d.x=detail*d.x+u*k;
+        d.y=detail*d.y+v*k;
+    }
+};
+
+static void apply(Texture& input,const Level& dim,const Surface& residual,bool normal,Counts& stats,Kind kind,bool filter){
+    Prefilter pf(input,dim,kind,filter&&normal);
     Byte* ptr=input.bytes.data()+dim.offset;
     size_t size=size_t(dim.w)*dim.h/16*input.step;
     std::vector<Byte> source(ptr,ptr+size);
@@ -143,6 +185,7 @@ static void apply(Texture& input,const Level& dim,const Surface& residual,bool n
                (input.bc3 && (p[i].r<247||std::abs(p[i].g-p[i].b)>14)))){safe=false;break;}
             if(!normal&&!input.bc3&&!p[i].a){safe=false;break;}
             Detail d=residual.sample(x+i%4,y+i/4,dim.w,dim.h)*mixWeight;
+            pf.adjust(d,x+i%4,y+i/4,mixWeight);
             q[i]=update(p[i],d,normal,input.bc3);
         }
         if(!safe)continue;
@@ -220,8 +263,8 @@ int main(int argc,char** argv){
                 if(std::min(field.w,field.h)<16)break;
                 field.reduce();
             }
-            if(level<=a)apply(c,c.match(level),field,false,sc);
-            if(level<=b)apply(n,n.match(level),field,true,sn);
+            if(level<=a)apply(c,c.match(level),field,false,sc,kind,false);
+            if(level<=b)apply(n,n.match(level),field,true,sn,kind,!contour);
         }
         check(sc.modified>=8&&sn.modified>=8,"Too few recoverable blocks");
         c.store(out/(color+".tex"));n.store(out/(normal+".tex"));

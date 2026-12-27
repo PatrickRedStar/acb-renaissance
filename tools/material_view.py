@@ -98,7 +98,7 @@ a{color:#e4b782}@media(max-width:910px){section{display:flex;flex-direction:colu
 <aside><nav><select id="group" aria-label="Группа материалов"></select>
 <select id="order" aria-label="Сортировка"><option value="default">По порядку</option><option value="max">Сильнее</option><option value="min">Слабее</option></select></nav>
 <nav><button id="prev" aria-label="Назад">←</button><select id="mat" aria-label="Материал"></select><button id="next" aria-label="Вперёд">→</button></nav>
-<small id="pos"></small><input type="range" min="0" max="100" value="50" id="slider" aria-label="Положение разделителя">
+<small><a id="keylink" title="Ссылка на этот материал"><span id="pos"></span></a></small><input type="range" min="0" max="100" value="50" id="slider" aria-label="Положение разделителя">
 <nav><button id="base">До</button><button id="mid">Сравнить</button><button id="trial">После</button></nav>
 <dl><div><dt>Цвет / нормали</dt><dd id="grid"></dd></div><div><dt>Изменилось пикселей</dt><dd id="pixels"></dd></div>
 <div><dt>Средняя разница RGB</dt><dd id="mae"></dd></div>
@@ -133,6 +133,7 @@ function split(x){
 function select(n){
   const i=(n+list.length)%list.length,p=list[i];
   el('mat').value=String(i);
+  el('keylink').href='#'+p.key;
   el('old').src=el('new').src=p.src;
   el('pos').textContent=(i+1)+' из '+list.length+'  ·  '+p.key+(p.observed?'  ·  есть в журнале':'  ·  из каталога');
   el('grid').textContent=p.grid;
@@ -147,7 +148,15 @@ el('stage').onpointermove=e=>{if(e.buttons===1)drag(e)};
 el('mat').onchange=e=>select(+e.target.value);
 el('prev').onclick=()=>select(+el('mat').value-1);el('next').onclick=()=>select(+el('mat').value+1);
 el('base').onclick=()=>split(100);el('mid').onclick=()=>split(50);el('trial').onclick=()=>split(0);
-el('slider').oninput=e=>split(+e.target.value);el('group').onchange=el('order').onchange=update;update();split(50);
+el('slider').oninput=e=>split(+e.target.value);
+el('group').onchange=el('order').onchange=update;
+function jump(){
+  const target=data.find(p=>'#'+p.key===window.location.hash.toLowerCase());
+  if(!target){update();return}
+  el('group').value=target.observed?'0':'1';update();
+  select(list.indexOf(target));
+}
+window.addEventListener('hashchange',jump);jump();split(50);
 </script></html>
 """
 

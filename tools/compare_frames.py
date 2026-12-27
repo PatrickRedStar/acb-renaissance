@@ -137,6 +137,16 @@ class Segment:
         worst = dict(frame=frame, interval_ms=duration, cpu_stage=stage, gpu_ms=gpu,
                      present_ms=row["present_ms"], draw_ms=row["draw_ms"],
                      max_gap_ms=row["max_gap_ms"], before_draw_ms=row["before_draw_ms"],
+                     after_draw_ms=row["after_draw_ms"], next_draw_id=row["next_draw_id"],
+                     # Only attribute an internal gap to the following draw if
+                     # this was the winning interval. Do not equate its index
+                     # with the absolute sequence of the most expensive draw.
+                     pause_before_draw=(row["next_draw_id"] if stage=="between_draws"
+                                        and row["max_gap_ms"] and row["next_draw_id"]
+                                        and row["next_draw_id"]<=row["draw_count"] else
+                                        1 if stage=="before_draw" and row["before_draw_ms"]
+                                        and row["draw_count"] else None),
+                     max_draw_ms=row["max_draw_ms"], max_draw_seq=row["max_draw_seq"],
                      preceding_gpu_ms=post["gpu_ms"] if post else None,
                      preceding_draw_count=post["draw_count"] if post else None,
                      draw_count=row["draw_count"], following_draw_count=None,
