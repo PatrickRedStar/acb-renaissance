@@ -1,5 +1,10 @@
 #!/usr/bin/env python3
-"""Prepare a private D3D9 material lab. Never launch Windows or upload results."""
+"""Prepare a private D3D9 lab for matched grids or a 2:1 resolution ratio.
+
+The denser map sets the central 512-texel crop. Matched 1024x128 strips
+instead show their central 128x128 texels at 4x. Both maps share normalized
+UVs and the explicit mip index. Never launch Windows or upload results.
+"""
 import argparse
 import ast
 import hashlib
@@ -80,6 +85,14 @@ def digest(blob):
     return hashlib.sha256(blob).hexdigest()
 
 
+def compatible_grid(diffuse, normal):
+    a = diffuse['width'], diffuse['height']
+    b = normal['width'], normal['height']
+    if min(*a, *b) < SIDE:
+        return a == b == (1024, 128)
+    return a == b or a == (2*b[0], 2*b[1]) or b == (2*a[0], 2*a[1])
+
+
 def inspect_map(folder, base, overlay, key, role, index):
     name = key + '.tex'
     files = [src / name for src in (base, overlay)]
@@ -90,7 +103,7 @@ def inspect_map(folder, base, overlay, key, role, index):
     require(a[:20] == b[:20] and len(a) == len(b), 'Mismatched HD01 header or length ' + key)
     magic, w, h, tag, levels = struct.unpack_from('<4sII4sI', a)
     require(magic == b'HD01' and tag in (b'DXT1', b'DXT5'), 'Unsupported format ' + key)
-    require(all(SIDE <= d <= 8192 and not d & (d-1) for d in (w, h))
+    require(((w, h) == (1024, 128) or all(SIDE <= d <= 8192 and not d & (d-1) for d in (w, h)))
             and 2 <= levels <= max(w, h).bit_length(), 'Expected power-of-two mip chain ' + key)
     if index is not None:
         entry = index.get(name, {})
@@ -140,7 +153,7 @@ def prepare(base, overlay, out, pairs, inventory):
             n = inspect_map(folder, base, overlay, nk, 'normal', index)
             if index:
                 require(index[nk + '.tex'].get('pair') == dk, 'Incorrect normal assignment ' + pair)
-            require((d['width'], d['height']) == (n['width'], n['height']), 'UV size mismatch')
+            require(compatible_grid(d, n), 'Expected identical grids or a uniform 2:1 ratio ' + pair)
             tail = max(d['changed'][-1], n['changed'][-1]) + 1
             require(tail < min(d['levels'], n['levels']), 'No common unchanged mip ' + pair)
             cases.append(dict(diffuse=d, normal=n, tail=tail))

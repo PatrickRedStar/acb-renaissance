@@ -8,7 +8,9 @@ import re
 import subprocess
 
 ROOT=Path(__file__).resolve().parents[1]
-LABELS={
+KINDS={'stone':'Камень','ground':'Покрытия','masonry':'Кладка','marble':'Мрамор','wood':'Дерево',
+       'metal':'Металл','tile':'Черепица','plaster':'Штукатурка','profile':'Профили'}
+LABELS={'f85e39d8':'Покрытие земли',
     'fc1f7b74':'Черепица','0ee03349':'Старая кладка','4ca101b6':'Расколотый мрамор',
     '56fe7441':'Деревянная дверь','570fea68':'Светлая штукатурка','723be0a5':'Кирпич',
     '55b92664':'Мостовая','3d35fdda':'Карниз замка','8737c7d1':'Дверь R',
@@ -21,9 +23,10 @@ LABELS={
 }
 
 
-def frames(labs,pack):
+def frames(labs,pack,assets=None):
     manifest=json.loads((pack/'pack.json').read_text())['files']
     data=[]
+    entries={r['diffuse']:r for r in json.loads((pack/'materials.json').read_text())['pairs']}
     known=set()
     for folder in labs:
         info=json.loads((folder/'inputs.json').read_text())
@@ -47,9 +50,23 @@ def frames(labs,pack):
             if not ppm.startswith(b'P6\n1024 512\n255\n') or len(ppm)!=16+1024*512*3:
                 raise ValueError('Unexpected frame format')
             png=subprocess.run(['pnmtopng'],input=ppm,capture_output=True,check=True).stdout
-            data.append(dict(key=key,title=LABELS.get(key,key),mae=row['lit_rgb_mae'],
+            r=entries[key]
+            if r['normal']!=row['normal']:
+                raise ValueError('Different normal')
+            if assets:
+                with (assets/(key+'.png')).open('xb') as f:f.write(png)
+                src=assets.name+'/'+key+'.png'
+            else:
+                src='data:image/png;base64,'+base64.b64encode(png).decode('ascii')
+            d,n=case['diffuse'],case['normal']
+            category=KINDS[r['kind']]
+            data.append(dict(key=key,title=LABELS.get(key,category+' · '+key),category=category,
+                             observed=bool(r['frames']),mae=row['lit_rgb_mae'],src=src,
                              changed=row['lit_changed'],tail=row['tail_mip'],
-                             src=base64.b64encode(png).decode('ascii')))
+                             grid=' / '.join(str(m['width'])+' × '+str(m['height']) for m in (d,n)),
+                             crop=min(512,max(d['width'],n['width']),max(d['height'],n['height']))))
+    data.sort(key=lambda r:(not r['observed'],list(LABELS).index(r['key']) if r['key'] in LABELS else 99,
+                            r['category'],-r['mae']))
     if not data:raise ValueError('No frames')
     return data
 
@@ -77,20 +94,35 @@ a{color:#e4b782}@media(max-width:910px){section{display:flex;flex-direction:colu
 <h1>Материалы под боковым светом</h1>
 <p>Двигай разделитель прямо по поверхности или переключай «До» и «После». Здесь реальные результаты отрисовки двух комплектов на одной тестовой плоскости. В игре ракурс, тени и освещение будут другими.</p>
 <section><figure id="stage"><img id="old" alt="Исходный материал"><img id="new" alt="Новый материал"><div id="cut"></div>
-<strong id="l">До · y8</strong><strong id="r">После · Rome 01</strong></figure>
-<aside><nav><button id="prev" aria-label="Назад">←</button><select id="mat" aria-label="Материал"></select><button id="next" aria-label="Вперёд">→</button></nav>
+<strong id="l">До · y9</strong><strong id="r">После · Rome 01</strong></figure>
+<aside><nav><select id="group" aria-label="Группа материалов"></select>
+<select id="order" aria-label="Сортировка"><option value="default">По порядку</option><option value="max">Сильнее</option><option value="min">Слабее</option></select></nav>
+<nav><button id="prev" aria-label="Назад">←</button><select id="mat" aria-label="Материал"></select><button id="next" aria-label="Вперёд">→</button></nav>
 <small id="pos"></small><input type="range" min="0" max="100" value="50" id="slider" aria-label="Положение разделителя">
 <nav><button id="base">До</button><button id="mid">Сравнить</button><button id="trial">После</button></nav>
-<dl><div><dt>Изменилось пикселей</dt><dd id="pixels"></dd></div>
+<dl><div><dt>Цвет / нормали</dt><dd id="grid"></dd></div><div><dt>Изменилось пикселей</dt><dd id="pixels"></dd></div>
 <div><dt>Средняя разница RGB</dt><dd id="mae"></dd></div>
 <div><dt>Дальний план</dt><dd id="far"></dd></div>
 <div><dt>Повторный кадр</dt><dd>совпал</dd></div></dl>
-<small>Одинаковые координаты, центральный фрагмент 512 × 512 текселей, один источник света. Разница рассчитана по каналам RGB в шкале 0–255. Она показывает силу изменения. Качество оценивай по рисунку поверхности, читаемости швов и характеру бликов.</small>
+<small><span id="crop"></span> Одинаковые координаты и боковой свет. Разница рассчитана по каналам RGB в шкале 0–255. Она показывает силу изменения. Качество оценивай по рисунку поверхности, читаемости швов и характеру бликов.</small>
 </aside></section></main>
 <script>
 'use strict';
 const data=@@FRAMES@@,el=id=>document.getElementById(id);
-data.forEach((p,i)=>el('mat').add(new Option(p.title,String(i))));
+let list=data;
+const groups=['Встречались в кадрах','Все материалы',...new Set(data.map(p=>p.category))];
+const subset=g=>data.filter(p=>g===1||(g===0?p.observed:p.category===groups[g]));
+groups.forEach((g,i)=>{const n=subset(i).length;if(n)el('group').add(new Option(g+' · '+n,String(i)))});
+function update(){
+  const item=list[+el('mat').value],g=+el('group').value;
+  list=subset(g);
+  if(el('order').value!=='default'){
+    const sign=el('order').value==='min'?1:-1;list.sort((a,b)=>sign*(a.mae-b.mae));
+  }
+  el('mat').replaceChildren();
+  list.forEach((p,i)=>el('mat').add(new Option(p.title,String(i))));
+  select(Math.max(0,list.indexOf(item)));
+}
 function split(x){
   const v=Math.max(0,Math.min(100,x));
   el('slider').value=v;el('new').style.clipPath='inset(0 0 0 '+(50+v/2)+'%)';
@@ -99,10 +131,12 @@ function split(x){
   for(const [button,n] of [['base',100],['mid',50],['trial',0]])el(button).setAttribute('aria-pressed',String(n===v));
 }
 function select(n){
-  const i=(n+data.length)%data.length,p=data[i];
+  const i=(n+list.length)%list.length,p=list[i];
   el('mat').value=String(i);
-  el('old').src=el('new').src='data:image/png;base64,'+p.src;
-  el('pos').textContent=(i+1)+' из '+data.length+'  ·  '+p.key;
+  el('old').src=el('new').src=p.src;
+  el('pos').textContent=(i+1)+' из '+list.length+'  ·  '+p.key+(p.observed?'  ·  есть в журнале':'  ·  из каталога');
+  el('grid').textContent=p.grid;
+  el('crop').textContent='Центр более плотной карты, '+p.crop+' × '+p.crop+' текселей'+(p.crop===128?', увеличение 4×.':'.');
   el('pixels').textContent=(p.changed/262144*100).toFixed(1).replace('.',',')+' %';
   el('mae').textContent=p.mae.toFixed(2).replace('.',',')+' / 255';
   el('far').textContent='совпал на mip '+p.tail;
@@ -113,7 +147,7 @@ el('stage').onpointermove=e=>{if(e.buttons===1)drag(e)};
 el('mat').onchange=e=>select(+e.target.value);
 el('prev').onclick=()=>select(+el('mat').value-1);el('next').onclick=()=>select(+el('mat').value+1);
 el('base').onclick=()=>split(100);el('mid').onclick=()=>split(50);el('trial').onclick=()=>split(0);
-el('slider').oninput=e=>split(+e.target.value);select(0);split(50);
+el('slider').oninput=e=>split(+e.target.value);el('group').onchange=el('order').onchange=update;update();split(50);
 </script></html>
 """
 
@@ -122,9 +156,16 @@ if __name__=='__main__':
     cli.add_argument('bundle',type=Path)
     cli.add_argument('out',type=Path)
     cli.add_argument('labs',type=Path,nargs='+')
+    cli.add_argument('--linked',action='store_true',help='Use a sibling folder for large galleries')
     a=cli.parse_args()
     if any(a.out.resolve().is_relative_to(p.resolve()) for p in (ROOT,a.bundle,*a.labs)):
         cli.error('Choose an output outside Git and inputs')
-    doc=frames(a.labs,a.bundle)
+    if a.out.exists() or a.out.is_symlink():cli.error('Choose an unused path')
+    assets=None
+    if a.linked:
+        if not re.fullmatch('[a-zA-Z0-9_-]+',a.out.stem):cli.error('Use a simple filename')
+        assets=a.out.with_name(a.out.stem+'-images')
+        assets.mkdir()
+    doc=frames(a.labs,a.bundle,assets)
     with a.out.open('x',encoding='utf-8') as f:f.write(PAGE.replace('@@FRAMES@@',json.dumps(doc)))
     print('Packed',len(doc),'local material comparisons')

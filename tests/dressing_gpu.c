@@ -111,6 +111,7 @@ static void check(const char *label,int ix,int iy,DWORD hash,int strips,int herb
     fprintf(out,"%s near=%u half=%u hidden=%u repeat=%u\n",name,
             full.pixels,half.pixels,hidden.pixels,again.pixels);
     REQUIRE(full.pixels>half.pixels && half.pixels>0 && full.top<half.top);
+    if(!strcmp(name,"stone")) REQUIRE(5*half.pixels>=full.pixels);
     REQUIRE(!hidden.pixels && full.pixels==again.pixels);
 }
 

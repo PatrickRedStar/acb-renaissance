@@ -10,6 +10,9 @@ for source in tests/pools.c tests/paving_state.c tests/mesh.c tests/courses.c te
     clang -std=c11 -O1 -g -fsanitize=address,undefined -fno-sanitize-recover=all -Wall -Wextra -Werror "$source" -lm -o "$T/check"
     "$T/check"
 done
+clang -std=c11 -O1 -g -fsanitize=address,undefined -fno-sanitize-recover=all -Wall -Wextra -Werror tests/eaves_section.c -lm -o "$T/eaves"
+"$T/eaves" --synthetic "$T/section.csv"
+python3 -B tools/eaves_section.py "$T/section.csv"
 python3 -B next/light/test_light.py
 if [[ -f tests/test_package.py ]]; then python3 -B tests/test_package.py; fi
 python3 -B tests/test_evidence.py
@@ -21,6 +24,8 @@ python3 -B tests/test_shadow_guard.py
 python3 -B tests/test_material_queue.py
 python3 -B tests/test_material_batch.py
 python3 -B tests/test_check_material_pack.py
+python3 -B tests/test_pack_lab.py
+python3 -B tests/test_pack_matrix.py
 python3 -B tests/test_overlay_proxy.py
 python3 -B tests/test_overlay_trial.py
 python3 -B tests/test_baseline.py

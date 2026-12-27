@@ -48,6 +48,7 @@ def interpret(name,text):
             require(m,'Invalid dressing sample')
             near,half,hidden,repeat=map(int,m.groups())
             require(near==repeat and near>half>0 and hidden==0,'Unstable dressing silhouette')
+            if kind=='stone':require(5*half>=near,'Pebbles vanish at half fade')
             result[kind]={'near':near,'half':half}
         return result
     if name=='paving':

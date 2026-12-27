@@ -66,7 +66,8 @@ static Map upload(DWORD key, int overlay) {
     DWORD head[5];
     memcpy(head, m.blob, sizeof(head));
     m.w=head[1]; m.h=head[2]; m.format=head[3]; m.levels=head[4];
-    REQUIRE(m.levels >= 2 && m.levels <= 15 && m.w >= SIDE && m.h >= SIDE);
+    REQUIRE(m.levels >= 2 && m.levels <= 15);
+    REQUIRE((m.w >= SIDE && m.h >= SIDE) || (m.w == 1024 && m.h == 128));
     REQUIRE(m.format == D3DFMT_DXT1 || m.format == D3DFMT_DXT5);
     m.bytes = m.format == D3DFMT_DXT1 ? 8 : 16;
     Texture *stage = NULL;
@@ -106,9 +107,29 @@ static int expand(int x, int bits) {
 static int channel(DWORD pixel, unsigned shift) {
     return (int)((pixel >> shift) & 255);
 }
-static DWORD reference(const Map *m, DWORD level, DWORD col, DWORD row, int fixed) {
-    DWORD x = ((m->w-SIDE)/2+col) >> level, y = ((m->h-SIDE)/2+row) >> level;
+/* One virtual UV grid for both maps. The 1024x128 strip is zoomed by four
+   on both axes, preserving its aspect ratio and the 512x512 output. */
+typedef struct { DWORD w,h; } Grid;
+static Grid sampling_grid(const Map *a, const Map *b) {
+    if (a->w<SIDE || a->h<SIDE || b->w<SIDE || b->h<SIDE) {
+        REQUIRE(a->w==1024 && a->h==128 && b->w==a->w && b->h==a->h);
+        return (Grid){4*a->w,4*a->h};
+    }
+    REQUIRE((a->w==b->w && a->h==b->h) || (a->w==2*b->w && a->h==2*b->h) ||
+            (b->w==2*a->w && b->h==2*a->h));
+    const Map *dense=a->w>=b->w ? a : b;
+    return (Grid){dense->w,dense->h};
+}
+/* The raster covers SIDE grid texels. Point sampling uses floor(uv*size)
+   at each pixel centre in the current mip of the map being checked. The
+   doubled numerator preserves half-texel offsets without floating-point ties.
+   At the 8192 limit the product is below 2^28. */
+static DWORD texel(DWORD extent, DWORD size, DWORD pixel) {
+    return ((extent-SIDE+2*pixel+1)*size)/(2*extent);
+}
+static DWORD reference(const Map *m, Grid grid, DWORD level, DWORD col, DWORD row, int fixed) {
     DWORD width = dim(m->w,level), height = dim(m->h,level);
+    DWORD x = texel(grid.w,width,col), y = texel(grid.h,height,row);
     REQUIRE(x < width && y < height);
     const BYTE *block = m->blob+m->offset[level] + (y/4*((width+3)/4)+x/4)*m->bytes;
     const BYTE *rgb = block+m->bytes-8;
@@ -145,13 +166,13 @@ static DWORD reference(const Map *m, DWORD level, DWORD col, DWORD row, int fixe
 }
 
 static unsigned matched_fixed[4], tested_points;
-static void probes(const Map *m, DWORD level, const DWORD *image) {
+static void probes(const Map *m, Grid grid, DWORD level, const DWORD *image) {
     for (DWORD y=7; y<SIDE; y+=32) for (DWORD x=11; x<SIDE; x+=32) {
-        DWORD cpu = reference(m,level,x,y,0), gpu = image[y*SIDE+x];
+        DWORD cpu = reference(m,grid,level,x,y,0), gpu = image[y*SIDE+x];
         ++tested_points;
         for (int k=0; k<=24; k+=8) {
             if (abs(channel(cpu,k)-channel(gpu,k)) > 1) {
-                DWORD alt=reference(m,level,x,y,1);
+                DWORD alt=reference(m,grid,level,x,y,1);
                 if(abs(channel(alt,k)-channel(gpu,k))<=1) {
                     matched_fixed[k/8]++;
                     continue;
@@ -179,22 +200,25 @@ static void draw(const Vertex quad[4], DWORD level, int ag, int pass, DWORD *des
     OK(IDirect3DSurface9_UnlockRect(readback));
 }
 
-static void capture(const Map maps[2], DWORD level, Frame *f) {
-    REQUIRE(maps[0].w == maps[1].w && maps[0].h == maps[1].h);
-    int ag = maps[1].format == D3DFMT_DXT5;
-    Vertex q[4];
+static void make_quad(Vertex q[4], Grid grid) {
     for (int i=0; i<4; ++i) {
         float sx = (i&1) ? 1.f : -1.f, sy = (i&2) ? 1.f : -1.f;
         q[i] = (Vertex){sx-1.f/SIDE, -sy+1.f/SIDE, .5f, 1,
-                       .5f + sx*.5f*SIDE/maps[0].w, .5f + sy*.5f*SIDE/maps[0].h};
+                       .5f + sx*.5f*SIDE/grid.w, .5f + sy*.5f*SIDE/grid.h};
     }
+}
+static void capture(const Map maps[2], DWORD level, Frame *f) {
+    Grid grid=sampling_grid(&maps[0],&maps[1]);
+    int ag = maps[1].format == D3DFMT_DXT5;
+    Vertex q[4];
+    make_quad(q,grid);
     for (int j=0; j<2; ++j)
         OK(IDirect3DDevice9_SetTexture(dev,j,(IDirect3DBaseTexture9*)maps[j].texture));
     draw(q,level,ag,COLOR,f->color);
     draw(q,level,ag,NORMAL,f->normal);
     draw(q,level,ag,LIT,f->lit);
-    probes(&maps[0],level,f->color);
-    probes(&maps[1],level,f->normal);
+    probes(&maps[0],grid,level,f->color);
+    probes(&maps[1],grid,level,f->normal);
     /* Check the lighting path using raw GPU readback, independently of the BC
        reference. A one-code input rounding error is amplified near z=0. */
     unsigned checked = 0;

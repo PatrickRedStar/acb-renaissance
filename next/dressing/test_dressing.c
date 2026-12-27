@@ -68,7 +68,9 @@ static void geometry(int n) {
                 CHECK((q.ao&0xffff00ff)==0x93950000 && (q.n>>24)==0xb1);
                 float x=q.p[0]/262136.f-r.x, y=q.p[1]/262136.f-r.y, z=q.p[2]/262136.f-r.z;
                 CHECK(isfinite(x+y+z) && fabsf(x)<.14f && fabsf(y)<.14f && z>=-.021f && z<.33f);
-                CHECK(z-((q.ao>>8)&255)*(.415f/255.f)<-.03f);
+                float final=z-((q.ao>>8)&255)*(.415f/255.f);
+                if (r.blossom) CHECK(final<-.03f);
+                else CHECK(final+.32f*hypotf(x,y)<-.001f);
                 float l=0;
                 for(int s=0;s<3;s++) { float a=((int)(q.n>>(8*s)&255)-127)/127.f; l+=a*a; }
                 CHECK(l>.965f && l<1.035f);
@@ -121,7 +123,31 @@ static void variants(void) {
             }
         }
         CHECK(peak[0]>peak[1] && peak[1]>0 && peak[2]<0);
+        if (kind==1) CHECK(peak[1]>.30f*peak[0] && peak[1]<.50f*peak[0]);
         printf("dressing %d peak mm %.2f / %.2f / %.2f\n",kind,peak[0]*1000,peak[1]*1000,peak[2]*1000);
+    }
+}
+/* Extremal, crossed radius and height combinations include small flat
+   pebbles. Cover all downhill directions with the radial bound. */
+static void pebble_fade(void) {
+    for(int h=0;h<=32;h++) for(int w=0;w<=32;w++) {
+        NdRoot r={0};
+        r.hash=ndHash((DWORD)(h*33+w));
+        r.radius=.029f+.025f*w/32.f;
+        r.height=.019f+.021f*h/32.f;
+        V v[5*ND_PEBBLE];
+        ndDome(v,&r,0,0,0,r.radius,.92f*r.radius,r.height,
+               ndRatio(r.hash,12)*6.28318531f,0xc2b8ccu,1);
+        for(int i=0;i<5*ND_PEBBLE;i++){
+            float z=v[i].p[2]/262136.f;
+            float radius=hypotf(v[i].p[0],v[i].p[1])/262136.f;
+            float dz=((v[i].ao>>8)&255)*(.415f/255.f);
+            CHECK(dz>0 && z-dz+.32f*radius<-.001f);
+            if(i%5==4){
+                CHECK(fabsf(z-r.height)<1e-6f);
+                CHECK(z-.5f*dz>.28f*z && z-.5f*dz<.50f*z);
+            }
+        }
     }
 }
 /* Match the L0 visibility test in grassy(), including truncation. */
@@ -218,6 +244,7 @@ static void permutations(void) {
 }
 int main(void) {
     variants();
+    pebble_fade();
     pressure();
     ring_bounds();
     permutations();

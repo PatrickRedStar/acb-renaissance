@@ -54,9 +54,9 @@ class TestLab(unittest.TestCase):
         for token in ['wide','recess','47','190','repeat 51']:
             with self.assertRaises(ValueError):suite.interpret('paving',raw.replace(token,'0'))
     def test_dressing(self):
-        raw=''.join(kind+' near=150 half=6 hidden=0 repeat=150\n' for kind in ('flower','stone','herb'))+'PASS\n'
-        self.assertEqual(suite.interpret('dressing',raw)['stone']['half'],6)
-        for src,dst in [('herb','flower'),('half=6','half=0'),('repeat=150','repeat=148'),('hidden=0','hidden=1')]:
+        raw=''.join(kind+' near=150 half=46 hidden=0 repeat=150\n' for kind in ('flower','stone','herb'))+'PASS\n'
+        self.assertEqual(suite.interpret('dressing',raw)['stone']['half'],46)
+        for src,dst in [('herb','flower'),('half=46','half=0'),('stone near=150 half=46','stone near=150 half=29'),('repeat=150','repeat=148'),('hidden=0','hidden=1')]:
             with self.assertRaises(ValueError):suite.interpret('dressing',raw.replace(src,dst))
     def test_atmos(self):
         s='open\nblocked-source\nforeground\nhalf-source\nday\nstale\nrepeat\nPASS\n'

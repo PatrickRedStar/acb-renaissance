@@ -44,7 +44,15 @@ static void ndVertex(V *v,const NdRoot *r,float x,float y,float z,
     /* The grass shader adds c240.xyz * TEXCOORD4.g. Encode height
        above the buried anchor so that a negative c240.z shrinks the
        entire object into the ground. No sideways motion on stones. */
-    v->ao=(v->ao&0xffff0000u) | (DWORD)ndByte((z+.036f)*(255.f/.40f))<<8;
+    float bury=.036f;
+    if (!r->blossom && z>0) {
+        /* At half fade a 36 mm anchor swallows even a 40 mm pebble.
+           The shoulder reaches .69 radii and the crown <.14. Allow
+           a .32 downhill grade plus 3 mm for packing and clearance.
+           The buried rim and all plant vertices retain the old travel. */
+        bury=.003f+r->radius*(z>.75f*r->height ? .05f:.225f);
+    }
+    v->ao=(v->ao&0xffff0000u) | (DWORD)ndByte((z+bury)*(255.f/.40f))<<8;
 }
 /* Five polygon sectors. Each sector has the same 0,1,2 / 2,1,3 / 2,3,4
    indexing as one near grass blade. The final sector closes exactly. */
