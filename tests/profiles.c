@@ -49,6 +49,10 @@ int main(int argc,char **argv){
         assert(m->key==charts[k].key);
         load(argv[1],m->key);
         chart(charts[k].x,charts[k].y);
+        if(m->key==0x5df42f6cu) {
+            mesh.faces=555;
+            assert(swPlan(&mesh,&plan));
+        }
         plan.courses=m->form==SW_TILES;
         const char *steps=getenv("ACB_DOOR_STEPS");
         plan.panels=swPanelMode(m,!steps || !*steps || !strcmp(steps,"1"));

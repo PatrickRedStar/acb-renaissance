@@ -1,9 +1,32 @@
 """Build the experimental module in an isolated folder. Does not install it."""
-import argparse, json, runpy, shutil
+import argparse, json, re, runpy, shutil
 from build import ROOT, FLAGS, plugin, sha
 from baseline import BASES, DEFAULT, prepare
 from pathlib import Path
 LAYERS=('surfaces','dressing','light','paving','pools')
+
+def surface_files(source):
+    """Use the same normal, colour and height set as swClass in the module."""
+    prefix='static const SwMaterial swMat[]='
+    if source.count(prefix)!=1:
+        raise ValueError('Missing or ambiguous surface table')
+    body=source.split(prefix,1)[1].split('};',1)[0].strip()
+    if not body.startswith('{'):
+        raise ValueError('Invalid surface table')
+    body=re.sub(r'/\*.*?\*/','',body[1:],flags=re.S).strip().rstrip(',')
+    files={'grit.tex'}
+    colours=set()
+    for row in re.split(r'(?<=\})\s*,\s*(?=\{)',body):
+        match=re.fullmatch(r'\{\s*0x([0-9a-f]{8})u,\s*0x([0-9a-f]{8})u,[^{}]+\}',row)
+        if not match or match[2] in colours:
+            raise ValueError('Malformed or duplicate surface key')
+        normal,colour=match.groups()
+        colours.add(colour)
+        files.update((normal+'.tex',colour+'.tex','w_'+colour+'.tex'))
+    # This first map has its own field for compatibility with the installer.
+    files.remove('w_0ee03349.tex')
+    return files
+
 def build(out,layers,version=DEFAULT):
     g,m=prepare(out,version)
     base='gfx_'+version+'.dll'
@@ -19,18 +42,8 @@ def build(out,layers,version=DEFAULT):
     trial={'module':dll.name,'base':base,'module_sha256':m['sha256'],
            'base_sha256':m['files'][base]['sha256'],'proxy_sha256':m['files']['d3d9.dll']['sha256'],
            'height_sha256':hd['w_0ee03349.tex'],
-           'additional':{name:hd[name] for name in [
-               'w_fc1f7b74.tex','grit.tex','fc1f7b74.tex','c3e1033c.tex','37b3f468.tex','0ee03349.tex',
-               'f56101c5.tex','8cf6cf8c.tex','w_8cf6cf8c.tex','600bb116.tex','4ca101b6.tex','w_4ca101b6.tex',
-               'c0998276.tex','a9ad9535.tex','w_a9ad9535.tex',
-               '678e2727.tex','f1349b86.tex','w_f1349b86.tex',
-               'd8486d16.tex','9f798707.tex','w_9f798707.tex',
-               '6bd034a2.tex','8e294ee9.tex','w_8e294ee9.tex',
-               'aa5cbaed.tex','0567e7f1.tex','w_0567e7f1.tex',
-               'de07949b.tex','b1ac1478.tex','w_b1ac1478.tex',
-               '54413647.tex','3d35fdda.tex','w_3d35fdda.tex',
-               '46be990d.tex','56fe7441.tex','w_56fe7441.tex',
-               '18164e9f.tex','8737c7d1.tex','w_8737c7d1.tex']}}
+           'additional':{name:hd[name] for name in sorted(surface_files(
+               (ROOT/'next/surfaces/stone_budget.h').read_text()))}}
     if 'paving' in layers:
         trial['additional'].update({name:hd[name] for name in (
             '672b6a85.tex','55b92664.tex','w_55b92664.tex','ec862f5e.tex','329d5179.tex',

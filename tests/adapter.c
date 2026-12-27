@@ -45,6 +45,10 @@ enum { faces=84, expected_vertices=34104, expected_faces=61236, expected_bit=204
 enum { faces=112, expected_vertices=33600, expected_faces=59248, expected_bit=4096 }; /* D=23 */
 #define TARGET_NORMAL 0x18164e9fu
 #define TARGET_KEY 0x8737c7d1u
+#elif defined(FRONTON_TEST) || defined(FRONTONC_TEST)
+enum { faces=555, expected_vertices=30525, expected_faces=44955, expected_bit=32768 }; /* D=9 */
+#define TARGET_NORMAL 0xa6ad4fdbu
+#define TARGET_KEY 0x5df42f6cu
 #elif defined(DECO_TEST) || defined(DECOC_TEST)
 enum { faces=64, expected_vertices=33792, expected_faces=61504, expected_bit=16384 }; /* D=31 */
 #define TARGET_NORMAL 0x2adde00au

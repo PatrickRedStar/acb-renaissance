@@ -13,6 +13,7 @@ DEPTH frame=78 raised=24527 lower=79473 cut_mm=10
 REJECT EQUAL frame=79
 REJECT blend frame=80
 SUMMARY frames=80 drawn=60 fallback=18 rejected=2 restored=80
+LOCAL frame=78 low=67100 mid=14300 high=0 cut_um=10000
 WALL frames=80 mesh=35 parallax=15 warmup=30 restored=80
 PASS
 """
@@ -29,6 +30,15 @@ class TestLab(unittest.TestCase):
         for bad in (REPORT.replace('50000','0'), REPORT.replace('changed=0','changed=1'),
                     REPORT.replace('50000','104001'),REPORT.replace('frame=77','frame=78')):
             with self.assertRaises(ValueError): suite.interpret('stone',bad)
+    def test_local_depth(self):
+        depth=suite.interpret('stone',REPORT)['local_depth']
+        self.assertEqual(depth,dict(low=67100,mid=14300,high=0,cut_um=10000))
+        for src,dst in [('LOCAL','OTHER'),('low=67100','low=1'),('mid=14300','mid=67101'),
+                        ('high=0','high=1'),('cut_um=10000','cut_um=40000'),
+                        ('low=67100','low=104001'),('LOCAL frame=78','LOCAL frame=1')]:
+            with self.assertRaises(ValueError):
+                suite.interpret('stone',REPORT.replace(src,dst))
+
     def test_roof(self):
         row='RIM before=0 after=361'
         def roof(s):return suite.interpret('roof',REPORT.replace('PASS',s+'\nPASS'))
@@ -37,12 +47,13 @@ class TestLab(unittest.TestCase):
             with self.assertRaises(ValueError): roof(bad)
     def test_surface_inventory(self):
         names=[Path(exe).stem for exe,_ in PROGRAMS]
-        self.assertEqual(len(names),17)
+        self.assertEqual(len(names),19)
         self.assertEqual(len(set(names)),len(names))
         self.assertEqual(tuple(names),suite.FIXTURES[:-3])
         self.assertEqual(set(MAPS),{Path(s).name for s in suite.FILES if s.startswith('gfx_hd/')})
         for name,key in [('castle','3d35fdda'),('wooddoor','56fe7441'),('rdoor','8737c7d1'),
-                        ('deco','0c66edee'),('decoc','0c66edee')]:
+                        ('deco','0c66edee'),('decoc','0c66edee'),
+                        ('fronton','5df42f6c'),('frontonc','5df42f6c')]:
             self.assertIn(name+'.exe',suite.FILES)
             self.assertIn('gfx_hd/w_'+key+'.tex',suite.FILES)
             self.assertEqual(dict(PROGRAMS)[name+'.exe'],['-D'+name.upper()+'_TEST=1'])

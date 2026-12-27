@@ -23,7 +23,8 @@ ROOT = HERE.parent
 SHADERS = {"3ca97557.vs": 417, "4d76bef0.vs": 420, "90aab900.ps": 1145, "6ee815b7.vs": 463}
 MAPS = ("w_fc1f7b74.tex", "w_0ee03349.tex", "w_8cf6cf8c.tex", "w_4ca101b6.tex", "w_a9ad9535.tex", "w_f1349b86.tex",
         "w_9f798707.tex", "w_8e294ee9.tex", "w_0567e7f1.tex", "w_b1ac1478.tex",
-        "w_3d35fdda.tex", "w_56fe7441.tex", "w_8737c7d1.tex", "w_99ec77c0.tex", "w_0c66edee.tex", "grit.tex")
+        "w_3d35fdda.tex", "w_56fe7441.tex", "w_8737c7d1.tex", "w_99ec77c0.tex", "w_0c66edee.tex",
+        "w_5df42f6c.tex", "grit.tex")
 PROGRAMS = (("stone.exe", []), ("roof.exe", ["-DROOF_TEST=1"]),
             ("basestone.exe", ["-DBASESTONE_TEST=1"]), ("marble.exe", ["-DMARBLE_TEST=1"]),
             ("eaves.exe", ["-DEAVES_TEST=1"]), ("door.exe", ["-DDOOR_TEST=1"]),
@@ -32,7 +33,8 @@ PROGRAMS = (("stone.exe", []), ("roof.exe", ["-DROOF_TEST=1"]),
             ("castle.exe", ["-DCASTLE_TEST=1"]), ("wooddoor.exe", ["-DWOODDOOR_TEST=1"]),
             ("rdoor.exe", ["-DRDOOR_TEST=1"]), ("cornice.exe", ["-DCORNICE_TEST=1"]),
             ("cornicec.exe", ["-DCORNICEC_TEST=1"]), ("deco.exe", ["-DDECO_TEST=1"]),
-            ("decoc.exe", ["-DDECOC_TEST=1"]))
+            ("decoc.exe", ["-DDECOC_TEST=1"]), ("fronton.exe", ["-DFRONTON_TEST=1"]),
+            ("frontonc.exe", ["-DFRONTONC_TEST=1"]))
 
 
 def local_data(game, lab):
@@ -115,6 +117,12 @@ def prepare(work, game, lab):
                         HERE/"panels.c","-lm","-o",checker],check=True)
         with (lab/'panels.jsonl').open('x') as out:
             subprocess.run([checker,lab/"gfx_hd"],check=True,stdout=out)
+        for stem, args in (("cornice", ["fronton"]), ("front_angles", ["4"])):
+            subprocess.run(["clang","-std=c11","-O1","-Wall","-Wextra","-Werror","-Wno-unused-function",
+                            "-fsanitize=address,undefined","-fno-sanitize-recover=all",
+                            HERE/(stem+".c"),"-lm","-o",checker],check=True)
+            with (lab/(stem+".txt")).open("x") as out:
+                subprocess.run([checker,lab/"gfx_hd",*args],check=True,stdout=out)
     # Keep the instrumented symbol out of both release modules. build.plugin()
     # writes all of its intermediates into this private temporary tree.
     with tempfile.TemporaryDirectory(dir=lab) as tmp:

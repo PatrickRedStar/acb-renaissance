@@ -1,0 +1,201 @@
+{
+  "candidate": "ed253dd26dac29bb26c82db09ddc5a6c0fd5078a2d95d84ad101816cf647d5a6",
+  "chunks": {
+    "n": 260,
+    "median_ms": 0.12835,
+    "p95_ms": 0.2018,
+    "max_ms": 0.4203,
+    "sum_ms": 35.8895
+  },
+  "phases": {
+    "prepare": {
+      "n": 260,
+      "median_ms": 0.0001,
+      "p95_ms": 0.0036,
+      "max_ms": 0.1443,
+      "sum_ms": 0.2841
+    },
+    "create": {
+      "n": 260,
+      "median_ms": 0.0001,
+      "p95_ms": 0.0474,
+      "max_ms": 0.0591,
+      "sum_ms": 0.9415
+    },
+    "lock": {
+      "n": 260,
+      "median_ms": 0.0003,
+      "p95_ms": 0.0003,
+      "max_ms": 0.0005,
+      "sum_ms": 0.0678
+    },
+    "face": {
+      "n": 260,
+      "median_ms": 0.12635,
+      "p95_ms": 0.1982,
+      "max_ms": 0.2439,
+      "sum_ms": 34.5455
+    },
+    "unlock": {
+      "n": 260,
+      "median_ms": 0.0002,
+      "p95_ms": 0.0003,
+      "max_ms": 0.0006,
+      "sum_ms": 0.0506
+    }
+  },
+  "fixtures": {
+    "stone": {
+      "key": "0ee03349",
+      "chunks": 14,
+      "vertices": 34300,
+      "total_ms": 1.7153,
+      "max_ms": 0.1733,
+      "peak_stage": "face"
+    },
+    "roof": {
+      "key": "fc1f7b74",
+      "chunks": 14,
+      "vertices": 33048,
+      "total_ms": 2.978,
+      "max_ms": 0.4203,
+      "peak_stage": "face"
+    },
+    "basestone": {
+      "key": "8cf6cf8c",
+      "chunks": 13,
+      "vertices": 32368,
+      "total_ms": 1.8182,
+      "max_ms": 0.2066,
+      "peak_stage": "face"
+    },
+    "marble": {
+      "key": "4ca101b6",
+      "chunks": 14,
+      "vertices": 34020,
+      "total_ms": 1.8366,
+      "max_ms": 0.1837,
+      "peak_stage": "face"
+    },
+    "eaves": {
+      "key": "a9ad9535",
+      "chunks": 13,
+      "vertices": 32096,
+      "total_ms": 1.5939,
+      "max_ms": 0.1743,
+      "peak_stage": "face"
+    },
+    "door": {
+      "key": "f1349b86",
+      "chunks": 11,
+      "vertices": 26950,
+      "total_ms": 1.5841,
+      "max_ms": 0.1776,
+      "peak_stage": "face"
+    },
+    "trim2": {
+      "key": "9f798707",
+      "chunks": 16,
+      "vertices": 33060,
+      "total_ms": 2.5112,
+      "max_ms": 0.2369,
+      "peak_stage": "face"
+    },
+    "trim1": {
+      "key": "8e294ee9",
+      "chunks": 14,
+      "vertices": 33600,
+      "total_ms": 2.2479,
+      "max_ms": 0.2243,
+      "peak_stage": "face"
+    },
+    "door2": {
+      "key": "0567e7f1",
+      "chunks": 12,
+      "vertices": 30576,
+      "total_ms": 1.9791,
+      "max_ms": 0.2236,
+      "peak_stage": "face"
+    },
+    "ornament": {
+      "key": "b1ac1478",
+      "chunks": 15,
+      "vertices": 33264,
+      "total_ms": 1.9222,
+      "max_ms": 0.1769,
+      "peak_stage": "face"
+    },
+    "castle": {
+      "key": "3d35fdda",
+      "chunks": 14,
+      "vertices": 32760,
+      "total_ms": 1.7686,
+      "max_ms": 0.1671,
+      "peak_stage": "face"
+    },
+    "wooddoor": {
+      "key": "56fe7441",
+      "chunks": 14,
+      "vertices": 34104,
+      "total_ms": 1.7643,
+      "max_ms": 0.1821,
+      "peak_stage": "face"
+    },
+    "rdoor": {
+      "key": "8737c7d1",
+      "chunks": 14,
+      "vertices": 33600,
+      "total_ms": 1.7872,
+      "max_ms": 0.1781,
+      "peak_stage": "face"
+    },
+    "cornice": {
+      "key": "99ec77c0",
+      "chunks": 13,
+      "vertices": 32400,
+      "total_ms": 1.7019,
+      "max_ms": 0.1721,
+      "peak_stage": "face"
+    },
+    "cornicec": {
+      "key": "99ec77c0",
+      "chunks": 13,
+      "vertices": 32400,
+      "total_ms": 1.7709,
+      "max_ms": 0.1708,
+      "peak_stage": "face"
+    },
+    "deco": {
+      "key": "0c66edee",
+      "chunks": 16,
+      "vertices": 33792,
+      "total_ms": 1.7313,
+      "max_ms": 0.1606,
+      "peak_stage": "face"
+    },
+    "decoc": {
+      "key": "0c66edee",
+      "chunks": 16,
+      "vertices": 33792,
+      "total_ms": 1.8012,
+      "max_ms": 0.1832,
+      "peak_stage": "face"
+    },
+    "fronton": {
+      "key": "5df42f6c",
+      "chunks": 12,
+      "vertices": 30525,
+      "total_ms": 1.6456,
+      "max_ms": 0.2173,
+      "peak_stage": "face"
+    },
+    "frontonc": {
+      "key": "5df42f6c",
+      "chunks": 12,
+      "vertices": 30525,
+      "total_ms": 1.732,
+      "max_ms": 0.2617,
+      "peak_stage": "face"
+    }
+  }
+}

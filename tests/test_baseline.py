@@ -99,6 +99,19 @@ class TestBaseline(unittest.TestCase):
         compile_base.assert_called_once_with(self.tmp / 'gfx', 'gfx_y8', spec['timestamp'])
         self.assertFalse((self.tmp / 'dist').exists())
 
+    def test_surface_inventory(self):
+        table = (ROOT / 'next/surfaces/stone_budget.h').read_text()
+        files = candidate.surface_files(table)
+        self.assertEqual(len(files), 48)
+        self.assertNotIn('w_0ee03349.tex', files)
+        self.assertTrue({'grit.tex', '0c66edee.tex', 'w_0c66edee.tex',
+                         'd584afbc.tex', 'w_99ec77c0.tex', 'a6ad4fdb.tex',
+                         '5df42f6c.tex', 'w_5df42f6c.tex'} <= files)
+        for changed in (table + table, table.replace('5df42f6c', '0c66edee'),
+                        table.replace('a6ad4fdbu', 'a6ad4fdXX')):
+            with self.assertRaises(ValueError):
+                candidate.surface_files(changed)
+
     def test_candidate_manifests(self):
         for version in ('y6', 'y8', 'y9'):
             dest = self.tmp / version
@@ -136,6 +149,8 @@ class TestBaseline(unittest.TestCase):
                 self.assertEqual(manifest['proxy_sha256'], expected['files']['d3d9.dll']['sha256'])
                 self.assertEqual(manifest['module_sha256'], digest(b'candidate'))
                 self.assertEqual(manifest['module'], trial.MODULE)
+                self.assertEqual(set(manifest['additional']), candidate.surface_files(
+                    (ROOT / 'next/surfaces/stone_budget.h').read_text()))
                 self.assertEqual((package / trial.MODULE).read_bytes(), b'candidate')
 
     @patch.object(trial, 'idle', return_value=True)

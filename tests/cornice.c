@@ -14,9 +14,11 @@ static double pct(int *cnt,unsigned long n,int pc){
 }
 static const int layouts[][3]={{15,9,270},{17,9,274},{10,7,137},{12,7,165},{13,9,218}};
 static const int decoLayouts[][3]={{8,4,62},{15,6,180},{21,15,590},{19,4,152},{8,4,64}};
-static int deco;
+/* Three observed face counts and two synthetic stress cases. */
+static const int frontLayouts[][3]={{20,14,555},{5,5,50},{18,13,468},{12,8,192},{23,14,644}};
+static int deco,fronton;
 static void run(int it,int zone,int trim,float amp,float scale){
-    const int *s=deco?decoLayouts[it]:layouts[it];
+    const int *s=fronton?frontLayouts[it]:deco?decoLayouts[it]:layouts[it];
     int nx=s[0],ny=s[1];
     chart(nx,ny);
     mesh.faces=s[2];
@@ -99,9 +101,10 @@ static void run(int it,int zone,int trim,float amp,float scale){
     pairs++;
 }
 int main(int argc,char **argv){
-    assert(argc==2 || (argc==3 && !strcmp(argv[2],"deco")));
+    fronton=argc==3 && !strcmp(argv[2],"fronton");
+    assert(argc==2 || fronton || (argc==3 && !strcmp(argv[2],"deco")));
     deco=argc==3;
-    load(argv[1],deco?0x0c66edeeu:0x99ec77c0u);
+    load(argv[1],fronton?0x5df42f6cu:deco?0x0c66edeeu:0x99ec77c0u);
     for(int c=0;c<(deco?1:6);c++) for(int sc=1;sc<=2;sc++){
         int trim=c>3?0:c;
         float amp=deco?.004f:(int[]){10,12,10,8,6,8}[c]/1000.f;
@@ -110,6 +113,10 @@ int main(int argc,char **argv){
         peak=0;open=same=faces=verts=above=pairs=splitzero=0;
         for(int i=0;i<5;i++)for(int z=0;z<(deco?5:4);z++)run(i,z,trim,amp,1.f/sc);
         assert(open && same && splitzero);
+        if(fronton){
+            assert(peak>.0038 && peak<.00401 && pairs==25 && above>0);
+            assert(pct(bins,faces,99)<16 && pct(bins,faces,100)<27);
+        }
         printf("%d %.0f %.1f N%lu open%lu match%lu split%lu peak%.2f >%dmm%.2f slope%.1f/%.1f/%.1f tilt%.1f/%.1f\n",
             trim,amp*1000.,1./sc,pairs,open,same,splitzero,peak*1000,deco?2:4,100.*above/verts,
             pct(bins,faces,95),pct(bins,faces,99),pct(bins,faces,100),pct(lit,verts,99),pct(lit,verts,100));

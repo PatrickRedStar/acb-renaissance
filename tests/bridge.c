@@ -23,6 +23,7 @@ int TestStoneWall(Dev *device, int fr, UINT count, UINT faces,
         {112,4096,{0x18164e9f,0x8737c7d1,0,0}},
         {270,8192,{0xd584afbc,0x99ec77c0,0,0}},
         {64,16384,{0x2adde00a,0x0c66edee,0,0}},
+        {555,32768,{0xa6ad4fdb,0x5df42f6c,0,0}},
         {22,32,{0x678e2727,0xf1349b86,0,0}},
         {236,16,{0xc0998276,0xa9ad9535,0,0}}
     };

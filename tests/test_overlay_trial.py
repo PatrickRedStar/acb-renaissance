@@ -54,6 +54,7 @@ class Trial(unittest.TestCase):
         self.target.write_bytes(hd(b'B'))
         (game / 'gfx_hd/index.bin').write_bytes(struct.pack('<II', 4, 0x0123abcd))
         (game / 'gfx_hd/w_0ee03349.tex').write_bytes(b'height')
+        (game / 'gfx_hd/w_5df42f6c.tex').write_bytes(b'fronton')
         (game / 'ACBSP.exe').write_bytes(b'synthetic')
         (game / 'gfx_y8.dll').write_bytes(b'baseline')
         (game / app.CFG).write_bytes(b'gfx_y8.dll\r\n')
@@ -68,7 +69,7 @@ class Trial(unittest.TestCase):
         write(dist / 'manifest.json',
               dict(module=app.MODULE, base='gfx_y8.dll', base_sha256=digest(b'baseline'),
                    proxy_sha256=old, module_sha256=digest(b'module'), height_sha256=digest(b'height'),
-                   additional={self.key: app.sha(self.source)}))
+                   additional={self.key: app.sha(self.source), 'w_5df42f6c.tex': digest(b'fronton')}))
         write(dist / 'candidate.json', dict(module=app.MODULE, sha256=digest(b'module')))
         write(dist / 'overlay.json',
               dict(module=app.MODULE, base_proxy_sha256=old, proxy_sha256=digest(b'new'),
@@ -92,6 +93,15 @@ class Trial(unittest.TestCase):
         with self.assertRaises((ValueError, KeyError, TypeError, OSError)):
             self.act(command)
         self.assertEqual(before, snapshot(self.game))
+
+    def test_missing_or_changed_fronton_rejected_before_enable(self):
+        height = self.game / 'gfx_hd/w_5df42f6c.tex'
+        height.write_bytes(b'fr0nton')
+        self.refused('enable')
+        height.unlink()
+        self.refused('enable')
+        height.write_bytes(b'fronton')
+        self.assertIn('Inactive', self.act('status'))
 
     def test_roundtrip(self):
         package = snapshot(self.bundle)

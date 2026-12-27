@@ -106,7 +106,9 @@ static const SwMaterial swMat[]={
     {0x18164e9fu,0x8737c7d1u,.017f, 8.f,4.f,SW_DOOR},
     /* Smooth stone curve for the shared trim. Leave its colour map intact. */
     {0xd584afbcu,0x99ec77c0u,.006f, 8.f,4.f,SW_CORNICE},
-    {0x2adde00au,0x0c66edeeu,.004f, 7.f,3.5f,SW_CORNICE}
+    {0x2adde00au,0x0c66edeeu,.004f, 7.f,3.5f,SW_CORNICE},
+    /* TrimFronton_01. Rounded stone relief, only on the supported opaque pass. */
+    {0xa6ad4fdbu,0x5df42f6cu,.004f, 7.f,3.5f,SW_CORNICE}
 };
 enum { SW_KINDS=sizeof(swMat)/sizeof(*swMat) };
 typedef char SwKeyBits[SW_KINDS<=32 ? 1 : -1];

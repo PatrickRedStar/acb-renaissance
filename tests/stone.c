@@ -35,6 +35,15 @@ enum { NX=7, NY=6 };
 #elif defined(RDOOR_TEST)
 enum { NX=8, NY=7 };
 #define RESULTS "rdoor-test.txt"
+#elif defined(FRONTON_TEST) || defined(FRONTONC_TEST)
+/* Draw the first 555 triangles of a 560-triangle plane. The unused
+   corner lies outside the central 520 by 200 depth sample. */
+enum { NX=20, NY=14 };
+#ifdef FRONTONC_TEST
+#define RESULTS "frontonc-test.txt"
+#else
+#define RESULTS "fronton-test.txt"
+#endif
 #elif defined(DECO_TEST) || defined(DECOC_TEST)
 enum { NX=8, NY=4 };
 #ifdef DECOC_TEST
@@ -67,7 +76,7 @@ enum { NX=7, NY=2 };
 #endif
 
 #if defined(ROOF_TEST) || defined(MARBLE_TEST) || defined(EAVES_TEST) || defined(TRIM2_TEST) || \
-    defined(DOOR2_TEST) || defined(ORNAMENT_TEST) || defined(WOODDOOR_TEST) || defined(CORNICEC_TEST) || defined(DECOC_TEST)
+    defined(DOOR2_TEST) || defined(ORNAMENT_TEST) || defined(WOODDOOR_TEST) || defined(CORNICEC_TEST) || defined(DECOC_TEST) || defined(FRONTONC_TEST)
 #define TEST_COLOR0
 enum { STRIDE1=8, VS_WORDS=420 };
 #define VS_FILE "4d76bef0.vs"
@@ -80,7 +89,13 @@ enum { STRIDE1=4, VS_WORDS=417 };
 #define VS_ID 0x3ca97557u
 #define TINT 0xffffffffu
 #endif
-enum { W = 640, H = 360, NV = (NX+1)*(NY+1), NT = 2*NX*NY };
+enum { W = 640, H = 360, NV = (NX+1)*(NY+1), CAPACITY = 2*NX*NY };
+#if defined(FRONTON_TEST) || defined(FRONTONC_TEST)
+enum { NT=555 };
+_Static_assert((int)NT<=(int)CAPACITY,"Unexpected test plane");
+#else
+enum { NT=CAPACITY };
+#endif
 typedef struct { SHORT p[4]; BYTE normal[4], tangent[4]; SHORT uv[2]; } Vertex;
 _Static_assert(sizeof(Vertex)==20, "Unexpected vertex size");
 static const D3DVERTEXELEMENT9 layout[] = {
@@ -157,7 +172,7 @@ static void mesh(void) {
         OK(IDirect3DVertexBuffer9_Unlock(vb[s]));
         OK(IDirect3DDevice9_SetStreamSource(d,s,vb[s],0,stride));
     }
-    OK(IDirect3DDevice9_CreateIndexBuffer(d,NT*3*sizeof(WORD),0,D3DFMT_INDEX16,D3DPOOL_MANAGED,&ib,NULL));
+    OK(IDirect3DDevice9_CreateIndexBuffer(d,CAPACITY*3*sizeof(WORD),0,D3DFMT_INDEX16,D3DPOOL_MANAGED,&ib,NULL));
     OK(IDirect3DIndexBuffer9_Lock(ib,0,0,&p,0));
     WORD *idx = p;
     for (int y=0;y<NY;y++) for (int x=0;x<NX;x++) {
@@ -365,8 +380,10 @@ static void readback(const char *test) {
    while raised stone still occludes it. The shorter profiles need a
    shallower cut. Set the projected depth of the 2 m plane to the depth
    of a plane at 2 m minus the cut, keeping the raster footprint fixed. */
-static int slice_test(void) {
-#if defined(DECO_TEST) || defined(DECOC_TEST)
+static float relief_cut(void) {
+#if defined(FRONTON_TEST) || defined(FRONTONC_TEST)
+    const float cut=.001f;
+#elif defined(DECO_TEST) || defined(DECOC_TEST)
     const float cut=.002f;
 #elif defined(MARBLE_TEST) || defined(CORNICE_TEST) || defined(CORNICEC_TEST)
     const float cut=.003f;
@@ -389,6 +406,13 @@ static int slice_test(void) {
 #else
     const float cut=.010f;
 #endif
+    return cut;
+}
+static int depth_cut(float cut,int local) {
+    /* With local data use only the completed wall depth buffer. Wipe
+       arbitrary shader colours without disturbing the surface or Z. */
+    if(local) OK(IDirect3DDevice9_Clear(d,0,NULL,D3DCLEAR_TARGET,
+                                       0xff000000|(TINT&0x00ff00),1,0));
     const float z[4]={0,0,1,-.125f*2.f/(2.f-cut)};
     OK(IDirect3DDevice9_BeginScene(d));
     OK(IDirect3DDevice9_SetVertexShaderConstantF(d,2,z,1));
@@ -411,10 +435,33 @@ static int slice_test(void) {
     OK(IDirect3DSurface9_UnlockRect(copy));
     IDirect3DSurface9_Release(copy);
     IDirect3DSurface9_Release(rt);
+    REQUIRE(front+back==104000);
+    if(local) return front;
     fprintf(out,"DEPTH frame=%d raised=%d lower=%d cut_mm=%d\n",frame,front,back,
             (int)(cut*1000.f+.5f));
-    REQUIRE(front+back==104000 && back>500 && (!frame ? !front:front>10000));
+    REQUIRE(back>500 && (!frame ? !front:front>10000));
     return front;
+}
+static int slice_test(void) {
+    return depth_cut(relief_cut(),0);
+}
+static void local_depth(IDirect3DPixelShader9 *flat) {
+    float save[4],cut=relief_cut();
+    DWORD write;
+    OK(IDirect3DDevice9_GetPixelShaderConstantF(d,0,save,1));
+    OK(IDirect3DDevice9_GetRenderState(d,D3DRS_ZWRITEENABLE,&write));
+    OK(IDirect3DDevice9_SetRenderState(d,D3DRS_ZWRITEENABLE,FALSE));
+    OK(IDirect3DDevice9_SetPixelShader(d,flat));
+    int low=depth_cut(cut*.2f,1);
+    int mid=depth_cut(cut,1);
+    int high=depth_cut(.040f,1);
+    OK(IDirect3DDevice9_SetPixelShaderConstantF(d,0,save,1));
+    OK(IDirect3DDevice9_SetPixelShader(d,ps));
+    OK(IDirect3DDevice9_SetRenderState(d,D3DRS_ZWRITEENABLE,write));
+    restored();
+    fprintf(out,"LOCAL frame=%d low=%d mid=%d high=%d cut_um=%d\n",
+            frame,low,mid,high,(int)(1000000.f*cut+.5f));
+    REQUIRE(low>0 && low<=104000 && mid<=low && high==0);
 }
 #if defined(DOOR_TEST) || defined(DOOR2_TEST)
 static int panel_pixels(int stepped) {
@@ -457,6 +504,10 @@ static void fullwall(void) {
         restored();
         mesh+=status==2; parallax+=status==1;
         OK(IDirect3DDevice9_EndScene(d));
+        if(frame==78) {
+            REQUIRE(status==2);
+            local_depth(orig);
+        }
         OK(IDirect3DDevice9_Present(d,NULL,NULL,NULL,NULL));
     }
     fprintf(out,"WALL frames=80 mesh=%d parallax=%d warmup=%d restored=80\n",mesh,parallax,80-mesh-parallax);

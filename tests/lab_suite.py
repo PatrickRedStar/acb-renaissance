@@ -3,16 +3,16 @@ import argparse, hashlib, json, os, re, struct, subprocess, sys
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1]
 FIXTURES=('stone','roof','basestone','marble','eaves','door','trim2','trim1','door2','ornament',
-          'castle','wooddoor','rdoor','cornice','cornicec','deco','decoc','atmos','paving','dressing')
+          'castle','wooddoor','rdoor','cornice','cornicec','deco','decoc','fronton','frontonc','atmos','paving','dressing')
 SOURCES=('tests/stone.c','tests/dressing_gpu.c','tests/paving_gpu.c','tests/test_paving.py','tests/adapter.c','tests/bridge.c','tests/atmos.c',
          'tests/run.sh','tests/launch.sh','tests/test_lab.py','tests/lab_suite.py','tests/test_basis.py','tests/profiles.c','tests/test_lineage.py',
-         'tests/panels.c','tests/profile_grid.h',
+         'tests/panels.c','tests/profile_grid.h','tests/cornice.c','tests/front_angles.c',
          'tools/next.py','tools/build.py','tools/baseline.py','stable/release.json','stable/gfx_hd.tsv')
 FILES=tuple(n+'.exe' for n in FIXTURES)+('wide.ps','soft.ps','test.ps','test.vs','gfx_lab.dll','run.sh','launch.sh',
     '3ca97557.vs','4d76bef0.vs','6ee815b7.vs','90aab900.ps','gfx_hd/grit.tex')+tuple(
     'gfx_hd/w_'+key+'.tex' for key in ('0ee03349','fc1f7b74','8cf6cf8c','4ca101b6','a9ad9535','f1349b86',
                                             '9f798707','8e294ee9','0567e7f1','b1ac1478',
-                                            '3d35fdda','56fe7441','8737c7d1','99ec77c0','0c66edee'))
+                                            '3d35fdda','56fe7441','8737c7d1','99ec77c0','0c66edee','5df42f6c'))
 
 def require(ok,reason):
     if not ok: raise ValueError(reason)
@@ -81,7 +81,10 @@ def interpret(name,text):
     baseline,=numbers(r'^SLOPE frame=1 changed=(\d+)$')
     slope,=numbers(r'^SLOPE frame=77 changed=(\d+)$')
     require(baseline==0 and 1000<slope<=104000,'Missing relief lighting for '+name)
-    rim={}
+    low,mid,high,cut=numbers(r'^LOCAL frame=78 low=(\d+) mid=(\d+) high=(\d+) cut_um=(\d+)$')
+    require(0<low<=104000 and high==0 and 0<=mid<=low and 0<cut<40000,
+            'Invalid depth from local height map for '+name)
+    rim={'local_depth':dict(low=low,mid=mid,high=high,cut_um=cut)}
     if name in ('door','door2'):
         old,stepped,repeat=numbers(r'^PANEL old=(\d+) stepped=(\d+) repeat=(\d+)$')
         require(104000>old>stepped>10000 and stepped==repeat,'Invalid door depth result')
@@ -106,7 +109,7 @@ def check_chunks(lab,name):
     require(h[:3]==(0x314d4253,1,0) and h[3] and 0<h[4]<=80,'Unexpected mesh header')
     first=0
     keys=[int(Path(f).stem[2:],16) for f in FILES if f.startswith('gfx_hd/w_')]
-    aliases={'cornicec':'cornice','decoc':'deco'}
+    aliases={'cornicec':'cornice','decoc':'deco','frontonc':'fronton'}
     primary=[f for f in FIXTURES[:-3] if f not in aliases]
     require(len(keys)==len(primary),'Missing material key')
     key=keys[primary.index(aliases.get(name,name))]
