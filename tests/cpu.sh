@@ -16,6 +16,7 @@ python3 -B tests/test_evidence.py
 python3 -B tests/test_episodes.py
 python3 -B tests/test_materials.py
 python3 -B tests/test_pair_index.py
+python3 -B tests/test_signals.py
 python3 -B tests/test_baseline.py
 python3 -B tests/test_selector.py
 python3 -B tests/test_compare_frames.py
