@@ -1,0 +1,6 @@
+/* свет неба и домов по направлениям: 32x32, вся сфера нормалей в квадрате (октаэдр). Делим на средний свет: выходит, насколько эта сторона светлее и теплее средней. s0 небо, s1 дома (pano.hlsl, верхняя полусфера) */
+sampler2D S0 : register(s0); sampler2D S1 : register(s1);
+float4 main(float2 uv : TEXCOORD0) : COLOR { float2 t = uv*2 - 1; float3 n = float3(t, 1 - abs(t.x) - abs(t.y)); if (n.z < 0) n.xy = (1 - abs(n.yx))*(n.xy >= 0 ? 1 : -1); n = normalize(n); float3 e = 0, a = 0; float we = 1e-3, wa = 1e-3;
+    [unroll] for (int i = 0; i < 64; i++) { float2 u = (float2(i%8, i/8) + .5)/8, q = u*2 - 1, x = float2(q.x + q.y, q.x - q.y)*.5; float3 v = float3(x, max(1 - abs(x.x) - abs(x.y), .001)); float l = length(v); v /= l; float o = 1/(l*l*l); float4 k0 = tex2Dlod(S0, float4(u, 0, 0)), k1 = tex2Dlod(S1, float4(u, 0, 0)); float h = saturate(k1.w*1.15 - .1), c = max(k0.w, h); float3 b = lerp(k0.xyz, k1.xyz, h); b *= b;
+        a += b*c*o; wa += c*o; float w = max(dot(v, n), 0)*o; e += b*c*w; we += c*w; w = max(dot(float3(v.xy, -v.z), n), 0)*o; e += b*c*w*.3; we += c*w; }      /* снизу земля: свет того же бока, но втрое слабее */
+    a = a/wa*.8 + 1e-3; return float4(clamp(e/we/a, .3, 2.2), saturate(wa*.03)); }

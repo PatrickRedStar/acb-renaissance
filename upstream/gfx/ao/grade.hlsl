@@ -1,0 +1,11 @@
+/* цвет: снимает общую жёлтую пелену. Стоит на месте прохода игры, который накладывает её цветовую таблицу (c16c765e). Числа и защита кожи подобраны Codex, ai_textures/grade.py: свет тёплый, тени холоднее, яркость точки не меняется, ночью (I.b > .755) выключается сам.
+   s0 кадр, s1 таблица, c0, c1 её масштаб и сдвиг — от игры. s2 средний оттенок кадра (grmb.hlsl), s3 глубина. G: доля таблицы, сила, сила неба, 0. Таблица игры делает из .82 чистый белый, поэтому к ярким местам её доля сходит на нет: камень на солнце и облака сохраняют фактуру */
+sampler2D C : register(s0); sampler3D L : register(s1); sampler2D Im : register(s2); sampler2D Dp : register(s3); float4 k0 : register(c0); float4 k1 : register(c1); float4 G : register(c200); float4 Pz : register(c201);
+#define LW float3(.2126, .7152, .0722)
+float3 lin(float3 a) { return lerp(pow((a + .055)/1.055, 2.4), a/12.92, step(a, .04045)); }
+float3 srgb(float3 a) { a = saturate(a); return lerp(1.055*pow(max(a, 1e-6), 1/2.4) - .055, a*12.92, step(a, .0031308)); }
+float4 main(float2 uv : TEXCOORD0) : COLOR { float3 c = tex2Dlod(C, float4(uv, 0, 0)).xyz, l = lerp(c, tex3Dlod(L, float4(c*k0.xyz + k1.xyz, 0)).xyz, G.x*(1 - smoothstep(.55, .95, dot(c, LW)))), x = lin(l); float2 I = max(tex2Dlod(Im, float4(.5, .5, 0, 0)).xz, 1e-4); float y = dot(x, LW), k = G.y*(1 - smoothstep(.53, .755, I.y));
+    float2 ds = pow(clamp(float2(.99, 1.18)/I, float2(.78, 1), float2(1.08, 2.2)), k) - 1, dh = pow(clamp(float2(1.115, .825)/I, float2(.78, 1), float2(1.08, 2.2)), k) - 1; float t = smoothstep(.28, .75, sqrt(y)); float2 d = lerp(ds, dh, t);
+    float inv = 1/max(y, 1e-5), red = max(x.x - x.y, 0)*inv, ye = (x.y - x.z)*inv, f = saturate(2.8*ye - .9*red)*saturate(1.32 - 1.08*red)*(1 - .3*saturate((y - .55)*3)); d.x = max(d.x, -.125*(1 - t*t) - .55*red);
+    float3 r = x*float3(1 + f*d.x, 1, 1 + f*d.y); float z = Pz.y/min(tex2Dlod(Dp, float4(uv, 0, 0)).x - Pz.x, -1e-6); r = lerp(r, lerp(float3(.68, 1, 1.35), float3(1.34, 1, .69), smoothstep(.205, .515, y))*y, saturate(z*.001 - 1.5)*G.z*k);
+    r *= y/max(dot(r, LW), 1e-10); float m = max(r.x, max(r.y, r.z)); r = y + (r - y)*min(1, (1 - y)/max(m - y, 1e-7)); r = lerp(r, x, saturate((y - .945)*20)); return float4(srgb(r), 0); }
