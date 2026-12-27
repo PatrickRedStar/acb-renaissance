@@ -1,0 +1,64 @@
+/* Test bridge for the exact adapter header compiled into the plugin. */
+#define COBJMACROS
+#define WIN32_LEAN_AND_MEAN
+#include <windows.h>
+#include <d3d9.h>
+#include <stdio.h>
+#include <stdarg.h>
+#include <math.h>
+#include <string.h>
+typedef IDirect3DDevice9 Dev;
+static int frameNo;
+static float ab(float x) { return fabsf(x); }
+static float sq(float x) { return sqrtf(x); }
+/* Keep expected counts independent of the production resolution planner.
+   At subdivision D each source face yields (D+1)(D+2)/2 vertices and D² faces. */
+#if defined(ROOF_TEST)
+enum { faces=216, expected_vertices=33048, expected_faces=55296, expected_bit=1 }; /* D=16 */
+#define TARGET_NORMAL 0xc3e1033cu
+#define TARGET_KEY 0xfc1f7b74u
+#elif defined(BASESTONE_TEST)
+enum { faces=238, expected_vertices=32368, expected_faces=53550, expected_bit=4 }; /* D=15 */
+#define TARGET_NORMAL 0xf56101c5u
+#define TARGET_KEY 0x8cf6cf8cu
+#elif defined(MARBLE_TEST)
+enum { faces=54, expected_vertices=34020, expected_faces=62424, expected_bit=8 }; /* D=34 */
+#define TARGET_NORMAL 0x600bb116u
+#define TARGET_KEY 0x4ca101b6u
+#else
+enum { faces=28, expected_vertices=34300, expected_faces=64512, expected_bit=2 }; /* D=48 */
+#define TARGET_NORMAL 0x37b3f468u
+#define TARGET_KEY 0x0ee03349u
+#endif
+static unsigned submits;
+static HRESULT base(Dev*d,D3DPRIMITIVETYPE t,INT b,UINT mi,UINT nv,UINT s,UINT n) {
+    if(t!=D3DPT_TRIANGLELIST || b || mi || nv!=expected_vertices || s || n!=expected_faces) return E_FAIL;
+    submits++;
+    return IDirect3DDevice9_DrawIndexedPrimitive(d,t,b,mi,nv,s,n);
+}
+static void Log(const char *fmt,...) {
+    va_list args;
+    va_start(args,fmt);
+    vprintf(fmt,args);
+    va_end(args);
+    puts("");
+    fflush(stdout);
+}
+#include "../next/surfaces/stone_d9.h"
+int stone_test(Dev *d, IDirect3DTexture9 *height, int frame, UINT nv, HRESULT *result) {
+    frameNo=frame;
+    if(frame==1) {
+        int kind=swClass(TARGET_NORMAL,TARGET_KEY);
+        if(kind<0 || kind>=SW_KINDS || (1u<<kind)!=expected_bit) return -1;
+        swInit(d);
+    }
+    int hit=swDraw(d,height,0,0,nv,0,faces,TARGET_KEY,result);
+    if(frame==80) {
+        printf("STONE successful=%u submitted=%u\n",sw.drawn,submits);
+        const SwStat *stats=&sw.stats[swClass(TARGET_NORMAL,TARGET_KEY)];
+        if(sw.drawn!=submits || sw.error || sw.drawnKeys!=expected_bit ||
+           stats->candidate!=80 || stats->render!=2 || stats->drawn!=sw.drawn) hit=-1;
+        swRelease();
+    }
+    return hit;
+}

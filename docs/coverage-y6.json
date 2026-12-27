@@ -1,0 +1,414 @@
+{
+  "files": 29,
+  "recorded_ps_90aab900": 0,
+  "note": "Recorded PS 4ed5e883 matches controls. Runtime psHash, mesh and pass eligibility remain unknown.",
+  "colors": {
+    "8cf6cf8c": {
+      "normal": "f56101c5",
+      "material": "RMA_M_BaseStone_01A",
+      "known_wall": true,
+      "L8_1024x1024_11mips": true,
+      "pairs": {
+        "s0/s1": {
+          "draws": 41,
+          "frames": 11,
+          "faces": {
+            "158": 26,
+            "238": 15
+          },
+          "vs_ps": {
+            "3ca97557/4ed5e883": 35,
+            "3ca97557/fd72b085": 5,
+            "7f9b3380/4ed5e883": 1
+          }
+        },
+        "s0/s2": {
+          "draws": 528,
+          "frames": 28,
+          "faces": {
+            "64": 72,
+            "24": 51,
+            "72": 38,
+            "10": 35,
+            "48": 28,
+            "405": 19,
+            "60": 17,
+            "93": 17
+          },
+          "vs_ps": {
+            "eccbb5a1/54b3e5b5": 285,
+            "f46bd9c9/54b3e5b5": 193,
+            "60fa86e6/5e01b003": 14,
+            "3ca97557/4ed5e883": 9,
+            "eccbb5a1/dea18b78": 5,
+            "60fa86e6/a7e79a50": 4
+          }
+        }
+      },
+      "same_recorded_ps_as_controls": {
+        "draws": 35,
+        "frames": 11,
+        "faces": {
+          "158": 24,
+          "238": 11
+        },
+        "vs_ps": {
+          "3ca97557/4ed5e883": 35
+        }
+      }
+    },
+    "4ca101b6": {
+      "normal": "600bb116",
+      "material": "RMA_All_Broken_Marble_01A",
+      "known_wall": true,
+      "L8_1024x1024_11mips": true,
+      "pairs": {
+        "s0/s1": {
+          "draws": 8,
+          "frames": 6,
+          "faces": {
+            "54": 4,
+            "106": 2,
+            "424": 1,
+            "385": 1
+          },
+          "vs_ps": {
+            "4d76bef0/4ed5e883": 6,
+            "3ca97557/4ed5e883": 2
+          }
+        },
+        "s1/s3": {
+          "draws": 12,
+          "frames": 6,
+          "faces": {
+            "344": 3,
+            "299": 2,
+            "158": 2,
+            "317": 1,
+            "176": 1,
+            "64": 1,
+            "65": 1,
+            "12": 1
+          },
+          "vs_ps": {
+            "eccbb5a1/dea18b78": 4,
+            "eccbb5a1/54b3e5b5": 3,
+            "f46bd9c9/54b3e5b5": 1,
+            "eccbb5a1/5e01b003": 1,
+            "f46bd9c9/dea18b78": 1,
+            "60fa86e6/8bf68550": 1
+          }
+        }
+      },
+      "same_recorded_ps_as_controls": {
+        "draws": 8,
+        "frames": 6,
+        "faces": {
+          "54": 4,
+          "106": 2,
+          "424": 1,
+          "385": 1
+        },
+        "vs_ps": {
+          "4d76bef0/4ed5e883": 6,
+          "3ca97557/4ed5e883": 2
+        }
+      }
+    },
+    "3c8bcb93": {
+      "normal": "5f047322",
+      "material": "RMA_TrimBrickOutside_PTN_01",
+      "known_wall": true,
+      "L8_1024x1024_11mips": true,
+      "pairs": {
+        "s0/s1": {
+          "draws": 3,
+          "frames": 1,
+          "faces": {
+            "1729": 2,
+            "609": 1
+          },
+          "vs_ps": {
+            "4d76bef0/4ed5e883": 3
+          }
+        }
+      },
+      "same_recorded_ps_as_controls": {
+        "draws": 1,
+        "frames": 1,
+        "faces": {
+          "609": 1
+        },
+        "vs_ps": {
+          "4d76bef0/4ed5e883": 1
+        }
+      }
+    },
+    "55b92664": {
+      "normal": "672b6a85",
+      "material": "RMA_All_PavingStone_01A",
+      "known_wall": true,
+      "L8_1024x1024_11mips": true,
+      "pairs": {
+        "s0/s1": {
+          "draws": 4,
+          "frames": 1,
+          "faces": {
+            "4": 1,
+            "50": 1,
+            "13": 1,
+            "24": 1
+          },
+          "vs_ps": {
+            "3ca97557/fd72b085": 4
+          }
+        },
+        "s0/s2": {
+          "draws": 550,
+          "frames": 23,
+          "faces": {
+            "27": 10,
+            "3": 9,
+            "1": 9,
+            "382": 7,
+            "4": 7,
+            "40": 7,
+            "2": 7,
+            "60": 7
+          },
+          "vs_ps": {
+            "6ee815b7/e2251dca": 407,
+            "eccbb5a1/1076b2cd": 104,
+            "f46bd9c9/1076b2cd": 29,
+            "eccbb5a1/54b3e5b5": 7,
+            "f46bd9c9/54b3e5b5": 1,
+            "eccbb5a1/11120388": 1
+          }
+        },
+        "s1/s3": {
+          "draws": 54,
+          "frames": 16,
+          "faces": {
+            "52": 25,
+            "1162": 5,
+            "1385": 5,
+            "1390": 5,
+            "3993": 4,
+            "16": 2,
+            "2494": 1,
+            "6": 1
+          },
+          "vs_ps": {
+            "0e2e597a/c63dc24b": 18,
+            "f46bd9c9/1076b2cd": 11,
+            "0e2e597a/8a32f21f": 8,
+            "f46bd9c9/6da54c1d": 7,
+            "f46bd9c9/626a6ae3": 7,
+            "eccbb5a1/1076b2cd": 3
+          }
+        }
+      },
+      "same_recorded_ps_as_controls": {
+        "draws": 0,
+        "frames": 0,
+        "faces": {},
+        "vs_ps": {}
+      }
+    },
+    "41d2a220": {
+      "normal": "022b08f8",
+      "material": "RMA_All_DestructBricks_01A",
+      "known_wall": true,
+      "L8_1024x1024_11mips": true,
+      "pairs": {
+        "s0/s2": {
+          "draws": 3,
+          "frames": 1,
+          "faces": {
+            "288": 2,
+            "178": 1
+          },
+          "vs_ps": {
+            "eccbb5a1/54b3e5b5": 3
+          }
+        },
+        "s1/s3": {
+          "draws": 350,
+          "frames": 24,
+          "faces": {
+            "64": 72,
+            "24": 39,
+            "72": 38,
+            "10": 36,
+            "48": 28,
+            "405": 19,
+            "60": 17,
+            "100": 14
+          },
+          "vs_ps": {
+            "f46bd9c9/54b3e5b5": 179,
+            "eccbb5a1/54b3e5b5": 132,
+            "60fa86e6/5e01b003": 14,
+            "0e2e597a/8a32f21f": 9,
+            "9651d338/6c45078c": 8,
+            "f46bd9c9/7bdb77c5": 3
+          }
+        }
+      },
+      "same_recorded_ps_as_controls": {
+        "draws": 0,
+        "frames": 0,
+        "faces": {},
+        "vs_ps": {}
+      }
+    },
+    "a9ad9535": {
+      "normal": "c0998276",
+      "material": "RMA_All_Roof_Elements_01A",
+      "known_wall": true,
+      "L8_1024x1024_11mips": true,
+      "pairs": {
+        "s0/s1": {
+          "draws": 242,
+          "frames": 24,
+          "faces": {
+            "86": 21,
+            "159": 18,
+            "236": 16,
+            "151": 15,
+            "2": 12,
+            "127": 11,
+            "118": 11,
+            "61": 11
+          },
+          "vs_ps": {
+            "4d76bef0/4ed5e883": 162,
+            "3ca97557/4ed5e883": 54,
+            "0a670c78/4ed5e883": 13,
+            "4d76bef0/fd72b085": 9,
+            "0a670c78/fd72b085": 2,
+            "3ca97557/fd72b085": 1
+          }
+        }
+      },
+      "same_recorded_ps_as_controls": {
+        "draws": 216,
+        "frames": 23,
+        "faces": {
+          "86": 21,
+          "151": 15,
+          "236": 13,
+          "2": 12,
+          "118": 11,
+          "127": 10,
+          "49": 10,
+          "61": 9
+        },
+        "vs_ps": {
+          "4d76bef0/4ed5e883": 162,
+          "3ca97557/4ed5e883": 54
+        }
+      }
+    },
+    "0ee03349": {
+      "normal": "37b3f468",
+      "material": "RMA_All_OldStone_01A",
+      "known_wall": true,
+      "L8_1024x1024_11mips": true,
+      "pairs": {
+        "s0/s1": {
+          "draws": 3,
+          "frames": 2,
+          "faces": {
+            "40": 2,
+            "28": 1
+          },
+          "vs_ps": {
+            "3ca97557/4ed5e883": 3
+          }
+        },
+        "s0/s2": {
+          "draws": 71,
+          "frames": 19,
+          "faces": {
+            "18": 19,
+            "40": 6,
+            "14": 6,
+            "36": 5,
+            "2": 3,
+            "28": 2,
+            "65": 2,
+            "299": 2
+          },
+          "vs_ps": {
+            "eccbb5a1/6da54c1d": 27,
+            "f46bd9c9/1076b2cd": 23,
+            "6ee815b7/e2251dca": 7,
+            "eccbb5a1/1076b2cd": 6,
+            "eccbb5a1/dea18b78": 4,
+            "f46bd9c9/54b3e5b5": 2
+          }
+        }
+      },
+      "same_recorded_ps_as_controls": {
+        "draws": 3,
+        "frames": 2,
+        "faces": {
+          "40": 2,
+          "28": 1
+        },
+        "vs_ps": {
+          "3ca97557/4ed5e883": 3
+        }
+      }
+    },
+    "fc1f7b74": {
+      "normal": "c3e1033c",
+      "material": "RMA_All_Roof_Tiles_01A",
+      "known_wall": true,
+      "L8_1024x1024_11mips": true,
+      "pairs": {
+        "s0/s1": {
+          "draws": 254,
+          "frames": 24,
+          "faces": {
+            "216": 22,
+            "253": 21,
+            "56": 18,
+            "394": 15,
+            "613": 12,
+            "225": 12,
+            "187": 12,
+            "340": 11
+          },
+          "vs_ps": {
+            "4d76bef0/4ed5e883": 158,
+            "3ca97557/4ed5e883": 66,
+            "0a670c78/4ed5e883": 13,
+            "4d76bef0/fd72b085": 8,
+            "0a0d479f/4ed5e883": 4,
+            "0a670c78/fd72b085": 2
+          }
+        }
+      },
+      "same_recorded_ps_as_controls": {
+        "draws": 217,
+        "frames": 23,
+        "faces": {
+          "253": 21,
+          "216": 18,
+          "394": 15,
+          "225": 12,
+          "613": 10,
+          "340": 10,
+          "93": 10,
+          "187": 9
+        },
+        "vs_ps": {
+          "4d76bef0/4ed5e883": 151,
+          "3ca97557/4ed5e883": 66
+        }
+      }
+    }
+  }
+}

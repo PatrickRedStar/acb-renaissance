@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+# Synthetic geometry, shader and installer tests. No game or capture.
+set -eu
+cd "$(dirname "$0")/.."
+T=$(mktemp -d)
+trap 'rm -rf -- "$T"' EXIT
+export TMPDIR="$T" PYTHONDONTWRITEBYTECODE=1 OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1
+for source in tests/mesh.c tests/relief.c tests/budget.c next/dressing/test_dressing.c; do
+    echo "$source"
+    clang -std=c11 -O1 -g -fsanitize=address,undefined -fno-sanitize-recover=all -Wall -Wextra -Werror "$source" -lm -o "$T/check"
+    "$T/check"
+done
+python3 -B next/light/test_light.py
+if [[ -f tests/test_package.py ]]; then python3 -B tests/test_package.py; fi
+python3 -B tests/test_selector.py
+python3 -B tests/test_compare_frames.py
+python3 -B tests/test_activation.py
+echo 'CPU suite OK'

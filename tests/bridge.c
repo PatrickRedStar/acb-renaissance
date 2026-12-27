@@ -1,0 +1,32 @@
+/* This file is appended ONLY to a disposable copy of blades.c for lab tests.
+   No vtable hooks, no game executable. Use the actual wall() path. */
+int TestStoneWall(Dev *device, int fr, UINT count, UINT faces,
+                                     void (*logger)(const char*,...)) {
+    if(fr==1) {
+        Log=logger;
+        InitializeCriticalSection(&hlL); InitializeCriticalSection(&suL);
+        base=device->lpVtbl->DrawIndexedPrimitive;
+        wallInit(device);
+    }
+    static const struct { UINT faces,bit; DWORD pair[4]; } material[]={
+        {28, 2,{0x37b3f468,0x0ee03349,0,0}},
+        {216,1,{0xc3e1033c,0xfc1f7b74,0,0}},
+        {238,4,{0xf56101c5,0x8cf6cf8c,0,0}},
+        {54, 8,{0x600bb116,0x4ca101b6,0,0}}
+    };
+    UINT m=0, len=sizeof material/sizeof *material;
+    while(m<len && material[m].faces!=faces) ++m;
+    if(m==len) return -1;
+    frameNo=1000+fr;
+    unsigned before=sw.drawn;
+    HRESULT result=E_FAIL;
+    int did=wall(device,material[m].pair,D3DPT_TRIANGLELIST,0,0,count,0,faces,&result);
+    if((did && FAILED(result)) || sw.error) return -1;
+    int x=sw.drawn!=before ? 2:did;
+    if(fr==80) {
+        int passed=sw.drawnKeys==material[m].bit;
+        swRelease();
+        if(!passed) return -1;
+    }
+    return x;
+}

@@ -1,0 +1,116 @@
+#!/usr/bin/env python3
+"""Build four isolated x86 D3D9 fixtures. Never starts Wine or the game.
+
+Use --work for a tools/next.py output (or a new directory to build one).
+Use --game for a local read-only source containing gfx_sh/ and gfx_hd/.
+Use --lab for a fresh directory outside the repository and the game.
+The disposable lab contains local data. Do not redistribute it.
+"""
+import argparse
+import json
+import os
+from pathlib import Path
+import runpy
+import shutil
+import struct
+import subprocess
+import sys
+import tempfile
+
+
+HERE = Path(__file__).resolve().parent
+ROOT = HERE.parent
+SHADERS = {"3ca97557.vs": 417, "4d76bef0.vs": 420, "90aab900.ps": 1145}
+MAPS = ("w_fc1f7b74.tex", "w_0ee03349.tex", "w_8cf6cf8c.tex", "w_4ca101b6.tex", "grit.tex")
+PROGRAMS = (("stone.exe", []), ("roof.exe", ["-DROOF_TEST=1"]),
+            ("basestone.exe", ["-DBASESTONE_TEST=1"]), ("marble.exe", ["-DMARBLE_TEST=1"]))
+
+
+def local_data(game, lab):
+    for name, words in SHADERS.items():
+        src = game / "gfx_sh" / name
+        if src.stat().st_size != words * 4:
+            raise ValueError(f"Unexpected shader size: {name}")
+        data = src.read_bytes()
+        h = 2166136261
+        for b in data:
+            h = ((h ^ b) * 16777619) & 0xFFFFFFFF
+        if h != int(src.stem, 16):
+            raise ValueError(f"Unexpected shader hash: {name}")
+        (lab / name).write_bytes(data)
+    (lab / "gfx_hd").mkdir()
+    for name in MAPS:
+        src = game / "gfx_hd" / name
+        with src.open("rb") as f:
+            header = f.read(20)
+            if (header != struct.pack("<4s4I", b"HD01", 1024, 1024, 50, 11)
+                    or os.fstat(f.fileno()).st_size != 20 + sum(4**i for i in range(11))):
+                raise ValueError(f"Expected 1024-square L8 texture with 11 levels: {name}")
+            with (lab / "gfx_hd" / name).open("xb") as out:
+                out.write(header)
+                shutil.copyfileobj(f, out)
+
+
+def prepare(work, game, lab):
+    for path in (work, lab):
+        if path.is_relative_to(ROOT) or path.is_relative_to(game):
+            raise ValueError("Both work and lab must be outside the repository and game")
+    if lab.is_relative_to(work) or work.is_relative_to(lab) or game.is_relative_to(lab):
+        raise ValueError("Use separate directories for the build and lab")
+    if lab.exists():
+        raise ValueError("Choose a fresh lab directory")
+    sys.path.insert(0, str(ROOT / "tools"))
+    from build import FLAGS, clone_tree, plugin, sha
+
+    if not work.exists():
+        api = runpy.run_path(str(ROOT / "tools/next.py"))
+        api["build"](work, api["LAYERS"])
+    g = work / "gfx"
+    info = json.loads((work / "dist/candidate.json").read_text())
+    if (info["branch"] != "next" or "surfaces" not in info["layers"]
+            or info["flags"] != FLAGS):
+        raise ValueError("Expected a next build with the surfaces layer")
+    for name in ("stone_d9.h", "stone_mesh.h", "stone_budget.h"):
+        if sha(g / name) != sha(ROOT / "next/surfaces" / name):
+            raise ValueError("Surface sources changed. Rebuild next first.")
+    if sha(g / "plug.sh") != sha(ROOT / "upstream/gfx/plug.sh"):
+        raise ValueError("Unexpected plugin build script")
+    lab.mkdir(mode=0o700,parents=True)
+    local_data(game, lab)
+    # Keep the instrumented symbol out of both release modules. build.plugin()
+    # writes all of its intermediates into this private temporary tree.
+    with tempfile.TemporaryDirectory(dir=lab) as tmp:
+        copy = clone_tree(Path(tmp) / "build")
+        for src in g.glob("*.h"):
+            shutil.copyfile(src, copy / src.name)
+        (copy / "blades.c").write_text((g / "blades.c").read_text() + "\n" +
+                                      (HERE / "bridge.c").read_text())
+        text = (g / "plug.sh").read_text()
+        exports = r"EXPORTS\nAttach\n"
+        if text.count(exports) != 1:
+            raise ValueError("Missing or ambiguous export list in plug.sh")
+        (copy / "plug.sh").write_text(text.replace(exports, exports + r"TestStoneWall\n"))
+        dll = plugin(copy, "gfx_lab", flags=info["flags"])
+        pe = subprocess.check_output(["i686-w64-mingw32-objdump", "-p", dll], text=True)
+        if not any(row.strip().endswith(" TestStoneWall") for row in pe.splitlines()):
+            raise ValueError("Missing TestStoneWall export")
+        shutil.copyfile(dll, lab / dll.name)
+    for exe, defines in PROGRAMS:
+        subprocess.run(["i686-w64-mingw32-gcc", "-O2", "-Wall", "-Werror", "-msse2",
+                        "-mfpmath=sse", "-static", *defines, HERE / "stone.c",
+                        HERE / "adapter.c", "-ld3d9", "-luser32", "-o", lab / exe], check=True)
+    for name in ("run.sh","launch.sh"):
+        shutil.copy(HERE / name, lab / name)
+    print("Built stone.exe (28 faces), roof.exe (216 faces, COLOR0), "
+          "basestone.exe (238 faces) and marble.exe (54 faces, COLOR0). No runtime started.")
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    for option in ("game", "lab", "work"):
+        parser.add_argument("--" + option, type=Path, required=True)
+    options = parser.parse_args()
+    try:
+        prepare(options.work.resolve(), options.game.resolve(strict=True), options.lab.resolve())
+    except (OSError,ValueError,subprocess.CalledProcessError) as exc:
+        parser.error(str(exc))

@@ -1,0 +1,422 @@
+/* Adaptive relief on selected opaque materials. Included once above wall() in gfx/walls.h.
+   Bound to the verified DX9 shader pair. Does not touch collision, physics,
+   animation, archives, the proxy DLL, or original vertex/index data. */
+#ifndef STONE_D9_H
+#define STONE_D9_H
+#include "stone_mesh.h"
+#include "stone_budget.h"
+#define SW_SLOTS SW_ACTIVE
+typedef struct {
+    unsigned candidate, gate, render, shader, source, budget, distant, invalid, busy, pending, drawn;
+    unsigned stamp, details;
+} SwStat;
+#define SW_SLICE_VERTICES 2600
+typedef struct {
+    SwInput input;
+    SwPlan plan;
+    IDirect3DVertexBuffer9 *vb;
+    IDirect3DIndexBuffer9 *ib;
+    int seen,done,start;
+    DWORD key;
+    float amplitude;
+    SwU8 map[SW_SIDE*SW_SIDE];
+    int mapOK;
+    float scale;
+} SwSlot;
+static struct {
+    Dev *dev;
+    IDirect3DVertexShader9 *vs[2],*orig[2];
+    SwBudget budget;
+    SwStat stats[SW_KINDS];
+    int kind;
+    IDirect3DVertexDeclaration9 *decl;
+    SwSlot slot[SW_SLOTS];
+    int lastSlice, mode, logged, error;
+    unsigned seenKeys, drawnKeys;
+    unsigned drawn, attempted;
+} sw;
+typedef struct {
+    IDirect3DVertexShader9 *vs;
+    IDirect3DVertexDeclaration9 *decl;
+    IDirect3DVertexBuffer9 *vb[2];
+    IDirect3DIndexBuffer9 *ib;
+    UINT ofs[2], stride[2];
+    float scale,eye[4];
+    int colored;
+    SwPlace id;
+} SwOld;
+static void swLog(int id,int a,int b) {
+    if (sw.logged & (1<<id)) return;
+    sw.logged|=1<<id;
+    Log("STONE code=%d frame=%d a=%d b=%d",id,frameNo,a,b);
+}
+/* Diagnostic rows are cumulative per material. The first reason of each
+   category is recorded once, including actual pool/usage on refusal. */
+static void swDetail(unsigned what,DWORD a,DWORD b) {
+    SwStat *z=sw.stats+sw.kind;
+    if(z->details & (1u<<what)) return;
+    z->details|=1u<<what;
+    Log("RELIEF detail=%x code=%d a=%x b=%x",swMat[sw.kind].key,what,a,b);
+}
+static void swReport(SwStat *z) {
+    if((unsigned)frameNo-z->stamp<600u && z->candidate!=1) return;
+    z->stamp=frameNo;
+    Log("RELIEF count=%x frame=%d seen=%d gate=%d state=%d vs=%d source=%d budget=%d far=%d invalid=%d full=%d pending=%d drawn=%d",
+        swMat[sw.kind].key,frameNo,z->candidate,z->gate,z->render,z->shader,z->source,z->budget,z->distant,z->invalid,z->busy,z->pending,z->drawn);
+}
+static void swFreeSlot(SwSlot *c) {
+    if(c->vb) IDirect3DVertexBuffer9_Release(c->vb);
+    if(c->ib) IDirect3DIndexBuffer9_Release(c->ib);
+    c->vb=0; c->ib=0; c->done=0; c->input.count=0; c->mapOK=0;
+}
+static void swRelease(void) {
+    for(int i=0;i<SW_SLOTS;i++) swFreeSlot(sw.slot+i);
+    if(sw.decl) IDirect3DVertexDeclaration9_Release(sw.decl);
+    for(int k=0;k<2;k++) if(sw.vs[k]) IDirect3DVertexShader9_Release(sw.vs[k]);
+    for(int k=0;k<2;k++) if(sw.orig[k]) IDirect3DVertexShader9_Release(sw.orig[k]);
+    memset(&sw,0,sizeof(sw));
+}
+static void swInit(Dev *d) {
+    char v[8]={0};
+    swRelease(); sw.dev=d; sw.lastSlice=-1;
+    DWORD len=GetEnvironmentVariableA("ACB_STONE",v,8);
+    /* Only the separately selected experimental module enables geometry.
+       Optional 0 = full bypass, 1 = observation, 2 = geometry. */
+    sw.mode=!len ? 2 : (len==1 && v[0]=='2' ? 2 : len==1 && v[0]=='1' ? 1 : 0);
+    swLog(0,sw.mode,SW_NV);
+}
+static void swDrop(SwOld *o) {
+    if(o->vs) IDirect3DVertexShader9_Release(o->vs);
+    if(o->decl) IDirect3DVertexDeclaration9_Release(o->decl);
+    for(int i=0;i<2;i++) if(o->vb[i]) IDirect3DVertexBuffer9_Release(o->vb[i]);
+    if(o->ib) IDirect3DIndexBuffer9_Release(o->ib);
+}
+/* Only a regular opaque pass which writes depth. Never force ZFUNC.
+   Camera check excludes the mirrored view and requires an orthogonal
+   transform with uniform scale, so local offsets have a metric bound. */
+static int swPass(Dev *d,SwOld *o) {
+    static const D3DRENDERSTATETYPE state[]={
+        D3DRS_ZENABLE,D3DRS_ZWRITEENABLE,D3DRS_ZFUNC,D3DRS_ALPHABLENDENABLE,
+        D3DRS_ALPHATESTENABLE,D3DRS_COLORWRITEENABLE,D3DRS_DEPTHBIAS,
+        D3DRS_SLOPESCALEDEPTHBIAS,D3DRS_STENCILENABLE};
+    DWORD r[9]; BOOL deform=TRUE;
+    for(int i=0;i<9;i++) if(IDirect3DDevice9_GetRenderState(d,state[i],&r[i])) return 0;
+    if(r[0]!=D3DZB_TRUE || !r[1] || (r[2]!=D3DCMP_LESSEQUAL && r[2]!=D3DCMP_LESS) ||
+       r[3] || r[4] || (r[5]&7)!=7 || (r[6]&0x7fffffff) || (r[7]&0x7fffffff) || r[8]) {
+        swDetail(1,r[2],r[0]|r[1]<<2|r[3]<<8|r[4]<<9|r[8]<<10);
+        swLog(3,(int)(r[0]|r[1]<<2|r[2]<<3|r[3]<<8|r[4]<<9|r[8]<<10),(int)r[5]);
+        return 0;
+    }
+    float clipW[4],worldEye[4],w[12];
+    if(IDirect3DDevice9_GetVertexShaderConstantB(d,15,&deform,1) || deform ||
+       IDirect3DDevice9_GetPixelShaderConstantF(d,12,worldEye,1) ||
+       IDirect3DDevice9_GetVertexShaderConstantF(d,3,clipW,1) ||
+       IDirect3DDevice9_GetVertexShaderConstantF(d,8,w,3) ||
+       IDirect3DDevice9_GetVertexShaderConstantF(d,12,o->eye,1)) return 0;
+    float depth=clipW[3],len=0;
+    for(int i=0;i<3;i++) {
+        depth+=o->eye[i]*clipW[i];
+        float e=w[4*i+3]-worldEye[i];
+        for(int j=0;j<3;j++) e+=w[4*i+j]*o->eye[j];
+        if(!(ab(e)<.05f)) return 0;
+    }
+    if(!(ab(depth)<.1f)) return 0;
+    for(int i=0;i<3;i++) for(int j=0;j<=i;j++) {
+        float a=0;
+        for(int k=0;k<3;k++) a+=w[i*4+k]*w[j*4+k];
+        if(!i) len=a;
+        if(!(len>=.0625f && len<=16 && ab(a-(i==j?len:0))<.002f*len)) return 0;
+    }
+    memcpy(o->id.world,w,sizeof(w));
+    o->scale=sq(len);
+    return 1;
+}
+static int swVS(Dev *d, SwOld *o) {
+    static DWORD code[420]; UINT size=sizeof(code);
+    if(IDirect3DDevice9_GetVertexShader(d,&o->vs) || !o->vs) return 0;
+    for(int k=0;k<2;k++) if(sw.orig[k]==o->vs && sw.vs[k]) {
+        o->colored=k;
+        return 1;
+    }
+    /* Ask for the full length first. Some drivers silently truncate. */
+    UINT need=0;
+    if(IDirect3DVertexShader9_GetFunction(o->vs,0,&need) || (need!=420*4 && need!=417*4)) {
+        swDetail(2,need,0); return 0;
+    }
+    size=need;
+    if(IDirect3DVertexShader9_GetFunction(o->vs,code,&size) || size!=need) return 0;
+    DWORD hash=2166136261u;
+    for(UINT j=0;j<size;j++) hash=(hash^((BYTE*)code)[j])*16777619u;
+    int color=size==420*4 && hash==0x4d76bef0u;
+    if(!color && !(size==417*4 && hash==0x3ca97557u)) { swDetail(2,size,hash); return 0; }
+    o->colored=color;
+    if(sw.mode==1) return 1;
+    if(sw.orig[color]) IDirect3DVertexShader9_Release(sw.orig[color]);
+    sw.orig[color]=o->vs;
+    IDirect3DVertexShader9_AddRef(o->vs);
+    if(sw.vs[color]) return 1;
+    /* Known VS variants differ by a COLOR0 input. Move output
+       declarations three words and fuse the position unpack into
+       r0.xyz = v0.xyz + delta.xyz * c255.x. Preserve handedness in w. */
+    int pos=172+3*color,decl=145+3*color;
+    if(code[pos]!=0x03000005 || code[pos+4]!=0x03000005) return 0;
+    for(int j=pos-1;j>=decl;--j) code[j+3]=code[j];
+    code[decl]=0x0200001f; code[decl+1]=0x80060005; code[decl+2]=0x900f0005+color;
+    code[pos+3]=0x04000004; code[pos+4]=0x80070000; code[pos+5]=0x90e40005+color;
+    code[pos+6]=0xa00000ff; code[pos+7]=0x90e40000;
+    static const D3DVERTEXELEMENT9 el[]={
+        {0,0,D3DDECLTYPE_FLOAT4,0,D3DDECLUSAGE_POSITION,0},
+        {0,16,D3DDECLTYPE_FLOAT2,0,D3DDECLUSAGE_TEXCOORD,0},
+        {0,24,D3DDECLTYPE_FLOAT1,0,D3DDECLUSAGE_TEXCOORD,4},
+        {0,28,D3DDECLTYPE_UBYTE4,0,D3DDECLUSAGE_NORMAL,0},
+        {0,32,D3DDECLTYPE_UBYTE4,0,D3DDECLUSAGE_TANGENT,0},
+        {0,36,D3DDECLTYPE_FLOAT3,0,D3DDECLUSAGE_TEXCOORD,6},
+        {0,48,D3DDECLTYPE_D3DCOLOR,0,D3DDECLUSAGE_COLOR,0},D3DDECL_END()};
+    if((!sw.decl && IDirect3DDevice9_CreateVertexDeclaration(d,el,&sw.decl)) ||
+       IDirect3DDevice9_CreateVertexShader(d,code,&sw.vs[color])) { sw.error=1; return 0; }
+    return 1;
+}
+static int swMapRead(SwSlot *c,IDirect3DTexture9 *tex) {
+    if(c->mapOK) return 1;
+    D3DSURFACE_DESC desc; D3DLOCKED_RECT r;
+    if(!tex || IDirect3DTexture9_GetLevelDesc(tex,2,&desc) ||
+       desc.Format!=D3DFMT_L8 || desc.Pool!=D3DPOOL_MANAGED ||
+       desc.Width!=SW_SIDE || desc.Height!=SW_SIDE ||
+       IDirect3DTexture9_LockRect(tex,2,&r,0,D3DLOCK_READONLY)) return 0;
+    int valid=r.pBits && r.Pitch>=SW_SIDE && r.Pitch<=65536;
+    if(valid) for(int j=0;j<SW_SIDE;j++)
+        memcpy(c->map+j*SW_SIDE,(BYTE*)r.pBits+j*r.Pitch,SW_SIDE);
+    if(IDirect3DTexture9_UnlockRect(tex,2) || !valid) return 0;
+    c->mapOK=1; return 1;
+}
+static int swSpan(UINT ofs,UINT stride,UINT size,UINT start,UINT num,UINT *at) {
+    if(!stride || ofs>size || start>(size-ofs)/stride) return 0;
+    *at=ofs+start*stride;
+    return num && num<=(size-*at)/stride;
+}
+static int swSource(Dev *d,SwOld *o,INT b,UINT mi,UINT nv,UINT s,UINT faces,SwInput *in) {
+    D3DVERTEXELEMENT9 el[MAXD3DDECLLENGTH+1];
+    UINT ne=MAXD3DDECLLENGTH+1,at;
+    if(nv<3 || nv>SW_LIMIT || mi>65536-nv || b<-(INT)mi || b>0x7fffffff-(INT)mi ||
+       IDirect3DDevice9_GetVertexDeclaration(d,&o->decl) || !o->decl ||
+       IDirect3DVertexDeclaration9_GetDeclaration(o->decl,el,&ne) ||
+       !ne || ne>MAXD3DDECLLENGTH+1) return 0;
+    int col=-1,cstream=0,swap=0;
+    int pos=-1,nor=-1,tan=-1,uv=-1,ao=-1,src=0,chan=0,maxoff=0;
+    int dump=!(sw.stats[sw.kind].details & (1u<<3));
+    sw.stats[sw.kind].details|=1u<<3;
+    for(UINT i=0;i<ne && el[i].Stream!=0xff;i++) {
+        int u=el[i].Usage, t=el[i].Type, j=el[i].UsageIndex, x=el[i].Offset;
+        if(dump) Log("STONE decl key=%x stream=%d off=%d type=%d usage=%d index=%d",swMat[sw.kind].key,
+                (int)el[i].Stream,x,t,u,j);
+        if(el[i].Stream>1 || el[i].Method!=0) return 0;
+        if(u==D3DDECLUSAGE_TEXCOORD && j==4 &&
+           (t==D3DDECLTYPE_D3DCOLOR || t==D3DDECLTYPE_UBYTE4N)) {
+            ao=x; src=el[i].Stream; chan=t==D3DDECLTYPE_D3DCOLOR?2:0;
+        }
+        if(o->colored && u==D3DDECLUSAGE_COLOR && !j &&
+           (t==D3DDECLTYPE_D3DCOLOR || t==D3DDECLTYPE_UBYTE4N)) {
+            col=x; cstream=el[i].Stream; swap=t==D3DDECLTYPE_UBYTE4N;
+        }
+        if(el[i].Stream || j) continue;
+        if(u==D3DDECLUSAGE_POSITION && t==D3DDECLTYPE_SHORT4) pos=x;
+        if(u==D3DDECLUSAGE_NORMAL && t==D3DDECLTYPE_UBYTE4) nor=x;
+        if(u==D3DDECLUSAGE_TANGENT && t==D3DDECLTYPE_UBYTE4) tan=x;
+        if(u==D3DDECLUSAGE_TEXCOORD && t==D3DDECLTYPE_SHORT2N) uv=x;
+    }
+    swLog(4,(int)nv,ao);
+    if(pos<0 || nor<0 || tan<0 || uv<0 || ao<0 || (o->colored && col<0)) return 0;
+    maxoff=swLarger(swLarger(pos+8,uv+4),swLarger(nor+4,tan+4));
+    UINT first=(UINT)(b+(INT)mi);
+    in->count=nv; in->faces=faces;
+    for(int i=0;i<=swLarger(src,cstream);i++) {
+        D3DVERTEXBUFFER_DESC vd; UINT freq;
+        if(IDirect3DDevice9_GetStreamSourceFreq(d,i,&freq) || freq!=1 ||
+           IDirect3DDevice9_GetStreamSource(d,i,&o->vb[i],&o->ofs[i],&o->stride[i]) ||
+           !o->vb[i] || IDirect3DVertexBuffer9_GetDesc(o->vb[i],&vd)) return 0;
+        if(vd.Pool!=D3DPOOL_MANAGED || (vd.Usage&(D3DUSAGE_WRITEONLY|D3DUSAGE_DYNAMIC))) {
+            swDetail(4+i,vd.Pool,vd.Usage); return 0;
+        }
+        if(o->stride[i]>64 || (!i && o->stride[i]<(UINT)maxoff) ||
+           (src==i && o->stride[i]<(UINT)ao+4) ||
+           (col>=0 && cstream==i && o->stride[i]<(UINT)col+4) ||
+           !swSpan(o->ofs[i],o->stride[i],vd.Size,first,nv,&at)) return 0;
+        BYTE *p=0;
+        if(IDirect3DVertexBuffer9_Lock(o->vb[i],at,o->stride[i]*nv,(void**)&p,D3DLOCK_READONLY)) return 0;
+        int valid=p!=0;
+        if(p) for(UINT j=0;j<nv;j++,p+=o->stride[i]) {
+            SwVertex *v=&in->v[j];
+            if(!i) {
+                short q[4],a[2];
+                memcpy(q,p+pos,8); memcpy(a,p+uv,4);
+                if(!q[3]) valid=0;
+                float scale=ab(q[3]*3.81481368e-6f);
+                for(int k=0;k<3;k++) v->p[k]=q[k]*scale;
+                v->p[3]=q[3]<0?-1.f:1.f;
+                for(int k=0;k<2;k++) v->uv[k]=a[k]==-32768?-1.f:a[k]*(1.f/32767);
+                memcpy(v->normal,p+nor,4); memcpy(v->tangent,p+tan,4);
+            }
+            if(!o->colored) memset(v->color,255,4);
+            else if(i==cstream) {
+                memcpy(v->color,p+col,4);
+                if(swap) { BYTE tmp=v->color[2]; v->color[2]=v->color[0]; v->color[0]=tmp; }
+            }
+            if(i==src) v->light=p[ao+chan]*(1.f/255.f);
+        }
+        if(IDirect3DVertexBuffer9_Unlock(o->vb[i]) || !valid) return 0;
+    }
+    D3DINDEXBUFFER_DESC id;
+    if(IDirect3DDevice9_GetIndices(d,&o->ib) || !o->ib ||
+       IDirect3DIndexBuffer9_GetDesc(o->ib,&id) || id.Format!=D3DFMT_INDEX16) return 0;
+    if(id.Pool!=D3DPOOL_MANAGED || (id.Usage&(D3DUSAGE_WRITEONLY|D3DUSAGE_DYNAMIC))) {
+        swDetail(6,id.Pool,id.Usage); return 0;
+    }
+    if(!swSpan(0,2,id.Size,s,faces*3,&at)) return 0;
+    SwU16 *ip=0;
+    if(IDirect3DIndexBuffer9_Lock(o->ib,at,faces*6,(void**)&ip,D3DLOCK_READONLY)) return 0;
+    int valid=ip!=0;
+    if(ip) for(unsigned j=0;j<faces*3;j++) {
+        if(ip[j]<mi || ip[j]>=mi+nv) valid=0;
+        in->ix[j]=(SwU16)(ip[j]-mi);
+    }
+    if(IDirect3DIndexBuffer9_Unlock(o->ib)) return 0;
+    return valid;
+}
+static int swEqualInput(const SwInput *a,const SwInput *b) {
+    if(a->count!=b->count || a->faces!=b->faces) return 0;
+    const unsigned char *p=(const unsigned char*)a->v,*q=(const unsigned char*)b->v;
+    for(unsigned j=0;j<a->count*sizeof(SwVertex);j++) if(p[j]!=q[j]) return 0;
+    for(unsigned j=0;j<a->faces*3;j++) if(a->ix[j]!=b->ix[j]) return 0;
+    return 1;
+}
+static SwSlot *swFind(const SwInput *in,const SwOld *o,DWORD key,float *weight) {
+    SwStat *z=sw.stats+sw.kind;
+    const SwMaterial *m=swMat+sw.kind;
+    SwSlot *c=0,*vacant=0;
+    for(int i=0;i<SW_SLOTS;i++) {
+        SwSlot *s=sw.slot+i;
+        if(s->input.count && s->key==key && ab(s->scale-o->scale)<.0001f && swEqualInput(&s->input,in)) { c=s; break; }
+        if(!s->input.count || (frameNo-s->seen>36 && (!vacant || s->seen<vacant->seen))) vacant=s;
+    }
+    if(!c && !vacant && sw.mode==2) { z->busy++; swLog(8,SW_SLOTS,0); return 0; }
+    SwPlan plan={0};
+    if(!c) {
+        /* All vertices, including unused ones. A conservative bound may
+           cost a full plan, but cannot reject intersecting geometry. */
+        for(int j=0;j<3;j++) plan.lo[j]=plan.hi[j]=in->v[0].p[j];
+        for(unsigned i=1;i<in->count;i++) for(int j=0;j<3;j++) {
+            float x=in->v[i].p[j];
+            if(x<plan.lo[j]) plan.lo[j]=x;
+            if(x>plan.hi[j]) plan.hi[j]=x;
+        }
+        if(swDist2(&plan,o->eye)*o->scale*o->scale>=m->outer*m->outer) { z->distant++; return 0; }
+        if(!swPlan(in,&plan)) { z->invalid++; swLog(6,0,0); return 0; }
+    }
+    float dist=sq(swDist2(c?&c->plan:&plan,o->eye))*o->scale;
+    swLog(7,(int)(dist*100),(int)(o->scale*100));
+    *weight=swEase((m->outer-dist)/m->ramp);
+    if(*weight<=0) { z->distant++; return 0; }
+    if(sw.mode==1) { z->pending++; return 0; }
+    if(!c) {
+        if(!vacant) { swLog(8,SW_SLOTS,0); return 0; }
+        c=vacant; swFreeSlot(c);
+        c->scale=o->scale; c->key=key;
+        c->amplitude=m->height;
+        c->plan=plan;
+        c->input.count=in->count; c->input.faces=in->faces;
+        memcpy(c->input.v,in->v,in->count*sizeof(SwVertex));
+        memcpy(c->input.ix,in->ix,in->faces*6);
+    }
+    c->seen=frameNo; return c;
+}
+/* Work in bounded slices. No partial mesh is visible. */
+static int swBuild(Dev *d,SwSlot *c) {
+    if(c->done==(int)c->input.faces) return 1;
+    if(sw.lastSlice==frameNo) return 0;
+    sw.lastSlice=frameNo;
+    if(!c->vb && (IDirect3DDevice9_CreateVertexBuffer(d,c->plan.vertices*sizeof(SwVertex),0,0,D3DPOOL_MANAGED,&c->vb,0) ||
+       IDirect3DDevice9_CreateIndexBuffer(d,c->plan.indices*2,0,D3DFMT_INDEX16,D3DPOOL_MANAGED,&c->ib,0))) goto bad;
+    int count=(int)c->input.faces-c->done;
+    int limit=SW_SLICE_VERTICES/c->plan.vpf;
+    if(count>limit) count=limit;
+    SwVertex *v=0; SwU16 *ii=0;
+    if(IDirect3DVertexBuffer9_Lock(c->vb,c->done*c->plan.vpf*sizeof(*v),count*c->plan.vpf*sizeof(*v),(void**)&v,0)) goto bad;
+    if(IDirect3DIndexBuffer9_Lock(c->ib,c->done*c->plan.ipf*2,count*c->plan.ipf*2,(void**)&ii,0)) {
+        IDirect3DVertexBuffer9_Unlock(c->vb); goto bad;
+    }
+    if(v && ii) for(int j=0;j<count;j++) swFace(&c->input,&c->plan,c->map,c->done+j,
+                                                c->amplitude/c->scale,v+j*c->plan.vpf,ii+j*c->plan.ipf);
+    HRESULT vh=IDirect3DVertexBuffer9_Unlock(c->vb),ih=IDirect3DIndexBuffer9_Unlock(c->ib);
+    if(vh || ih || !v || !ii) goto bad;
+    c->done+=count;
+    if(c->done!=(int)c->input.faces) return 0;
+    c->start=frameNo;
+    swLog(10,c->plan.vertices,c->plan.indices/3);
+    return 1;
+bad:
+    swLog(11,c->done,0); swFreeSlot(c); sw.error=1; return 0;
+}
+static int swSubmit(Dev *d,SwSlot *c,SwOld *o,float weight,HRESULT *result) {
+    float pv[4],pp[4],blend[4]={weight,0,0,0};
+    if(IDirect3DDevice9_GetVertexShaderConstantF(d,255,pv,1) ||
+       IDirect3DDevice9_GetPixelShaderConstantF(d,220,pp,1)) return 0;
+    /* Hand most of the parallax offset to the real mesh in close-ups.
+       Retain cavity lighting and a small-scale residual from walls.h. */
+    float rest=1-.80f*weight,par[4]={pp[0]*rest,pp[1]*rest,pp[2],pp[3]};
+    int set=!IDirect3DDevice9_SetVertexDeclaration(d,sw.decl) &&
+        !IDirect3DDevice9_SetStreamSource(d,0,c->vb,0,sizeof(SwVertex)) &&
+        !IDirect3DDevice9_SetIndices(d,c->ib) &&
+        !IDirect3DDevice9_SetVertexShader(d,sw.vs[o->colored]) &&
+        !IDirect3DDevice9_SetVertexShaderConstantF(d,255,blend,1) &&
+        !IDirect3DDevice9_SetPixelShaderConstantF(d,220,par,1);
+    HRESULT h=set?base(d,D3DPT_TRIANGLELIST,0,0,c->plan.vertices,0,c->plan.indices/3):E_FAIL;
+    HRESULT back=IDirect3DDevice9_SetPixelShaderConstantF(d,220,pp,1);
+    back|=IDirect3DDevice9_SetVertexShaderConstantF(d,255,pv,1);
+    back|=IDirect3DDevice9_SetVertexShader(d,o->vs);
+    back|=IDirect3DDevice9_SetIndices(d,o->ib);
+    back|=IDirect3DDevice9_SetStreamSource(d,0,o->vb[0],o->ofs[0],o->stride[0]);
+    back|=IDirect3DDevice9_SetVertexDeclaration(d,o->decl);
+    if(back) { sw.error=1; swLog(13,(int)back,0); *result=back; return 1; }
+    if(FAILED(h)) { sw.error=1; swLog(12,(int)h,0); return 0; }
+    sw.drawn++;
+    if(sw.drawn==1 || sw.drawn%1800==0) Log("STONE draw=%d candidate=%d frame=%d weight_milli=%d",
+        sw.drawn,sw.attempted,frameNo,(int)(weight*1000));
+    *result=h; return 1;
+}
+static int swDraw(Dev *d,IDirect3DTexture9 *tex,INT b,UINT mi,UINT nv,UINT s,UINT faces,DWORD key,HRESULT *result) {
+    if(!sw.mode || sw.error || sw.dev!=d || !faces || faces>SW_MAXF) return 0;
+    SwOld o={0}; static SwInput input;
+    float weight=0; int done=0;
+    int k=0;
+    while(k<SW_KINDS && swClass(swMat[k].normal,key)!=k) k++;
+    if(k==SW_KINDS) return 0;
+    sw.kind=k;
+    SwStat *z=sw.stats+k;
+    z->candidate++;
+    sw.attempted++; swLog(1,(int)nv,(int)faces);
+    unsigned bit=1u<<k;
+    if(!(sw.seenKeys&bit)) { sw.seenKeys|=bit; Log("RELIEF candidate=%x vertices=%d faces=%d",key,(int)nv,(int)faces); }
+    if(!swPass(d,&o)) { z->render++; swLog(2,0,0); goto end; }
+    o.id.key=key; o.id.first=(unsigned)b+mi; o.id.start=s; o.id.nv=nv; o.id.faces=faces;
+    int probe=swProbe(&sw.budget,&o.id,frameNo);
+    if(probe<0) { z->budget++; goto end; }
+    if(!swVS(d,&o)) { z->shader++; swLog(5,sw.error,0); goto end; }
+    if(!swSource(d,&o,b,mi,nv,s,faces,&input)) { z->source++; swLog(9,(int)o.stride[0],(int)o.stride[1]); goto end; }
+    SwSlot *c=swFind(&input,&o,key,&weight);
+    if(!c) goto end;
+    if(!swAdmit(&sw.budget,&o.id,probe)) { z->budget++; goto end; }
+    if(!swMapRead(c,tex)) { z->invalid++; swLog(14,0,0); sw.error=1; goto end; }
+    if(!swBuild(d,c)) { z->pending++; goto end; }
+    weight*=swEase((frameNo-c->start)/18.f);
+    if(weight>0) done=swSubmit(d,c,&o,weight,result);
+    if(done && !sw.error) z->drawn++;
+    else if(sw.error) z->invalid++;
+    else z->pending++;
+    if(done && !sw.error && !(sw.drawnKeys&bit)) {
+        sw.drawnKeys|=bit;
+        Log("RELIEF draw=%x faces=%d out=%d color=%d",key,(int)faces,c->plan.indices/3,o.colored);
+    }
+end:
+    swReport(z); swDrop(&o); return done;
+}
+#endif

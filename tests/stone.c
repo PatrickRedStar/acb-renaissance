@@ -1,0 +1,350 @@
+/* Isolated x86 D3D9 integration test. The shader comes from the local test folder. */
+#define COBJMACROS
+#define WIN32_LEAN_AND_MEAN
+#include <windows.h>
+#include <d3d9.h>
+#include <stdio.h>
+#include <stdarg.h>
+#include <stdlib.h>
+#include <string.h>
+
+extern int stone_test(IDirect3DDevice9 *d, IDirect3DTexture9 *height,
+                      int frame, UINT nv, HRESULT *result);
+
+#if defined(ROOF_TEST)
+enum { NX=12, NY=9 };
+#define RESULTS "roof-test.txt"
+#elif defined(BASESTONE_TEST)
+enum { NX=7, NY=17 };
+#define RESULTS "basestone-test.txt"
+#elif defined(MARBLE_TEST)
+enum { NX=3, NY=9 };
+#define RESULTS "marble-test.txt"
+#else
+enum { NX=7, NY=2 };
+#define RESULTS "stone-test.txt"
+#endif
+
+#if defined(ROOF_TEST) || defined(MARBLE_TEST)
+#define TEST_COLOR0
+enum { STRIDE1=8, VS_WORDS=420 };
+#define VS_FILE "4d76bef0.vs"
+#define VS_ID 0x4d76bef0u
+/* Deliberately distinct R, G and B check both COLOR0 and channel order. */
+#define TINT 0xff5d9bb8u
+#else
+enum { STRIDE1=4, VS_WORDS=417 };
+#define VS_FILE "3ca97557.vs"
+#define VS_ID 0x3ca97557u
+#define TINT 0xffffffffu
+#endif
+enum { W = 640, H = 360, NV = (NX+1)*(NY+1), NT = 2*NX*NY };
+typedef struct { SHORT p[4]; BYTE normal[4], tangent[4]; SHORT uv[2]; } Vertex;
+_Static_assert(sizeof(Vertex)==20, "Unexpected vertex size");
+static const D3DVERTEXELEMENT9 layout[] = {
+    {0, 0, D3DDECLTYPE_SHORT4,  0,D3DDECLUSAGE_POSITION,0},
+    {0, 8, D3DDECLTYPE_UBYTE4,  0,D3DDECLUSAGE_NORMAL,0},
+    {0,12, D3DDECLTYPE_UBYTE4,  0,D3DDECLUSAGE_TANGENT,0},
+    {0,16, D3DDECLTYPE_SHORT2N, 0,D3DDECLUSAGE_TEXCOORD,0},
+    {1, 0, D3DDECLTYPE_D3DCOLOR,0,D3DDECLUSAGE_TEXCOORD,4},
+#ifdef TEST_COLOR0
+    {1, 4, D3DDECLTYPE_D3DCOLOR,0,D3DDECLUSAGE_COLOR,0},
+#endif
+    D3DDECL_END()
+};
+#ifdef TEST_COLOR0
+/* VS 4d76bef0 passes COLOR0 through to COLOR1. Synthetic PS multiplies
+   the vertex tint by the channel selected in c0, before and after remesh. */
+static const DWORD flat[] = {0xffff0300,0x0200001f,0x8001000a,0x900f0000,
+                             0x03000005,0x800f0800,0x90e40000,0xa0e40000,0x0000ffff};
+#else
+/* ps_3_0, mov oC0,c0 */
+static const DWORD flat[] = {0xffff0300,0x02000001,0x800f0800,0xa0e40000,0x0000ffff};
+#endif
+static const float green[4] = {0,1,0,1}, red[4] = {1,0,0,1};
+static const float eye[4] = {0,0,0,1};
+static const float view[16] = {1,0,0,0, 0,16.f/9,0,0, 0,0,1,-.125f, 0,0,1,0};
+static const float world[16] = {1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1};
+static const float vs_tag[4] = {1.25f,2.5f,-3.75f,4};
+static const float ps_tag[4] = {.25f,.5f,.75f,1};
+static IDirect3DDevice9 *d;
+static IDirect3DVertexBuffer9 *vb[2];
+static IDirect3DIndexBuffer9 *ib;
+static IDirect3DVertexDeclaration9 *decl;
+static IDirect3DVertexShader9 *vs;
+static IDirect3DPixelShader9 *ps;
+static IDirect3DTexture9 *height;
+static FILE *out;
+static int frame;
+#define REQUIRE(cond) do { if (!(cond)) { \
+    fprintf(out,"FAIL frame=%d line=%d check=%s\n",frame,__LINE__,#cond); exit(2); } } while(0)
+#define OK(call) do { HRESULT hr_ = (call); if (FAILED(hr_)) { \
+    fprintf(out,"FAIL frame=%d line=%d hr=%08lx call=%s\n",frame,__LINE__,(DWORD)hr_,#call); exit(3); } } while(0)
+#define RS(state,value) OK(IDirect3DDevice9_SetRenderState(d,D3DRS_##state,(value)))
+
+static void mesh(void) {
+    void *p;
+    for (UINT s=0; s<2; ++s) {
+        const UINT stride = s ? STRIDE1 : sizeof(Vertex);
+        OK(IDirect3DDevice9_CreateVertexBuffer(d,NV*stride,0,0,D3DPOOL_MANAGED,&vb[s],NULL));
+        OK(IDirect3DVertexBuffer9_Lock(vb[s],0,0,&p,0));
+        if (s) {
+            memset(p,0xff,NV*stride);
+#ifdef TEST_COLOR0
+            for (int j=0;j<NV;j++) ((DWORD*)p)[2*j+1]=TINT;
+#endif
+        }
+        else for (int y=0;y<=NY;y++) for (int x=0;x<=NX;x++) {
+            Vertex v = {{(SHORT)((28672*x+NX/2)/NX-14336),(SHORT)(6144-(12288*y+NY/2)/NY),16384,32},
+                        {127,127,0,255},{254,127,127,255},
+                        {(SHORT)((2048*x+NX/2)/NX),(SHORT)((896*y+NY/2)/NY)}};
+            ((Vertex*)p)[y*(NX+1)+x] = v;
+        }
+        OK(IDirect3DVertexBuffer9_Unlock(vb[s]));
+        OK(IDirect3DDevice9_SetStreamSource(d,s,vb[s],0,stride));
+    }
+    OK(IDirect3DDevice9_CreateIndexBuffer(d,NT*3*sizeof(WORD),0,D3DFMT_INDEX16,D3DPOOL_MANAGED,&ib,NULL));
+    OK(IDirect3DIndexBuffer9_Lock(ib,0,0,&p,0));
+    WORD *idx = p;
+    for (int y=0;y<NY;y++) for (int x=0;x<NX;x++) {
+        WORD a=y*(NX+1)+x, b=a+NX+1;
+        *idx++=a; *idx++=a+1; *idx++=b;
+        *idx++=b; *idx++=a+1; *idx++=b+1;
+    }
+    OK(IDirect3DIndexBuffer9_Unlock(ib));
+    OK(IDirect3DDevice9_SetIndices(d,ib));
+    OK(IDirect3DDevice9_CreateVertexDeclaration(d,layout,&decl));
+    OK(IDirect3DDevice9_SetVertexDeclaration(d,decl));
+    OK(IDirect3DDevice9_CreateTexture(d,1024,1024,11,0,D3DFMT_L8,D3DPOOL_MANAGED,&height,NULL));
+    for (UINT m=0;m<11;m++) {
+        D3DLOCKED_RECT lock;
+        const UINT n=1024u>>m;
+        OK(IDirect3DTexture9_LockRect(height,m,&lock,NULL,0));
+        for (UINT y=0;y<n;y++) {
+            BYTE *row=(BYTE*)lock.pBits+lock.Pitch*y;
+            for (UINT x=0;x<n;x++) {
+                UINT u=(x<<m)>>2, v=(y<<m)>>2;
+                row[x]=(v%16<2 || (u+16*((v/16)&1))%32<2) ? 18 : (BYTE)(172+(u+v)%66);
+            }
+        }
+        OK(IDirect3DTexture9_UnlockRect(height,m));
+    }
+}
+
+static void shaders(void) {
+    FILE *f=fopen(VS_FILE,"rb");
+    DWORD code[VS_WORDS], hash=2166136261u;
+    REQUIRE(f && fread(code,1,sizeof code,f)==sizeof code && fgetc(f)==EOF);
+    fclose(f);
+    for (UINT i=0;i<sizeof code;i++) hash=(hash^((BYTE*)code)[i])*16777619u;
+    REQUIRE(hash==VS_ID);
+    OK(IDirect3DDevice9_CreateVertexShader(d,code,&vs));
+    OK(IDirect3DDevice9_CreatePixelShader(d,flat,&ps));
+    OK(IDirect3DDevice9_SetVertexShader(d,vs));
+    OK(IDirect3DDevice9_SetPixelShader(d,ps));
+    OK(IDirect3DDevice9_SetVertexShaderConstantF(d,0,view,4));
+    OK(IDirect3DDevice9_SetVertexShaderConstantF(d,8,world,4));
+    OK(IDirect3DDevice9_SetVertexShaderConstantF(d,12,eye,1));
+    OK(IDirect3DDevice9_SetVertexShaderConstantF(d,255,vs_tag,1));
+    BOOL off=FALSE;
+    OK(IDirect3DDevice9_SetVertexShaderConstantB(d,15,&off,1));
+    OK(IDirect3DDevice9_SetPixelShaderConstantF(d,0,green,1));
+    OK(IDirect3DDevice9_SetPixelShaderConstantF(d,12,eye,1));
+    OK(IDirect3DDevice9_SetPixelShaderConstantF(d,220,ps_tag,1));
+}
+
+static void restored(void) {
+    for (UINT s=0;s<2;s++) {
+        UINT start,stride;
+        IDirect3DVertexBuffer9 *cur=NULL;
+        OK(IDirect3DDevice9_GetStreamSource(d,s,&cur,&start,&stride));
+        REQUIRE(cur==vb[s] && start==0 && stride==(s?STRIDE1:20));
+        IDirect3DVertexBuffer9_Release(cur);
+    }
+#define CHECK_BIND(type,get,expected) do { type *cur=NULL; \
+    OK(IDirect3DDevice9_##get(d,&cur)); REQUIRE(cur==(expected)); \
+    type##_Release(cur); } while(0)
+    CHECK_BIND(IDirect3DIndexBuffer9,GetIndices,ib);
+    CHECK_BIND(IDirect3DVertexDeclaration9,GetVertexDeclaration,decl);
+    CHECK_BIND(IDirect3DVertexShader9,GetVertexShader,vs);
+    CHECK_BIND(IDirect3DPixelShader9,GetPixelShader,ps);
+#undef CHECK_BIND
+    float v[4];
+    OK(IDirect3DDevice9_GetVertexShaderConstantF(d,255,v,1));
+    REQUIRE(memcmp(v,vs_tag,sizeof v)==0);
+    OK(IDirect3DDevice9_GetPixelShaderConstantF(d,220,v,1));
+    REQUIRE(memcmp(v,ps_tag,sizeof v)==0);
+    OK(IDirect3DDevice9_GetPixelShaderConstantF(d,12,v,1));
+    REQUIRE(memcmp(v,eye,sizeof v)==0);
+}
+
+static void original(void) {
+    OK(IDirect3DDevice9_DrawIndexedPrimitive(d,D3DPT_TRIANGLELIST,0,0,NV,0,NT));
+}
+
+/* LEQUAL must reject a second, red plane at greater depth. */
+static void behind(void) {
+    static const float z[4]={0,0,1,-.025f};
+    OK(IDirect3DDevice9_SetVertexShaderConstantF(d,2,z,1));
+    OK(IDirect3DDevice9_SetPixelShaderConstantF(d,0,red,1));
+    original();
+    OK(IDirect3DDevice9_SetVertexShaderConstantF(d,2,view+8,1));
+    OK(IDirect3DDevice9_SetPixelShaderConstantF(d,0,green,1));
+}
+
+static void readback(const char *test) {
+    IDirect3DSurface9 *rt=NULL,*copy=NULL;
+    D3DLOCKED_RECT lock;
+    OK(IDirect3DDevice9_GetRenderTarget(d,0,&rt));
+    OK(IDirect3DDevice9_CreateOffscreenPlainSurface(d,W,H,D3DFMT_A8R8G8B8,D3DPOOL_SYSTEMMEM,&copy,NULL));
+    OK(IDirect3DDevice9_GetRenderTargetData(d,rt,copy));
+    OK(IDirect3DSurface9_LockRect(copy,&lock,NULL,D3DLOCK_READONLY));
+    DWORD center=((DWORD*)((BYTE*)lock.pBits+lock.Pitch*(H/2)))[W/2]&0xffffff;
+    DWORD corner=*(DWORD*)lock.pBits&0xffffff;
+    OK(IDirect3DSurface9_UnlockRect(copy));
+    IDirect3DSurface9_Release(copy);
+    IDirect3DSurface9_Release(rt);
+    fprintf(out,"CHECK frame=%d %s center=%06lx corner=%06lx\n",frame,test,center,corner);
+    REQUIRE(center==(TINT&0x00ff00) && corner==0x122338);
+}
+
+/* A red plane in front of the original surface must cover the mortar,
+   while raised stone still occludes it. The shorter profiles need a
+   shallower cut. Set the projected depth of the 2 m plane to the depth
+   of a plane at 2 m minus the cut, keeping the raster footprint fixed. */
+static void slice_test(void) {
+#if defined(MARBLE_TEST)
+    const float cut=.003f;
+#elif defined(BASESTONE_TEST)
+    const float cut=.006f;
+#else
+    const float cut=.010f;
+#endif
+    const float z[4]={0,0,1,-.125f*2.f/(2.f-cut)};
+    OK(IDirect3DDevice9_BeginScene(d));
+    OK(IDirect3DDevice9_SetVertexShaderConstantF(d,2,z,1));
+    OK(IDirect3DDevice9_SetPixelShaderConstantF(d,0,red,1));
+    original();
+    OK(IDirect3DDevice9_SetVertexShaderConstantF(d,2,view+8,1));
+    OK(IDirect3DDevice9_SetPixelShaderConstantF(d,0,green,1));
+    OK(IDirect3DDevice9_EndScene(d));
+    IDirect3DSurface9 *rt=NULL,*copy=NULL;
+    D3DLOCKED_RECT lock;
+    OK(IDirect3DDevice9_GetRenderTarget(d,0,&rt));
+    OK(IDirect3DDevice9_CreateOffscreenPlainSurface(d,W,H,D3DFMT_A8R8G8B8,D3DPOOL_SYSTEMMEM,&copy,NULL));
+    OK(IDirect3DDevice9_GetRenderTargetData(d,rt,copy));
+    OK(IDirect3DSurface9_LockRect(copy,&lock,NULL,D3DLOCK_READONLY));
+    int front=0, back=0;
+    for(int y=80;y<H-80;y++) for(int x=60;x<W-60;x++) {
+        DWORD pixel=((DWORD*)((BYTE*)lock.pBits+lock.Pitch*y))[x]&0xffffff;
+        front+=pixel==(TINT&0x00ff00); back+=pixel==(TINT&0xff0000);
+    }
+    OK(IDirect3DSurface9_UnlockRect(copy));
+    IDirect3DSurface9_Release(copy);
+    IDirect3DSurface9_Release(rt);
+    fprintf(out,"DEPTH frame=%d raised=%d lower=%d cut_mm=%d\n",frame,front,back,
+            (int)(cut*1000.f+.5f));
+    REQUIRE(front+back==104000 && back>500 && (!frame ? !front:front>10000));
+}
+static void logger(const char *fmt,...) {
+    va_list ap; va_start(ap,fmt); vprintf(fmt,ap); va_end(ap); puts(""); fflush(stdout);
+}
+static void fullwall(void) {
+    HMODULE mod=LoadLibraryA(".\\gfx_lab.dll");
+    REQUIRE(mod);
+    typedef int (*Test)(IDirect3DDevice9*,int,UINT,UINT,void(*)(const char*,...));
+    union { FARPROC ptr; Test run; } conv;
+    conv.ptr=GetProcAddress(mod,"TestStoneWall");
+    REQUIRE(conv.ptr);
+    FILE *f=fopen("90aab900.ps","rb"); DWORD code[1145];
+    REQUIRE(f && fread(code,1,sizeof code,f)==sizeof code && fgetc(f)==EOF);
+    fclose(f);
+    IDirect3DPixelShader9 *orig=ps;
+    OK(IDirect3DDevice9_CreatePixelShader(d,code,&ps));
+    OK(IDirect3DDevice9_SetPixelShader(d,ps));
+    int mesh=0,parallax=0;
+    for(frame=1;frame<=80;frame++) {
+        OK(IDirect3DDevice9_Clear(d,0,NULL,D3DCLEAR_TARGET|D3DCLEAR_ZBUFFER,0xff122338,1,0));
+        OK(IDirect3DDevice9_BeginScene(d));
+        int status=conv.run(d,frame,NV,NT,logger);
+        REQUIRE(status>=0);
+        restored();
+        mesh+=status==2; parallax+=status==1;
+        OK(IDirect3DDevice9_EndScene(d));
+        OK(IDirect3DDevice9_Present(d,NULL,NULL,NULL,NULL));
+    }
+    fprintf(out,"WALL frames=80 mesh=%d parallax=%d warmup=%d restored=80\n",mesh,parallax,80-mesh-parallax);
+    REQUIRE(mesh>0 && parallax>0);
+    OK(IDirect3DDevice9_SetPixelShader(d,orig));
+    IDirect3DPixelShader9_Release(ps); ps=orig;
+    FreeLibrary(mod);
+}
+
+int main(void) {
+    out=fopen(RESULTS,"wb");
+    if (!out) return 1;
+    setbuf(out,NULL);
+    fprintf(out,"INPUT vs=%s triangles=%d vertices=%d stream1=%d tint=%08lx\n",
+            VS_FILE,NT,NV,STRIDE1,(DWORD)TINT);
+    HWND h=CreateWindowExA(0,"STATIC","Stone D3D9",WS_POPUP|WS_VISIBLE,0,0,W,H,NULL,NULL,GetModuleHandleA(NULL),NULL);
+    REQUIRE(h);
+    IDirect3D9 *api=Direct3DCreate9(D3D_SDK_VERSION);
+    REQUIRE(api);
+    D3DPRESENT_PARAMETERS pp={0};
+    pp.BackBufferWidth=W; pp.BackBufferHeight=H; pp.BackBufferFormat=D3DFMT_A8R8G8B8;
+    pp.BackBufferCount=1; pp.SwapEffect=D3DSWAPEFFECT_DISCARD; pp.hDeviceWindow=h;
+    pp.EnableAutoDepthStencil=TRUE; pp.AutoDepthStencilFormat=D3DFMT_D24S8;
+    pp.Windowed=TRUE; pp.PresentationInterval=D3DPRESENT_INTERVAL_IMMEDIATE;
+    OK(IDirect3D9_CreateDevice(api,0,D3DDEVTYPE_HAL,h,D3DCREATE_HARDWARE_VERTEXPROCESSING,&pp,&d));
+    mesh();
+    shaders();
+    RS(ZENABLE,D3DZB_TRUE); RS(ZWRITEENABLE,TRUE); RS(ZFUNC,D3DCMP_LESSEQUAL);
+    RS(ALPHATESTENABLE,FALSE); RS(ALPHABLENDENABLE,FALSE); RS(CULLMODE,D3DCULL_CCW);
+    int drawn=0, fallback=0;
+    for (frame=0;frame<=80;frame++) {
+        MSG msg;
+        while (PeekMessageA(&msg,NULL,0,0,PM_REMOVE)) { TranslateMessage(&msg); DispatchMessageA(&msg); }
+        OK(IDirect3DDevice9_Clear(d,0,NULL,D3DCLEAR_TARGET|D3DCLEAR_ZBUFFER,0xff122338,1,0));
+        OK(IDirect3DDevice9_BeginScene(d));
+        int inspect=frame==0;
+        if (!frame) original(); /* baseline, no adapter */
+        else {
+            HRESULT result=E_FAIL;
+            if (frame==79) RS(ZFUNC,D3DCMP_EQUAL);
+            if (frame==80) RS(ALPHABLENDENABLE,TRUE);
+            int hit=stone_test(d,height,frame,NV,&result);
+            restored();
+            REQUIRE(hit==0 || hit==1);
+            if (frame>=79) {
+                REQUIRE(!hit);
+                fprintf(out,"REJECT %s frame=%d\n",frame==79?"EQUAL":"blend",frame);
+                RS(ZFUNC,D3DCMP_LESSEQUAL);
+                RS(ALPHABLENDENABLE,FALSE);
+            } else if (hit) {
+                OK(result);
+                inspect=(++drawn==1 || frame==78);
+            } else fallback++;
+            if (!hit) original();
+        }
+        if (inspect) behind();
+        OK(IDirect3DDevice9_EndScene(d));
+        if (inspect) readback(frame ? "adapter+depth" : "baseline+depth");
+        if(frame==0 || frame==78) slice_test();
+        OK(IDirect3DDevice9_Present(d,NULL,NULL,NULL,NULL));
+    }
+    fprintf(out,"SUMMARY frames=80 drawn=%d fallback=%d rejected=2 restored=80\n",drawn,fallback);
+    REQUIRE(drawn>0);
+    fullwall();
+    IDirect3DTexture9_Release(height);
+    IDirect3DIndexBuffer9_Release(ib);
+    for (int s=0;s<2;s++) IDirect3DVertexBuffer9_Release(vb[s]);
+    IDirect3DVertexDeclaration9_Release(decl);
+    IDirect3DVertexShader9_Release(vs);
+    IDirect3DPixelShader9_Release(ps);
+    IDirect3DDevice9_Release(d);
+    IDirect3D9_Release(api);
+    DestroyWindow(h);
+    fprintf(out,"PASS\n");
+    fclose(out);
+    return 0;
+}

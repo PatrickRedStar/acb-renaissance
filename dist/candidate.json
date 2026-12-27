@@ -1,0 +1,36 @@
+{
+  "version": "y6",
+  "source": "80b3d8fc92935ca9f8c1bd48fc333cba20e10203",
+  "files": {
+    "d3d9.dll": {
+      "bytes": 39424,
+      "sha256": "b9399dac2aaf3b8a061424a2462928f0e012edc3c1e1c0434961c09ae989a7e6",
+      "timestamp": 0
+    },
+    "dxvk.conf": {
+      "bytes": 111,
+      "sha256": "3fe47039e79f02036bed4de2a8cabd4581953d5dfafa72523e6d4620a72ddb18"
+    },
+    "gfx_auto.txt": {
+      "bytes": 10,
+      "sha256": "2e8833051d9bc49421490cd7f6f723cc27f884be8b0a1dada1f3d6b439c3dcd8"
+    },
+    "gfx_y6.dll": {
+      "bytes": 825856,
+      "sha256": "b0d73501b4b7ae635a810d0ef7680bd332920c08cf1d4d3362df5f6bd41759fb",
+      "timestamp": 1798393502
+    }
+  },
+  "branch": "next",
+  "module": "gfx_roma01.dll",
+  "sha256": "dd4eaa10e46d30079dfaa7877d7bda9ee9b90a3943f907265225e9114c73465b",
+  "layers": [
+    "surfaces",
+    "dressing",
+    "light"
+  ],
+  "flags": [
+    "-DHG=0.24f",
+    "-DDENS=1.35f"
+  ]
+}
