@@ -75,7 +75,7 @@ int main(int argc,char **argv){
         CHECK(plan.vertices<=SW_NV && plan.indices<=SW_NI);
     }
     CHECK(!swResolution(0,&plan) && !swResolution(SW_MAXF+1,&plan));
-    unsigned profiles[]={2,28,86,151,216,225,253,394,613,768};
+    unsigned profiles[]={2,28,54,86,151,216,225,236,238,253,394,613,768};
     for(unsigned i=0;i<sizeof profiles/sizeof profiles[0];i++) validate(profiles[i]);
     src.faces=SW_MAXF+1;CHECK(!swPlan(&src,&plan));
     src.faces=0;CHECK(!swPlan(&src,&plan));

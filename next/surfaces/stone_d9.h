@@ -388,7 +388,7 @@ static int swDraw(Dev *d,IDirect3DTexture9 *tex,INT b,UINT mi,UINT nv,UINT s,UIN
     SwOld o={0}; static SwInput input;
     float weight=0; int done=0;
     int k=0;
-    while(k<SW_KINDS && swClass(swMat[k].normal,key)!=k) k++;
+    while(k<SW_KINDS && swMat[k].key!=key) k++;
     if(k==SW_KINDS) return 0;
     sw.kind=k;
     SwStat *z=sw.stats+k;

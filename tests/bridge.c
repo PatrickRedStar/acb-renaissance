@@ -12,7 +12,8 @@ int TestStoneWall(Dev *device, int fr, UINT count, UINT faces,
         {28, 2,{0x37b3f468,0x0ee03349,0,0}},
         {216,1,{0xc3e1033c,0xfc1f7b74,0,0}},
         {238,4,{0xf56101c5,0x8cf6cf8c,0,0}},
-        {54, 8,{0x600bb116,0x4ca101b6,0,0}}
+        {54, 8,{0x600bb116,0x4ca101b6,0,0}},
+        {236,16,{0xc0998276,0xa9ad9535,0,0}}
     };
     UINT m=0, len=sizeof material/sizeof *material;
     while(m<len && material[m].faces!=faces) ++m;

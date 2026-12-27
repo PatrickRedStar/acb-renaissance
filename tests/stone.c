@@ -14,6 +14,9 @@ extern int stone_test(IDirect3DDevice9 *d, IDirect3DTexture9 *height,
 #if defined(ROOF_TEST)
 enum { NX=12, NY=9 };
 #define RESULTS "roof-test.txt"
+#elif defined(EAVES_TEST)
+enum { NX=59, NY=2 };
+#define RESULTS "eaves-test.txt"
 #elif defined(BASESTONE_TEST)
 enum { NX=7, NY=17 };
 #define RESULTS "basestone-test.txt"
@@ -25,7 +28,7 @@ enum { NX=7, NY=2 };
 #define RESULTS "stone-test.txt"
 #endif
 
-#if defined(ROOF_TEST) || defined(MARBLE_TEST)
+#if defined(ROOF_TEST) || defined(MARBLE_TEST) || defined(EAVES_TEST)
 #define TEST_COLOR0
 enum { STRIDE1=8, VS_WORDS=420 };
 #define VS_FILE "4d76bef0.vs"
@@ -215,6 +218,8 @@ static void readback(const char *test) {
 static void slice_test(void) {
 #if defined(MARBLE_TEST)
     const float cut=.003f;
+#elif defined(EAVES_TEST)
+    const float cut=.007f;
 #elif defined(BASESTONE_TEST)
     const float cut=.006f;
 #else

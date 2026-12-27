@@ -20,7 +20,8 @@ def build(out,layers):
            'height_sha256':hd['w_0ee03349.tex'],
            'additional':{name:hd[name] for name in [
                'w_fc1f7b74.tex','grit.tex','fc1f7b74.tex','c3e1033c.tex','37b3f468.tex','0ee03349.tex',
-               'f56101c5.tex','8cf6cf8c.tex','w_8cf6cf8c.tex','600bb116.tex','4ca101b6.tex','w_4ca101b6.tex']}}
+               'f56101c5.tex','8cf6cf8c.tex','w_8cf6cf8c.tex','600bb116.tex','4ca101b6.tex','w_4ca101b6.tex',
+               'c0998276.tex','a9ad9535.tex','w_a9ad9535.tex']}}
     (pkg/'manifest.json').write_text(json.dumps(trial,indent=2)+'\n')
     print('EXPERIMENTAL',dll.name,sha(dll))
     return g
