@@ -13,6 +13,7 @@ done
 python3 -B next/light/test_light.py
 if [[ -f tests/test_package.py ]]; then python3 -B tests/test_package.py; fi
 python3 -B tests/test_evidence.py
+python3 -B tests/test_episodes.py
 python3 -B tests/test_materials.py
 python3 -B tests/test_baseline.py
 python3 -B tests/test_selector.py

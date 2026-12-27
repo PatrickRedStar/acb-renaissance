@@ -67,7 +67,7 @@ static void check_scene(int mode) {
     OK(IDirect3DDevice9_SetDepthStencilSurface(d,NULL));
     aoZf=mode==STALE ? 0:frameNo;
     OK(IDirect3DDevice9_BeginScene(d));
-    wfLight(d,target,wfNight(1.f,0,mode==DAY ? .50f:0.f));
+    REQUIRE(wfLight(d,target,wfNight(1.f,0,mode==DAY ? .50f:0.f))==0);
     OK(IDirect3DDevice9_EndScene(d));
     REQUIRE(draws==(mode==DAY || mode==STALE ? 0u:1u));
     DWORD state;

@@ -85,7 +85,7 @@ def prepare(work, game, lab):
             raise ValueError("Surface sources changed. Rebuild next first.")
     if "light" not in info["layers"]:
         raise ValueError("Full lab also requires the light layer")
-    for name in ("waft.h", "waft_code.h", "waft_math.h"):
+    for name in ("waft.h", "waft_code.h", "waft_math.h", "post_state.h"):
         if sha(g / name) != sha(ROOT / "next/light" / name):
             raise ValueError("Atmosphere sources changed. Rebuild next first.")
     for layer, headers in (("paving", ("paving_d9.h", "paving_shader.h")), ("pools", ("pools.h",))):

@@ -19,13 +19,13 @@ static void wfMake(Dev *d, void **r) {
     }
 }
 
-static void wfLight(Dev *d, IDirect3DSurface9 *dst, float night) {
+static int wfLight(Dev *d, IDirect3DSurface9 *dst, float night) {
     if (!(night>.02f) || cmF!=frameNo || aoF!=frameNo || aoZf!=frameNo ||
         !ltR->r[wfPS] || !ltR->r[wfVS] || !aoR->r[aZ] ||
-        !(aoT[0]>.04f && aoT[1]>.04f && aoW && aoH)) return;
+        !(aoT[0]>.04f && aoT[1]>.04f && aoW && aoH)) return 0;
     int fires=hsF==frameNo && nhs>0 && nhs<=40 ? nhs : 0;
     int lights=lsF==frameNo && nls>0 && nls<=32 ? nls : 0;
-    if (!fires && !lights) return;
+    if (!fires && !lights) return 0;
     WfView view={{0},aoT[0],aoT[1],1.f/aoW,1.f/aoH};
     WfSource rank[wfMax+1]={0};
     int previous=(unsigned)frameNo-wfStamp==1u?wfCount:0;
@@ -70,7 +70,7 @@ static void wfLight(Dev *d, IDirect3DSurface9 *dst, float night) {
         wfOffer(rank,&view,p,wfLast,previous);
     }
     wfStamp=(unsigned)frameNo; wfCount=0;
-    if (!(rank[0].score>0)) return;
+    if (!(rank[0].score>0)) return 0;
     static WfVertex vertices[wfQuads*6];
     static const DWORD Q[][2]={
         {D3DRS_ALPHABLENDENABLE,TRUE},{D3DRS_BLENDOP,D3DBLENDOP_ADD},
@@ -78,7 +78,7 @@ static void wfLight(Dev *d, IDirect3DSurface9 *dst, float night) {
         {D3DRS_DESTBLEND,D3DBLEND_ONE},{D3DRS_COLORWRITEENABLE,7}
     };
     unsigned clock=GetTickCount();
-    int touched=0;
+    int touched=0, fault=0;
     for (int i=0;i<wfMax && rank[i].score>0;i++) {
         float c[8];
         int count=wfBuild(&view,&rank[i],rank[wfMax].score,clock,vertices,c);
@@ -94,10 +94,10 @@ static void wfLight(Dev *d, IDirect3DSurface9 *dst, float night) {
             hr |= IDirect3DDevice9_SetSamplerState(d,0,D3DSAMP_MAGFILTER,D3DTEXF_POINT);
             hr |= IDirect3DDevice9_SetVertexShader(d,(IDirect3DVertexShader9*)ltR->r[wfVS]);
             hr |= IDirect3DDevice9_SetPixelShader(d,(IDirect3DPixelShader9*)ltR->r[wfPS]);
-            if (FAILED(hr)) break;
+            if (FAILED(hr)) { fault=9; break; }
         }
-        if (IDirect3DDevice9_SetPixelShaderConstantF(d,4,c,2) ||
-            baseU(d,D3DPT_TRIANGLELIST,count/3,vertices,sizeof(WfVertex))) break;
+        if (FAILED(IDirect3DDevice9_SetPixelShaderConstantF(d,4,c,2))) { fault=10; break; }
+        if (FAILED(baseU(d,D3DPT_TRIANGLELIST,count/3,vertices,sizeof(WfVertex)))) { fault=11; break; }
         wfLast[wfCount++]=rank[i];
         /* Evidence of successful submission, independent of fragments
            surviving scene depth. No sampling or log I/O in steady state. */
@@ -116,9 +116,12 @@ static void wfLight(Dev *d, IDirect3DSurface9 *dst, float night) {
             Log("ATMOS draw=%d frame=%d triangles=%d",wfDraws,frameNo,count/3);
     }
     if (touched) {
-        IDirect3DDevice9_SetVertexShader(d,(IDirect3DVertexShader9*)aoR->r[aVS]);
-        IDirect3DDevice9_SetRenderState(d,D3DRS_ALPHABLENDENABLE,FALSE);
-        IDirect3DDevice9_SetRenderState(d,D3DRS_COLORWRITEENABLE,15);
-        IDirect3DDevice9_SetTexture(d,0,0);
+        HRESULT hr=IDirect3DDevice9_SetVertexShader(d,(IDirect3DVertexShader9*)aoR->r[aVS]);
+        hr |= IDirect3DDevice9_SetRenderState(d,D3DRS_ALPHABLENDENABLE,FALSE);
+        hr |= IDirect3DDevice9_SetRenderState(d,D3DRS_COLORWRITEENABLE,15);
+        hr |= IDirect3DDevice9_SetTexture(d,0,0);
+        if (FAILED(hr)) fault=12;
     }
+    if (fault) wfCount=0;
+    return fault;
 }

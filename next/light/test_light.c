@@ -36,7 +36,7 @@ static int sample_fixture;
 static int state(int k,unsigned v){
     if(k==D3DRS_ALPHABLENDENABLE) blend=v;
     if(k==D3DRS_COLORWRITEENABLE) mask=v;
-    return 0;
+    return error==12 && k==D3DRS_ALPHABLENDENABLE && !v ? -1:0;
 }
 #define IDirect3DDevice9_CreateVertexShader(d,b,s) (*(s)=&fake,0)
 #define IDirect3DDevice9_CreatePixelShader(d,b,s) (*(s)=&fake,0)
@@ -45,8 +45,8 @@ static int IDirect3DDevice9_SetTexture(Dev *d,int k,void *v){bound_tex=v;return 
 #define IDirect3DDevice9_SetRenderTarget(d,k,v) 0
 #define IDirect3DDevice9_SetSamplerState(d,k,s,v) 0
 static int IDirect3DDevice9_SetVertexShader(Dev *d,void *v){bound_vs=v;return 0;}
-#define IDirect3DDevice9_SetPixelShader(d,p) (error)
-#define IDirect3DDevice9_SetPixelShaderConstantF(d,k,p,n) (memcpy(curr,p,sizeof(curr)),0)
+#define IDirect3DDevice9_SetPixelShader(d,p) (error==9 ? -1:0)
+#define IDirect3DDevice9_SetPixelShaderConstantF(d,k,p,n) (memcpy(curr,p,sizeof(curr)),error==10 ? -1:0)
 #define FAILED(x) ((x)<0)
 #define Log(...) ((void)0)
 static int baseU(void *dev,int type,int n,const void *data,unsigned stride);
@@ -92,6 +92,7 @@ static int baseU(void *dev,int type,int n,const void *data,unsigned stride){
     assert(bound_tex==aoR->r[aZ] && bound_vs==&fake && blend && mask==7);
     assert(curr[0]>0 && curr[0]<1 && curr[1]>0 && curr[1]<1);
     assert(curr[4]>0 && curr[4]<=1 && curr[4]>=curr[5] && curr[5]>curr[6]);
+    if(error==11) return -1;
     ++draws; tris+=n;
     if(sample_fixture) check_fixture(v,n);
     for(int j=0;j<n*3;j+=6){
@@ -118,7 +119,8 @@ static int baseU(void *dev,int type,int n,const void *data,unsigned stride){
 
 static int render(unsigned ms,float night){
     draws=tris=0; clock_ms=ms; covered=0;
-    wfLight(NULL,NULL,night);
+    int status=wfLight(NULL,NULL,night);
+    assert(status==error && (!status || !wfCount));
     assert(bound_vs==aoR->r[aVS] && !bound_tex && !blend && mask==15);
     assert(draws<=3 && tris<=222);
     assert(covered<.063f*aoW*aoH);
@@ -173,7 +175,8 @@ int main(void){
     Hs[0]=(Hal){0,0,4,.34f};
     assert(render(0,1)==1 && !render(0,0));
     aoZf=0; assert(!render(0,1)); aoZf=1;
-    error=-1; assert(!render(0,1)); error=0;
+    for(error=9;error<=12;error++) assert(render(0,1)==(error==12));
+    error=0;
     Hs[0].z=-1; assert(!render(0,1));
     Hs[0].z=22; assert(!render(0,1));
     Hs[0].z=4; Hs[0].x=5; assert(!render(0,1));

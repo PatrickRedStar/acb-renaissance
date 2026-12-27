@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Install the optional local atmosphere pass in a clean y6 source COPY."""
 import argparse
+import hashlib
 from pathlib import Path
 import re
 import struct
@@ -29,9 +30,45 @@ def compile_hlsl():
     return '\n'.join(result)+'\n'
 
 
+def post_guard(ao,light):
+    decl='static void light(Dev *d, IDirect3DSurface9 *dst, D3DFORMAT f)'
+    enter='static void ao(Dev *d, IDirect3DSurface9 *dst) {'
+    call='light(d, dst, e.Format); taa(d, dst);'
+    start='    int b0 = busy; busy = 1; IDirect3DDevice9_SetRenderTarget(d, 0, aoRT);'
+    end='baseSR(d, dst, 0, (IDirect3DSurface9 *)aoR->r[aCs], 0, D3DTEXF_NONE);'
+    tail=('    IDirect3DDevice9_SetTexture(d, 0, 0); IDirect3DDevice9_SetTexture(d, 1, 0);\n'
+          '    if (rt0) IDirect3DDevice9_SetRenderTarget(d, 0, rt0); '
+          'IDirect3DDevice9_SetDepthStencilSurface(d, ds0); IDirect3DStateBlock9_Apply(sb);')
+    if light.count(decl)!=1 or any(ao.count(x)!=1 for x in (enter,start,end,call,tail)):
+        raise ValueError('Review the light and post-processing call sites')
+    first,last=ao.index(start),ao.index(end)+len(end)
+    # Both original versions have the same two lines. Reject edits within
+    # the block as well as a changed call order.
+    original='1e956ebcd6d767af92b9d32fbfdd8e523748a6d1336a6693798bb7176f978d9b'
+    if not (ao.index(enter)<first<last<ao.index(call)<ao.index(tail) and
+            hashlib.sha256(ao[first:last].encode()).hexdigest()==original):
+        raise ValueError('Review the original depth and colour transfers')
+    ao=ao[:first]+'''    int b0=busy;
+    busy=1;
+    int postError=wfBeginPost(d,dst);
+    if (postError) goto wfAbort;
+'''+ao[last:]
+    ao=ao.replace(enter,'#include "post_state.h"\n'+enter)
+    ao=ao.replace(call,'''light(d, dst, e.Format, &postError);
+    if (postError) goto wfAbort;
+    taa(d, dst);''')
+    ao=ao.replace(tail,'''    goto wfUnbind;
+wfAbort:
+    busy=b0;
+    wfPostFault(postError);
+wfUnbind:
+    wfRestorePost(d,rt0,ds0,sb);''')
+    return ao,light.replace(decl,decl[:-1]+', int *postError)')
+
+
 def apply(g):
     g=Path(g).resolve(strict=True)
-    if not (g/'blades.c').is_file() or (g/'light.h').is_symlink():
+    if not (g/'blades.c').is_file() or any((g/n).is_symlink() for n in ('light.h','sky.h','ao.h')):
         raise ValueError('Expected a local gfx source copy')
     light=(g/'light.h').read_text(encoding='utf-8')
     ao=(g/'ao.h').read_text(encoding='utf-8')
@@ -58,9 +95,10 @@ static float wfSkyNight(float night);
 #endif''')
     light=light.replace(draw,draw+'''
 #if ACB_WAFT
-    wfLight(d,dst,wfSkyNight(dy<=0 ? 0 : nt));
+    *postError=wfLight(d,dst,wfSkyNight(dy<=0 ? 0 : nt));
 #endif
 ''')
+    ao,light=post_guard(ao,light)
     sky=(g/'sky.h').read_text()
     if not all(token in sky for token in ['skTod[2]', 'skF[2]', 'e.MultiSampleType ? 0 : 1']):
         raise ValueError('Check main sky time and camera layout')
@@ -72,7 +110,7 @@ static float wfSkyNight(float night) {
 #endif
 '''
     generated=(ROOT/'waft_code.h').read_text(encoding='utf-8')
-    files={name:(ROOT/name).read_bytes() for name in ('waft.h','waft_math.h','waft_code.h')}
+    files={name:(ROOT/name).read_bytes() for name in ('waft.h','waft_math.h','waft_code.h','post_state.h')}
     if not all(name in generated for name in ['WfPixelCode','WfVertexCode']):
         raise ValueError('Missing precompiled shaders')
     if any((g/name).exists() or (g/name).is_symlink() for name in files):
@@ -80,6 +118,7 @@ static float wfSkyNight(float night) {
     for name,data in files.items():
         (g/name).write_bytes(data)
     (g/'light.h').write_text(light,encoding='utf-8')
+    (g/'ao.h').write_text(ao,encoding='utf-8')
     (g/'sky.h').write_text(sky,encoding='utf-8')
 
 

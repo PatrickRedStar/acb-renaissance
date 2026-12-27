@@ -11,6 +11,9 @@ def fresh():
     return dict(module=None,mode=None,materials={},effects={},errors=[],bad_rows=0)
 PAVE_GATES=('original_shader','depth_or_alpha','wide_variant','shader_warmup',
             'height_map','sampler_bind','shader_bind','draw_error')
+POST_FAILURES=('bind_scene','bind_depth','bind_resolved_texture','depth_transfer',
+               'reset_point_size','bind_ambient','unbind_depth','copy_color',
+               'particle_setup','particle_constants','particle_draw','particle_cleanup','restore_state')
 def paving(out,values):
     # Shader creation and failures have no family ID. One shader is shared.
     kind,=[k for k in ('candidate','built','draw','failed','skip') if k in values]
@@ -56,7 +59,7 @@ def report(lines):
             out=fresh()
             out['module']=mod[1]
         parts=line.strip().split()
-        if not parts or parts[0] not in ('STONE','RELIEF','ATMOS','DRESS','PAVE','POOL','WAFT'):continue
+        if not parts or parts[0] not in ('STONE','RELIEF','ATMOS','DRESS','PAVE','POOL','WAFT','POST'):continue
         if not line.endswith('\n'):continue # a live writer may be halfway through
         try:
             values=dict(x.split('=',1) for x in parts[1:] if '=' in x)
@@ -95,6 +98,10 @@ def report(lines):
                 elif kind=='detail':
                     field=DETAIL.get(int(values['code']))
                     if field:m['details'][field]=[f"{int(values[k],16):08x}" for k in ('a','b')]
+            elif parts[0]=='POST':
+                step,frame=int(values['failed']),int(values['frame'])
+                if not 1<=step<=len(POST_FAILURES) or frame<0:raise ValueError()
+                out.setdefault('post_failures',{}).setdefault(POST_FAILURES[step-1],frame)
             elif parts[0]=='WAFT':
                 source=int(values['source'])
                 sample={k:int(values[k]) for k in ('frame','embers','triangles')}

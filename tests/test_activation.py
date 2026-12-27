@@ -83,6 +83,12 @@ class Activation(unittest.TestCase):
         r=report(rows)
         self.assertEqual(r['roof_edges']['submitted']['frame'],22)
         self.assertEqual(r['bad_rows'],1)
+    def test_post_failures(self):
+        r=report(['POST failed=4 frame=70\n','POST failed=4 frame=99\n',
+                  'POST failed=12 frame=105\n','POST failed=13 frame=106\n',
+                  'POST failed=0 frame=1\n','POST failed=14 frame=1\n','POST failed=1 frame='])
+        self.assertEqual(r['bad_rows'],2)
+        self.assertEqual(r['post_failures'],dict(depth_transfer=70,particle_cleanup=105,restore_state=106))
     def test_light_sources(self):
         rows=['WAFT source=1 frame=1 embers=8 triangles=62\n',
               'module gfx_roma01.dll : init\n',

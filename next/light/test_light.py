@@ -9,7 +9,34 @@ import tempfile
 
 ROOT=Path(__file__).resolve().parent
 sys.path.insert(0,str(ROOT))
-from apply import compile_hlsl
+from apply import compile_hlsl, post_guard
+
+def check_post(folder):
+    # Keep the actual entry, dispatch and cleanup paths. Omit the unrelated
+    # shader bodies and optional image dump blocks between them.
+    for version in ('gfx','y8'):
+        source=ROOT.parents[1]/'upstream'/version
+        ao=(source/'ao.h').read_text()
+        light=(source/'light.h').read_text()
+        changed,fn=post_guard(ao,light)
+        assert 'D3DFORMAT f, int *postError)' in fn
+        body=changed[changed.index('    int b0=busy;'):].split('out: if (rt0)')[0]
+        fixture=body[:body.index('if (postError) goto wfAbort;')+len('if (postError) goto wfAbort;')]
+        fixture+='\n'+body[body.index('light(d, dst, e.Format, &postError);'):body.index('taa(d, dst);')+len('taa(d, dst);')]
+        fixture+='\n'+body[body.index('clar(d, dst);'):body.index('    busy = b0;')+len('    busy = b0;')]
+        fixture+='\n'+body[body.index('    goto wfUnbind;'):]
+        (folder/'post_fixture.inc').write_text(fixture)
+        binary=folder/'post-test'
+        subprocess.run(['clang','-std=c11','-O1','-fsanitize=address,undefined',
+                        '-fno-sanitize-recover=all','-I',str(folder),str(ROOT/'test_post.c'),
+                        '-o',str(binary)],timeout=20,check=True)
+        subprocess.run([str(binary)],timeout=10,check=True)
+        try:
+            post_guard(ao.replace('aoZf = frameNo;', 'aoZf = 0;'),light)
+        except ValueError:
+            pass
+        else:
+            raise AssertionError('Changed transfer sequence must be reviewed')
 
 
 def decode(header, name):
@@ -65,6 +92,7 @@ def execute(program, inputs, sample=None):
 def main():
     if not __debug__: raise RuntimeError('Run without -O')
     with tempfile.TemporaryDirectory(dir=ROOT) as folder:
+        check_post(Path(folder))
         exe=Path(folder)/'cpu-test'
         subprocess.run(['clang','-std=c11','-O1','-g','-fsanitize=address,undefined',
                         '-fno-sanitize-recover=all',str(ROOT/'test_light.c'),'-lm','-o',str(exe)],
