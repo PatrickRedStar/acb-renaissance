@@ -1,6 +1,6 @@
 """Reproduce the selected reference module before applying visual layers.
 
-The historical y6 tree and packaged files stay untouched. y8 carries only
+The historical y6 tree and packaged files stay untouched. y8 and y9 carry only
 the renderer changes needed for the byte-verified local module.
 """
 import json
@@ -8,8 +8,8 @@ from pathlib import Path
 import shutil
 from build import ROOT, plugin, reproduce, sha
 
-DEFAULT = 'y8'
-BASES = ('y6','y8')
+DEFAULT = 'y9'
+BASES = ('y6','y8','y9')
 
 def release(version):
     if version not in BASES:
@@ -57,7 +57,9 @@ def prepare(out,version=DEFAULT):
     info=release(version)
     gfx=reproduce(out)
     if version!='y6':
-        overlay(gfx,ROOT/'upstream'/version)
+        overlay(gfx,ROOT/'upstream'/'y8')
+        if version=='y9':
+            overlay(gfx,ROOT/'upstream'/'y9')
         name='gfx_'+version
         spec=info['files'][name+'.dll']
         module=plugin(gfx,name,spec['timestamp'])

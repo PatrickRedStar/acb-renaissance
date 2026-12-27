@@ -78,7 +78,7 @@ class Bundle:
         self.base = manifest['base']
         self.old = manifest['base_sha256']
         require(type(pack['schema']) is int and pack['schema'] == 1 and
-                self.base in ('gfx_y6.dll', 'gfx_y8.dll') and
+                self.base in ('gfx_y6.dll', 'gfx_y8.dll', 'gfx_y9.dll') and
                 manifest['module'] == candidate['module'] == proxy['module'] == MODULE and
                 proxy['folder'] == MAPS and proxy['max_texture_bytes'] == MAX and
                 manifest['proxy_sha256'] == proxy['base_proxy_sha256'] == overlay_proxy.BASE and

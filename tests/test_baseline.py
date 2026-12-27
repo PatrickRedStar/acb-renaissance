@@ -1,4 +1,4 @@
-"""CPU tests for the two renderer baselines. All writes stay in temporary trees."""
+"""CPU tests for the three renderer baselines. All writes stay in temporary trees."""
 import hashlib
 import json
 import shutil
@@ -64,8 +64,8 @@ class TestBaseline(unittest.TestCase):
         self.assertEqual((gfx / last).read_bytes(), b'local edit')
 
     def test_releases_and_unknown_version(self):
-        self.assertEqual(baseline.DEFAULT, 'y8')
-        for key in ('y6', 'y8'):
+        self.assertEqual(baseline.DEFAULT, 'y9')
+        for key in ('y6', 'y8', 'y9'):
             info = baseline.release(key)
             self.assertEqual(info['version'], key)
             module = f'gfx_{key}.dll'
@@ -94,13 +94,13 @@ class TestBaseline(unittest.TestCase):
         with patch.object(baseline, 'reproduce', side_effect=self.clone), \
              patch.object(baseline, 'plugin', return_value=module) as compile_base, \
              self.assertRaisesRegex(ValueError, 'Cannot reproduce gfx_y8'):
-            candidate.build(self.tmp, [])
+            candidate.build(self.tmp, [], 'y8')
         spec = baseline.release('y8')['files']['gfx_y8.dll']
         compile_base.assert_called_once_with(self.tmp / 'gfx', 'gfx_y8', spec['timestamp'])
         self.assertFalse((self.tmp / 'dist').exists())
 
     def test_candidate_manifests(self):
-        for version in ('y6', 'y8'):
+        for version in ('y6', 'y8', 'y9'):
             dest = self.tmp / version
             expected = baseline.release(version)
             base = f'gfx_{version}.dll'
@@ -108,12 +108,12 @@ class TestBaseline(unittest.TestCase):
             # the real prepare(), overlay(), hash checks and packaging logic.
             info = baseline.release(version)
             stub = b'stub renderer'
-            if version == 'y8':
+            if version != 'y6':
                 info['files'][base].update(bytes=len(stub), sha256=digest(stub))
 
             def compile_module(gfx, name, stamp=0):
                 path = gfx / (name + '.dll')
-                path.write_bytes(stub if name == 'gfx_y8' else b'candidate')
+                path.write_bytes(stub if name in ('gfx_y8','gfx_y9') else b'candidate')
                 return path
 
             with self.subTest(version=version), \
@@ -123,9 +123,9 @@ class TestBaseline(unittest.TestCase):
                  patch.object(candidate, 'plugin', side_effect=compile_module), \
                  patch('builtins.print'):
                 gfx = candidate.build(dest, [], version)
-                self.assertEqual(renderer.call_count, int(version == 'y8'))
+                self.assertEqual(renderer.call_count, int(version != 'y6'))
                 self.assertEqual((gfx / 'dof.h').exists(), version == 'y6')
-                self.assertEqual((gfx / 'tear.h').exists(), version == 'y8')
+                self.assertEqual((gfx / 'tear.h').exists(), version != 'y6')
                 package = dest / 'dist'
                 manifest = json.loads((package / 'manifest.json').read_text())
                 meta = json.loads((package / 'candidate.json').read_text())

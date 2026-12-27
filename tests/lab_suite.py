@@ -24,7 +24,7 @@ def snapshot(lab,dist):
     require(candidate['module']=='gfx_roma01.dll' and candidate['sha256']==sha(dist/'gfx_roma01.dll'),
             'Candidate SHA-256 mismatch')
     sources=[ROOT/n for n in SOURCES]
-    for folder in ('upstream/gfx','upstream/y8','next'):
+    for folder in ('upstream/gfx','upstream/y8','upstream/y9','next'):
         sources.extend(f for f in (ROOT/folder).rglob('*') if f.suffix in ('.h','.c','.sh','.py','.hlsl','.json'))
     return {'candidate':candidate['sha256'],'sources':{str(f.relative_to(ROOT)):sha(f) for f in sources},
             'files':{n:sha(lab/n) for n in FILES}}

@@ -17,6 +17,7 @@ python3 -B tests/test_episodes.py
 python3 -B tests/test_materials.py
 python3 -B tests/test_pair_index.py
 python3 -B tests/test_signals.py
+python3 -B tests/test_shadow_guard.py
 python3 -B tests/test_material_queue.py
 python3 -B tests/test_material_batch.py
 python3 -B tests/test_check_material_pack.py

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build a standalone, opt-in Rome 01 HD loader from the shared y6/y8 proxy.
+"""Build a standalone, opt-in Rome 01 HD loader from the shared y6/y8/y9 proxy.
 
 No installed files, game data, launchers or selectors are read by this tool.
 """
@@ -148,7 +148,7 @@ def patch(text):
 
 
 def checked_sources(root):
-    for manifest in ("stable/release.json", "upstream/y8/release.json"):
+    for manifest in ("stable/release.json", "upstream/y8/release.json", "upstream/y9/release.json"):
         expected = json.loads((root / manifest).read_text())["files"]["d3d9.dll"]
         if expected["sha256"] != BASE or expected["bytes"] != 39424:
             raise ValueError("Changed proxy manifest: " + manifest)

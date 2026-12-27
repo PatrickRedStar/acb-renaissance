@@ -15,7 +15,7 @@ def roundtrip(base,snapshot,bundle):
     require=trial.require
     doc=json.loads((bundle/'dist/manifest.json').read_text())
     sel=doc['base']
-    require(sel in ('gfx_y6.dll','gfx_y8.dll'),'Unexpected base')
+    require(sel in ('gfx_y6.dll','gfx_y8.dll','gfx_y9.dll'),'Unexpected base')
     with tempfile.TemporaryDirectory(prefix='local-rome-check-') as name:
         d=Path(name)
         (d/'ACBSP.exe').write_bytes(b'test marker only')
