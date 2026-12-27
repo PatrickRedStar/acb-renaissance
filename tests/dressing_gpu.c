@@ -31,7 +31,7 @@ static int covered(const float *w,float x,float y,float z,float h) {
 #define ND_TEST
 #include "../next/dressing/dressing.h"
 
-enum { SIDE=640, GROUND=7*SIDE/8, CAPACITY=5*(1+ND_FLOWER) };
+enum { SIDE=640, GROUND=7*SIDE/8, FIRST=5*ND_MIN_GRASS, CAPACITY=FIRST+5*ND_FLOWER };
 _Static_assert(ND_FLOWER==14 && ND_PEBBLE==5 && sizeof(V)==32,"near grass layout");
 static const D3DVERTEXELEMENT9 layout[]={
     {0, 0,D3DDECLTYPE_FLOAT3,0,D3DDECLUSAGE_POSITION,0},
@@ -56,8 +56,8 @@ static Shape render(int rows,float fade,int pass) {
     OK(IDirect3DDevice9_SetVertexShaderConstantF(d,240,cv,1));
     OK(IDirect3DDevice9_Clear(d,0,NULL,D3DCLEAR_TARGET|D3DCLEAR_ZBUFFER,0xff000000,1,0));
     OK(IDirect3DDevice9_BeginScene(d));
-    /* Skip the original grass blade, as in the actual separate draw. */
-    OK(IDirect3DDevice9_DrawIndexedPrimitive(d,D3DPT_TRIANGLELIST,5,0,rows*5,0,rows*3));
+    /* Skip the entire grass prefix, including the blades hidden by LOD. */
+    OK(IDirect3DDevice9_DrawIndexedPrimitive(d,D3DPT_TRIANGLELIST,FIRST,0,rows*5,0,rows*3));
     OK(IDirect3DDevice9_EndScene(d));
     OK(IDirect3DDevice9_GetRenderTargetData(d,target,copy));
     D3DLOCKED_RECT lock;
@@ -92,8 +92,9 @@ static void check(const char *label,int ix,int iy,DWORD hash,int strips,int herb
     REQUIRE(ndRoot(&root,data,0,0)>=0 && root.hash==hash);
     REQUIRE(root.blossom==(strips==ND_FLOWER) && ndIsHerb(&root)==herb);
     /* ndBuild dispatches to ndFlower, ndDome or ndHerb on this exact root. */
-    int rows=ndBuild(data,CAPACITY,1,0,0,world);
-    REQUIRE(rows==strips);
+    for(int i=1;i<ND_MIN_GRASS;i++) memcpy(data+i*5,data,5*sizeof(V));
+    int rows=ndBuild(data,CAPACITY,ND_MIN_GRASS,0,0,world);
+    REQUIRE(rows==strips && ndFits(ND_MIN_GRASS,rows,0,CAPACITY));
     void *p;
     OK(IDirect3DVertexBuffer9_Lock(vb,0,0,&p,0));
     memcpy(p,data,sizeof(data));
@@ -102,7 +103,7 @@ static void check(const char *label,int ix,int iy,DWORD hash,int strips,int herb
        dot products. The near clip plane is exactly the soil at world Z=0. */
     const float view[]={4,3,0,-4*root.x-3*root.y, 0,0,5,-.75f, 0,0,2,0, 0,0,0,1};
     OK(IDirect3DDevice9_SetVertexShaderConstantF(d,0,view,4));
-    float start=ndFade(3,1),middle=ndFade(8.5f,1),end=ndFade(12,1);
+    float start=ndFade(3,1),middle=ndFade(6,1),end=ndFade(8,1);
     REQUIRE(start==0 && middle==.5f && end==1);
     Shape full=render(rows,start,0),half=render(rows,middle,1);
     /* The game skips the last draw. Force it to verify complete burial. */

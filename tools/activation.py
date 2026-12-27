@@ -56,7 +56,7 @@ def report(lines):
             out=fresh()
             out['module']=mod[1]
         parts=line.strip().split()
-        if not parts or parts[0] not in ('STONE','RELIEF','ATMOS','DRESS','PAVE','POOL'):continue
+        if not parts or parts[0] not in ('STONE','RELIEF','ATMOS','DRESS','PAVE','POOL','WAFT'):continue
         if not line.endswith('\n'):continue # a live writer may be halfway through
         try:
             values=dict(x.split('=',1) for x in parts[1:] if '=' in x)
@@ -95,6 +95,14 @@ def report(lines):
                 elif kind=='detail':
                     field=DETAIL.get(int(values['code']))
                     if field:m['details'][field]=[f"{int(values[k],16):08x}" for k in ('a','b')]
+            elif parts[0]=='WAFT':
+                source=int(values['source'])
+                sample={k:int(values[k]) for k in ('frame','embers','triangles')}
+                hot,n=sample['embers'],sample['triangles']
+                if (source not in (0,1) or sample['frame']<0 or n%2 or not 2<=n<=74
+                        or not 0<=hot<=min(n//2,10) or (hot>0)!=bool(source)):
+                    raise ValueError()
+                out.setdefault('light_sources',{}).setdefault(('lamp','fire')[source],sample)
             elif parts[0]=='POOL':
                 frame,faces=int(values['frame']),int(values['faces'])
                 if values['draw']!='1' or faces<1 or frame<0:raise ValueError()

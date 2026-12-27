@@ -50,6 +50,7 @@ def apply(g):
 #endif
 #if ACB_WAFT
 #include "waft.h"
+static float wfSkyNight(float night);
 #endif''')
     light=light.replace(create,create+'''
 #if ACB_WAFT
@@ -57,9 +58,19 @@ def apply(g):
 #endif''')
     light=light.replace(draw,draw+'''
 #if ACB_WAFT
-    wfLight(d,dst,dy<=0 ? 0 : nt);
+    wfLight(d,dst,wfSkyNight(dy<=0 ? 0 : nt));
 #endif
 ''')
+    sky=(g/'sky.h').read_text()
+    if not all(token in sky for token in ['skTod[2]', 'skF[2]', 'e.MultiSampleType ? 0 : 1']):
+        raise ValueError('Check main sky time and camera layout')
+    sky+='''
+#if ACB_WAFT
+static float wfSkyNight(float night) {
+    return wfNight(night,frameNo-skF[0],skTod[0]);
+}
+#endif
+'''
     generated=(ROOT/'waft_code.h').read_text(encoding='utf-8')
     files={name:(ROOT/name).read_bytes() for name in ('waft.h','waft_math.h','waft_code.h')}
     if not all(name in generated for name in ['WfPixelCode','WfVertexCode']):
@@ -69,6 +80,7 @@ def apply(g):
     for name,data in files.items():
         (g/name).write_bytes(data)
     (g/'light.h').write_text(light,encoding='utf-8')
+    (g/'sky.h').write_text(sky,encoding='utf-8')
 
 
 if __name__=='__main__':

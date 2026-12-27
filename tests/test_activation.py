@@ -83,6 +83,22 @@ class Activation(unittest.TestCase):
         r=report(rows)
         self.assertEqual(r['roof_edges']['submitted']['frame'],22)
         self.assertEqual(r['bad_rows'],1)
+    def test_light_sources(self):
+        rows=['WAFT source=1 frame=1 embers=8 triangles=62\n',
+              'module gfx_roma01.dll : init\n',
+              'WAFT source=0 frame=4 embers=0 triangles=64\n',
+              'WAFT source=1 frame=5 embers=7 triangles=60\n',
+              'WAFT source=1 frame=6 embers=1 triangles=4\n',
+              'WAFT source=1 frame=7 embers=9 triangles=2\n',
+              'WAFT source=0 frame=8 embers=3 triangles=20\n',
+              'WAFT source=1 frame=9 embers=0 triangles=16\n',
+              'WAFT source=1 frame=10 embers=5 triangles=15\n',
+              'WAFT source=1 frame=11 embers=9 triangles=']
+        r=report(rows)
+        self.assertEqual(r['bad_rows'],4)
+        self.assertEqual(r['light_sources']['lamp']['embers'],0)
+        self.assertEqual(r['light_sources']['fire'],dict(frame=5,embers=7,triangles=60))
+        self.assertNotIn('ATMOS',r['effects'])
     def test_counts(self):
         r=report(['STONE code=0 frame=1 a=2 b=34300\n','RELIEF draw=ee03349 faces=28 out=64512 color=0\n',
                   'RELIEF count=ee03349 frame=1 seen=1 gate=0 state=0 vs=0 source=0 budget=0 far=0 invalid=0 full=0 pending=1 drawn=0\n',

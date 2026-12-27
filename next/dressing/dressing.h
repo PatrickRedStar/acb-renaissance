@@ -6,6 +6,7 @@
 #endif
 #if ND_DRESS
 enum { ND_PEBBLE = 5, ND_FLOWER = 14, ND_LIMIT = 16, ND_SAMPLES = 112 };
+enum { ND_MIN_GRASS=16, ND_MAX_GRASS=5000, ND_BUFFER=27000 };
 typedef char NdCheck[(ND_LIMIT*ND_FLOWER<=255 && sizeof(V)==32) ? 1 : -1];
 typedef struct {
     V sample;
@@ -163,12 +164,22 @@ static int ndRoot(NdRoot *r,const V *grass,int cellX,int cellY) {
     }
     return bin;
 }
+/* Reserve at most 5% of the grass vertex count, rounded up to room for
+   one whole flower on sparse ground. Never trim a partially drawn plant. */
+static int ndRowLimit(int grass) {
+    if(grass<ND_MIN_GRASS || grass>ND_MAX_GRASS) return 0;
+    int rows=grass/20;
+    if(rows<ND_FLOWER) rows=ND_FLOWER;
+    return rows>ND_LIMIT*ND_FLOWER ? ND_LIMIT*ND_FLOWER:rows;
+}
 /* Must be called after the grass reservoir is shuffled. Input is a
    nearest-level buffer with count * 5 live vertices. The optional tail
    fits the exact slack left by grow() without consuming grass slots. */
 static int ndBuild(V *buf,int capacity,int count,int cellX,int cellY,const float *world) {
-    if (!buf || !world || count<1 || count>5000 || capacity<count*5 || !(world[10]>.95f)) return 0;
-    int rows=0,limit=(capacity-count*5)/5, tries=(count+7)/8;
+    int limit=ndRowLimit(count);
+    if (!buf || !world || !limit || capacity<count*5 || !(world[10]>.95f)) return 0;
+    int rows=0,space=(capacity-count*5)/5, tries=(count+7)/8;
+    if(limit>space) limit=space;
     unsigned filled=0;
     if (tries>ND_SAMPLES) tries=ND_SAMPLES;
     for (int i=0;i<tries && rows+ND_PEBBLE<=limit && filled!=65535u;i++) {
@@ -188,14 +199,34 @@ static int ndBuild(V *buf,int capacity,int count,int cellX,int cellY,const float
     }
     return rows;
 }
-static float ndFade(float distance,float fraction) {
-    if (!(distance>=0 && distance<12 && fraction>.5f && fraction<=1)) return 1;
-    float f=(distance-5.f)/7.f,g=2.f*(1.f-fraction);
-    if(f<g) f=g;
+/* Ground L0 uses fr=min(1,(17*lod-ds)/(8*lod)), m=floor(grass*fr).
+   At the worst lod=.4 the last of 16 blades disappears after 6.6 m.
+   The tail is already buried then. Do not follow fr on each lod tick. */
+static float ndFade(float distance,float detail) {
+    if (!(distance>=0 && detail>=.4f && detail<=1.f)) return 1;
+    float stop=detail>=.75f ? 8.f : 5.f+4.f*detail;
+    if(distance>=stop) return 1;
+    if(distance<=4.f) return 0;
+    float f=(distance-4.f)/(stop-4.f);
     return f*f*(3.f-2.f*f);
+}
+/* Use the complete grass prefix, even when only floor(cnt*fr) blades
+   were drawn. Wrapped cells are relocated as a unit by grow(). */
+static inline int ndFits(int grass,int rows,DWORD at,DWORD ring) {
+    if(rows<=0 || rows>ndRowLimit(grass)) return 0;
+    DWORD total=(DWORD)(grass+rows)*5u;
+    return total<=ND_BUFFER && total<=ring && at<=ring-total;
+}
+/* One charge per resident span per frame, even when several terrain
+   passes reference it. Rebuilding the cell resets the stamp. */
+static inline DWORD ndCharge(DWORD *stamp,DWORD frame,int rows) {
+    if(rows<=0 || *stamp==frame+1u) return 0;
+    *stamp=frame+1u;
+    return (DWORD)rows*5u;
 }
 #ifndef ND_TEST
 static unsigned char ndCount[NC];
+static DWORD ndStamp[NC];
 static int ndEnabled;
 static void ndInit(void) {
     static const char flag[]="dressing.off";

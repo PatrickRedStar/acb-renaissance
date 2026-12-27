@@ -6,7 +6,11 @@ enum { wfVS = lPt+1, wfPS = lPt+2 };
 _Static_assert(wfPS < sizeof(((AoR*)0)->r)/sizeof(void*), "light resource table");
 _Static_assert(sizeof(WfVertex)==24,"XYZW TEX1");
 
+static WfSource wfLast[wfMax];
+static unsigned wfStamp;
+static int wfCount;
 static void wfMake(Dev *d, void **r) {
+    wfCount=0;
     /* A failed optional shader must not disable the parent light pass.
        aoFree() releases both slots at Reset / detach. */
     if (IDirect3DDevice9_CreateVertexShader(d, WfVertexCode, (IDirect3DVertexShader9**)&r[wfVS]) ||
@@ -24,6 +28,8 @@ static void wfLight(Dev *d, IDirect3DSurface9 *dst, float night) {
     if (!fires && !lights) return;
     WfView view={{0},aoT[0],aoT[1],1.f/aoW,1.f/aoH};
     WfSource rank[wfMax+1]={0};
+    int previous=(unsigned)frameNo-wfStamp==1u?wfCount:0;
+    int accepted[40]={0};
     for (int j=0;j<3;j++) {
         float s = j<2 ? aoT[j] : 1;
         for (int i=0;i<3;i++) view.m[j*3+i]=cmW[4*j+i]*s;
@@ -35,8 +41,9 @@ static void wfLight(Dev *d, IDirect3DSurface9 *dst, float night) {
         if (!(h->r>=0 && h->r<2.8f)) continue;
         float radius=wfClip(1.7f*h->r);
         WfSource p={{h->x,h->y,h->z},{1,.48f,.17f},
-                    .52f+.67f*radius,night*(.47f+.53f*radius),0,.19f,1};
-        wfOffer(rank,&view,p);
+                    .52f+.67f*radius,night*(.47f+.53f*radius),0,0,1,{0},0};
+        wfWorld(&p,&view,cmE);
+        accepted[i]=wfOffer(rank,&view,p,wfLast,previous);
     }
     /* Lamp IDs are unstable across draw ordering. Anchor motion to their
        world coordinates, not to the loop index or frame number. */
@@ -49,18 +56,20 @@ static void wfLight(Dev *d, IDirect3DSurface9 *dst, float night) {
         p.size=.58f+.48f*wfClip(l->p[3]/36);
         p.rgb[0]=1; p.rgb[1]=.28f+.50f*wfClip(l->c[1]/r);
         p.rgb[2]=.10f+.36f*wfClip(l->c[2]/r);
-        p.phase=wfFrac(wfAbs(l->p[0]*.183f+l->p[1]*.207f+l->p[2]*.115f));
+        for(int j=0;j<3;j++) p.world[j]=l->p[j];
+        p.phase=wfPhase(p.world);
         for (int j=0;j<3;j++) {
             const float *row=cmW+4*j;
             p.xyz[j]=(row[0]*l->p[0]+row[1]*l->p[1]+row[2]*l->p[2]+row[3])*(j<2 ? aoT[j] : 1);
         }
         /* Flame already present at the point light, don't double its glow. */
-        for (int j=0;j<fires;j++) {
+        for (int j=0;j<fires;j++) if(accepted[j]) {
             float x=p.xyz[0]-Hs[j].x,y=p.xyz[1]-Hs[j].y,z=p.xyz[2]-Hs[j].z;
             p.gain*=wfSmooth((x*x+y*y+z*z-.09f)*2);
         }
-        wfOffer(rank,&view,p);
+        wfOffer(rank,&view,p,wfLast,previous);
     }
+    wfStamp=(unsigned)frameNo; wfCount=0;
     if (!(rank[0].score>0)) return;
     static WfVertex vertices[wfQuads*6];
     static const DWORD Q[][2]={
@@ -89,6 +98,19 @@ static void wfLight(Dev *d, IDirect3DSurface9 *dst, float night) {
         }
         if (IDirect3DDevice9_SetPixelShaderConstantF(d,4,c,2) ||
             baseU(d,D3DPT_TRIANGLELIST,count/3,vertices,sizeof(WfVertex))) break;
+        wfLast[wfCount++]=rank[i];
+        /* Evidence of successful submission, independent of fragments
+           surviving scene depth. No sampling or log I/O in steady state. */
+        static unsigned wfSeen;
+        unsigned kind=rank[i].fire ? 1u:0u;
+        if (!(wfSeen & (1u<<kind))) {
+            int hot=0;
+            if (kind) for (int j=0;j<count;j+=6) hot+=vertices[j].power<0;
+            if (!kind || hot) {
+                wfSeen|=1u<<kind;
+                Log("WAFT source=%d frame=%d embers=%d triangles=%d",kind,frameNo,hot,count/3);
+            }
+        }
         static unsigned wfDraws;
         if(++wfDraws==1 || wfDraws%3600==0)
             Log("ATMOS draw=%d frame=%d triangles=%d",wfDraws,frameNo,count/3);

@@ -30,7 +30,11 @@ float4 main(float4 shape : TEXCOORD0, float2 pixel : VPOS) : COLOR {
     float scene = readZ((pixel+.5)*lens.zw);
     float front = saturate((scene-shape.z)*9);
     float r = saturate(1-dot(shape.xy,shape.xy));
-    float scatter = r*r*(.5+.5*r)*shape.w*sky*front;
-    return float4(energy.rgb * scatter,0);
+    // Signed power distinguishes hot rising embers within one draw.
+    // The core is pale gold. The tail retains the emitter colour.
+    float heat = saturate(-shape.w * 128) * r*r;
+    float3 glow = energy.rgb + heat * (energy.rrr - energy.rgb) * float3(0,.66,.28);
+    float scatter = r*r*(.5+.5*r)*max(shape.w,-shape.w)*sky*front;
+    return float4(glow * scatter,0);
 }
 #endif

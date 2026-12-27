@@ -24,12 +24,15 @@ static Hal Hs[40];
 static Lmp Ls[32];
 static float aoT[]={.8f,.45f},cmW[]={1.25f,0,0,0, 0,0,1/.45f,0, 0,1,0,0};
 static int aoW=2560,aoH=1440;
+static float cmE[3];
 static float lum3(const float *v){ return .3f*v[0]+.59f*v[1]+.11f*v[2]; }
 static unsigned clock_ms;
 static unsigned GetTickCount(void){return clock_ms;}
 static int fake, draws, tris, error, blend, mask;
 static void *bound_vs,*bound_tex;
 static float covered,max_covered,curr[8];
+static int embers,stretched;
+static int sample_fixture;
 static int state(int k,unsigned v){
     if(k==D3DRS_ALPHABLENDENABLE) blend=v;
     if(k==D3DRS_COLORWRITEENABLE) mask=v;
@@ -48,6 +51,41 @@ static int IDirect3DDevice9_SetVertexShader(Dev *d,void *v){bound_vs=v;return 0;
 #define Log(...) ((void)0)
 static int baseU(void *dev,int type,int n,const void *data,unsigned stride);
 #include "waft.h"
+/* Scalar estimate for the open view in tests/atmos.c. The SM3 bytecode is
+   tested separately. Approximate 8-bit blending cannot replace readback. */
+static void check_fixture(const WfVertex *v,int n){
+    enum { W=640,H=360 };
+    static unsigned char red[2][H][W];
+    int total[2]={0},above=0,below=0,hot=0;
+    for(int j=0;j<n*3;j+=6) {
+        float cx=(2+v[j+1].x+v[j+2].x)*(.25f*W);
+        float cy=(2-v[j+1].y-v[j+2].y)*(.25f*H);
+        float a=(v[j+1].x-v[j].x)*(.25f*W),b=(v[j].x-v[j+2].x)*(.25f*W);
+        float c=(v[j+1].y-v[j].y)*(.25f*H),d=(v[j].y-v[j+2].y)*(.25f*H);
+        float det=a*d-b*c;
+        assert(det>0 && v[j].z<8.8f);
+        int w=(int)(a+wfAbs(b))+2,h=(int)(d+wfAbs(c))+2;
+        for(int y=(int)cy-h;y<=(int)cy+h;y++) for(int x=(int)cx-w;x<=(int)cx+w;x++){
+            float u=(d*(x-cx)-b*(cy-y))/det, t=(a*(cy-y)-c*(x-cx))/det;
+            float r=1-u*u-t*t;
+            if(r<=0) continue;
+            assert(x>W/4 && x<W*3/4 && y>0 && y<H*3/4);
+            float scatter=curr[4]*r*r*(.5f+.5f*r)*wfAbs(v[j].power);
+            for(int i=0;i<2;i++) {
+                int step=(int)((231-red[i][y][x])*scatter*(i?.5f:1)+.5f);
+                red[i][y][x]+=step;
+                total[i]+=step;
+                if(!i && v[j].power<0) hot+=step;
+            }
+        }
+    }
+    for(int y=0;y<H;y++) for(int x=0;x<W;x++) if(red[0][y][x]) {
+        if(y<150) above++; else below++;
+    }
+    printf("Scalar 640x360 estimate: upper=%d lower=%d red=%d half=%d ember red=%d\n",
+           above,below,total[0],total[1],hot);
+    assert(above>40 && below>40 && hot>0 && total[1]*10>total[0]*3 && total[1]*10<total[0]*7);
+}
 static int baseU(void *dev,int type,int n,const void *data,unsigned stride){
     const WfVertex *v=data;
     assert(type==D3DPT_TRIANGLELIST && n%2==0 && stride==24);
@@ -55,12 +93,25 @@ static int baseU(void *dev,int type,int n,const void *data,unsigned stride){
     assert(curr[0]>0 && curr[0]<1 && curr[1]>0 && curr[1]<1);
     assert(curr[4]>0 && curr[4]<=1 && curr[4]>=curr[5] && curr[5]>curr[6]);
     ++draws; tris+=n;
+    if(sample_fixture) check_fixture(v,n);
     for(int j=0;j<n*3;j+=6){
         float width=(v[j+1].x-v[j].x)*.5f*aoW;
         float height=(v[j].y-v[j+2].y)*.5f*aoH;
         assert(width>0 && height>0 && width<=98 && height<=98);
-        assert(v[j].power>0 && v[j].power<.38f && v[j].z>.65f);
-        covered+=width*height;
+        float xy=(v[j+1].y-v[j].y)*.5f*aoH;
+        float yx=(v[j].x-v[j+2].x)*.5f*aoW;
+        float area=width*height-xy*yx;
+        assert(fabsf(xy-yx)<.002f && area>0);
+        assert(fabsf(v[j].power)>0 && fabsf(v[j].power)<.44f && v[j].z>.65f);
+        if(v[j].power<0){
+            embers++;
+            /* Width plus height is the trace of the stretch in pixels.
+               (1+r)^2/r is at most 5.16 for 1<=r<=2.8. */
+            float ratio=(width+height)*(width+height)/area;
+            assert(ratio<=5.17f && ratio>=3.999f);
+            if(ratio>4.1f) stretched++;
+        } else assert(xy==0 && yx==0);
+        covered+=area;
     }
     return 0;
 }
@@ -73,6 +124,44 @@ static int render(unsigned ms,float night){
     assert(covered<.063f*aoW*aoH);
     if(covered>max_covered)max_covered=covered;
     return draws;
+}
+static void stable_sources(void) {
+    assert(wfNight(1,0,.50f)==0 && wfNight(1,0,0)==1 && wfNight(.8f,37,.5f)==.8f);
+    assert(wfNight(1,10,.5f)>0 && wfNight(1,10,.5f)<wfNight(1,20,.5f));
+    WfView view={{1,0,0,0,0,1,0,1,0},.8f,.45f,1.f/2560,1.f/1440};
+    WfSource a={{-.3f,.6f,4},{1,.5f,.2f},1,1,0,0,1,{0},0};
+    wfWorld(&a,&view,cmE);
+    float phase=a.phase;
+    float moved[3]={1,1,0};
+    a.xyz[0]-=1; a.xyz[2]-=1;
+    wfWorld(&a,&view,moved);
+    assert(fabsf(a.phase-phase)<1e-5f);
+    WfSource b=a; b.xyz[0]+=.5f; wfWorld(&b,&view,moved);
+    assert(fabsf(b.phase-a.phase)>.05f);
+    WfVertex m[wfQuads*6],n[wfQuads*6];
+    float constants[8];
+    int count=wfBuild(&view,&a,0,0,m,constants);
+    assert(count>0 && count==wfBuild(&view,&a,0,131072u,n,constants));
+    assert(!memcmp(m,n,count*sizeof(WfVertex)));
+    /* The fourth equally bright emitter must not extinguish the group.
+       Swapping the order of the four draws cannot change the selection. */
+    nhs=4;
+    for(int i=0;i<4;i++) Hs[i]=(Hal){i&1?.6f:-.6f,i&2?.3f:-.3f,4,.34f};
+    assert(render(1200,1)==3);
+    WfSource first[3];
+    memcpy(first,wfLast,sizeof first);
+    for(int i=0;i<2;i++){ Hal tmp=Hs[i]; Hs[i]=Hs[3-i]; Hs[3-i]=tmp; }
+    assert(render(1200,1)==3);
+    for(int j=0;j<3;j++) assert(!memcmp(first[j].world,wfLast[j].world,12));
+    float radiance=curr[4];
+    frameNo=cmF=aoF=aoZf=hsF=lsF=2;
+    assert(render(1216,1)==3 && curr[4]==radiance);
+    assert(wfLast[0].priority>wfLast[0].score);
+    frameNo=cmF=aoF=aoZf=hsF=lsF=3;
+    Hs[0].r+=.002f;
+    assert(render(1232,1)==3);
+    for(int j=0;j<3;j++) assert(!memcmp(first[j].world,wfLast[j].world,12));
+    nhs=0;
 }
 int main(void){
     bound_vs=aoR->r[aVS]=&aoObj;
@@ -92,10 +181,17 @@ int main(void){
     nls=1;
     Ls[0]=(Lmp){{0,4,0,24},{1,.67f,.36f,.25f},.1f};
     assert(render(0,1)==1);
+    Hs[0].r=3; assert(render(0,1)==1 && !wfLast[0].fire);
     nhs=0; assert(render(0,1)==1);
     Ls[0].c[2]=1.2f; assert(!render(0,1)); nls=0;
+    stable_sources();
     nhs=40;
     for(int j=0;j<nhs;j++) Hs[j]=(Hal){(j%8-3.5f)*.38f,(j/8-2)*.24f,3.8f+j*.52f,.73f};
     for(unsigned t=0;t<262144;t+=17) assert(render(t,1)>0);
+    assert(embers>0 && stretched>500);
+    printf("Embers: %d generated, %d elongated. Ties, world phase, daylight and clock wrap OK.\n",embers,stretched);
     printf("CPU draw budget, daytime, occlusion guards, overlap, stale depth and restoration OK. Max quad area %.2f%%\n",100*max_covered/(aoW*aoH));
+    sample_fixture=1; aoW=640; aoH=360;
+    nhs=1; Hs[0]=(Hal){0,0,4,.34f};
+    assert(render(37000,1)==1);
 }

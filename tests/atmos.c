@@ -19,6 +19,7 @@ static Lmp Ls[32];
 static UINT aoW=W,aoH=H;
 static float aoT[]={.8f,.45f,1.f/W,1.f/H};
 static float cmW[]={1.25f,0,0,0, 0,0,1/.45f,0, 0,1,0,0};
+static float cmE[3];
 static float lum3(const float *v){ return .3f*v[0]+.59f*v[1]+.11f*v[2]; }
 static Dev *d;
 static IDirect3DSurface9 *target,*copy,*depth;
@@ -66,7 +67,7 @@ static void check_scene(int mode) {
     OK(IDirect3DDevice9_SetDepthStencilSurface(d,NULL));
     aoZf=mode==STALE ? 0:frameNo;
     OK(IDirect3DDevice9_BeginScene(d));
-    wfLight(d,target,mode==DAY ? 0.f:1.f);
+    wfLight(d,target,wfNight(1.f,0,mode==DAY ? .50f:0.f));
     OK(IDirect3DDevice9_EndScene(d));
     REQUIRE(draws==(mode==DAY || mode==STALE ? 0u:1u));
     DWORD state;

@@ -1,4 +1,4 @@
-"""Install the Y6 meadow layer into a disposable graphics source tree."""
+"""Install the meadow layer into a disposable graphics source tree."""
 from pathlib import Path
 import sys
 
@@ -20,7 +20,9 @@ def apply(gfx):
     if 'dressing.h' in text or 'ndBuild(' in text:
         raise ValueError('Patch already present')
     for key in ('static V buf[9000*3]', 'vs = L ? 3 : 5', 'if (!L && cap > 5000) cap = 5000;',
-                'static const float CS[3] = { 4, 8, 16 }', 'q->p == id && q->l == L',
+                'static const float CS[3] = { 4, 8, 16 }, R1[3] = { 9, 24, 55 }, R2[3] = { 17, 46, 95 }',
+                'r2 = R2[L]*lod, r1 = R1[L]*lod', 'fr = (r2 - ds)/(r2 - r1)',
+                'if (lod < .4f) lod = .4f;', 'q->p == id && q->l == L',
                 't.p[2] = (o.p[2] + h*f*(1 - .12f*f))*262136.f;', 'q->p[2]*w - .015f;',
                 'static const BYTE q[9] = { 0, 1, 2, 1, 3, 2, 2, 3, 4 };',
                 'static DWORD head = 0x100000, need;', 'static float sinf_(float x)',
@@ -33,7 +35,7 @@ def apply(gfx):
 #endif
     ''')
     edit('    c->cnt = (short)m; c->at = 1;', '''#if ND_DRESS
-    ndCount[c-Ce]=0;
+    ndCount[c-Ce]=0; ndStamp[c-Ce]=0;
 #endif
     c->cnt = (short)m; c->at = 1;''')
     ring = '    if (head % RING + m*vs > RING) head += RING - head % RING;'
@@ -45,10 +47,11 @@ def apply(gfx):
     }
 #endif
 ''' + ring)
-    before='if (c) need += c->cnt*(L ? 3 : 5);'
-    edit(before, before + '''
+    ready='if (c->at < 2) continue; int m = (int)(c->cnt*fr);'
+    edit(ready, ready + '''
 #if ND_DRESS
-            if (c && !L && c->at>1) need+=ndCount[c-Ce]*5u;
+            if (!L && ndCount[c-Ce])
+                need+=ndCharge(&ndStamp[c-Ce],(DWORD)frameNo,ndCount[c-Ce]);
 #endif
            ''')
     draw='IDirect3DDevice9_SetStreamSource(d, 0, ring, c->at % RING*sizeof(V), sizeof(V)); if (L) IDirect3DDevice9_DrawPrimitive(d, D3DPT_TRIANGLELIST, 0, m); else base(d, D3DPT_TRIANGLELIST, 0, 0, m*5, 0, m*3); blades += m;'
@@ -59,9 +62,8 @@ def apply(gfx):
 #if ND_DRESS
             if (ndEnabled && !L && !ndStream && ndCount[c-Ce]) {
                 int rows=ndCount[c-Ce], first=5*c->cnt;
-                float fade=ndFade(ds,fr);
-                if (fade<1 && first>=0 && first+rows*5<=27000 &&
-                    c->at % RING + first + rows*5<=RING) {
+                float fade=ndFade(ds,lod);
+                if (fade<1 && ndFits(c->cnt,rows,c->at % RING,RING)) {
                     float cv[4]={0,0,-.415f*fade,0};
                     if (!IDirect3DDevice9_SetVertexShaderConstantF(d,240,cv,1)) {
                         static unsigned ndDraws;

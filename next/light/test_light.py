@@ -51,6 +51,7 @@ def execute(program, inputs, sample=None):
             b=src(args[1])
             if op=='add': result=[x+y for x,y in zip(a,b)]
             elif op=='mul': result=[x*y for x,y in zip(a,b)]
+            elif op=='max': result=[max(x,y) for x,y in zip(a,b)]
             elif op=='min': result=[min(x,y) for x,y in zip(a,b)]
             elif op=='dp2add': result=[a[0]*b[0]+a[1]*b[1]+src(args[2])[0]]*4
             else: raise ValueError(f'Unsupported instruction {line}')
@@ -65,7 +66,8 @@ def main():
     if not __debug__: raise RuntimeError('Run without -O')
     with tempfile.TemporaryDirectory(dir=ROOT) as folder:
         exe=Path(folder)/'cpu-test'
-        subprocess.run(['clang','-std=c11','-O2',str(ROOT/'test_light.c'),'-o',str(exe)],
+        subprocess.run(['clang','-std=c11','-O1','-g','-fsanitize=address,undefined',
+                        '-fno-sanitize-recover=all',str(ROOT/'test_light.c'),'-lm','-o',str(exe)],
                        timeout=20,check=True)
         subprocess.run([str(exe)],cwd=folder,timeout=10,check=True)
     header=(ROOT/'waft_code.h').read_text()
@@ -74,7 +76,7 @@ def main():
     ps=decode(header,'WfPixelCode')
     value=execute(vs,{'v0':[.12,.25,6,.22],'v1':[-1,1,0,0]})
     assert value['o0']==[.12,.25,0,1] and value['o1']==[-1,1,6,.22]
-    def pixel(front=9,source=9,u=0,v=0,z=6):
+    def pixel(front=9,source=9,u=0,v=0,z=6,power=.22):
         taps=[]
         def depth(x,y):
             taps.append((x,y))
@@ -83,12 +85,16 @@ def main():
         result=execute(ps,{
             'c0':[1,-.1,0,0], 'c1':[.8,.45,1/640,1/360],
             'c4':[.5,.5,.015,.025], 'c5':[1,.65,.3,6],
-            'v0':[u,v,z,.22], 'vPos':[480,90,0,0]},depth)['oC0']
+            'v0':[u,v,z,power], 'vPos':[480,90,0,0]},depth)['oC0']
         assert len(taps)==5 and len(set(taps))==5
         assert abs(taps[-1][0]-480.5/640)<1e-6 and abs(taps[-1][1]-90.5/360)<1e-6
         return result
     clear=pixel()
     assert abs(clear[0]-.22)<1e-5 and clear[0]>clear[1]>clear[2]>0 and clear[3]==0
+    ember=pixel(power=-.22)
+    assert abs(ember[0]-clear[0])<1e-5 and ember[0]>ember[1]>ember[2]>0 and ember[3]==0
+    assert ember[1]>clear[1] and ember[2]>clear[2]
+    assert pixel(power=-.22,source=2)==pixel(power=-.22,front=2)==[0]*4
     assert pixel(front=3)==pixel(source=2)==pixel(u=1)==[0]*4
     assert clear[0]>pixel(front=6.05)[0]>0
     assert clear[0]>pixel(u=.25)[0]>pixel(u=.75)[0]>0
