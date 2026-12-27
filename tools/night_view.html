@@ -1,0 +1,56 @@
+<!doctype html><!-- Rome progress -->
+<html lang="ru"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Рим · Проверенная сборка</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0 auto;background:#151816;color:#efece3;font:16px/1.53 system-ui;max-width:1320px;padding:2.5rem clamp(16px,5vw,72px)}
+header,footer,.metric,section{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;justify-content:space-between}
+header,footer{font-size:.78rem;color:#ddc39d;letter-spacing:.07em;padding-bottom:15px}
+h1,h2,.big{font:normal clamp(38px,5vw,71px)/1.08 Georgia;margin:0 0 16px;letter-spacing:-.03em}
+h2,.big{font-size:clamp(23px,3vw,34px);line-height:1.2}
+h2{margin-top:13px}
+article{flex:1 1 350px}
+.hero{align-items:center;margin-bottom:25px;gap:26px}
+figure{margin:0;flex:1.2 1 350px}
+img{width:100%;display:block}
+figcaption{color:#c7c5b9;padding-top:6px;font-size:.81rem}
+section{gap:36px;margin-bottom:25px}
+p{color:#c3cabf;margin:.75rem 0 1.15rem;max-width:72ch}
+.metric{border-block:1px solid #444d42;padding:20px 0;margin:20px 0 30px}
+.metric div{flex:1 0 194px}
+.big{display:block;color:#ecd1a3;font-size:clamp(23px,2.4vw,36px);margin-bottom:4px}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}th,td{text-align:right;border-bottom:1px solid #384339;padding:12px 0}
+th{font-size:.8rem;color:#cac5b4}td:first-child,th:first-child{text-align:left}
+a{color:#f3dec2;text-decoration:none;padding:11px 0;border-bottom:1px solid #434c43;display:flex;justify-content:space-between}
+a:focus,a:hover{color:#fff;background:#232c26}a span{color:#bfa780}strong{color:#e5e9d8}
+footer{padding-top:12px;border-top:1px solid #5b6157}
+@media(max-width:580px){body{padding-top:18px}.metric div{flex-basis:142px}.metric div:first-child{flex-basis:100%}section{gap:12px}td{font-size:.9rem}}
+</style></head>
+<body>
+<header><b>BROTHERHOOD &nbsp; / &nbsp; ROME 01</b><time>@@stamp@@</time></header>
+<main><section class="hero">
+<article><h1>Проверенная сборка</h1>
+<p>В игре остаётся <strong>y9</strong>. Экспериментальная версия <strong>next</strong> собрана отдельно. Снимки города и замеры на стенде подписаны раздельно.</p>
+<p>В новой версии изменились профиль дверей, выступы отделки и свесы черепицы. У фонарей и огня частицы появляются плавнее. Вид этих изменений в городе ещё предстоит проверить.</p></article>
+<figure><img src="210433.jpg" alt="Арка у лавки на архивном снимке"><figcaption>Арка у лавки · исходный кадр y6</figcaption></figure>
+</section>
+<div class="metric">
+<div><span class="big">@@assembly@@</span>в пробном комплекте</div>
+<div><span class="big">@@count@@ профилей</span>новой геометрии</div>
+<div><span class="big">@@shots@@ из @@shots@@</span>тестов отрисовки пройдено</div>
+</div>
+<section><article>
+<h2>Перепады яркости</h2>
+<p>Изменение числа коротких перепадов относительно y9 на плоскости. Второе направление камеры исключено из подбора фильтра.</p>
+<table><thead><tr><th>Тест</th><th>Основной</th><th>Поперечный</th></tr></thead><tbody>@@rows@@</tbody></table>
+<p>Некоторые материалы всё ещё дают больше перепадов. На игровой сцене дополнительно влияют тени, прозрачность и смена геометрии.</p>
+</article><article><h2>Посмотреть результат</h2><nav>@@grid@@</nav></article></section>
+<section>
+<article><h2>Что ещё в работе</h2>
+<p>В каталоге 9 749 карт HD01 с разными назначениями. В архиве встречались @@seen@@ пар из комплекта. Ещё @@lab@@ пары архитектурных материалов проверены отдельно, их пока нельзя уверенно связать с нужными шейдерами в городе.</p></article>
+<article><h2>Время кадра</h2>
+<p>Для @@chunks@@ порций геометрии 95-й процентиль составил @@p95@@ мс. Обе DLL вместе локализовали контрольные паузы на стенде. Причины оставшихся игровых микрофризов требуют записей из прохождения.</p></article>
+</section></main>
+<footer><span>ВЕТКА NEXT · DLL @@package@@</span><span>Срез на момент последней проверки</span></footer>
+</body></html>

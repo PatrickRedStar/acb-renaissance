@@ -16,8 +16,9 @@ def stage(batch,checks,dest):
     record=read(batch/'batch.json')
     require(record.get('lab_only') is True,'Expected a lab-only batch')
     files,pairs=shortlist(record,read(checks))
-    require(all(p['kind']=='profile' and not p['frames'] and not p['calls'] for p in pairs),
-            'Only unobserved profile candidates belong in this lab')
+    require(all(p['kind']=='profile' and type(p['frames']) is int and type(p['calls']) is int
+                and 0<=p['frames']<=p['calls'] and bool(p['frames'])==bool(p['calls'])
+                for p in pairs),'Expected profile candidates with consistent sample counts')
     out=dest.resolve()
     require(not os.path.lexists(dest) and out.parent.is_dir() and
             not any((p/'.git').exists() for p in (out,*out.parents)) and
@@ -32,7 +33,7 @@ def stage(batch,checks,dest):
             require(sha(src)==info['result'],'Unexpected input')
             shutil.copyfile(src,hd/name)
             require(sha(hd/name)==info['result'],'Changed copy')
-        summary=dict(pairs=len(pairs),observed=0,files=len(files))
+        summary=dict(pairs=len(pairs),observed=sum(bool(p['frames']) for p in pairs),files=len(files))
         for name,obj in [('pack',dict(files=files)),('materials',dict(summary=summary,pairs=pairs))]:
             (t/(name+'.json')).write_text(json.dumps(dict(lab_only=True,**obj),indent=2)+'\n')
         t.rename(out)

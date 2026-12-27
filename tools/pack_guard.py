@@ -9,7 +9,7 @@ import sys
 
 BLOCKERS = r'ACBSP\.exe|ACRSP\.exe|test\.exe|probe\.exe|strandtest\.exe'
 COMMANDS = {'gaps':'../tests/gap_lab.py', 'matrix':'../tests/pack_matrix.py', 'summary':'../tests/matrix_summary.py',
-            'retention':'../tests/mip_retention.py',
+            'retention':'../tests/mip_retention.py','architecture':'architecture_extra.py',
             'build':'material_batch.py', 'check':'check_material_pack.py',
             'sample':'material_view.py', 'bundle':'material_bundle.py',
             'roundtrip':'../tests/pack_roundtrip.py'}

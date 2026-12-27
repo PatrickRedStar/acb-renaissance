@@ -173,7 +173,10 @@ def round_watch(args,path,halt):
     if getattr(args,"internal",True):
         from tracebridge import TraceBridge
         engine=TraceBridge(t,args.game)
-        from engine_archive import FrameArchive
+        try:
+            from map_archive import MapFrameArchive as FrameArchive
+        except ImportError:
+            from engine_archive import FrameArchive
         archive=FrameArchive(t.path,Path(args.game)/"acbw.bin",t.start)
     samples=(path/"samples.jsonl").open("w",encoding="utf-8",buffering=1)
     gpu={}
@@ -293,6 +296,8 @@ def round_watch(args,path,halt):
         if archive:
             from mesh_archive import summarize_capture
             t.mesh=summarize_capture(t.path)
+            if hasattr(archive,"maps"):
+                t.note+=archive.maps.summarize()
         if args.video_fps and t.vframes and t.vsecs>5 and t.vframes/t.vsecs < args.video_fps*.80:
             t.note+=" Темп анализа ниже 80% запрошенной частоты. Проверьте стоимость захвата."
         if not t.times:status+=". Интервалов нет, проверьте доступ к окну XWayland и фокус"

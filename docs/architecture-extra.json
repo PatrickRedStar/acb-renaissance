@@ -1,0 +1,305 @@
+{
+  "lab_only": true,
+  "approved_for_game": false,
+  "pairs": 25,
+  "opaque_levels": 312,
+  "category": {
+    "entrance": 1,
+    "wall": 5,
+    "moulding": 7,
+    "arch_or_column": 1,
+    "door": 10,
+    "roof": 1
+  },
+  "screen": {
+    "character": 338,
+    "atlas_or_prop": 38,
+    "prior_encoded": 360,
+    "unverified_purpose": 310,
+    "mask_or_overlay": 42,
+    "fabric": 49,
+    "water": 16,
+    "invalid_normals": 56,
+    "failed_signal_256": 23,
+    "art_or_detail": 62,
+    "prior_lab": 19,
+    "vegetation": 21,
+    "conflict": 5,
+    "prior_deferred": 4,
+    "interface": 3,
+    "no_shared_mip": 2,
+    "specular": 2,
+    "packing": 2,
+    "failed_signal_512": 1,
+    "trail_may_be_overlay": 1
+  },
+  "priority": 13,
+  "quality": {
+    "changed_pixels": 250306349,
+    "checked": 50,
+    "expected": 50,
+    "reasons": {},
+    "statuses": {
+      "pass": 50
+    }
+  },
+  "gpu": {
+    "pairs": 25,
+    "observed": 1,
+    "lit_rgb_mae_min": 0.820001,
+    "lit_rgb_mae_median": 2.099358,
+    "lit_rgb_mae_max": 4.544987,
+    "lit_pixels_changed": 5068479,
+    "pixels": 6553600
+  },
+  "motion": {
+    "near": {
+      "base": 57491,
+      "trial": 55584,
+      "delta_percent": -3.32,
+      "increases": 10,
+      "worst": [
+        {
+          "diffuse": "99146237",
+          "delta": 193
+        },
+        {
+          "diffuse": "45152bc3",
+          "delta": 161
+        },
+        {
+          "diffuse": "7bc5b452",
+          "delta": 111
+        }
+      ]
+    },
+    "mid": {
+      "base": 36572,
+      "trial": 24941,
+      "delta_percent": -31.8,
+      "increases": 9,
+      "worst": [
+        {
+          "diffuse": "06ef7b93",
+          "delta": 113
+        },
+        {
+          "diffuse": "af0830a1",
+          "delta": 97
+        },
+        {
+          "diffuse": "16e621dd",
+          "delta": 69
+        }
+      ]
+    },
+    "mip": {
+      "base": 29496,
+      "trial": 26622,
+      "delta_percent": -9.74,
+      "increases": 8,
+      "worst": [
+        {
+          "diffuse": "af0830a1",
+          "delta": 57
+        },
+        {
+          "diffuse": "25e213e4",
+          "delta": 28
+        },
+        {
+          "diffuse": "8cad4c33",
+          "delta": 27
+        }
+      ]
+    }
+  },
+  "cross": {
+    "near": {
+      "base": 28700,
+      "trial": 28430,
+      "delta_percent": -0.94,
+      "increases": 12,
+      "worst": [
+        {
+          "diffuse": "c2fbd251",
+          "delta": 290
+        },
+        {
+          "diffuse": "7bc5b452",
+          "delta": 144
+        },
+        {
+          "diffuse": "16e621dd",
+          "delta": 39
+        }
+      ]
+    },
+    "mid": {
+      "base": 35455,
+      "trial": 29132,
+      "delta_percent": -17.83,
+      "increases": 8,
+      "worst": [
+        {
+          "diffuse": "06ef7b93",
+          "delta": 117
+        },
+        {
+          "diffuse": "16e621dd",
+          "delta": 98
+        },
+        {
+          "diffuse": "af0830a1",
+          "delta": 62
+        }
+      ]
+    },
+    "mip": {
+      "base": 4071,
+      "trial": 4126,
+      "delta_percent": 1.35,
+      "increases": 13,
+      "worst": [
+        {
+          "diffuse": "f85d0f09",
+          "delta": 73
+        },
+        {
+          "diffuse": "f7980763",
+          "delta": 29
+        },
+        {
+          "diffuse": "c2273c8b",
+          "delta": 8
+        }
+      ]
+    }
+  },
+  "strong": {
+    "motion": {
+      "near": {
+        "base": 57491,
+        "trial": 55584,
+        "delta_percent": -3.32,
+        "increases": 10,
+        "worst": [
+          {
+            "diffuse": "99146237",
+            "delta": 193
+          },
+          {
+            "diffuse": "45152bc3",
+            "delta": 161
+          },
+          {
+            "diffuse": "7bc5b452",
+            "delta": 111
+          }
+        ]
+      },
+      "mid": {
+        "base": 36572,
+        "trial": 21392,
+        "delta_percent": -41.51,
+        "increases": 5,
+        "worst": [
+          {
+            "diffuse": "06ef7b93",
+            "delta": 92
+          },
+          {
+            "diffuse": "af0830a1",
+            "delta": 77
+          },
+          {
+            "diffuse": "ff1802a1",
+            "delta": 43
+          }
+        ]
+      },
+      "mip": {
+        "base": 29496,
+        "trial": 25304,
+        "delta_percent": -14.21,
+        "increases": 3,
+        "worst": [
+          {
+            "diffuse": "62a1fab0",
+            "delta": 23
+          },
+          {
+            "diffuse": "8cad4c33",
+            "delta": 3
+          },
+          {
+            "diffuse": "ab041604",
+            "delta": 1
+          }
+        ]
+      }
+    },
+    "cross": {
+      "near": {
+        "base": 28700,
+        "trial": 28430,
+        "delta_percent": -0.94,
+        "increases": 12,
+        "worst": [
+          {
+            "diffuse": "c2fbd251",
+            "delta": 290
+          },
+          {
+            "diffuse": "7bc5b452",
+            "delta": 144
+          },
+          {
+            "diffuse": "16e621dd",
+            "delta": 39
+          }
+        ]
+      },
+      "mid": {
+        "base": 35455,
+        "trial": 26979,
+        "delta_percent": -23.91,
+        "increases": 7,
+        "worst": [
+          {
+            "diffuse": "06ef7b93",
+            "delta": 92
+          },
+          {
+            "diffuse": "16e621dd",
+            "delta": 75
+          },
+          {
+            "diffuse": "af0830a1",
+            "delta": 51
+          }
+        ]
+      },
+      "mip": {
+        "base": 4071,
+        "trial": 3957,
+        "delta_percent": -2.8,
+        "increases": 10,
+        "worst": [
+          {
+            "diffuse": "f7980763",
+            "delta": 39
+          },
+          {
+            "diffuse": "f85d0f09",
+            "delta": 23
+          },
+          {
+            "diffuse": "cf88109a",
+            "delta": 7
+          }
+        ]
+      }
+    }
+  }
+}

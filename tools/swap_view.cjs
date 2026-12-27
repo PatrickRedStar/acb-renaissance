@@ -80,7 +80,7 @@ table{width:100%;font-variant-numeric:tabular-nums;border-collapse:collapse;font
 </style>
 <small>ROME 01 · D3D9 · 640 × 360</small>
 <h1>Как сменяются огни</h1>
-<p>Четыре источника делят три места. Два скрыты за стеной. Остальные видны по краям кадра. Когда правый источник обгоняет левый, искры раньше за один кадр перескакивали между ними. Сравните края при смене и спустя 100 мс.</p>
+<p>Четыре источника делят три места. Два скрыты за стеной. Остальные видны по краям кадра. Когда правый источник обгоняет левый, искры раньше за один кадр перескакивали между ними. На первых мгновениях плавной смены вклад может падать до нуля. Через 100 мс оба варианта совпадают.</p>
 <nav><label>Источник <select id="kind"><option value="fire">Пламя</option><option value="lamp">Фонарь</option></select></label>
 <label>Шкала <select id="gain"><option value="12">Вклад ×12</option><option value="1">Исходная яркость</option></select></label></nav>
 <nav id="time" aria-label="Время относительно смены источника"><button>−17 мс</button><button>Смена</button><button>+50 мс</button><button>+100 мс</button></nav>
@@ -95,7 +95,7 @@ table{width:100%;font-variant-numeric:tabular-nums;border-collapse:collapse;font
 <script>
 const samples=`+JSON.stringify(samples)+`, rows=`+JSON.stringify(rows)+`;
 const get=id=>document.getElementById(id);
-let step=1;
+let step=2;
 function render(){
  const k=get('kind').value, scale=Number(get('gain').value);
  const buttons=get('time').children;

@@ -5,7 +5,7 @@ cd "$(dirname "$0")/.."
 T=$(mktemp -d)
 trap 'rm -rf -- "$T"' EXIT
 export TMPDIR="$T" PYTHONDONTWRITEBYTECODE=1 OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1
-for source in tests/motion_metric.c tests/pools.c tests/paving_state.c tests/mesh.c tests/courses.c tests/rim.c tests/overhang.c tests/relief.c tests/tilt.c tests/budget.c next/dressing/test_dressing.c; do
+for source in tests/map_clock.c tests/motion_metric.c tests/pools.c tests/paving_state.c tests/mesh.c tests/courses.c tests/rim.c tests/overhang.c tests/relief.c tests/tilt.c tests/budget.c next/dressing/test_dressing.c; do
     echo "$source"
     clang -std=c11 -O1 -g -fsanitize=address,undefined -fno-sanitize-recover=all -Wall -Wextra -Werror "$source" -lm -o "$T/check"
     "$T/check"
@@ -45,6 +45,9 @@ python3 -B tests/test_compare_frames.py
 python3 -B tests/test_gap_report.py
 python3 -B tests/test_mesh_times.py
 python3 -B tests/test_mesh_archive.py
+python3 -B tests/test_map_times.py
+python3 -BS tests/test_map_archive.py
+python3 -B tests/test_architecture_extra.py
 python3 -B tests/test_paving.py
 python3 -B tests/test_activation.py
 python3 -B tests/test_lab_suite.py

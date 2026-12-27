@@ -5,7 +5,8 @@
 #define SW_TIME_MAGIC 0x314d4253u
 typedef struct { DWORD h[16], row[4096][16]; } SwTimeRing;
 typedef struct { DWORD tick[6],step; } SwWatch;
-static SwTimeRing *swRing;
+static SwTimeRing *swRing, *swMapRing;
+#define SW_MAP_MAGIC 0x31524253u
 static const volatile DWORD *swClock;
 static DWORD swRun;
 static void swTimePath(char *p,const char *q) {
@@ -15,6 +16,8 @@ static void swTimePath(char *p,const char *q) {
 }
 
 static void swTimeClose(void) {
+    if(swMapRing) UnmapViewOfFile(swMapRing);
+    swMapRing=0;
     if(swRing) UnmapViewOfFile(swRing);
     if(swClock) UnmapViewOfFile((const void*)swClock);
     swClock=0; swRing=0; swRun=0;
@@ -38,8 +41,8 @@ static int swTimeClock(DWORD hz) {
     }
     swRun=h[2]; swClock=h; return 1;
 }
-static SwTimeRing *swTimeFile(void) {
-    char p[MAX_PATH+32]; swTimePath(p,"acbw-mesh.bin");
+static SwTimeRing *swTimeFile(const char *name,DWORD magic,DWORD frequency) {
+    char p[MAX_PATH+32]; swTimePath(p,name);
     HANDLE f=CreateFileA(p,GENERIC_READ|GENERIC_WRITE,FILE_SHARE_READ,0,CREATE_NEW,
                          FILE_FLAG_OPEN_REPARSE_POINT,0);
     if(f==INVALID_HANDLE_VALUE) {
@@ -48,13 +51,23 @@ static SwTimeRing *swTimeFile(void) {
         if(f==INVALID_HANDLE_VALUE) return 0;
         DWORD b[2],n=0,hi=0;
         if(GetFileSize(f,&hi)!=sizeof(SwTimeRing) || hi || !ReadFile(f,b,8,&n,0) ||
-           n!=8 || b[0]!=SW_TIME_MAGIC || b[1]!=1) { CloseHandle(f); return 0; }
+           n!=8 || b[0]!=magic || b[1]!=1) { CloseHandle(f); return 0; }
     }
     HANDLE m=CreateFileMappingA(f,0,PAGE_READWRITE,0,sizeof(SwTimeRing),0);
     CloseHandle(f);
     if(!m) return 0;
     SwTimeRing *t=MapViewOfFile(m,FILE_MAP_WRITE|FILE_MAP_READ,0,0,sizeof(SwTimeRing));
     CloseHandle(m);
+    if(!t) return 0;
+    DWORD pid=GetCurrentProcessId();
+    /* Keep previously published chunks on device reset in the same run. */
+    if(!swRun || t->h[0]!=magic || t->h[1]!=1 || t->h[2]!=swRun ||
+       t->h[3]!=frequency || t->h[5]!=pid) {
+        InterlockedExchange((LONG*)t->h,0);
+        memset(t,0,sizeof *t);
+        t->h[1]=1; t->h[2]=swRun; t->h[3]=frequency; t->h[5]=pid;
+        InterlockedExchange((LONG*)t->h,magic);
+    }
     return t;
 }
 static void swTimeInit(int lab) {
@@ -65,18 +78,14 @@ static void swTimeInit(int lab) {
         if(n && (n!=1 || v[0]!='1')) return;
         if(!swTimeClock(hz.LowPart)) return;
     }
-    SwTimeRing *t=swTimeFile();
+    SwTimeRing *t=swTimeFile("acbw-mesh.bin",SW_TIME_MAGIC,hz.LowPart);
     if(!t) { swTimeClose(); return; }
-    DWORD pid=GetCurrentProcessId();
-    /* Keep previously published chunks on device reset in the same run. */
-    if(!swRun || t->h[0]!=SW_TIME_MAGIC || t->h[1]!=1 || t->h[2]!=swRun ||
-       t->h[3]!=hz.LowPart || t->h[5]!=pid) {
-        InterlockedExchange((LONG*)t->h,0);
-        memset(t,0,sizeof *t);
-        t->h[1]=1; t->h[2]=swRun; t->h[3]=hz.LowPart; t->h[5]=pid;
-        InterlockedExchange((LONG*)t->h,SW_TIME_MAGIC);
-    }
     swRing=t;
+    if(!lab && swRun) {
+        DWORD n=GetEnvironmentVariableA("ACB_MAP_TIME",v,8);
+        if(!n || (n==1 && v[0]=='1'))
+            swMapRing=swTimeFile("acbw-map.bin",SW_MAP_MAGIC,hz.LowPart);
+    }
 }
 static void swMark(SwWatch *w) {
     if(!swRing || w->step>=6) return;

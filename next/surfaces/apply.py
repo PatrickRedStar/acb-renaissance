@@ -1,12 +1,12 @@
 """Install the surface pass in a private copy of y6 sources only."""
 from pathlib import Path
-import shutil
+import hashlib, shutil
 HERE=Path(__file__).resolve().parent
 def edit(s,a,b):
     if s.count(a)!=1:raise ValueError('Unknown integration point: '+a[:50])
     return s.replace(a,b)
 def apply(g):
-    for name in ['stone_mesh.h','stone_budget.h','stone_d9.h','stone_tilt.h','stone_vs.h','stone_rim.h','stone_time.h']:
+    for name in ['stone_mesh.h','stone_budget.h','stone_d9.h','stone_tilt.h','stone_vs.h','stone_rim.h','stone_time.h','material_time.h','material_load.h']:
         if (g/name).exists():raise ValueError('Already patched')
         shutil.copyfile(HERE/name,g/name)
     f=g/'walls.h'
@@ -45,4 +45,9 @@ def apply(g):
     f.write_text(s)
     f=g/'blades.c'
     a='static void checkSwap(Dev *d) {\n    if (d->lpVtbl->DrawIndexedPrimitive == Draw) return;'
-    f.write_text(edit(f.read_text(),a,a+'\n    swRelease();'))
+    s=edit(f.read_text(),a,a+'\n    swRelease();')
+    start=s.index('static IDirect3DTexture9 *load(Dev *d, const char *q) {')
+    end=s.index('\n}',start)+2
+    if hashlib.sha256(s[start:end].encode()).hexdigest()!='0d0ba44fb9571f018d0f821e50be29c09b04a06426d9ab2c53d72f2f3ff611b7':
+        raise ValueError('Unrecognized synchronous texture loader')
+    f.write_text(s[:start]+'#include "material_load.h"'+s[end:])
