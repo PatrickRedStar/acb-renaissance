@@ -3,7 +3,8 @@ import argparse, json, re
 from pathlib import Path
 KEYS={'fc1f7b74':'Roof_Tiles','0ee03349':'OldStone','8cf6cf8c':'BaseStone','4ca101b6':'Broken_Marble',
       'a9ad9535':'Roof_Elements','f1349b86':'Door_01A','9f798707':'Trim_02A',
-      '8e294ee9':'Trim_01A','0567e7f1':'Door_02A','b1ac1478':'TrimRich_01A'}
+      '8e294ee9':'Trim_01A','0567e7f1':'Door_02A','b1ac1478':'TrimRich_01A',
+      '3d35fdda':'TrimsCastel_01A','56fe7441':'WoodDoor_01A','8737c7d1':'R_Door_01A'}
 COUNT=('frame','seen','gate','state','vs','source','budget','far','invalid','full','pending','drawn')
 DETAIL={0:'pixel_shader_and_layers',1:'depth_func_and_states',2:'vs_size_and_hash',
         4:'stream0_pool_usage',5:'stream1_pool_usage',6:'index_pool_usage'}
@@ -74,7 +75,31 @@ def report(lines):
                     out.setdefault('roof_edges',{})[state]=dict(frame=sample['frame'],
                            raised_samples=sample['a'],mesh_vertices=sample['b'])
                 if code in (11,12,13,14):out['errors'].append(code)
+                if code==17:
+                    c=int(values['a'])
+                    if c not in (0,1):raise ValueError()
+                    out.setdefault('slope_fallback',[]).append('color' if c else 'plain')
             elif parts[0]=='RELIEF':
+                if 'pace' in values:
+                    key=f"{int(values['pace'],16):08x}"
+                    sample={k:int(values[k]) for k in ('frame','warm','admitted','submitted','half','strong','peak')}
+                    hit,half,high,peak=(sample[k] for k in ('submitted','half','strong','peak'))
+                    if (key not in KEYS or min(sample.values())<0 or peak>1000
+                            or not high<=half<=hit<=sample['admitted']
+                            or (not hit and peak) or bool(high)!=(peak>=900) or bool(half)!=(peak>=500)):
+                        raise ValueError()
+                    out.setdefault('material_frames',{})[key]=dict(material=KEYS[key],**sample)
+                    if hit:
+                        m=out['materials'].setdefault(key,dict(material=KEYS[key],submitted=False,details={}))
+                        m['submitted']=True
+                    continue
+                if 'slope' in values:
+                    key=f"{int(values['slope'],16):08x}"
+                    sample={k:int(values[k]) for k in ('frame','tilted','vertices')}
+                    if key not in KEYS or sample['frame']<0 or not 0<sample['tilted']<=sample['vertices']<=34300:
+                        raise ValueError()
+                    out.setdefault('slope_draws',{}).setdefault(key,dict(material=KEYS[key],**sample))
+                    continue
                 if 'priority' in values:
                     key=f"{int(values['priority'],16):08x}"
                     sample={k:int(values[k]) for k in ('frame','scans','promoted')}

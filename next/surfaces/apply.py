@@ -6,7 +6,7 @@ def edit(s,a,b):
     if s.count(a)!=1:raise ValueError('Unknown integration point: '+a[:50])
     return s.replace(a,b)
 def apply(g):
-    for name in ['stone_mesh.h','stone_budget.h','stone_d9.h']:
+    for name in ['stone_mesh.h','stone_budget.h','stone_d9.h','stone_tilt.h','stone_vs.h']:
         if (g/name).exists():raise ValueError('Already patched')
         shutil.copyfile(HERE/name,g/name)
     f=g/'walls.h'
@@ -15,6 +15,15 @@ def apply(g):
     s=edit(s,anchor,'#include "stone_d9.h"\n'+anchor)
     anchor='static void wallInit(Dev *d) {'
     s=edit(s,anchor,anchor+'\n    swInit(d);\n    ')
+    anchor='!q->sh || frameNo - q->fr < 30) return 0;'
+    s=edit(s,anchor,'''!q->sh) return 0;
+    if (frameNo - q->fr < 30) {
+        if(sw.mode && lay==1 && have==1 && t==D3DPT_TRIANGLELIST && n && n<=SW_MAXF) {
+            int kind=swClass(key[0],key[1]);
+            if(kind>=0) swPace(kind,SW_WARM,0);
+        }
+        return 0;
+    }''')
     anchor='    if (!h && !IDirect3DDevice9_SetPixelShader(d, q->sh)) { *r = base(d, t, b, mi, nv, s, n); drawn = 1; }'
     s=edit(s,anchor,'''    if (!h && !IDirect3DDevice9_SetPixelShader(d, q->sh)) {
         int k = sw.mode ? swClass(key[0],key[1]):-1, mesh=0;

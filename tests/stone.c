@@ -26,6 +26,15 @@ enum { NX=12, NY=14 };
 #elif defined(ORNAMENT_TEST)
 enum { NX=11, NY=4 };
 #define RESULTS "ornament-test.txt"
+#elif defined(CASTLE_TEST)
+enum { NX=7, NY=3 };
+#define RESULTS "castle-test.txt"
+#elif defined(WOODDOOR_TEST)
+enum { NX=7, NY=6 };
+#define RESULTS "wooddoor-test.txt"
+#elif defined(RDOOR_TEST)
+enum { NX=8, NY=7 };
+#define RESULTS "rdoor-test.txt"
 #elif defined(DOOR_TEST)
 enum { NX=11, NY=1 };
 #define RESULTS "door-test.txt"
@@ -43,7 +52,8 @@ enum { NX=7, NY=2 };
 #define RESULTS "stone-test.txt"
 #endif
 
-#if defined(ROOF_TEST) || defined(MARBLE_TEST) || defined(EAVES_TEST) || defined(TRIM2_TEST) || defined(DOOR2_TEST) || defined(ORNAMENT_TEST)
+#if defined(ROOF_TEST) || defined(MARBLE_TEST) || defined(EAVES_TEST) || defined(TRIM2_TEST) || \
+    defined(DOOR2_TEST) || defined(ORNAMENT_TEST) || defined(WOODDOOR_TEST)
 #define TEST_COLOR0
 enum { STRIDE1=8, VS_WORDS=420 };
 #define VS_FILE "4d76bef0.vs"
@@ -80,6 +90,18 @@ static const DWORD flat[] = {0xffff0300,0x0200001f,0x8001000a,0x900f0000,
 static const DWORD flat[] = {0xffff0300,0x02000001,0x800f0800,0xa0e40000,0x0000ffff};
 #endif
 static const float green[4] = {0,1,0,1}, red[4] = {1,0,0,1};
+/* Render T.z and B.z as two channels. Both are zero on the undeformed
+   test plane, independent of tint and of the depth cut below. */
+static const DWORD slope_ps[] = {
+    0xffff0300,
+    0x0200001f,0x80020005,0x900f0000,
+    0x0200001f,0x80030005,0x900f0001,
+    0x02000001,0x80010000,0x90aa0000,
+    0x02000001,0x80020000,0x90aa0001,
+    0x04000004,0x80030000,0x80e40000,0xa0000001,0xa0550001,
+    0x02000001,0x800c0000,0xa0e40001,
+    0x02000001,0x800f0800,0x80e40000,
+    0x0000ffff};
 static const float eye[4] = {0,0,0,1};
 static const float view[16] = {1,0,0,0, 0,16.f/9,0,0, 0,0,1,-.125f, 0,0,1,0};
 static const float world[16] = {1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1};
@@ -90,7 +112,7 @@ static IDirect3DVertexBuffer9 *vb[2];
 static IDirect3DIndexBuffer9 *ib;
 static IDirect3DVertexDeclaration9 *decl;
 static IDirect3DVertexShader9 *vs;
-static IDirect3DPixelShader9 *ps;
+static IDirect3DPixelShader9 *ps,*slope;
 static IDirect3DTexture9 *height;
 static FILE *out;
 static int frame;
@@ -143,6 +165,11 @@ static void mesh(void) {
             for (UINT x=0;x<n;x++) {
                 UINT u=(x<<m)>>2, v=(y<<m)>>2;
                 row[x]=(v%16<2 || (u+16*((v/16)&1))%32<2) ? 18 : (BYTE)(172+(u+v)%66);
+#if defined(ROOF_TEST)
+                /* The lip's supports sit 1.56 texels into this chart.
+                   Include both supported and hollow stretches. */
+                if(v==1 && u>=128 && u%32>=2) row[x]=221;
+#endif
             }
         }
         OK(IDirect3DTexture9_UnlockRect(height,m));
@@ -167,6 +194,9 @@ static void shaders(void) {
     BOOL off=FALSE;
     OK(IDirect3DDevice9_SetVertexShaderConstantB(d,15,&off,1));
     OK(IDirect3DDevice9_SetPixelShaderConstantF(d,0,green,1));
+    const float probe[4]={8,.5f,0,1};
+    OK(IDirect3DDevice9_CreatePixelShader(d,slope_ps,&slope));
+    OK(IDirect3DDevice9_SetPixelShaderConstantF(d,1,probe,1));
     OK(IDirect3DDevice9_SetPixelShaderConstantF(d,12,eye,1));
     OK(IDirect3DDevice9_SetPixelShaderConstantF(d,220,ps_tag,1));
 }
@@ -210,6 +240,26 @@ static void behind(void) {
     OK(IDirect3DDevice9_SetPixelShaderConstantF(d,0,green,1));
 }
 
+static void check_slope(void) {
+    IDirect3DSurface9 *rt=NULL,*copy=NULL;
+    D3DLOCKED_RECT lock;
+    OK(IDirect3DDevice9_GetRenderTarget(d,0,&rt));
+    OK(IDirect3DDevice9_CreateOffscreenPlainSurface(d,W,H,D3DFMT_A8R8G8B8,D3DPOOL_SYSTEMMEM,&copy,NULL));
+    OK(IDirect3DDevice9_GetRenderTargetData(d,rt,copy));
+    OK(IDirect3DSurface9_LockRect(copy,&lock,NULL,D3DLOCK_READONLY));
+    int changed=0;
+    for(int y=80;y<H-80;y++) for(int x=60;x<W-60;x++) {
+        DWORD p=((DWORD*)((BYTE*)lock.pBits+lock.Pitch*y))[x];
+        REQUIRE((p&255)==0);
+        int r=(p>>16)&255,g=(p>>8)&255;
+        changed+=r<124 || r>131 || g<124 || g>131;
+    }
+    OK(IDirect3DSurface9_UnlockRect(copy));
+    IDirect3DSurface9_Release(copy);
+    IDirect3DSurface9_Release(rt);
+    fprintf(out,"SLOPE frame=%d changed=%d\n",frame,changed);
+    REQUIRE(frame==1 ? changed==0:changed>1000);
+}
 static void readback(const char *test) {
     IDirect3DSurface9 *rt=NULL,*copy=NULL;
     D3DLOCKED_RECT lock;
@@ -239,7 +289,11 @@ static void slice_test(void) {
     const float cut=.010f;
 #elif defined(ORNAMENT_TEST)
     const float cut=.006f;
-#elif defined(DOOR_TEST)
+#elif defined(CASTLE_TEST)
+    const float cut=.012f;
+#elif defined(RDOOR_TEST)
+    const float cut=.0085f;
+#elif defined(DOOR_TEST) || defined(WOODDOOR_TEST)
     const float cut=.009f;
 #elif defined(EAVES_TEST)
     const float cut=.007f;
@@ -335,6 +389,9 @@ int main(void) {
         OK(IDirect3DDevice9_Clear(d,0,NULL,D3DCLEAR_TARGET|D3DCLEAR_ZBUFFER,0xff122338,1,0));
         OK(IDirect3DDevice9_BeginScene(d));
         int inspect=frame==0;
+        int measure=frame==1 || frame==77;
+        IDirect3DPixelShader9 *save=ps;
+        if(measure) { ps=slope; OK(IDirect3DDevice9_SetPixelShader(d,ps)); }
         if (!frame) original(); /* baseline, no adapter */
         else {
             HRESULT result=E_FAIL;
@@ -343,6 +400,7 @@ int main(void) {
             int hit=stone_test(d,height,frame,NV,&result);
             restored();
             REQUIRE(hit==0 || hit==1);
+            if(measure) REQUIRE(hit==(frame==77));
             if (frame>=79) {
                 REQUIRE(!hit);
                 fprintf(out,"REJECT %s frame=%d\n",frame==79?"EQUAL":"blend",frame);
@@ -354,9 +412,13 @@ int main(void) {
             } else fallback++;
             if (!hit) original();
         }
-        if (inspect) behind();
+        if (inspect && !measure) behind();
         OK(IDirect3DDevice9_EndScene(d));
-        if (inspect) readback(frame ? "adapter+depth" : "baseline+depth");
+        if (measure) {
+            check_slope();
+            ps=save;
+            OK(IDirect3DDevice9_SetPixelShader(d,ps));
+        } else if (inspect) readback(frame ? "adapter+depth" : "baseline+depth");
         if(frame==0 || frame==78) slice_test();
         OK(IDirect3DDevice9_Present(d,NULL,NULL,NULL,NULL));
     }
@@ -369,6 +431,7 @@ int main(void) {
     IDirect3DVertexDeclaration9_Release(decl);
     IDirect3DVertexShader9_Release(vs);
     IDirect3DPixelShader9_Release(ps);
+    IDirect3DPixelShader9_Release(slope);
     IDirect3DDevice9_Release(d);
     IDirect3D9_Release(api);
     DestroyWindow(h);

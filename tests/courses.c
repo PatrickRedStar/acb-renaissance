@@ -126,20 +126,31 @@ int main(int argc,char **argv) {
     memset(map,0,sizeof(map));
     CHECK(build(1,0,1)==0);
     for(int k=0;k<plan.vertices;k++) CHECK(vertices[k].delta[1]==0);
-    if(argc>1) {
-        unsigned h[5]; FILE *in=fopen(argv[1],"rb");
-        CHECK(in && fread(h,4,5,in)==5 && h[0]==0x31304448 && h[1]==1024 && h[2]==1024 && h[3]==50 && h[4]==11);
-        CHECK(!fseek(in,1024*1024+512*512,SEEK_CUR) && fread(map,1,sizeof map,in)==sizeof map);
-        fclose(in);
-    } else for(int i=0;i<65536;i++) map[i]=((i%256)/16)%4==2?30:241;
+    /* Adapter map, before and after adding material under half the rim. */
     grid(12,9,1.5f,0,0);
-    /* Match the dimensions and UV extent of the synthetic D3D9 fixture. */
     for(unsigned i=0;i<src.count;i++) {
         src.v[i].p[0]*=3.5f;
         src.v[i].uv[1]*=.4375f/1.5f;
     }
     CHECK(swPlan(&src,&plan));
     plan.courses=1;
+    for(int fill=0;fill<=1;fill++){
+        for(int v=0;v<256;v++) for(int u=0;u<256;u++) {
+            unsigned char h=(v%16<2 || (u+16*((v/16)&1))%32<2) ? 18 : 172+(u+v)%66;
+            map[v*256+u]=(fill && v==1 && u>=128 && u%32>=2) ? 221:h;
+        }
+        int n=0;
+        for(int f=0;f<(int)src.faces;f++)
+            n+=swFace(&src,&plan,map,f,.035f,vertices+plan.vpf*f,indices+plan.ipf*f);
+        CHECK(fill ? n>0 && n<=72 : n==0);
+        printf("Rim supports %d, raised %d\n",fill,n);
+    }
+    if(argc>1) {
+        unsigned h[5]; FILE *in=fopen(argv[1],"rb");
+        CHECK(in && fread(h,4,5,in)==5 && h[0]==0x31304448 && h[1]==1024 && h[2]==1024 && h[3]==50 && h[4]==11);
+        CHECK(!fseek(in,1024*1024+512*512,SEEK_CUR) && fread(map,1,sizeof map,in)==sizeof map);
+        fclose(in);
+    } else for(int i=0;i<65536;i++) map[i]=((i%256)/16)%4==2?30:241;
     int hits=0,raised=0;
     for(int f=0;f<(int)src.faces;f++) {
         hits+=swLipEdge(&src,&plan,f,.035f)>=0;

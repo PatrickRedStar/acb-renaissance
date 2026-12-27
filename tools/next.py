@@ -27,7 +27,10 @@ def build(out,layers,version=DEFAULT):
                'd8486d16.tex','9f798707.tex','w_9f798707.tex',
                '6bd034a2.tex','8e294ee9.tex','w_8e294ee9.tex',
                'aa5cbaed.tex','0567e7f1.tex','w_0567e7f1.tex',
-               'de07949b.tex','b1ac1478.tex','w_b1ac1478.tex']}}
+               'de07949b.tex','b1ac1478.tex','w_b1ac1478.tex',
+               '54413647.tex','3d35fdda.tex','w_3d35fdda.tex',
+               '46be990d.tex','56fe7441.tex','w_56fe7441.tex',
+               '18164e9f.tex','8737c7d1.tex','w_8737c7d1.tex']}}
     if 'paving' in layers:
         trial['additional'].update({name:hd[name] for name in (
             '672b6a85.tex','55b92664.tex','w_55b92664.tex','ec862f5e.tex','329d5179.tex',

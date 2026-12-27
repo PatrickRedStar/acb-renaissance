@@ -4,8 +4,11 @@ from unittest.mock import patch
 from pathlib import Path
 import tempfile
 import lab_suite as suite
+from test_lab import MAPS, PROGRAMS
 
 REPORT="""DEPTH frame=0 raised=0 lower=104000 cut_mm=10
+SLOPE frame=1 changed=0
+SLOPE frame=77 changed=50000
 DEPTH frame=78 raised=24527 lower=79473 cut_mm=10
 REJECT EQUAL frame=79
 REJECT blend frame=80
@@ -15,6 +18,24 @@ PASS
 """
 
 class TestLab(unittest.TestCase):
+    def test_tilt(self):
+        self.assertEqual(suite.interpret('stone',REPORT)['tilt_pixels'],50000)
+        for bad in (REPORT.replace('50000','0'), REPORT.replace('changed=0','changed=1'),
+                    REPORT.replace('50000','104001'),REPORT.replace('frame=77','frame=78')):
+            with self.assertRaises(ValueError): suite.interpret('stone',bad)
+    def test_surface_inventory(self):
+        names=[Path(exe).stem for exe,_ in PROGRAMS]
+        self.assertEqual(len(names),13)
+        self.assertEqual(len(set(names)),len(names))
+        self.assertEqual(tuple(names),suite.FIXTURES[:-3])
+        self.assertEqual(set(MAPS),{Path(s).name for s in suite.FILES if s.startswith('gfx_hd/')})
+        for name,key in [('castle','3d35fdda'),('wooddoor','56fe7441'),('rdoor','8737c7d1')]:
+            self.assertIn(name+'.exe',suite.FILES)
+            self.assertIn('gfx_hd/w_'+key+'.tex',suite.FILES)
+            self.assertEqual(dict(PROGRAMS)[name+'.exe'],['-D'+name.upper()+'_TEST=1'])
+            self.assertEqual(suite.interpret(name,REPORT)['wall_mesh'],35)
+            with self.assertRaises(ValueError):
+                suite.interpret(name,REPORT.replace('DEPTH frame=78 raised=24527','DEPTH frame=78 raised=0'))
     def test_surface(self):
         self.assertEqual(suite.interpret('stone',REPORT)['wall_mesh'],35)
         for x in ('REJECT EQUAL','SUMMARY','DEPTH frame=78','WALL','PASS','rejected=2','mesh=35'):

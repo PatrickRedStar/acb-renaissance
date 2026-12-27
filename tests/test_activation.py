@@ -51,12 +51,32 @@ class Activation(unittest.TestCase):
     def test_latest(self):
         r=report(['модуль gfx_roma01.dll: a\n','RELIEF draw=ee03349 faces=28 out=64512 color=0\n',
                   'модуль gfx_y6.dll: b\n'])
-        self.assertEqual(len(r['missing_evidence']),10)
+        self.assertEqual(len(r['missing_evidence']),13)
         self.assertEqual(r['module'],'gfx_y6.dll')
+    def test_slope_selection(self):
+        r=report(['RELIEF slope=3d35fdda frame=325 tilted=81 vertices=32760\n',
+                  'RELIEF draw=3d35fdda faces=42 out=60648 color=0\n',
+                  'RELIEF slope=56fe7441 frame=325 tilted=0 vertices=31620\n',
+                  'RELIEF slope=8737c7d1 frame=331 tilted=100 vertices=2\n',
+                  'STONE code=17 frame=8 a=1 b=0\n'])
+        self.assertEqual(r['slope_fallback'],['color'])
+        self.assertEqual(r['slope_draws']['3d35fdda']['tilted'],81)
+        self.assertNotIn('TrimsCastel_01A',r['missing_evidence'])
+        self.assertIn('R_Door_01A',r['missing_evidence'])
+        self.assertEqual(r['bad_rows'],2)
     def test_door(self):
         r=report(['RELIEF draw=f1349b86 faces=22 out=50688 color=0\n'])
         self.assertNotIn('Door_01A',r['missing_evidence'])
         self.assertEqual(r['materials']['f1349b86']['first_mesh']['out'],50688)
+    def test_pace(self):
+        first='RELIEF pace=56fe7441 frame=25 warm=1 admitted=0 submitted=0 half=0 strong=0 peak=0\n'
+        sample='RELIEF pace=56fe7441 frame=70 warm=30 admitted=15 submitted=7 half=3 strong=0 peak=737\n'
+        self.assertIn('WoodDoor_01A',report([first])['missing_evidence'])
+        r=report([first,sample,sample.replace('half=3','half=8'),sample.replace('peak=737','peak=904')])
+        self.assertEqual(r['bad_rows'],2)
+        self.assertEqual(r['material_frames']['56fe7441']['half'],3)
+        self.assertNotIn('WoodDoor_01A',r['missing_evidence'])
+        self.assertNotIn('material_frames',report([first,'module gfx_y8.dll: test\n']))
     def test_architecture(self):
         r=report(['RELIEF draw=567e7f1 faces=336 out=48384 color=1\n',
                   'RELIEF draw=9f798707 faces=76 out=59584 color=1\n'])

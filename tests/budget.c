@@ -1,5 +1,7 @@
 #include <assert.h>
 #include <stdio.h>
+#include <string.h>
+#include "../next/surfaces/stone_mesh.h"
 #include "../next/surfaces/stone_budget.h"
 /* 167 calls is the busiest observed y6 sample. Synthetic distances
    make a deterministic adversarial submission order, including a nearby
@@ -60,7 +62,159 @@ static void street(int reverse,int blink,float resident,int enabled) {
     printf("street reverse=%d blink=%d priority=%d first=%d admitted=%d peak=%d scans=%u\n",
            reverse,blink,enabled,first,winner,peak,b.scans);
 }
+typedef struct { int built,start,first,half,full; } Timing;
+/* Walk all 24 permutations, including changes to the first submission. */
+static void submissionOrder(int f,int order[4]) {
+    for(int i=0;i<4;i++) order[i]=i;
+    for(int i=3;i>0;i--){
+        int j=f%(i+1),tmp=order[i];
+        f/=i+1;
+        order[i]=order[j];
+        order[j]=tmp;
+    }
+}
+/* One mesh shape in four distinct cold cache slots. Each slot follows
+   the real admission, face count and gain calculations. Distances of
+   4,3,2,1 m all give full distance weight on the same material. */
+static void cold(int priority,int variable,int vanish) {
+    static SwInput mesh;
+    static SwVertex vertices[SW_VPF];
+    static SwU16 indices[SW_IPF];
+    static SwU8 map[SW_SIDE*SW_SIDE];
+    mesh.faces=28; mesh.count=3*mesh.faces;
+    for(unsigned i=0;i<mesh.count;i++){
+        SwVertex *v=mesh.v+i;
+        v->p[0]=(float)(i/3)+(i%3==1);
+        v->p[1]=(float)(i%3==2);
+        v->p[3]=1;
+        v->normal[0]=v->normal[1]=127; v->normal[2]=254;
+        mesh.ix[i]=(SwU16)i;
+    }
+    SwPlan plan={0};
+    assert(swPlan(&mesh,&plan) && plan.vpf==1225);
+    memset(map,255,sizeof(map));
+    swFace(&mesh,&plan,map,0,.020f,vertices,indices);
+    int raised=0;
+    for(int i=0;i<plan.vpf;i++) raised+=vertices[i].delta[2]>0;
+    assert(raised);
+    SwBudget b={0}; b.enabled=priority;
+    SwBuildQueue queue={0};
+    Timing m[SW_ACTIVE]={0};
+    int lastSlice=-1,firstMesh=-1;
+    for(int f=1;f<=90;f++){
+        int slices=0,order[4]={0,1,2,3};
+        if(variable) submissionOrder(f,order);
+        for(int p=0;p<SW_ACTIVE;p++){
+            int j=order[p];
+            if(vanish && f>=6 && j==3) continue;
+            float dist=4.f-j,eye[3]={0,0,dist};
+            assert(swDist2(&plan,eye)==dist*dist);
+            float weight=swEase((8-dist)/4.f);
+            SwPlace id={.first=(unsigned)j,.nv=mesh.count,.faces=mesh.faces};
+            int probe=swProbe(&b,&id,(unsigned)f);
+            assert(swAdmit(&b,&id,probe,j,weight));
+            Timing *t=m+j;
+            if(!t->start){
+                int n=swBuildCount(&queue,priority,f,&lastSlice,j,dist,
+                                   (int)mesh.faces-t->built,plan.vpf);
+                assert(n>=0 && n*plan.vpf<=2600);
+                if(n) { slices++; t->built+=n; }
+                if(t->built==(int)mesh.faces) t->start=f;
+                else continue;
+            }
+            float gain=swEase((f-t->start)/18.f),place=swGain(&b,probe);
+            weight*=gain<place ? gain : place;
+            if(weight>0 && !t->first) t->first=f;
+            if(weight>0 && firstMesh<0) firstMesh=j;
+            if(weight>=.5f && !t->half) t->half=f;
+            if(weight>=1 && !t->full) t->full=f;
+        }
+        assert(slices<=1);
+        if(priority && f==1) assert(!slices);
+        if(vanish && f==6) assert(!slices);
+    }
+    assert(firstMesh==(priority ? (vanish ? 2 : 3) : 0));
+    printf("cold priority=%d variable=%d vanish=%d first/half/full (4m..1m)",priority,variable,vanish);
+    for(int j=0;j<4;j++) {
+        Timing *t=m+j;
+        printf(" %d/%d/%d",t->first,t->half,t->full);
+        if(vanish && j==3) { assert(t->built==8 && !t->first); continue; }
+        int start=priority ? (vanish ? 20+(2-j)*14 : 15+(3-j)*14) : (j+1)*14;
+        assert(t->start==start && t->first==start+1 && t->half==start+9 && t->full==start+18);
+    }
+    puts("");
+}
+static void scheduling(void) {
+    /* Whole faces only, including the smallest and largest supported meshes. */
+    int peak=0;
+    for(unsigned faces=1;faces<=SW_MAXF;faces++){
+        SwPlan p={0};
+        assert(swResolution(faces,&p));
+        int limit=SW_SLICE_VERTICES/p.vpf;
+        assert(limit>0);
+        int steps=((int)faces+limit-1)/limit;
+        if(steps>peak) peak=steps;
+    }
+    assert(peak<SW_BUILD_WAIT);
+    /* A nearer placement of a shared mesh wins even in reverse order.
+       Replacing its slot between frames must clear the old reservation. */
+    SwBuildQueue q={0};
+    int last=-1;
+    assert(!swBuildCount(&q,1,1,&last,0,1,28,SW_VPF));
+    assert(!swBuildCount(&q,1,1,&last,0,5,28,SW_VPF));
+    assert(!swBuildCount(&q,1,1,&last,1,2,28,SW_VPF));
+    assert(!swBuildCount(&q,1,2,&last,1,2,28,SW_VPF));
+    assert(swBuildCount(&q,1,2,&last,0,1,28,SW_VPF)==2);
+    assert(!swBuildCount(&q,1,2,&last,0,1,26,SW_VPF));
+    swForgetBuild(&q,0);
+    assert(!swBuildCount(&q,1,3,&last,0,1,28,SW_VPF));
+    assert(swBuildCount(&q,1,3,&last,1,2,28,SW_VPF)==2);
+    assert(!swBuildCount(&q,1,7,&last,0,1,28,SW_VPF));
+
+    /* Three closer meshes are continually replaced. The fourth remains
+       visible and must finish even with no break in the new arrivals. */
+    q=(SwBuildQueue){0}; last=-1;
+    int remaining[4]={28,28,28,28},finished=0;
+    for(int f=1;f<=80 && remaining[3];f++){
+        int slices=0;
+        for(int j=0;j<4;j++){
+            if(j<3 && f%3==j) {
+                swForgetBuild(&q,j);
+                remaining[j]=28;
+            }
+            int n=swBuildCount(&q,1,f,&last,j,j==3?7.f:1.f+j,
+                               remaining[j],SW_VPF);
+            if(n) slices++;
+            remaining[j]-=n;
+        }
+        assert(slices<=1);
+        if(!remaining[3]) finished=f;
+    }
+    assert(finished && finished<=SW_BUILD_WAIT+14);
+    printf("cold churn completed=%d peak_slices_per_mesh=%d\n",finished,peak);
+}
+static void pace(void) {
+    SwPace p={0};
+    assert(swRecordPace(&p,0,SW_WARM,0));
+    for(unsigned i=0;i<30;i++) for(int d=0;d<6;d++) swRecordPace(&p,i,SW_WARM,0);
+    assert(p.n[SW_WARM]==30 && !p.n[SW_DRAW]);
+    assert(swRecordPace(&p,30,SW_ADMITTED,0));
+    assert(!swRecordPace(&p,30,SW_DRAW,0));
+    assert(!swRecordPace(&p,30,SW_DRAW,1.1f));
+    assert(swRecordPace(&p,30,SW_DRAW,.2f));
+    assert(!swRecordPace(&p,30,SW_DRAW,.25f));
+    assert(swRecordPace(&p,30,SW_DRAW,.5f));
+    assert(swRecordPace(&p,30,SW_DRAW,.91f));
+    assert(!swRecordPace(&p,30,SW_DRAW,.99f));
+    assert(p.peak==990 && p.n[SW_DRAW]==1 && p.n[SW_HALF]==1 && p.n[SW_STRONG]==1);
+    for(unsigned i=31;i<=630;i++){
+        assert(!swRecordPace(&p,i,SW_ADMITTED,0));
+        assert(swRecordPace(&p,i,SW_DRAW,.7f)==(i==630));
+    }
+    assert(p.n[SW_ADMITTED]==601 && p.n[SW_HALF]==601 && p.n[SW_STRONG]==1);
+}
 int main(void) {
+    pace();
     SwBudget b={0}; SwPlace a[101]={0};
     for(int k=0;k<SW_KINDS;k++) {
         assert(swClass(swMat[k].normal,swMat[k].key)==k);
@@ -107,5 +261,10 @@ int main(void) {
     street(0,1,.2f,1);
     street(0,0,.3f,1);
     street(0,0,.2f,0);
+    cold(0,0,0);
+    cold(1,0,0);
+    cold(1,1,0);
+    cold(1,1,1);
+    scheduling();
     puts("PASS admission: 101 candidates, rotating checks, stable residents, bounds, eviction.");
 }

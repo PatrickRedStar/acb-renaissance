@@ -5,20 +5,23 @@
 #define STONE_D9_H
 #include "stone_mesh.h"
 #include "stone_budget.h"
+#include "stone_vs.h"
 #define SW_SLOTS SW_ACTIVE
 typedef struct {
     unsigned candidate, gate, render, shader, source, budget, distant, invalid, busy, pending, drawn;
     unsigned stamp, details;
+    SwPace pace;
 } SwStat;
-#define SW_SLICE_VERTICES 2600
 typedef struct {
     SwInput input;
     SwPlan plan;
+    SwGrad grad[SW_LIMIT];
+    unsigned tilts;
     IDirect3DVertexBuffer9 *vb;
     IDirect3DIndexBuffer9 *ib;
     int seen,done,start,lipVertices;
     DWORD key;
-    float amplitude;
+    float amplitude,distance;
     SwU8 map[SW_SIDE*SW_SIDE];
     int mapOK;
     float scale;
@@ -27,12 +30,14 @@ static struct {
     Dev *dev;
     IDirect3DVertexShader9 *vs[2],*orig[2];
     SwBudget budget;
+    SwBuildQueue builds;
     SwStat stats[SW_KINDS];
     int kind;
     IDirect3DVertexDeclaration9 *decl;
     SwSlot slot[SW_SLOTS];
     int lastSlice, mode, logged, error, courses, doors, trim;
-    unsigned seenKeys, drawnKeys;
+    int tilt,lit[2];
+    unsigned seenKeys, drawnKeys, litKeys;
     unsigned drawn, attempted;
 } sw;
 typedef struct {
@@ -64,6 +69,13 @@ static void swReport(SwStat *z) {
     Log("RELIEF count=%x frame=%d seen=%d gate=%d state=%d vs=%d source=%d budget=%d far=%d invalid=%d full=%d pending=%d drawn=%d",
         swMat[sw.kind].key,frameNo,z->candidate,z->gate,z->render,z->shader,z->source,z->budget,z->distant,z->invalid,z->busy,z->pending,z->drawn);
 }
+static void swPace(int k,int event,float weight) {
+    SwPace *p=&sw.stats[k].pace;
+    if(swRecordPace(p,(unsigned)frameNo,event,weight))
+        Log("RELIEF pace=%x frame=%d warm=%d admitted=%d submitted=%d half=%d strong=%d peak=%d",
+            swMat[k].key,frameNo,p->n[SW_WARM],p->n[SW_ADMITTED],p->n[SW_DRAW],
+            p->n[SW_HALF],p->n[SW_STRONG],p->peak);
+}
 static void swFreeSlot(SwSlot *c) {
     if(c->vb) IDirect3DVertexBuffer9_Release(c->vb);
     if(c->ib) IDirect3DIndexBuffer9_Release(c->ib);
@@ -91,6 +103,8 @@ static void swInit(Dev *d) {
     sw.trim=!len || (len==1 && v[0]=='1');
     len=GetEnvironmentVariableA("ACB_PRIORITY",v,8);
     sw.budget.enabled=!len || (len==1 && v[0]=='1');
+    len=GetEnvironmentVariableA("ACB_RELIEF_LIGHT",v,8);
+    sw.tilt=!len || (len==1 && v[0]=='1');
     swLog(0,sw.mode,SW_NV);
 }
 static void swDrop(SwOld *o) {
@@ -146,9 +160,11 @@ static int swVS(Dev *d, SwOld *o) {
         o->colored=k;
         return 1;
     }
-    /* Ask for the full length first. Some drivers silently truncate. */
+    /* Query the actual size using COM. The host redefines GetFunction's
+       C macro as a bounded copy, which refuses a zero byte capacity.
+       Keep the bounded copy below, even for an already checked size. */
     UINT need=0;
-    if(IDirect3DVertexShader9_GetFunction(o->vs,0,&need) || (need!=420*4 && need!=417*4)) {
+    if(o->vs->lpVtbl->GetFunction(o->vs,0,&need) || (need!=420*4 && need!=417*4)) {
         swDetail(2,need,0); return 0;
     }
     size=need;
@@ -163,15 +179,7 @@ static int swVS(Dev *d, SwOld *o) {
     sw.orig[color]=o->vs;
     IDirect3DVertexShader9_AddRef(o->vs);
     if(sw.vs[color]) return 1;
-    /* Known VS variants differ by a COLOR0 input. Move output
-       declarations three words and fuse the position unpack into
-       r0.xyz = v0.xyz + delta.xyz * c255.x. Preserve handedness in w. */
-    int pos=172+3*color,decl=145+3*color;
-    if(code[pos]!=0x03000005 || code[pos+4]!=0x03000005) return 0;
-    for(int j=pos-1;j>=decl;--j) code[j+3]=code[j];
-    code[decl]=0x0200001f; code[decl+1]=0x80060005; code[decl+2]=0x900f0005+color;
-    code[pos+3]=0x04000004; code[pos+4]=0x80070000; code[pos+5]=0x90e40005+color;
-    code[pos+6]=0xa00000ff; code[pos+7]=0x90e40000;
+    static DWORD program[SW_PROGRAM_WORDS];
     static const D3DVERTEXELEMENT9 el[]={
         {0,0,D3DDECLTYPE_FLOAT4,0,D3DDECLUSAGE_POSITION,0},
         {0,16,D3DDECLTYPE_FLOAT2,0,D3DDECLUSAGE_TEXCOORD,0},
@@ -180,9 +188,18 @@ static int swVS(Dev *d, SwOld *o) {
         {0,32,D3DDECLTYPE_UBYTE4,0,D3DDECLUSAGE_TANGENT,0},
         {0,36,D3DDECLTYPE_FLOAT3,0,D3DDECLUSAGE_TEXCOORD,6},
         {0,48,D3DDECLTYPE_D3DCOLOR,0,D3DDECLUSAGE_COLOR,0},D3DDECL_END()};
-    if((!sw.decl && IDirect3DDevice9_CreateVertexDeclaration(d,el,&sw.decl)) ||
-       IDirect3DDevice9_CreateVertexShader(d,code,&sw.vs[color])) { sw.error=1; return 0; }
-    return 1;
+    if(!sw.decl && IDirect3DDevice9_CreateVertexDeclaration(d,el,&sw.decl)) { sw.error=1; return 0; }
+    for(int lit=sw.tilt;lit>=0;lit--) {
+        if(!swVertexProgram(program,SW_PROGRAM_WORDS,code,size/4,color,lit)) return 0;
+        IDirect3DVertexShader9 *shader=0;
+        if(!IDirect3DDevice9_CreateVertexShader(d,program,&shader) && shader) {
+            sw.vs[color]=shader;
+            sw.lit[color]=lit;
+            return 1;
+        }
+        if(lit) swLog(17,color,0);
+    }
+    sw.error=1; return 0;
 }
 static int swMapRead(SwSlot *c,IDirect3DTexture9 *tex) {
     if(c->mapOK) return 1;
@@ -334,29 +351,32 @@ static SwSlot *swFind(const SwInput *in,const SwOld *o,DWORD key,float *weight,i
     if(!c) {
         if(!vacant) { swLog(8,SW_SLOTS,0); return 0; }
         c=vacant; swFreeSlot(c);
+        swForgetBuild(&sw.builds,(int)(c-sw.slot));
         c->scale=o->scale; c->key=key;
         c->amplitude=m->height;
         c->plan=plan;
         c->plan.courses=sw.courses && m->form==SW_TILES;
         c->plan.panels=m->form==SW_DOOR;
-        c->plan.trim=m->form==SW_ORNAMENT ? 2 : m->form==SW_TRIM;
-        c->lipVertices=0;
+        c->plan.trim=m->form==SW_CASTLE ? 3 : m->form==SW_ORNAMENT ? 2 : m->form==SW_TRIM;
+        c->lipVertices=0; c->tilts=0;
         c->input.count=in->count; c->input.faces=in->faces;
         memcpy(c->input.v,in->v,in->count*sizeof(SwVertex));
         memcpy(c->input.ix,in->ix,in->faces*6);
     }
-    c->seen=frameNo; return c;
+    c->distance=dist; c->seen=frameNo; return c;
 }
 /* Work in bounded slices. No partial mesh is visible. */
 static int swBuild(Dev *d,SwSlot *c) {
     if(c->done==(int)c->input.faces) return 1;
-    if(sw.lastSlice==frameNo) return 0;
-    sw.lastSlice=frameNo;
+    int count=swBuildCount(&sw.builds,sw.budget.enabled,frameNo,&sw.lastSlice,
+                           (int)(c-sw.slot),c->distance,(int)c->input.faces-c->done,c->plan.vpf);
+    if(!count) return 0;
+    if(!c->done && sw.tilt) {
+        swPrepareTilt(&c->input,&c->plan,c->grad);
+        c->plan.tilts=&c->tilts;
+    }
     if(!c->vb && (IDirect3DDevice9_CreateVertexBuffer(d,c->plan.vertices*sizeof(SwVertex),0,0,D3DPOOL_MANAGED,&c->vb,0) ||
        IDirect3DDevice9_CreateIndexBuffer(d,c->plan.indices*2,0,D3DFMT_INDEX16,D3DPOOL_MANAGED,&c->ib,0))) goto bad;
-    int count=(int)c->input.faces-c->done;
-    int limit=SW_SLICE_VERTICES/c->plan.vpf;
-    if(count>limit) count=limit;
     SwVertex *v=0; SwU16 *ii=0;
     if(IDirect3DVertexBuffer9_Lock(c->vb,c->done*c->plan.vpf*sizeof(*v),count*c->plan.vpf*sizeof(*v),(void**)&v,0)) goto bad;
     if(IDirect3DIndexBuffer9_Lock(c->ib,c->done*c->plan.ipf*2,count*c->plan.ipf*2,(void**)&ii,0)) {
@@ -376,7 +396,7 @@ bad:
     swLog(11,c->done,0); swFreeSlot(c); sw.error=1; return 0;
 }
 static int swSubmit(Dev *d,SwSlot *c,SwOld *o,float weight,HRESULT *result) {
-    float pv[4],pp[4],blend[4]={weight,0,0,0};
+    float pv[4],pp[4],blend[4]={weight,weight*SW_SLOPE,0,0};
     if(IDirect3DDevice9_GetVertexShaderConstantF(d,255,pv,1) ||
        IDirect3DDevice9_GetPixelShaderConstantF(d,220,pp,1)) return 0;
     /* Hand most of the parallax offset to the real mesh in close-ups.
@@ -409,7 +429,7 @@ static int swDraw(Dev *d,IDirect3DTexture9 *tex,INT b,UINT mi,UINT nv,UINT s,UIN
     int k=0;
     while(k<SW_KINDS && swMat[k].key!=key) k++;
     if(k==SW_KINDS || (!sw.doors && swMat[k].form==SW_DOOR) ||
-       (!sw.trim && (swMat[k].form==SW_TRIM || swMat[k].form==SW_ORNAMENT))) return 0;
+       (!sw.trim && (swMat[k].form==SW_TRIM || swMat[k].form==SW_ORNAMENT || swMat[k].form==SW_CASTLE))) return 0;
     sw.kind=k;
     SwStat *z=sw.stats+k;
     z->candidate++;
@@ -425,6 +445,7 @@ static int swDraw(Dev *d,IDirect3DTexture9 *tex,INT b,UINT mi,UINT nv,UINT s,UIN
     SwSlot *c=swFind(&input,&o,key,&weight,probe);
     if(!c) goto end;
     if(!swAdmit(&sw.budget,&o.id,probe,(int)(c-sw.slot),weight)) { z->budget++; goto end; }
+    swPace(k,SW_ADMITTED,0);
     if(sw.budget.reserved && probe==SW_ACTIVE &&
        (sw.budget.promoted==1 || !(sw.budget.promoted%128)))
         Log("RELIEF priority=%x frame=%d scans=%d promoted=%d",key,frameNo,
@@ -436,6 +457,11 @@ static int swDraw(Dev *d,IDirect3DTexture9 *tex,INT b,UINT mi,UINT nv,UINT s,UIN
     if(weight>0) done=swSubmit(d,c,&o,weight,result);
     if(done && !sw.error) {
         z->drawn++;
+        swPace(k,SW_DRAW,weight);
+        if(sw.lit[o.colored] && c->tilts && !(sw.litKeys&bit)) {
+            sw.litKeys|=bit;
+            Log("RELIEF slope=%x frame=%d tilted=%d vertices=%d",key,frameNo,c->tilts,c->plan.vertices);
+        }
         if(c->plan.courses && c->lipVertices>0) swLog(16,c->lipVertices,c->plan.vertices);
     }
     else if(sw.error) z->invalid++;

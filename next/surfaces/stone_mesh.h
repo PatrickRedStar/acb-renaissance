@@ -26,10 +26,13 @@ typedef struct {
     SwU16 ix[SW_MAXF*3];
     unsigned count, faces;
 } SwInput;
+typedef struct { float uv[4]; } SwGrad;
 typedef struct {
     SwU8 border[SW_MAXF]; /* Bit j corresponds to the edge opposite corner j. */
     SwU8 pinned[SW_MAXF]; /* Incident to an open edge anywhere in the fan. */
     int courses,panels,trim;
+    const SwGrad *grad;
+    unsigned *tilts;
     float lo[3], hi[3];
     int div,vpf,ipf,vertices,indices;
 } SwPlan;
@@ -62,6 +65,8 @@ static int swResolution(unsigned faces,SwPlan *p) {
 static int swPlan(const SwInput *in, SwPlan *p) {
     static struct SwEdge { unsigned key; int id; } edges[8192];
     p->courses=p->panels=p->trim=0;
+    p->grad=0;
+    p->tilts=0;
     if(!swResolution(in->faces,p)) return 0;
     for(int q=0;q<8192;q++) edges[q].key=0;
     if (in->count<3 || in->count>SW_LIMIT) return 0;
@@ -150,6 +155,10 @@ static float swTrim(float h,int narrow) {
     if(narrow) return swEase((h-.56f)/.31f);
     return .57f*swEase((h-.59f)/.085f)+.43f*swEase((h-.685f)/.115f);
 }
+/* The central band of the castle cornice is lower than Trim01/02.
+   One continuous profile lifts the broad bevel without cutting a
+   second narrow ridge into the top of the moulding. */
+static float swCastle(float h) { return swEase((h-.535f)/.22f); }
 /* Only for the verified tiled material. Four courses in the height
    field, a pronounced low point near the last sample of each quarter.
    A tile starts proud of the seam and loses height under the next row. */
@@ -192,6 +201,13 @@ static int swLipEdge(const SwInput *in,const SwPlan *p,int f,float amp) {
 static float swMix(float x,float y,float z,float i,float j,float k,float inv) {
     return (x*i+y*j+z*k)*inv;
 }
+static float swShape(const SwPlan *p,float h,float v) {
+    return p->courses ? swCourse(h,v) :
+           p->panels ? swPanel(h) :
+           p->trim==3 ? swCastle(h) :
+           p->trim ? swTrim(h,p->trim==2) : swEase((h-.50f)*2.f);
+}
+#include "stone_tilt.h"
 /* Row y contains D+1-y vertices. Both sides of a shared edge evaluate
    the same two weighted endpoints, including identical feature fading. */
 static int swFace(const SwInput *in,const SwPlan *p,const SwU8 *map,
@@ -232,10 +248,9 @@ static int swFace(const SwInput *in,const SwPlan *p,const SwU8 *map,
             if((border&4) && k<ramp) ramp=k;
             float h=swMap(map,out->uv[0],out->uv[1]);
             /* Keep the original surface at mortar level, including seams. */
-            float shape=p->courses ? swCourse(h,out->uv[1]) :
-                        p->panels ? swPanel(h) :
-                        p->trim ? swTrim(h,p->trim==2) : swEase((h-.50f)*2.f);
-            float rise=shape*swEase(.5f*ramp);
+            float shape=swShape(p,h,out->uv[1]),falloff=swEase(.5f*ramp);
+            float rise=shape*falloff;
+            if(p->grad) swTilt(p,map,ix,bary,inv,amp*falloff,out);
             if(lip) {
                 /* Read ten texels into this course. Preserve the dark gaps
                    between neighbouring tiles, including at the rolled end. */

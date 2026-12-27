@@ -17,6 +17,9 @@ int TestStoneWall(Dev *device, int fr, UINT count, UINT faces,
         {160,128,{0x6bd034a2,0x8e294ee9,0,0}},
         {336,256,{0xaa5cbaed,0x0567e7f1,0,0}},
         {88,512,{0xde07949b,0xb1ac1478,0,0}},
+        {42,1024,{0x54413647,0x3d35fdda,0,0}},
+        {84,2048,{0x46be990d,0x56fe7441,0,0}},
+        {112,4096,{0x18164e9f,0x8737c7d1,0,0}},
         {22,32,{0x678e2727,0xf1349b86,0,0}},
         {236,16,{0xc0998276,0xa9ad9535,0,0}}
     };
@@ -30,7 +33,8 @@ int TestStoneWall(Dev *device, int fr, UINT count, UINT faces,
     if((did && FAILED(result)) || sw.error) return -1;
     int x=sw.drawn!=before ? 2:did;
     if(fr==80) {
-        int passed=sw.drawnKeys==material[m].bit;
+        int passed=sw.drawnKeys==material[m].bit && sw.litKeys==material[m].bit;
+        if(faces==216) passed=passed && (sw.logged&0x18000)==0x18000;
         swRelease();
         if(!passed) return -1;
     }

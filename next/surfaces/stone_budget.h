@@ -5,7 +5,90 @@
 #define SW_ACTIVE 4
 #define SW_PROBES 8
 #define SW_HOLD 6
-enum { SW_STONE,SW_TILES,SW_DOOR,SW_TRIM,SW_ORNAMENT };
+#define SW_SLICE_VERTICES 2600
+
+/* Count distinct frames, not draws. Multiple placements in a frame can
+   cross higher thresholds but cannot inflate the lower counters. */
+enum { SW_WARM,SW_ADMITTED,SW_DRAW,SW_HALF,SW_STRONG,SW_STAGES };
+typedef struct {
+    unsigned n[SW_STAGES],last[SW_STAGES],peak,stamp;
+} SwPace;
+static inline int swRecordPace(SwPace *p,unsigned frame,int event,float weight) {
+    int lo=event,hi=event,first=0;
+    if(event==SW_DRAW) {
+        if(!(weight>0 && weight<=1)) return 0;
+        unsigned value=(unsigned)(weight*1000.f);
+        if(value>p->peak) p->peak=value;
+        hi=weight>=.9f ? SW_STRONG : weight>=.5f ? SW_HALF:SW_DRAW;
+    }
+    for(int j=lo;j<=hi;j++) {
+        if(p->n[j] && p->last[j]==frame) continue;
+        if(++p->n[j]==1) first=1;
+        p->last[j]=frame;
+    }
+    if(!first && (frame-p->stamp<600u ||
+       (event==SW_ADMITTED && p->n[SW_DRAW] && frame-p->last[SW_DRAW]==1))) return 0;
+    p->stamp=frame;
+    return 1;
+}
+
+/* Collect the closest validated placement for each unfinished mesh.
+   One frame of observation avoids spending this frame's only slice on
+   whichever surface the engine happens to submit first. No D3D resources
+   are retained here. The selected mesh must pass all checks again. */
+typedef struct {
+    unsigned frame,pending,chosen,age[SW_ACTIVE];
+    float distance[SW_ACTIVE];
+} SwBuildQueue;
+
+/* A recycled slot must not inherit another mesh's priority or age. */
+static void swForgetBuild(SwBuildQueue *q,int i) {
+    unsigned bit=1u<<i;
+    q->pending&=~bit;
+    if(q->chosen==bit) q->chosen=0;
+    q->age[i]=0;
+}
+
+/* After 28 consecutive visible frames, finish older jobs first. A cold
+   mesh needs fewer slices than this even with whole-face rounding. */
+enum { SW_BUILD_WAIT=28 };
+static void swPickBuild(SwBuildQueue *q,unsigned frame) {
+    unsigned visible=frame-q->frame==1 ? q->pending : 0;
+    int best=-1;
+    unsigned oldest=0;
+    for(int i=0;i<SW_ACTIVE;i++){
+        if(!(visible & (1u<<i))) { q->age[i]=0; continue; }
+        q->age[i]++;
+        unsigned due=q->age[i]>=SW_BUILD_WAIT ? q->age[i] : 0;
+        if(best<0 || due>oldest || (due==oldest && q->distance[i]<q->distance[best])){
+            best=i; oldest=due;
+        }
+    }
+    q->chosen=best<0 ? 0 : 1u<<best;
+    q->frame=frame;
+    q->pending=0;
+}
+
+/* Return the number of complete faces to build. Keep recording offers
+   after the slice has been spent, including shared mesh placements. */
+static int swBuildCount(SwBuildQueue *q,int enabled,int frame,int *lastSlice,
+                        int slot,float distance,int remaining,int vpf) {
+    if(remaining<=0 || vpf<=0 || vpf>SW_SLICE_VERTICES) return 0;
+    unsigned bit=1u<<slot;
+    if(enabled) {
+        if(q->frame!=(unsigned)frame) swPickBuild(q,(unsigned)frame);
+        if(!(q->pending&bit) || distance<q->distance[slot]) q->distance[slot]=distance;
+        q->pending|=bit;
+        if(q->chosen!=bit) return 0;
+    }
+    if(*lastSlice==frame) return 0;
+    *lastSlice=frame;
+    int limit=SW_SLICE_VERTICES/vpf;
+    if(remaining>limit) return limit;
+    swForgetBuild(q,slot);
+    return remaining;
+}
+enum { SW_STONE,SW_TILES,SW_DOOR,SW_TRIM,SW_ORNAMENT,SW_CASTLE };
 typedef struct { unsigned normal, key; float height, outer, ramp; int form; } SwMaterial;
 static const SwMaterial swMat[]={
     {0xc3e1033cu,0xfc1f7b74u,.035f,13.f,6.f,SW_TILES},
@@ -17,7 +100,10 @@ static const SwMaterial swMat[]={
     {0xd8486d16u,0x9f798707u,.021f,10.f,5.f,SW_TRIM},
     {0x6bd034a2u,0x8e294ee9u,.016f, 9.f,5.f,SW_TRIM},
     {0xaa5cbaedu,0x0567e7f1u,.016f, 8.f,4.f,SW_DOOR},
-    {0xde07949bu,0xb1ac1478u,.012f, 8.f,4.f,SW_ORNAMENT}
+    {0xde07949bu,0xb1ac1478u,.012f, 8.f,4.f,SW_ORNAMENT},
+    {0x54413647u,0x3d35fddau,.024f,10.f,5.f,SW_CASTLE},
+    {0x46be990du,0x56fe7441u,.018f, 8.f,4.f,SW_DOOR},
+    {0x18164e9fu,0x8737c7d1u,.017f, 8.f,4.f,SW_DOOR}
 };
 enum { SW_KINDS=sizeof(swMat)/sizeof(*swMat) };
 typedef char SwKeyBits[SW_KINDS<=32 ? 1 : -1];

@@ -3,14 +3,15 @@ import argparse, hashlib, json, os, re, subprocess, sys
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1]
 FIXTURES=('stone','roof','basestone','marble','eaves','door','trim2','trim1','door2','ornament',
-          'atmos','paving','dressing')
+          'castle','wooddoor','rdoor','atmos','paving','dressing')
 SOURCES=('tests/stone.c','tests/dressing_gpu.c','tests/paving_gpu.c','tests/test_paving.py','tests/adapter.c','tests/bridge.c','tests/atmos.c',
-         'tests/run.sh','tests/launch.sh','tests/test_lab.py','tests/lab_suite.py',
+         'tests/run.sh','tests/launch.sh','tests/test_lab.py','tests/lab_suite.py','tests/test_basis.py','tests/profiles.c','tests/test_lineage.py',
          'tools/next.py','tools/build.py','tools/baseline.py','stable/release.json','stable/gfx_hd.tsv')
 FILES=tuple(n+'.exe' for n in FIXTURES)+('wide.ps','soft.ps','test.ps','test.vs','gfx_lab.dll','run.sh','launch.sh',
     '3ca97557.vs','4d76bef0.vs','6ee815b7.vs','90aab900.ps','gfx_hd/grit.tex')+tuple(
     'gfx_hd/w_'+key+'.tex' for key in ('fc1f7b74','0ee03349','8cf6cf8c','4ca101b6','a9ad9535','f1349b86',
-                                            '9f798707','8e294ee9','0567e7f1','b1ac1478'))
+                                            '9f798707','8e294ee9','0567e7f1','b1ac1478',
+                                            '3d35fdda','56fe7441','8737c7d1'))
 
 def require(ok,reason):
     if not ok: raise ValueError(reason)
@@ -66,7 +67,7 @@ def interpret(name,text):
     def numbers(rule):
         match=re.findall(rule,text,re.M)
         require(len(match)==1,'Incomplete or duplicated result in '+name)
-        return tuple(map(int,match[0]))
+        return (int(match[0]),) if isinstance(match[0],str) else tuple(map(int,match[0]))
     draw,fallback=numbers(r'^SUMMARY frames=80 drawn=(\d+) fallback=(\d+) rejected=2 restored=80$')
     mesh,parallax,warmup=numbers(r'^WALL frames=80 mesh=(\d+) parallax=(\d+) warmup=(\d+) restored=80$')
     require(draw>0 and draw+fallback==78 and mesh>0 and parallax>0 and mesh+parallax+warmup==80,
@@ -75,7 +76,10 @@ def interpret(name,text):
             'Missing fallback checks for '+name)
     require(any(x.startswith('DEPTH frame=0 raised=0 ') for x in rows)
             and any(re.match(r'DEPTH frame=78 raised=[1-9]\d* ',x) for x in rows),'Missing depth result')
-    return {'adapter_draws':draw,'wall_mesh':mesh,'parallax':parallax,'warmup':warmup}
+    baseline,=numbers(r'^SLOPE frame=1 changed=(\d+)$')
+    slope,=numbers(r'^SLOPE frame=77 changed=(\d+)$')
+    require(baseline==0 and 1000<slope<=104000,'Missing relief lighting for '+name)
+    return {'adapter_draws':draw,'wall_mesh':mesh,'parallax':parallax,'warmup':warmup,'tilt_pixels':slope}
 
 def idle():
     return subprocess.run(['pgrep','-ix',r'ACBSP\.exe|ACRSP\.exe|test\.exe|probe\.exe|strandtest\.exe'],

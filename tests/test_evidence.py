@@ -30,6 +30,15 @@ class Evidence(unittest.TestCase):
 
     def test_packed_draw_types(self):
         self.assertEqual(self.select([0x401, 0x402, 0x403, 0x404, 0x502, 0x503, 0x602]), [1])
+    def test_strict_target(self):
+        source=snapshot([0,0x402,0x402,0x402,0x402]).getvalue().splitlines()
+        source[3]=source[3].replace('800x600','400x300')
+        source[4]=source[4].replace('15 0 ','15 2 ')
+        source[5]=source[5].replace('15 0 ','16 0 ')
+        with patch.object(evidence.gzip,'open',return_value=io.StringIO('\n'.join(source))):
+            _,rows,lost=evidence.frame_rows(Path('test.draws.gz'),target='800x600')
+        self.assertEqual([r[0] for r in rows],[1])
+        self.assertEqual(lost,0)
 
     def test_legacy_untyped_indexed_only(self):
         self.assertEqual(self.select([0, 1, 2, 3]), [0])

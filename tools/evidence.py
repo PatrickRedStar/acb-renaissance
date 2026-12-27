@@ -20,7 +20,7 @@ LEGACY_DIP = 0
 DIP_TRIANGLELIST = (4 << 8) | 2
 
 
-def frame_rows(path):
+def frame_rows(path, *, target=None):
     """drawlist.py emits zero-based draw numbers and four hexadecimal state fields."""
     digest = hashlib.sha256()
     with gzip.open(path, "rt", encoding="utf-8-sig") as src:
@@ -48,6 +48,11 @@ def frame_rows(path):
             hd = int(parts[17], 16)
             ps, vs, s0, s1, s2 = (f"{int(parts[i],16):08x}" for i in (8,10,20,21,22))
             kind = int(parts[6], 16)
+            # With a target filter, keep only the packed DIP topology.
+            # Legacy rows do not distinguish triangles from other primitives.
+            if target is not None and (kind!=DIP_TRIANGLELIST or parts[13]!=target
+                    or int(parts[15],16)!=0x15 or int(parts[16],16)!=0):
+                continue
             if kind in (LEGACY_DIP, DIP_TRIANGLELIST):
                 rows.append((draw, int(parts[2]), vs, ps, hd, s0, s1, s2))
     return (frame, expected, digest.digest()), rows, expected - recorded

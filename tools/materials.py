@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Aggregate geometry candidates in one local y6 capture session. CPU only."""
+"""Aggregate local draw-list candidates. Does not read images or run the game."""
 import argparse
 from collections import Counter
 import json
@@ -22,20 +22,22 @@ def selectors():
     if not limit:raise ValueError('Missing face limit')
     return {k:n for n,k in pairs},int(limit[1])
 
-def aggregate(files):
+def aggregate(files,target=None,collection=False):
     normal,limit=selectors()
     stats={k:dict(name=KEYS[k],normal=v,bound=0,candidates=0,frames=0,
+                  complete_frames=0,complete_candidates=0,vs=Counter(),
                   other_vs=0,other_ps=0,over_limit=0,faces=Counter()) for k,v in normal.items()}
     seen={}
     indexed=missing=partial=covered=total=0
     per_frame=Counter()
     for path in files:
-        (frame,expected,digest),rows,lost=frame_rows(path)
+        (frame,expected,digest),rows,lost=frame_rows(path,target=target) if target else frame_rows(path)
         sig=(expected,digest)
-        if frame in seen:
-            if seen[frame]!=sig:raise ValueError('Conflicting snapshots. Keep runs separate.')
+        ident=(frame,sig) if collection else frame
+        if ident in seen:
+            if seen[ident]!=sig:raise ValueError('Conflicting snapshots. Keep runs separate.')
             continue
-        seen[frame]=sig
+        seen[ident]=sig
         indexed+=len(rows)
         missing+=lost
         partial+=int(lost>0)
@@ -50,17 +52,22 @@ def aggregate(files):
             elif not 1<=n<=limit:entry['over_limit']+=1
             else:
                 entry['candidates']+=1
+                entry['complete_candidates']+=int(not lost)
+                entry['vs'][vs]+=1
                 entry['faces'][n]+=1
                 count+=1
                 hits.add(s1)
-        for k in hits:stats[k]['frames']+=1
+        for k in hits:
+            stats[k]['frames']+=1
+            stats[k]['complete_frames']+=int(not lost)
         covered+=bool(hits)
         per_frame[count]+=1
         total+=count
     if not seen:raise ValueError('No *.draws.gz snapshots')
     for s in stats.values():
         s['common_triangles']=dict(sorted(s.pop('faces').items(),key=lambda x:(-x[1],x[0]))[:5])
-    return dict(note='y6 slot, recorded shader and triangle matches only. Runtime checks and visibility pending.',
+    return dict(note='Slot, recorded shader and triangle matches only. No module ID or visibility evidence.',
+                target=target,collection=collection,
                 snapshots=len(seen),incomplete=partial,missing_rows=missing,indexed=indexed,
                 frames_with_candidates=covered,candidates=total,
                 candidate_count_histogram=dict(sorted(per_frame.items())),profiles=stats)
@@ -70,7 +77,10 @@ if __name__=='__main__':
     cli.add_argument('folder',type=Path)
     cli.add_argument('--prefix',default='',help='Filename prefix of a single run')
     cli.add_argument('--limit',type=int)
+    cli.add_argument('--target',help='Only packed triangle lists with this WxH, format 0x15, flags 0')
+    cli.add_argument('--collection',action='store_true',help='Count distinct snapshots across runs, without assuming frame uniqueness')
     args=cli.parse_args()
     if args.limit is not None and args.limit<1:cli.error('Expected a positive limit')
+    if args.target and not re.fullmatch(r'[1-9]\d*x[1-9]\d*',args.target):cli.error('Expected WIDTHxHEIGHT')
     files=sorted(p for p in args.folder.glob('*.draws.gz') if p.name.startswith(args.prefix) and p.is_file())
-    print(json.dumps(aggregate(files[:args.limit]),indent=2))
+    print(json.dumps(aggregate(files[:args.limit],args.target,args.collection),indent=2))

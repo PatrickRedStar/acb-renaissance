@@ -33,6 +33,18 @@ enum { faces=336, expected_vertices=30576, expected_faces=48384, expected_bit=25
 enum { faces=88, expected_vertices=33264, expected_faces=59488, expected_bit=512 }; /* D=26 */
 #define TARGET_NORMAL 0xde07949bu
 #define TARGET_KEY 0xb1ac1478u
+#elif defined(CASTLE_TEST)
+enum { faces=42, expected_vertices=32760, expected_faces=60648, expected_bit=1024 }; /* D=38 */
+#define TARGET_NORMAL 0x54413647u
+#define TARGET_KEY 0x3d35fddau
+#elif defined(WOODDOOR_TEST)
+enum { faces=84, expected_vertices=34104, expected_faces=61236, expected_bit=2048 }; /* D=27 */
+#define TARGET_NORMAL 0x46be990du
+#define TARGET_KEY 0x56fe7441u
+#elif defined(RDOOR_TEST)
+enum { faces=112, expected_vertices=33600, expected_faces=59248, expected_bit=4096 }; /* D=23 */
+#define TARGET_NORMAL 0x18164e9fu
+#define TARGET_KEY 0x8737c7d1u
 #elif defined(DOOR_TEST)
 enum { faces=22, expected_vertices=26950, expected_faces=50688, expected_bit=32 }; /* D=48 */
 #define TARGET_NORMAL 0x678e2727u
@@ -80,8 +92,9 @@ int stone_test(Dev *d, IDirect3DTexture9 *height, int frame, UINT nv, HRESULT *r
     if(frame==80) {
         printf("STONE successful=%u submitted=%u\n",sw.drawn,submits);
         const SwStat *stats=&sw.stats[swClass(TARGET_NORMAL,TARGET_KEY)];
-        if(sw.drawn!=submits || sw.error || sw.drawnKeys!=expected_bit ||
-           stats->candidate!=80 || stats->render!=2 || stats->drawn!=sw.drawn) hit=-1;
+        if(sw.drawn!=submits || sw.error || sw.drawnKeys!=expected_bit || sw.litKeys!=expected_bit ||
+           stats->candidate!=80 || stats->render!=2 || stats->drawn!=sw.drawn ||
+           stats->pace.n[SW_DRAW]!=sw.drawn || !stats->pace.n[SW_STRONG]) hit=-1;
 #if defined(ROOF_TEST)
         /* Both a built rim and a successful submitted draw are required. */
         if((sw.logged&0x18000)!=0x18000) hit=-1;
