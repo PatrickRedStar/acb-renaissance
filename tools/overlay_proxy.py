@@ -147,6 +147,90 @@ def patch(text):
     return replace(text, end, "if (frame==30) rpFinish(0);\n    " + end)
 
 
+def protect_pending(text):
+    """Tie an upload to its exact writable mip-zero generation.
+
+    The 4000 outstanding limit is below the 4096 slots. Until up advances
+    past a request its slot cannot be reused, even if the COM address is.
+    Keep the lock pointer separate from the decoded key: a later read-only
+    UnlockRect must never treat an old material ID as an address.
+    """
+    def change(old, new):
+        nonlocal text
+        if text.count(old) != 1:
+            raise ValueError("Unexpected HD request anchor: " + old)
+        text = text.replace(old, new)
+
+    change("DWORD size, kh, content; } Ent;",
+           "DWORD size, kh, content, pending; BYTE *locked; } Ent;")
+    change("Q[i].tex = e->tex; e->st = 1;",
+           "Q[i].tex = e->tex; e->st = 1; e->pending=(DWORD)i+1;")
+    change("!h && !l && !b && !(f & D3DLOCK_READONLY)",
+           "!h && !l && !(f & D3DLOCK_READONLY)")
+    change("if (e && e->st != 1) { if (e->tex != t)",
+           "if (e) { if (e->tex != t)")
+    change("drop(e); e->content=0; e->key = (DWORD)r->pBits;",
+           "drop(e); e->st=0; e->content=0; e->key=0; "
+           "e->locked=b?0:(BYTE *)r->pBits;")
+    change("e && !e->st && e->key && !OT.GetLevelDesc",
+           "e && !e->st && e->locked && !OT.GetLevelDesc")
+    change("sig = crc((BYTE *)e->key,n), k = look(sig);",
+           "sig = crc(e->locked,n), k = look(sig); e->locked=0;")
+    change("else if (e) e->key = 0;", "else if (e && !e->st) e->locked=0;")
+    change("int live = e->tex == Q[i].tex && e->st == 1;",
+           "int live = e->tex == Q[i].tex && e->st == 1 && "
+           "e->pending==(DWORD)i+1 && e->key==Q[i].key;")
+    return text
+
+
+def instrument_proxy(text):
+    """Second pass only on the version-checked overlay source.
+
+    Keep the reader protocol, queue size, per-frame budget and release paths
+    identical. The initial rpWait and all loader sleeps are reader-only.
+    """
+    def change(old, new):
+        nonlocal text
+        if text.count(old) != 1:
+            raise ValueError("Unexpected stream timing anchor: " + old)
+        text = text.replace(old, new)
+
+    header = (ROOT / "tools/stream_time.h").read_text()
+    change("static LONG up;", "static volatile LONG up;")
+    change(LAYER, "\n" + header + "\n" + LAYER)
+    change("init9(*d);", "init9(*d); if(nix && tw && td==*d) stInit(tw->h);")
+    change("qt++; ReleaseSemaphore", "stEnqueue(i,(DWORD)(qt-up)+1); qt++; ReleaseSemaphore")
+    change("if (data) { if (hits++", "if (data) { stChosen=2; if (hits++")
+    change('else if (rejects++<4) L("R01 fallback=%08x",key);',
+           'else { stChosen=3; if (rejects++<4) L("R01 fallback=%08x",key); }')
+    change("rpWait(); while (rd - up > 2) Sleep(1);",
+           "StreamStamp *ticket=stSlots+(rd&4095); stStep(ticket,11); "
+           "rpWait(); stStep(ticket,12); while (rd - up > 2) Sleep(1); "
+           "stStep(ticket,13); stChosen=1;")
+    change("InterlockedIncrement(&rd);",
+           "ticket->source=Q[i].buf?stChosen:0; stStep(ticket,14); InterlockedIncrement(&rd);")
+    change("BYTE *b = Q[i].buf; EnterCriticalSection(&cs);",
+           "BYTE *b = Q[i].buf; StreamStamp *ticket=stSlots+i; DWORD ready=rd-up; "
+           "stBegin(ticket,ready,(DWORD)(qt-up)); EnterCriticalSection(&cs); stStep(ticket,16);")
+    change("if (live) e->st = 3;", "if (live) { ticket->status=3; e->st = 3; }")
+    change("HRESULT r = O.CreateTexture((void *)d, w, y, m, 0, f, D3DPOOL_SYSTEMMEM, &s, 0);",
+           "stStep(ticket,0); HRESULT r = O.CreateTexture((void *)d, w, y, m, 0, f, "
+           "D3DPOOL_SYSTEMMEM, &s, 0); stStep(ticket,17); if(r) ticket->status=4;")
+    change("if (!r) r = O.CreateTexture((void *)d, w, y, m, 0, f, D3DPOOL_DEFAULT, &g, 0);",
+           "if (!r) { stStep(ticket,0); r = O.CreateTexture((void *)d, w, y, m, 0, f, "
+           "D3DPOOL_DEFAULT, &g, 0); stStep(ticket,18); if(r) ticket->status=5; }")
+    change("if ((r = OT.LockRect(s, l, &q, 0, 0))) break;",
+           "stStep(ticket,0); r = OT.LockRect(s, l, &q, 0, 0); stStep(ticket,19); "
+           "if (r) { ticket->status=6; break; }")
+    change("OT.UnlockRect(s, l);", "stStep(ticket,20); OT.UnlockRect(s, l); stStep(ticket,21);")
+    change("if (!r) r = O.UpdateTexture((void *)d, (void *)s, (void *)g);",
+           "if (!r) { stStep(ticket,0); r = O.UpdateTexture((void *)d, (void *)s, (void *)g); "
+           "stStep(ticket,22); ticket->status=r?7:1; }")
+    change("Q[i].buf = 0; up++;", "Q[i].buf = 0; "
+           "if(ticket->active && d==td && mine()) stEnd(ticket,fr9,Q[i].key,Q[i].n); up++;")
+    return text
+
+
 def checked_sources(root):
     for manifest in ("stable/release.json", "upstream/y8/release.json", "upstream/y9/release.json"):
         expected = json.loads((root / manifest).read_text())["files"]["d3d9.dll"]
@@ -184,7 +268,7 @@ def build(out):
     dest.mkdir(parents=True)
     if digest(compile_proxy(dest / "base", files)) != BASE:
         raise ValueError("Base proxy is not byte-identical")
-    files["d3d9.c"] = patch(files["d3d9.c"].decode()).encode()
+    files["d3d9.c"] = instrument_proxy(protect_pending(patch(files["d3d9.c"].decode()))).encode()
     binary = compile_proxy(dest / "proxy", files)
     if not binary.startswith(b"MZ") or digest(binary) == BASE:
         raise ValueError("Unexpected overlay proxy")

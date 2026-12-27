@@ -169,6 +169,27 @@ class Overlay(unittest.TestCase):
             with self.assertRaises(ValueError):
                 proxy.patch(broken)
 
+    def test_queue_guard_and_clock_scope(self):
+        original = proxy.checked_sources(proxy.ROOT)["d3d9.c"].decode()
+        mod = proxy.patch(original)
+        guarded = proxy.protect_pending(mod)
+        full = proxy.instrument_proxy(guarded)
+        for src in (guarded, full):
+            self.assertIn('e->pending==(DWORD)i+1 && e->key==Q[i].key', src)
+            self.assertIn('e->locked=b?0:(BYTE *)r->pBits', src)
+            self.assertIn('!h && !l && !(f & D3DLOCK_READONLY)', src)
+            self.assertIn('sum < 8u << 20', src)
+            self.assertEqual(src[src.index("static HRESULT WINAPI SetTexture("):src.index("static void plug(")],
+                             mod[mod.index("static HRESULT WINAPI SetTexture("):mod.index("static void plug(")])
+        self.assertLess(full.index("stEnqueue(i,"), full.index("qt++;"))
+        self.assertLess(full.index("stStep(ticket,14)"), full.index("InterlockedIncrement(&rd)"))
+        self.assertLess(full.index("stEnd(ticket,fr9"), full.index("up++;"))
+        self.assertLess(full.index("upload(d);"), full.index("end9(d,ret"))
+        with self.assertRaises(ValueError):
+            proxy.protect_pending(mod.replace("e->st != 1", "changed"))
+        with self.assertRaises(ValueError):
+            proxy.instrument_proxy(guarded.replace("qt++;", "changed"))
+
     def test_reject_drift_and_existing_output(self):
         with tempfile.TemporaryDirectory() as tmp:
             out = Path(tmp) / "fresh"

@@ -1,0 +1,196 @@
+"""Synthetic HD queue snapshots. No game, graphics device, window or worker thread."""
+import json
+import os
+from pathlib import Path
+import struct
+import sys
+import tempfile
+import unittest
+from unittest.mock import patch
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "diagnostics"))
+from d3d9 import trace9
+import map_archive as archive
+
+BLOCK = struct.Struct("<32I")
+SIZE = 524416
+IDENTITY = (53124, 1000000, 87152)
+
+
+class StreamArchiveTests(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        root = Path(tmp.name)
+        self.out = root / "capture"
+        self.out.mkdir()
+        self.engine = root / "acbw.bin"
+        self.ring = root / "acbw-stream.bin"
+        self.snapshot = self.out / "acbw-stream-000001.bin"
+        self.result = self.out / "stream-report.json"
+        for mock in (patch("threading.Thread.start"), patch("threading.Thread.join")):
+            mock.start()
+            self.addCleanup(mock.stop)
+        self.a = archive.MapFrameArchive(self.out, self.engine, 8)
+        self.addCleanup(self.cleanup_files)
+        self.clock()
+
+    def cleanup_files(self):
+        for f in (self.a.file, self.a.slow):
+            if f:
+                f.close()
+
+    def clock(self, last=30, identity=IDENTITY):
+        run, hz, pid = identity
+        with self.engine.open("wb") as stream:
+            stream.truncate(trace9.LENGTH)
+            stream.write(trace9.HEADER.pack(trace9.MAGIC, trace9.VERSION, run, hz, last,
+                                            0, 0, 0, 0, 0, 0, pid, 0, 0))
+            base, _, fmt = trace9.FRAME
+            for n in range(1, last + 1):
+                row = [0]*64
+                row[0] = row[-1] = n
+                stamp = trace9.EPOCH + n * 10000000
+                row[1:4] = [stamp & 0xFFFFFFFF, stamp >> 32, 54000 if n == 10 else 15000]
+                row[5], row[18] = 1000, 174796
+                row[40:44] = struct.unpack("<4I", b"gfx_roma01.dll\0\0")
+                stream.seek(base + n * fmt.size)
+                stream.write(fmt.pack(*row))
+
+    def publish(self, frames=(9,), identity=IDENTITY, start=1, broken=0, wrong=0):
+        run, hz, pid = identity
+        data = bytearray(SIZE)
+        struct.pack_into("<6I", data, 0, 0x31544253, 1, run, hz, start + len(frames) - 1, pid)
+        for seq, n in enumerate(frames, start):
+            row = [seq, n, n + (2 if seq == wrong else 1), 0x7300A001, 174796, 1, 2, 0]
+            row += [1]*15 + [0, 9] + [0]*6 + [0 if seq == broken else seq]
+            BLOCK.pack_into(data, (1 + (seq & 4095)) * BLOCK.size, *row)
+        self.ring.write_bytes(data)
+        return data
+
+    def finish(self):
+        self.a.stop.set()
+        self.a.worker()
+        self.a.close()
+        return self.a.stream.summarize()
+
+    def test_only_accepted_pairs_and_valid_tags_reach_report(self):
+        original = self.publish((7, 9, 11, 12, 20, 30), broken=3, wrong=4)
+        self.a.collect(False)
+        self.assertFalse(self.snapshot.exists())
+        note = self.finish()
+        self.assertEqual(self.ring.read_bytes(), original)
+        self.assertIn("stream-report.json", note)
+        result = json.loads(self.result.read_text())
+        self.assertEqual((result["rows"], result["matched_frames"], result["upload_frames"]), (2, 2, 2))
+        self.assertTrue(result["partial"])
+        capture, = result["snapshots"]
+        self.assertEqual([capture[k] for k in ("before_start", "unpresented", "torn", "invalid_pair")],
+                         [1, 1, 1, 1])
+        peak = capture["report"]["longest_frame"]
+        self.assertEqual((peak["frame"], peak["affected_frame"], peak["engine"]["interval_ms"]),
+                         (9, 10, 54))
+        self.assertAlmostEqual(result["max_foreground_ms"], .009)
+        self.assertAlmostEqual(result["background_read_ms"], .002)
+        self.assertAlmostEqual(result["foreground_ms"], .018)
+        for seq in (1, 3, 4, 6):
+            offset = BLOCK.size * (1 + seq)
+            original[offset:offset+BLOCK.size] = bytes(BLOCK.size)
+        self.assertEqual(self.snapshot.read_bytes(), original)
+        for private in (str(self.out.parent), "87152", "53124"):
+            self.assertNotIn(private, self.result.read_text() + note)
+
+    def test_pending_interval_matures_without_recopy(self):
+        self.publish((30,))
+        self.a.collect(False)
+        self.clock(last=31)
+        with patch("map_archive.os.pread", wraps=os.pread) as reads:
+            self.finish()
+        self.assertNotIn(SIZE, [c.args[1] for c in reads.call_args_list])
+        result = json.loads(self.result.read_text())
+        self.assertEqual(result["matched_frames"], 1)
+        self.assertFalse(result["partial"])
+
+    def test_final_csv_boundary_applies_to_affected_frame(self):
+        self.publish((7, 30, 31))
+        self.clock(last=32)
+        self.a.stream.poll(IDENTITY, 8, final_frame=30)
+        self.a.stream.flush()
+        self.assertEqual(self.a.stream.summarize(), "")
+        self.assertFalse(self.snapshot.exists())
+
+    def test_ring_wrap_and_stale_clock(self):
+        self.publish((9, 15), start=4096)
+        self.a.collect(False)
+        self.engine.unlink()
+        self.ring.unlink()
+        self.finish()
+        result = json.loads(self.result.read_text())
+        self.assertEqual((result["rows"], result["overwritten"]), (2, 1))
+        self.assertTrue(result["partial"])
+        self.assertTrue(result["snapshots"][0]["cached_tail"])
+
+    def test_session_switch_with_reused_id_disables_joins(self):
+        self.publish()
+        self.a.collect(False)
+        other = (IDENTITY[0], IDENTITY[1], 98)
+        self.clock(identity=other)
+        self.publish((12,), identity=other)
+        self.finish()
+        result = json.loads(self.result.read_text())
+        self.assertEqual((len(result["snapshots"]), result["rows"], result["matched_frames"]), (2, 2, 0))
+
+    def test_absence_wrong_identity_header_and_replaced_source(self):
+        self.a.collect(False)
+        for index, value in ((0, 0x31524253), (1, 2), (2, 0), (3, 42), (4, 0), (5, 37), (31, 1)):
+            data = self.publish()
+            struct.pack_into("<I", data, index*4, value)
+            self.ring.write_bytes(data)
+            self.a.collect(False)
+            self.assertIsNone(self.a.stream.data)
+        self.ring.write_bytes(bytes(SIZE-1))
+        self.a.collect(False)
+        self.publish()
+        src = self.ring.rename(self.ring.with_suffix(".original"))
+        self.ring.symlink_to(src)
+        self.a.collect(False)
+        self.ring.unlink()
+        src.rename(self.ring)
+        pread = os.pread
+
+        def racing_read(fd, length, offset):
+            data = pread(fd, length, offset)
+            if length == SIZE:
+                self.publish((9, 10))
+            return data
+
+        with patch("map_archive.os.pread", side_effect=racing_read):
+            self.a.collect(False)
+        self.assertIsNone(self.a.stream.data)
+        self.ring.unlink()
+        self.assertEqual(self.finish(), "")
+        self.assertEqual(self.a.stats["frames"], 23)
+        self.assertFalse(list(self.out.glob("*stream*")))
+
+    def test_missing_and_broken_analyzer_never_lose_frames(self):
+        self.publish()
+        with patch.object(archive, "TOOLS", self.out / "missing"):
+            self.assertIn("отсутствует", self.finish())
+        with patch.object(archive, "_analyzer", side_effect=SystemExit(2)):
+            self.assertIn("недоступен", self.a.stream.summarize())
+        self.assertTrue(self.snapshot.is_file())
+        self.assertFalse(self.result.exists())
+        self.assertEqual(self.a.stats["frames"], 23)
+        self.assertNotIn("error", self.a.stats)
+
+    def test_existing_file_is_preserved(self):
+        self.publish()
+        self.snapshot.write_bytes(b"untouched")
+        self.assertEqual(self.finish(), "")
+        self.assertEqual(self.snapshot.read_bytes(), b"untouched")
+        self.assertEqual(self.a.stats["frames"], 23)
+
+
+if __name__ == "__main__":
+    unittest.main()

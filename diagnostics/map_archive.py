@@ -1,6 +1,5 @@
-"""Optional SBR1 snapshots on the existing FrameArchive worker, never in the game."""
+"""Optional SBR1 and SBT1 snapshots on the existing FrameArchive worker, never in the game."""
 from collections import Counter
-import csv
 import json
 import os
 from pathlib import Path
@@ -11,7 +10,7 @@ import sys
 
 from d3d9 import trace9
 from engine_archive import FrameArchive
-from mesh_archive import BLOCK, CAPACITY, SIZE, _publish
+from mesh_archive import BLOCK, CAPACITY, _publish
 
 
 MAGIC = 0x31524253
@@ -32,7 +31,7 @@ def _header(path, length, layout, read_data=None):
             data = os.pread(fd, length, 0)
             if (len(data) != length or layout.unpack_from(data) != h or
                     layout.unpack(os.pread(fd, layout.size, 0)) != h):
-                raise ValueError("map publication in progress")
+                raise ValueError("ring publication in progress")
         if not os.path.samestat(info, path.stat(follow_symlinks=False)):
             raise ValueError("source changed")
         return h, data
@@ -40,10 +39,10 @@ def _header(path, length, layout, read_data=None):
         os.close(fd)
 
 
-def _analyzer():
+def _analyzer(kind="map"):
     # Tool discovery is local to this installation. Never run a file from
     # the game directory or from a captured archive.
-    tool = TOOLS / "map_times.py"
+    tool = TOOLS / f"{kind}_times.py"
     if (TOOLS.is_symlink() or any(p.is_symlink() or not p.is_file()
                                  for p in (tool, TOOLS / "mesh_times.py"))):
         return None
@@ -54,12 +53,13 @@ def _analyzer():
         sys.path.pop(0)
 
 
-class MapCapture:
+class _RingCapture:
     """One bounded in-memory candidate, saved only on a switch or shutdown."""
 
     def __init__(self, path, source):
         self.path, self.source = Path(path), Path(source)
-        self.ring = self.source.with_name("acbw-map.bin")
+        self.ring = self.source.with_name(f"acbw-{self.kind}.bin")
+        self.size = self.block.size * (CAPACITY + 1)
         self.identity = self.data = None
         self.last = self.end = 0
         self.saved = []
@@ -77,12 +77,12 @@ class MapCapture:
             self.runs[identity[0]] += 1
         try:
             def newer(h):
-                if (h[:2] != (MAGIC, 1) or any(h[6:]) or not h[4] or h[4] < self.last
+                if (h[:2] != (self.magic, 1) or any(h[6:]) or not h[4] or h[4] < self.last
                         or (h[2], h[3], h[5]) != identity):
-                    raise ValueError("unrelated or uninitialized map ring")
+                    raise ValueError("unrelated or uninitialized ring")
                 return h[4] > self.last
 
-            h, data = _header(self.ring, SIZE, BLOCK, newer)
+            h, data = _header(self.ring, self.size, self.block, newer)
             # FrameArchive has validated the lower boundary against the
             # capture epoch. Confirm the same identity after the ring copy.
             current, _ = _header(self.source, trace9.LENGTH, trace9.HEADER)
@@ -106,26 +106,31 @@ class MapCapture:
         if self.data is None:
             return
         data, self.data = self.data, None
-        out = bytearray(SIZE)
-        out[:BLOCK.size] = data[:BLOCK.size]
-        before = after = torn = kept = 0
+        out = bytearray(self.size)
+        width = self.block.size
+        out[:width] = data[:width]
+        before = after = torn = kept = invalid_pair = 0
         for seq in range(max(1, self.last - CAPACITY + 1), self.last + 1):
-            off = BLOCK.size * (1 + (seq & (CAPACITY - 1)))
-            row = BLOCK.unpack_from(data, off)
+            off = width * (1 + (seq & (CAPACITY - 1)))
+            row = self.block.unpack_from(data, off)
             if row[0] != seq or row[-1] != seq:
                 torn += 1
+            # HD uploads occur after Present(N). The affected interval
+            # closes at N+1, so wait for both boundaries before admitting it.
+            elif self.paired and (not row[1] or row[2] != row[1] + 1):
+                invalid_pair += 1
             elif row[1] < self.first:
                 before += 1
-            elif row[1] > self.end:
+            elif row[2 if self.paired else 1] > self.end:
                 after += 1
             else:
-                out[off:off+BLOCK.size] = data[off:off+BLOCK.size]
+                out[off:off+width] = data[off:off+width]
                 kept += 1
         if not kept:
             return
         if not self.final_checked:
             self.partial = True
-        name = f"acbw-map-{len(self.saved) + 1:06d}.bin"
+        name = f"acbw-{self.kind}-{len(self.saved) + 1:06d}.bin"
         try:
             _publish(self.path / name, out)
         except OSError:
@@ -133,48 +138,74 @@ class MapCapture:
             return
         # The offline reader sees all discarded slots as torn, so retain
         # separate counts to distinguish intentional masks from corruption.
-        self.saved.append((self.identity[0], dict(file=name, before_start=before,
-                                                 unpresented=after, torn=torn,
-                                                 cached_tail=not self.final_checked)))
+        entry = dict(file=name, before_start=before, unpresented=after, torn=torn,
+                     cached_tail=not self.final_checked)
+        if self.paired:
+            entry["invalid_pair"] = invalid_pair
+        self.saved.append((self.identity[0], entry))
 
     def summarize(self):
         """Return plain text for Timeline.note. Called after the CSV is closed."""
         if not self.saved:
             return ""
+        prefix = f" Снимки {self.title} сохранены."
         try:
-            analyze = _analyzer()
+            analyze = _analyzer(self.kind)
             if analyze is None:
-                return " Снимки загрузки карт сохранены. Анализатор отсутствует."
+                return prefix + " Анализатор отсутствует."
             frames = self.path / "engine-frames.csv"
             captures = []
-            rows = errors = matches = 0
-            read_peak = 0.
-            partial = self.partial
             for run, entry in self.saved:
                 csv_path = frames if self.runs[run] == 1 and frames.is_file() else None
                 stats = analyze(self.path / entry["file"], csv_path)
-                rows += stats["rows"]
-                errors += stats["errors"]
-                matches += stats["matched_frames"]
-                partial |= stats["partial"]
-                peak = stats["phases"]["read"]["peak"]
-                if peak:
-                    read_peak = max(read_peak, peak["ms"])
                 captures.append(dict(entry, report=stats))
-            report = dict(schema=1, rows=rows, errors=errors, matched_frames=matches,
-                          partial=partial, snapshots=captures, max_read_ms=read_peak,
+            results = [c["report"] for c in captures]
+            report = dict(schema=1, rows=sum(r["rows"] for r in results),
+                          errors=sum(r["errors"] for r in results),
+                          matched_frames=sum(r["matched_frames"] for r in results),
+                          partial=self.partial or any(r["partial"] for r in results),
+                          snapshots=captures,
                           coverage="Last retained ring per run. Masked slots count as torn in each report.")
-            _publish(self.path / "map-report.json",
-                     json.dumps(report, allow_nan=False, indent=2).encode())
-            text = f" Вызовов загрузки карт — {rows}, ошибок — {errors}."
-            if read_peak:
-                text += f" Самое долгое чтение файла заняло {read_peak:.3f} мс."
-            if partial:
+            text = self.describe(report, results)
+            name = self.kind + "-report.json"
+            _publish(self.path / name, json.dumps(report, allow_nan=False, indent=2).encode())
+            if report["partial"]:
                 text += " Запись неполная."
-            return text + " Подробности в map-report.json."
-        except (OSError, ValueError, TypeError, KeyError, IndexError, AttributeError, ImportError, SyntaxError,
-                RuntimeError, OverflowError, csv.Error, struct.error):
-            return " Снимки загрузки карт сохранены. Разбор недоступен."
+            return text + f" Подробности в {name}."
+        except (Exception, SystemExit):
+            # An optional, separately installed tool must never suppress
+            # the already captured engine CSV or the live timeline.
+            return prefix + " Разбор недоступен."
+
+
+class MapCapture(_RingCapture):
+    kind, title = "map", "загрузки карт"
+    magic, block, paired = MAGIC, BLOCK, False
+
+    def describe(self, report, results):
+        peaks = (r["phases"]["read"]["peak"] for r in results)
+        peak = report["max_read_ms"] = max((p["ms"] for p in peaks if p), default=0.)
+        text = f" Вызовов загрузки карт — {report['rows']}, ошибок — {report['errors']}."
+        if peak:
+            text += f" Самое долгое чтение файла заняло {peak:.3f} мс."
+        return text
+
+
+class StreamCapture(_RingCapture):
+    kind, title = "stream", "очереди HD"
+    magic, block, paired = 0x31544253, struct.Struct("<32I"), True
+
+    def describe(self, report, results):
+        for key in ("skipped", "overwritten", "upload_frames", "foreground_ms", "background_read_ms"):
+            report[key] = sum(r[key] for r in results)
+        report["partial"] |= any(c["invalid_pair"] for c in report["snapshots"])
+        peaks = (r["longest_frame"] for r in results)
+        peak = max((p["foreground_ms"] for p in peaks if p), default=0.)
+        report["max_foreground_ms"] = peak
+        text = f" Записей очереди HD — {report['rows']}, ошибок — {report['errors']}."
+        if peak:
+            text += f" Максимум на потоке отрисовки после Present за кадр — {peak:.3f} мс."
+        return text
 
 
 class MapFrameArchive(FrameArchive):
@@ -182,6 +213,7 @@ class MapFrameArchive(FrameArchive):
 
     def __init__(self, path, source, start):
         self.maps = MapCapture(path, source)
+        self.stream = StreamCapture(path, source)
         super().__init__(path, source, start)
 
     def collect(self, final):
@@ -189,8 +221,10 @@ class MapFrameArchive(FrameArchive):
         identity = getattr(self, "identity", None)
         mesh = getattr(self, "mesh", None)
         if identity and identity == getattr(mesh, "identity", None):
-            self.maps.poll(identity, getattr(mesh, "first_frame", 0), self.last if final else None)
+            for capture in (self.maps, self.stream):
+                capture.poll(identity, getattr(mesh, "first_frame", 0), self.last if final else None)
 
     def close(self):
         super().close()
         self.maps.flush()
+        self.stream.flush()
