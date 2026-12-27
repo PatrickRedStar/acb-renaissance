@@ -4,6 +4,7 @@
 #ifndef STONE_D9_H
 #define STONE_D9_H
 #include "stone_mesh.h"
+#include "stone_rim.h"
 #include "stone_budget.h"
 #include "stone_vs.h"
 #define SW_SLOTS SW_ACTIVE
@@ -16,7 +17,7 @@ typedef struct {
     SwInput input;
     SwPlan plan;
     SwGrad grad[SW_LIMIT];
-    unsigned tilts;
+    unsigned tilts,overhang;
     IDirect3DVertexBuffer9 *vb;
     IDirect3DIndexBuffer9 *ib;
     int seen,done,start,lipVertices;
@@ -36,7 +37,7 @@ static struct {
     IDirect3DVertexDeclaration9 *decl;
     SwSlot slot[SW_SLOTS];
     int lastSlice, mode, logged, error, courses, doors, trim;
-    int tilt,lit[2];
+    int tilt,lit[2],eaves;
     unsigned seenKeys, drawnKeys, litKeys;
     unsigned drawn, attempted;
 } sw;
@@ -97,6 +98,8 @@ static void swInit(Dev *d) {
     sw.mode=!len ? 2 : (len==1 && v[0]=='2' ? 2 : len==1 && v[0]=='1' ? 1 : 0);
     len=GetEnvironmentVariableA("ACB_COURSES",v,8);
     sw.courses=!len || (len==1 && v[0]=='1');
+    len=GetEnvironmentVariableA("ACB_OVERHANG",v,8);
+    sw.eaves=!len || (len==1 && v[0]=='1');
     len=GetEnvironmentVariableA("ACB_DOORS",v,8);
     sw.doors=!len || (len==1 && v[0]=='1');
     len=GetEnvironmentVariableA("ACB_TRIM",v,8);
@@ -358,7 +361,7 @@ static SwSlot *swFind(const SwInput *in,const SwOld *o,DWORD key,float *weight,i
         c->plan.courses=sw.courses && m->form==SW_TILES;
         c->plan.panels=m->form==SW_DOOR;
         c->plan.trim=m->form==SW_CASTLE ? 3 : m->form==SW_ORNAMENT ? 2 : m->form==SW_TRIM;
-        c->lipVertices=0; c->tilts=0;
+        c->lipVertices=0; c->tilts=0; c->overhang=0;
         c->input.count=in->count; c->input.faces=in->faces;
         memcpy(c->input.v,in->v,in->count*sizeof(SwVertex));
         memcpy(c->input.ix,in->ix,in->faces*6);
@@ -371,6 +374,10 @@ static int swBuild(Dev *d,SwSlot *c) {
     int count=swBuildCount(&sw.builds,sw.budget.enabled,frameNo,&sw.lastSlice,
                            (int)(c-sw.slot),c->distance,(int)c->input.faces-c->done,c->plan.vpf);
     if(!count) return 0;
+    if(!c->done && sw.eaves && c->plan.courses){
+        swRimBoundaries(&c->input,c->plan.exposed);
+        c->plan.overhang=&c->overhang;
+    }
     if(!c->done && sw.tilt) {
         swPrepareTilt(&c->input,&c->plan,c->grad);
         c->plan.tilts=&c->tilts;
@@ -391,6 +398,7 @@ static int swBuild(Dev *d,SwSlot *c) {
     c->start=frameNo;
     swLog(10,c->plan.vertices,c->plan.indices/3);
     if(c->plan.courses && c->lipVertices>0) swLog(15,c->lipVertices,c->plan.vertices);
+    if(c->overhang) swLog(18,c->overhang,c->plan.vertices);
     return 1;
 bad:
     swLog(11,c->done,0); swFreeSlot(c); sw.error=1; return 0;
@@ -463,6 +471,7 @@ static int swDraw(Dev *d,IDirect3DTexture9 *tex,INT b,UINT mi,UINT nv,UINT s,UIN
             Log("RELIEF slope=%x frame=%d tilted=%d vertices=%d",key,frameNo,c->tilts,c->plan.vertices);
         }
         if(c->plan.courses && c->lipVertices>0) swLog(16,c->lipVertices,c->plan.vertices);
+        if(c->overhang && weight>=.90f)swLog(19,c->overhang,c->plan.vertices);
     }
     else if(sw.error) z->invalid++;
     else z->pending++;

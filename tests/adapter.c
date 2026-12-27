@@ -105,3 +105,19 @@ int stone_test(Dev *d, IDirect3DTexture9 *height, int frame, UINT nv, HRESULT *r
     }
     return hit;
 }
+
+#if defined(ROOF_TEST)
+/* Each half of the overhang comparison starts with an empty cache. Require
+   an actual full-weight submission, independently of the 80 main frames. */
+int stone_rim(Dev *d, IDirect3DTexture9 *height, int step, UINT nv) {
+    frameNo=step;
+    if(step==1) swInit(d);
+    HRESULT result=E_FAIL;
+    unsigned prior=submits;
+    int hit=swDraw(d,height,0,0,nv,0,faces,TARGET_KEY,&result);
+    if(sw.error || submits!=prior+(unsigned)hit || (hit && FAILED(result))) return -1;
+    if(!hit || sw.stats[swClass(TARGET_NORMAL,TARGET_KEY)].pace.peak<1000) return 0;
+    swRelease();
+    return 1;
+}
+#endif

@@ -30,6 +30,8 @@ typedef struct { float uv[4]; } SwGrad;
 typedef struct {
     SwU8 border[SW_MAXF]; /* Bit j corresponds to the edge opposite corner j. */
     SwU8 pinned[SW_MAXF]; /* Incident to an open edge anywhere in the fan. */
+    SwU8 exposed[SW_MAXF]; /* Geometric edge, independently of split UVs. */
+    unsigned *overhang;
     int courses,panels,trim;
     const SwGrad *grad;
     unsigned *tilts;
@@ -67,6 +69,7 @@ static int swPlan(const SwInput *in, SwPlan *p) {
     p->courses=p->panels=p->trim=0;
     p->grad=0;
     p->tilts=0;
+    p->overhang=0;
     if(!swResolution(in->faces,p)) return 0;
     for(int q=0;q<8192;q++) edges[q].key=0;
     if (in->count<3 || in->count>SW_LIMIT) return 0;
@@ -208,6 +211,48 @@ static float swShape(const SwPlan *p,float h,float v) {
            p->trim ? swTrim(h,p->trim==2) : swEase((h-.50f)*2.f);
 }
 #include "stone_tilt.h"
+/* The old edge is the underside anchor. Only the supported first inner
+   row can project beyond it. Use the orthogonal projection in model space
+   so mirroring UVs or rotating the object cannot reverse the return. */
+static int swEavesVector(const SwInput *in,const SwPlan *p,int f,int edge,
+                         float amp,float *dir,float *inset) {
+    if(!p->overhang || edge<0 || !(p->exposed[f]&(1<<edge)))return 0;
+    const SwU16 *t=in->ix+3*f;
+    const SwVertex *a=&in->v[t[edge]],*b=&in->v[t[(edge+1)%3]],*c=&in->v[t[(edge+2)%3]];
+    float along[3],side[3],ll=0,proj=0,hh=0;
+    for(int k=0;k<3;k++){
+        along[k]=c->p[k]-b->p[k];side[k]=b->p[k]-a->p[k];
+        ll+=along[k]*along[k];proj+=side[k]*along[k];
+    }
+    if(!(ll>=16.f*amp*amp && ll>1.e-12f))return 0;
+    for(int k=0;k<3;k++){dir[k]=side[k]-along[k]*(proj/ll);hh+=dir[k]*dir[k];}
+    if(!(hh>=16.f*amp*amp && hh>1.e-12f))return 0;
+    /* A hard corner or split with normals running along the surface
+       could fold across itself. Keep just the existing relief there. */
+    for(int i=0;i<3;i++){
+        float u=0,v=0;
+        const SwU8 *n=in->v[t[i]].normal;
+        for(int k=0;k<3;k++) {
+            u+=(n[k]-127)*dir[k];
+            v+=(n[k]-127)*along[k];
+        }
+        if(u*u>144.f*hh || v*v>144.f*ll)return 0;
+        if(i) {
+            float pair=0;
+            for(int k=0;k<3;k++)pair+=(n[k]-127)*(in->v[t[0]].normal[k]-127);
+            if(pair<13500)return 0;
+        }
+    }
+#if defined(_WIN32) && defined(__i386__)
+    __asm__("fsqrt" : "+t"(hh));
+#else
+    hh=__builtin_sqrtf(hh);
+#endif
+    *inset=hh*(.125f/p->div);
+    if(!(*inset<.26f*amp))return 0;
+    for(int k=0;k<3;k++)dir[k]/=hh;
+    return 1;
+}
 /* Row y contains D+1-y vertices. Both sides of a shared edge evaluate
    the same two weighted endpoints, including identical feature fading. */
 static int swFace(const SwInput *in,const SwPlan *p,const SwU8 *map,
@@ -217,6 +262,8 @@ static int swFace(const SwInput *in,const SwPlan *p,const SwU8 *map,
     float inv=1.f/p->div;
     int row=f*p->vpf, border=p->border[f], pinned=p->pinned[f];
     int edge=swLipEdge(in,p,f,amp),raised=0;
+    float outward[3]={0},inset=0;
+    int project=swEavesVector(in,p,f,edge,amp,outward,&inset);
     for(int y=0;y<=p->div;y++) {
         int len=p->div-y;
         for(int x=0;x<=len;x++,out++) {
@@ -274,6 +321,21 @@ static int swFace(const SwInput *in,const SwPlan *p,const SwU8 *map,
             }
             float d=rise*amp*(1.f/127);
             for(int u=0;u<3;u++) out->delta[u]=(SW_BLEND(normal[u])-127)*d;
+            if(project && lip && rise>.12f) {
+                /* As the load factor changes the shader scales this vector
+                   and the lift together. Hold the original seam and keep
+                   the taper inside both ends of a triangle. */
+                float l=bary[(edge+1)%3],r=bary[(edge+2)%3];
+                float edgeFade=swEase(((l<r?l:r)-1.4f)*.48f);
+                float target=amp*(16.f/35.f)*edgeFade*swEase((rise-.12f)*2.f);
+                float component=0;
+                for(int u=0;u<3;u++)component+=out->delta[u]*outward[u];
+                float extra=target-component;
+                if(extra>0){
+                    for(int u=0;u<3;u++)out->delta[u]+=outward[u]*extra;
+                    if(target>inset+.001f*amp)(*p->overhang)++;
+                }
+            }
 #undef SW_BLEND
             if(x<len) {
                 int q=row+x;

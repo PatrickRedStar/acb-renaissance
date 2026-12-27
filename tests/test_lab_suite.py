@@ -23,6 +23,12 @@ class TestLab(unittest.TestCase):
         for bad in (REPORT.replace('50000','0'), REPORT.replace('changed=0','changed=1'),
                     REPORT.replace('50000','104001'),REPORT.replace('frame=77','frame=78')):
             with self.assertRaises(ValueError): suite.interpret('stone',bad)
+    def test_roof(self):
+        row='RIM before=0 after=361'
+        def roof(s):return suite.interpret('roof',REPORT.replace('PASS',s+'\nPASS'))
+        self.assertEqual(roof(row)['rim_pixels'],361)
+        for bad in ('',row+'\n'+row,row.replace('=0','=2'),row.replace('361','0'),row.replace('361','5761')):
+            with self.assertRaises(ValueError): roof(bad)
     def test_surface_inventory(self):
         names=[Path(exe).stem for exe,_ in PROGRAMS]
         self.assertEqual(len(names),13)

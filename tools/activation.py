@@ -75,6 +75,12 @@ def report(lines):
                     out.setdefault('roof_edges',{})[state]=dict(frame=sample['frame'],
                            raised_samples=sample['a'],mesh_vertices=sample['b'])
                 if code in (11,12,13,14):out['errors'].append(code)
+                if code in (18,19):
+                    frame,protruding,vertices=(int(values[k]) for k in ('frame','a','b'))
+                    if not 0<protruding<=vertices or frame<0:raise ValueError()
+                    state='built' if code==18 else 'submitted'
+                    out.setdefault('overhang',{})[state]=dict(frame=frame,
+                        full_weight_vertices=protruding,mesh_vertices=vertices)
                 if code==17:
                     c=int(values['a'])
                     if c not in (0,1):raise ValueError()

@@ -103,6 +103,14 @@ class Activation(unittest.TestCase):
         r=report(rows)
         self.assertEqual(r['roof_edges']['submitted']['frame'],22)
         self.assertEqual(r['bad_rows'],1)
+    def test_overhang(self):
+        rows=['STONE code=18 frame=13 a=19 b=33048\n']
+        self.assertNotIn('submitted',report(rows)['overhang'])
+        rows+=['STONE code=19 frame=20 a=19 b=33048\n','STONE code=19 frame=21 a=9 b=2\n']
+        r=report(rows)
+        self.assertEqual(r['overhang']['built']['full_weight_vertices'],19)
+        self.assertEqual(r['overhang']['submitted']['frame'],20)
+        self.assertEqual(r['bad_rows'],1)
     def test_post_failures(self):
         r=report(['POST failed=4 frame=70\n','POST failed=4 frame=99\n',
                   'POST failed=12 frame=105\n','POST failed=13 frame=106\n',

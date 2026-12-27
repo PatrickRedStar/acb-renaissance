@@ -79,7 +79,12 @@ def interpret(name,text):
     baseline,=numbers(r'^SLOPE frame=1 changed=(\d+)$')
     slope,=numbers(r'^SLOPE frame=77 changed=(\d+)$')
     require(baseline==0 and 1000<slope<=104000,'Missing relief lighting for '+name)
-    return {'adapter_draws':draw,'wall_mesh':mesh,'parallax':parallax,'warmup':warmup,'tilt_pixels':slope}
+    rim={}
+    if name=='roof':
+        pixels,=numbers(r'^RIM before=0 after=(\d+)$')
+        require(0<pixels<=240*24,'Invalid projected eaves silhouette')
+        rim['rim_pixels']=pixels
+    return {**rim,'adapter_draws':draw,'wall_mesh':mesh,'parallax':parallax,'warmup':warmup,'tilt_pixels':slope}
 
 def idle():
     return subprocess.run(['pgrep','-ix',r'ACBSP\.exe|ACRSP\.exe|test\.exe|probe\.exe|strandtest\.exe'],

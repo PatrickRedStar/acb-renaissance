@@ -34,7 +34,7 @@ int TestStoneWall(Dev *device, int fr, UINT count, UINT faces,
     int x=sw.drawn!=before ? 2:did;
     if(fr==80) {
         int passed=sw.drawnKeys==material[m].bit && sw.litKeys==material[m].bit;
-        if(faces==216) passed=passed && (sw.logged&0x18000)==0x18000;
+        if(faces==216) passed=passed && (sw.logged&0xd8000)==0xd8000;
         swRelease();
         if(!passed) return -1;
     }

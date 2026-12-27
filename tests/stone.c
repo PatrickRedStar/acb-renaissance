@@ -230,6 +230,75 @@ static void original(void) {
     OK(IDirect3DDevice9_DrawIndexedPrimitive(d,D3DPT_TRIANGLELIST,0,0,NV,0,NT));
 }
 
+#if defined(ROOF_TEST)
+extern int stone_rim(IDirect3DDevice9 *d, IDirect3DTexture9 *height, int step, UINT nv);
+
+/* The usual perspective projects even a pure -Z rise past the old edge.
+   Centre the view on the upper edge so that clipY = 16*(Y-edgeY).
+   The sign of clipY/W now measures in-plane overhang regardless of lift.
+   Keep the main draw's depth test, winding, pixel shader and X projection. */
+static int rim_pixels(int remesh) {
+    int done=0;
+    for(int step=1;step<=80 && !done;step++) {
+        OK(IDirect3DDevice9_Clear(d,0,NULL,D3DCLEAR_TARGET|D3DCLEAR_ZBUFFER,0xff122338,1,0));
+        OK(IDirect3DDevice9_BeginScene(d));
+        if(remesh) done=stone_rim(d,height,step,NV);
+        else { original(); done=1; }
+        OK(IDirect3DDevice9_EndScene(d));
+        REQUIRE(done>=0);
+        restored();
+    }
+    REQUIRE(done==1);
+    DWORD cull;
+    OK(IDirect3DDevice9_GetRenderState(d,D3DRS_CULLMODE,&cull));
+    REQUIRE(cull==D3DCULL_CCW);
+    IDirect3DSurface9 *rt=NULL,*copy=NULL;
+    D3DLOCKED_RECT lock;
+    OK(IDirect3DDevice9_GetRenderTarget(d,0,&rt));
+    OK(IDirect3DDevice9_CreateOffscreenPlainSurface(d,W,H,D3DFMT_A8R8G8B8,D3DPOOL_SYSTEMMEM,&copy,NULL));
+    OK(IDirect3DDevice9_GetRenderTargetData(d,rt,copy));
+    OK(IDirect3DSurface9_LockRect(copy,&lock,NULL,D3DLOCK_READONLY));
+    /* Right half has supports at v=1. Avoid the support transition, the
+       outer sides and a one-pixel guard at the original silhouette. */
+    int outside=0,inside=0;
+    for(int y=0;y<=H/2+4;y++) {
+        const DWORD *row=(const DWORD*)((const BYTE*)lock.pBits+lock.Pitch*y);
+        for(int x=W/2+20;x<W-60;x++) {
+            DWORD rgb=row[x]&0xffffff;
+            REQUIRE(rgb==0x122338 || rgb==(TINT&0x00ff00));
+            if(rgb==0x122338) continue;
+            /* At z >= 1.965 m, a 16 mm offset projects to <24 pixels. */
+            REQUIRE(y>=H/2-25);
+            if(y<H/2-1) outside++;
+            if(y==H/2+4) inside++;
+        }
+    }
+    OK(IDirect3DSurface9_UnlockRect(copy));
+    IDirect3DSurface9_Release(copy);
+    IDirect3DSurface9_Release(rt);
+    REQUIRE(inside>220); /* guard against an empty or wrongly framed pass */
+    return outside;
+}
+
+static void check_rim(void) {
+    const float edgeY=6144.f*(32.f*3.81481368e-6f);
+    const float centered[4]={0,16,0,-16*edgeY};
+    char saved[32];
+    DWORD len=GetEnvironmentVariableA("ACB_OVERHANG",saved,sizeof saved);
+    REQUIRE(len<sizeof saved);
+    OK(IDirect3DDevice9_SetVertexShaderConstantF(d,1,centered,1));
+    REQUIRE(rim_pixels(0)==0);
+    REQUIRE(SetEnvironmentVariableA("ACB_OVERHANG","0"));
+    int before=rim_pixels(1);
+    REQUIRE(SetEnvironmentVariableA("ACB_OVERHANG",NULL));
+    int after=rim_pixels(1);
+    if(len) REQUIRE(SetEnvironmentVariableA("ACB_OVERHANG",saved));
+    OK(IDirect3DDevice9_SetVertexShaderConstantF(d,1,view+4,1));
+    fprintf(out,"RIM before=%d after=%d\n",before,after);
+    REQUIRE(before==0 && after>0);
+}
+#endif
+
 /* LEQUAL must reject a second, red plane at greater depth. */
 static void behind(void) {
     static const float z[4]={0,0,1,-.025f};
@@ -424,6 +493,9 @@ int main(void) {
     }
     fprintf(out,"SUMMARY frames=80 drawn=%d fallback=%d rejected=2 restored=80\n",drawn,fallback);
     REQUIRE(drawn>0);
+#if defined(ROOF_TEST)
+    check_rim();
+#endif
     fullwall();
     IDirect3DTexture9_Release(height);
     IDirect3DIndexBuffer9_Release(ib);
