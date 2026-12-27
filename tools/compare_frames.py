@@ -67,6 +67,10 @@ class Segment:
         self.data = dict(segment=index, id=row["id"], module=module, first=row["frame"],
                          rows=0, diagnostic=0, missing=0, gap_count=0, first_gaps=[],
                          module_crossings=0, zero_intervals=0, flags=Counter())
+        self.data["frame_ranges"] = {
+            key: dict(measured=0, gt25=0, gt50=0, max_ms=None, worst_frame=None)
+            for key in ("through_30", "after_30")
+        }
         self.ms = []
         self.slow = Counter()
         self.stages = Counter()
@@ -98,6 +102,14 @@ class Segment:
             self.last_measured = self.pending = None
             return
         self.ms.append(duration)
+        # The proxy tries its automatic attach at Present 30. A later trace
+        # start, a gap or a module reload never starts that window again.
+        bucket = d["frame_ranges"]["through_30" if frame <= 30 else "after_30"]
+        bucket["measured"] += 1
+        bucket["gt25"] += int(duration > 25)
+        bucket["gt50"] += int(duration > 50)
+        if bucket["max_ms"] is None or duration > bucket["max_ms"]:
+            bucket.update(max_ms=duration, worst_frame=frame)
         # Count all usable pairs, including cases with a normal second interval.
         # A new segment starts without a predecessor, even if frame numbers match.
         post = self.last_measured if not gap else None
@@ -220,6 +232,7 @@ def report(paths):
     return dict(archives=archives, delta_B_minus_A=delta, notes=[
         "Linear percentiles and rates use summed positive intervals excluding module transitions, deep, dump and probe_ms > 0. Exclusions can overlap.",
         "CSV omits request IDs and focus. Reset, attach, loading screens and background intervals may remain.",
+        "Frame ranges split measured intervals at absolute frame 30 of the run, the proxy's scheduled auto-attach. Actual attachment may differ.",
         "Only gaps inside a run are counted. The first five inclusive missing ranges are shown per segment.",
         "Adjacent pairs require consecutive measured frames in one segment. GPU and uploaded_bytes > 0 refer to the first, interval_gt25 to the second.",
         "Short means under 60 measured seconds or 1000 intervals. Delta requires one measured segment per input and matching test conditions for interpretation.",

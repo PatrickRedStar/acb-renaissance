@@ -67,6 +67,34 @@ class Compare(unittest.TestCase):
         self.assertIsNone(s["gt25"]["per_min"])
         self.assertEqual(s["seconds"], 0)
 
+    def test_absolute_frame_ranges_share_the_same_exclusions(self):
+        s, = self.summary([frame(1, 0), frame(2, 545), frame(11, 900, flags="deep"),
+                           frame(29, 25), frame(30, 50, flags="attach"),
+                           frame(31, 51), frame(32, 800, probe_ms=1),
+                           frame(100, 70), frame(190, 70), frame(191, 650, flags="dump")])
+        self.assertEqual(s["frame_ranges"], {
+            "through_30": dict(measured=3, gt25=2, gt50=1, max_ms=545, worst_frame=2),
+            "after_30": dict(measured=3, gt25=3, gt50=3, max_ms=70, worst_frame=100),
+        })
+        self.assertEqual((s["measured"], s["gt25"]["count"], s["gt50"]["count"]), (6, 5, 4))
+        self.assertEqual(s["adjacent_pairs"]["count"], 2)  # includes the pair 30-31
+        self.assertEqual(s["worst_gt25"][0]["frame"], 2)
+
+    def test_late_archive_and_module_changes_do_not_restart_initial_frames(self):
+        a, b, c = self.summary([frame(500, 20), frame(501, 85, module="next"),
+                                frame(502, 71, module="next", flags="attach"),
+                                frame(503, 90, module="next", flags="deep"),
+                                frame(2, 60, id=8)])
+        empty = dict(measured=0, gt25=0, gt50=0, max_ms=None, worst_frame=None)
+        self.assertEqual(a["frame_ranges"]["through_30"], empty)
+        self.assertEqual(a["frame_ranges"]["after_30"]["max_ms"], 20)
+        self.assertEqual(b["module_crossings"], 1)
+        self.assertEqual(b["frame_ranges"]["through_30"], empty)
+        self.assertEqual(b["frame_ranges"]["after_30"],
+                         dict(measured=1, gt25=1, gt50=1, max_ms=71, worst_frame=502))
+        self.assertEqual(c["frame_ranges"]["through_30"]["worst_frame"], 2)
+        self.assertEqual(c["frame_ranges"]["after_30"], empty)
+
     def test_previous_upload_and_independent_gpu(self):
         s, = self.summary([frame(9, 10, upload_ms=50),
                            frame(10, 60, gpu_ms=55, stage="previous_upload", upload_ms=61),

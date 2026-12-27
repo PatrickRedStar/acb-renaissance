@@ -8,7 +8,7 @@ import subprocess
 import sys
 
 BLOCKERS = r'ACBSP\.exe|ACRSP\.exe|test\.exe|probe\.exe|strandtest\.exe'
-COMMANDS = {'matrix':'../tests/pack_matrix.py', 'summary':'../tests/matrix_summary.py',
+COMMANDS = {'gaps':'../tests/gap_lab.py', 'matrix':'../tests/pack_matrix.py', 'summary':'../tests/matrix_summary.py',
             'build':'material_batch.py', 'check':'check_material_pack.py',
             'sample':'material_view.py', 'bundle':'material_bundle.py',
             'roundtrip':'../tests/pack_roundtrip.py'}
@@ -47,6 +47,7 @@ def main(argv):
         except BlockingIOError:return 75
         if not idle():return 75
         env=dict(os.environ,OPENBLAS_NUM_THREADS='1',OMP_NUM_THREADS='1',MKL_NUM_THREADS='1')
+        if argv[0]=='gaps':env['ACB_GAP_GUARD']='active'
         if argv[0]=='matrix':env['ACB_MATRIX_GUARD']='active'
         p=subprocess.Popen(['nice','-n','15',sys.executable,'-I','-B',str(program),*argv[1:]],
                            env=env,start_new_session=True)

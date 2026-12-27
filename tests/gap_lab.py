@@ -1,0 +1,109 @@
+#!/usr/bin/env python3
+"""Exercise the two release DLLs against a private D3D9 triangle stream."""
+import argparse
+import hashlib
+import json
+import os
+from pathlib import Path
+import re
+import shutil
+import struct
+import subprocess
+import sys
+
+HERE=Path(__file__).resolve().parent
+ROOT=HERE.parent
+sys.path[:0]=[str(HERE),str(ROOT/'tools')]
+import overlay_trial as trial
+import gap_report
+import compare_frames
+from pack_matrix import wait_idle
+
+def require(ok,why):
+    if not ok:
+        raise ValueError(why)
+
+def sha(path):
+    require(not path.is_symlink() and path.is_file(),'Not a regular file')
+    with path.open('rb') as f:
+        return hashlib.file_digest(f,'sha256').hexdigest()
+
+def validate_log(lab):
+    log=(lab/'gfx_log.txt').read_bytes().decode('utf-8','replace')
+    require('ACBW v1 run ' in log,'Telemetry not initialized')
+    require(re.search(r'gfx_roma01\.dll:\s*[0-9a-fA-F]+,\s*Attach\s+(?=[0-9a-fA-F]*[1-9a-fA-F])[0-9a-fA-F]+',log),
+            'Missing module entry point')
+    require('STONE code=0 ' in log,'Missing relief initialization')
+    require((lab/'acbw.bin').stat().st_size==18092032,'Wrong ring size')
+    lines=(lab/'gap-test.txt').read_text(encoding='ascii').splitlines()
+    require(lines and lines[-1].startswith('PASS') and not any('FAIL' in x for x in lines),'Incomplete device run')
+
+def prepare(bundle,folder):
+    require(not os.path.lexists(folder),'Use a new private folder')
+    src=bundle.resolve(strict=True)
+    target=folder.resolve()
+    require(not any(target.is_relative_to(p) for p in (src,ROOT)) and
+            not any(os.path.lexists(p/'.git') for p in (target,*target.parents)),
+            'Use a private working folder outside the package and repository')
+    package=trial.Bundle(src,True)
+    target.mkdir(mode=0o700,parents=True,exist_ok=False)
+    lab=target/'fixture'
+    lab.mkdir(mode=0o700)
+    for name in ('d3d9.dll','gfx_roma01.dll'):
+        shutil.copyfile(package.dist/name,lab/name)
+        require(sha(lab/name)==package.hashes[name],'DLL changed in transit')
+    (lab/'gfx_auto.txt').write_bytes(b'gfx_roma01.dll')
+    for name in ('run.sh','launch.sh'):
+        shutil.copyfile(HERE/name,lab/name)
+        require(sha(lab/name)==sha(HERE/name),'Launcher changed')
+    source=HERE/'gap_gpu.c'
+    before=sha(source)
+    subprocess.run(['i686-w64-mingw32-gcc','-std=c11','-O2','-Wall','-Wextra','-Werror',
+                    '-static-libgcc',str(source),'-o','gap.exe','-ld3d9','-luser32','-lm'],
+                    cwd=lab,check=True)
+    buf=(lab/'gap.exe').read_bytes()
+    pe=struct.unpack_from('<I',buf,60)[0]
+    require(buf[:2]==b'MZ' and buf[pe:pe+6]==b'PE\0\0\x4c\x01' and before==sha(source),
+            'Unexpected build result')
+    manifest={p.name:sha(p) for p in lab.iterdir()}
+    with (target/'inputs.json').open('x') as out:
+        json.dump({'source':before,'files':manifest},out,indent=2)
+    return lab,manifest
+
+def run(bundle,folder,gpu):
+    if gpu:
+        require(os.environ.get('ACB_GAP_GUARD')=='active','Use tools/pack_guard.py gaps')
+    lab,hashes=prepare(bundle,folder)
+    if not gpu:
+        print('Fresh 32-bit test and both release DLLs verified. No device launched.')
+        return 0
+    wait_idle()
+    require({p.name:sha(p) for p in lab.iterdir()}==hashes,'Changed inputs')
+    with (lab.parent/'run.log').open('xb') as f:
+        rc=subprocess.run(['bash','run.sh','gap.exe'],cwd=lab,stdout=f,stderr=subprocess.STDOUT).returncode
+    if rc:
+        return rc
+    for name,h in hashes.items():
+        require(sha(lab/name)==h,'Changed fixture input')
+    validate_log(lab)
+    out=lab.parent/'archive'
+    gap_report.report(lab,out)
+    result=json.loads((out/'summary.json').read_text())
+    split=compare_frames.read_archive(out/'engine-frames.csv','test')['segments']
+    require([s['module'] for s in split]==[None,'gfx_roma01.dll'],'Unexpected activation')
+    ranges=[dict(module=s['module'],**s['frame_ranges']) for s in split]
+    require(ranges[1]['after_30']['gt50']>=2,'Missing steady-state pauses')
+    payload=dict(proxy_sha256=hashes['d3d9.dll'],module_sha256=hashes['gfx_roma01.dll'],
+                 fixture_sha256=hashes['gap.exe'],telemetry=result,frame_ranges=ranges)
+    with (lab.parent/'verified.json').open('x') as f:
+        json.dump(payload,f,indent=2)
+    print(json.dumps(result))
+    return 0
+
+if __name__=='__main__':
+    cli=argparse.ArgumentParser(description=__doc__)
+    cli.add_argument('bundle',type=Path)
+    cli.add_argument('out',type=Path)
+    cli.add_argument('--run',action='store_true')
+    args=cli.parse_args()
+    sys.exit(run(args.bundle,args.out,args.run))
