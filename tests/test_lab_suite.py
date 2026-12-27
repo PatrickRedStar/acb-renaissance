@@ -37,11 +37,12 @@ class TestLab(unittest.TestCase):
             with self.assertRaises(ValueError): roof(bad)
     def test_surface_inventory(self):
         names=[Path(exe).stem for exe,_ in PROGRAMS]
-        self.assertEqual(len(names),15)
+        self.assertEqual(len(names),17)
         self.assertEqual(len(set(names)),len(names))
         self.assertEqual(tuple(names),suite.FIXTURES[:-3])
         self.assertEqual(set(MAPS),{Path(s).name for s in suite.FILES if s.startswith('gfx_hd/')})
-        for name,key in [('castle','3d35fdda'),('wooddoor','56fe7441'),('rdoor','8737c7d1')]:
+        for name,key in [('castle','3d35fdda'),('wooddoor','56fe7441'),('rdoor','8737c7d1'),
+                        ('deco','0c66edee'),('decoc','0c66edee')]:
             self.assertIn(name+'.exe',suite.FILES)
             self.assertIn('gfx_hd/w_'+key+'.tex',suite.FILES)
             self.assertEqual(dict(PROGRAMS)[name+'.exe'],['-D'+name.upper()+'_TEST=1'])

@@ -13,8 +13,10 @@ static double pct(int *cnt,unsigned long n,int pc){
     abort();
 }
 static const int layouts[][3]={{15,9,270},{17,9,274},{10,7,137},{12,7,165},{13,9,218}};
+static const int decoLayouts[][3]={{8,4,62},{15,6,180},{21,15,590},{19,4,152},{8,4,64}};
+static int deco;
 static void run(int it,int zone,int trim,float amp,float scale){
-    const int *s=layouts[it];
+    const int *s=deco?decoLayouts[it]:layouts[it];
     int nx=s[0],ny=s[1];
     chart(nx,ny);
     mesh.faces=s[2];
@@ -36,11 +38,25 @@ static void run(int it,int zone,int trim,float amp,float scale){
             if(*v%(nx+1)==x)*v=dup[*v/(nx+1)];
         }
     }
+    if(zone==4){
+        /* Discontinuous V across a horizontal seam. */
+        int dup[24]={0},y=ny/2;
+        assert(nx<24 && mesh.count+nx+1<SW_LIMIT);
+        for(int x=0;x<=nx;x++){
+            dup[x]=mesh.count++;
+            SwVertex *dst=mesh.v+dup[x];*dst=mesh.v[y*(nx+1)+x];
+            dst->uv[1]+=512/32767.f;
+        }
+        for(unsigned j=0;j<mesh.faces;j++) if(((int)j/2)/nx>=y)for(int a=0;a<3;a++){
+            SwU16 *v=mesh.ix+3*j+a;
+            if(*v/(nx+1)==y)*v=dup[*v%(nx+1)];
+        }
+    }
     assert(swPlan(&mesh,&plan));
     assert(swDist2(&plan,mesh.v[0].p)==0);
     plan.trim=trim;
     swPrepareTilt(&mesh,&plan,gradient);
-    if(!zone && trim==0 && amp==.010f && scale==1)
+    if(!zone && trim==0 && amp==(deco?.004f:.010f) && scale==1)
         printf("mesh %d div %d vertices %d tris %d\n",s[2],plan.div,plan.vertices,plan.indices/3);
     memset(seen,0,sizeof seen);
     for(int f=0;f<(int)mesh.faces;f++){
@@ -66,9 +82,10 @@ static void run(int it,int zone,int trim,float amp,float scale){
                     assert(u->p[j]==v->p[j] && u->delta[j]==v->delta[j]);
                 assert(u->normal[3]==v->normal[3] && u->tangent[3]==v->tangent[3]);
                 if(u->uv[0]!=v->uv[0]){assert(zone==3 && !d);splitzero++;}
+                if(u->uv[1]!=v->uv[1]){assert(zone==4 && !d);splitzero++;}
             } else *a=(int)(v-vertices)+1;
             double slope=hypot(v->normal[3]-127,v->tangent[3]-127)*SW_SLOPE;
-            lit[angle(slope)]++;verts++;above+=d>.004;
+            lit[angle(slope)]++;verts++;above+=d>(deco?.002f:.004f);
         }
     }
     for(int k=0;k<plan.indices;k+=3){
@@ -82,18 +99,19 @@ static void run(int it,int zone,int trim,float amp,float scale){
     pairs++;
 }
 int main(int argc,char **argv){
-    assert(argc==2);
-    load(argv[1],0x99ec77c0u);
-    for(int c=0;c<6;c++) for(int sc=1;sc<=2;sc++){
+    assert(argc==2 || (argc==3 && !strcmp(argv[2],"deco")));
+    deco=argc==3;
+    load(argv[1],deco?0x0c66edeeu:0x99ec77c0u);
+    for(int c=0;c<(deco?1:6);c++) for(int sc=1;sc<=2;sc++){
         int trim=c>3?0:c;
-        float amp=(int[]){10,12,10,8,6,8}[c]/1000.f;
+        float amp=deco?.004f:(int[]){10,12,10,8,6,8}[c]/1000.f;
         memset(bins,0,sizeof bins);
         memset(lit,0,sizeof lit);
         peak=0;open=same=faces=verts=above=pairs=splitzero=0;
-        for(int i=0;i<5;i++)for(int z=0;z<4;z++)run(i,z,trim,amp,1.f/sc);
+        for(int i=0;i<5;i++)for(int z=0;z<(deco?5:4);z++)run(i,z,trim,amp,1.f/sc);
         assert(open && same && splitzero);
-        printf("%d %.0f %.1f N%lu open%lu match%lu split%lu peak%.2f >4mm%.2f slope%.1f/%.1f/%.1f tilt%.1f/%.1f\n",
-            trim,amp*1000.,1./sc,pairs,open,same,splitzero,peak*1000,100.*above/verts,
+        printf("%d %.0f %.1f N%lu open%lu match%lu split%lu peak%.2f >%dmm%.2f slope%.1f/%.1f/%.1f tilt%.1f/%.1f\n",
+            trim,amp*1000.,1./sc,pairs,open,same,splitzero,peak*1000,deco?2:4,100.*above/verts,
             pct(bins,faces,95),pct(bins,faces,99),pct(bins,faces,100),pct(lit,verts,99),pct(lit,verts,100));
     }
 }

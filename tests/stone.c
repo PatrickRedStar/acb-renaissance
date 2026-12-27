@@ -35,6 +35,13 @@ enum { NX=7, NY=6 };
 #elif defined(RDOOR_TEST)
 enum { NX=8, NY=7 };
 #define RESULTS "rdoor-test.txt"
+#elif defined(DECO_TEST) || defined(DECOC_TEST)
+enum { NX=8, NY=4 };
+#ifdef DECOC_TEST
+#define RESULTS "decoc-test.txt"
+#else
+#define RESULTS "deco-test.txt"
+#endif
 #elif defined(CORNICE_TEST) || defined(CORNICEC_TEST)
 enum { NX=15, NY=9 };
 #ifdef CORNICEC_TEST
@@ -60,7 +67,7 @@ enum { NX=7, NY=2 };
 #endif
 
 #if defined(ROOF_TEST) || defined(MARBLE_TEST) || defined(EAVES_TEST) || defined(TRIM2_TEST) || \
-    defined(DOOR2_TEST) || defined(ORNAMENT_TEST) || defined(WOODDOOR_TEST) || defined(CORNICEC_TEST)
+    defined(DOOR2_TEST) || defined(ORNAMENT_TEST) || defined(WOODDOOR_TEST) || defined(CORNICEC_TEST) || defined(DECOC_TEST)
 #define TEST_COLOR0
 enum { STRIDE1=8, VS_WORDS=420 };
 #define VS_FILE "4d76bef0.vs"
@@ -359,7 +366,9 @@ static void readback(const char *test) {
    shallower cut. Set the projected depth of the 2 m plane to the depth
    of a plane at 2 m minus the cut, keeping the raster footprint fixed. */
 static int slice_test(void) {
-#if defined(MARBLE_TEST) || defined(CORNICE_TEST) || defined(CORNICEC_TEST)
+#if defined(DECO_TEST) || defined(DECOC_TEST)
+    const float cut=.002f;
+#elif defined(MARBLE_TEST) || defined(CORNICE_TEST) || defined(CORNICEC_TEST)
     const float cut=.003f;
 #elif defined(TRIM1_TEST) || defined(DOOR2_TEST)
     const float cut=.008f;

@@ -23,7 +23,7 @@
   },
   "branch": "next",
   "module": "gfx_roma01.dll",
-  "sha256": "729a7e03de82ce14a8b3f8fd943108f70b22f75ff6e7c177ae0a07cfce0c449e",
+  "sha256": "70ca9b809c986d80bb8190008900ffb5f4ac941351265eb0a57f03d05cd00482",
   "layers": [
     "surfaces",
     "dressing",
