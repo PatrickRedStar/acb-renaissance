@@ -50,6 +50,23 @@ static IDirect3DSurface9 *target,*copy;
 static IDirect3DVertexBuffer9 *vb;
 
 typedef struct { unsigned pixels; int top; } Shape;
+static FILE *series;
+static FILE *distanceSeries;
+static BYTE current[SIDE][SIDE];
+static void save_image(const char *distance) {
+    char path[80];
+    int n=snprintf(path,sizeof(path),"%s-%s.ppm",name,distance);
+    REQUIRE(n>0 && n<(int)sizeof(path));
+    FILE *f=fopen(path,"wb");
+    REQUIRE(f && fprintf(f,"P6\n%d %d\n255\n",SIDE,SIDE)>0);
+    for(int y=0;y<SIDE;y++) {
+        BYTE row[3*SIDE];
+        for(int x=0;x<SIDE;x++)
+            row[3*x]=row[3*x+1]=row[3*x+2]=current[y][x]?255:0;
+        REQUIRE(fwrite(row,1,sizeof(row),f)==sizeof(row));
+    }
+    REQUIRE(fclose(f)==0);
+}
 static Shape render(int rows,float fade,int pass) {
     static BYTE mask[SIDE][SIDE];
     const float cv[]={0,0,-.415f*fade,0};
@@ -66,6 +83,7 @@ static Shape render(int rows,float fade,int pass) {
     for(int y=0;y<SIDE;y++) for(int x=0;x<SIDE;x++) {
         DWORD rgb=((DWORD*)((BYTE*)lock.pBits+lock.Pitch*y))[x]&0xffffff;
         REQUIRE(rgb==0 || rgb==0xffffff);
+        if(series) current[y][x]=(rgb!=0);
         if(pass==0) mask[y][x]=(rgb!=0);
         if(pass==3) REQUIRE(mask[y][x]==(rgb!=0));
         if(rgb) {
@@ -74,7 +92,58 @@ static Shape render(int rows,float fade,int pass) {
         }
     }
     OK(IDirect3DSurface9_UnlockRect(copy));
+    if(series && (pass==0 || pass==1)) save_image(pass?"half":"near");
     return result;
+}
+
+/* Fixed side projection. Only the real ndFade burial changes with distance.
+   Sample every 62.5 mm (3.75 m/s at 60 Hz), including the exact half-fade
+   at 6 m for full detail. Separate area jumps from normal pixel motion. */
+static void sweep(int rows,int detail,Shape full,Shape half,const NdRoot *root,int axis) {
+    static BYTE previous[SIDE][SIDE],older[SIDE][SIDE];
+    unsigned last=full.pixels,peak=0,xorPeak=0,increases=0;
+    float oldFade=0;
+    for(int i=0;i<=64;i++) {
+        float distance=4.f+i/16.f,fade=ndFade(distance,detail/100.f);
+        REQUIRE(fade>=oldFade && fade<=1);
+        if(axis) {
+            /* Central crop at 1247 pixels of focal length. Two perpendicular
+               training views plus two unused angles rotated by 45 degrees. */
+            float scale=2494.f/(SIDE*distance);
+            static const float camera[4][2]={{.8f,.6f},{-.6f,.8f},
+                {.141421356f,.989949494f},{-.989949494f,.141421356f}};
+            float x=scale*camera[axis-1][0],y=scale*camera[axis-1][1];
+            const float m[]={x,y,0,-x*root->x-y*root->y, 0,0,scale,-.75f, 0,0,2,0, 0,0,0,1};
+            OK(IDirect3DDevice9_SetVertexShaderConstantF(d,0,m,4));
+        }
+        Shape s=render(rows,fade,i||axis?4:3);
+        if(!i && axis) { last=s.pixels; full=s; REQUIRE(last>0); }
+        if(!i) REQUIRE(!fade && s.pixels==full.pixels && s.top==full.top);
+        if(!axis && detail==100 && i==32) REQUIRE(fade==.5f && s.pixels==half.pixels && s.top==half.top);
+        if(fade==1) REQUIRE(s.pixels==0);
+        unsigned gained=0,lost=0,pulses=0;
+        if(i) for(int y=0;y<SIDE;y++) for(int x=0;x<SIDE;x++) {
+            if(current[y][x] && !previous[y][x]) gained++;
+            if(!current[y][x] && previous[y][x]) lost++;
+            if(i>=2 && current[y][x]==older[y][x] && current[y][x]!=previous[y][x]) pulses++;
+        }
+        REQUIRE(s.pixels+lost==last+gained);
+        unsigned jump=last>s.pixels?last-s.pixels:s.pixels-last;
+        if(jump>peak) peak=jump;
+        if(gained+lost>xorPeak) xorPeak=gained+lost;
+        if(s.pixels>last) increases+=jump;
+        if(axis) REQUIRE(fprintf(distanceSeries,"%d,",axis)>0);
+        REQUIRE(fprintf(axis?distanceSeries:series,"%s,%d,%d,%.4f,%.8f,%u,%u,%u,%d,%u\n",
+                name,detail,i,distance,fade,s.pixels,gained,lost,s.top,pulses)>0);
+        last=s.pixels; oldFade=fade;
+        memcpy(older,previous,sizeof(previous));
+        memcpy(previous,current,sizeof(current));
+    }
+    /* Quantization can grow individual steps. A single loss/gain above
+       one quarter of the near silhouette is a gross discontinuity. */
+    printf("FADE %s detail=%d peak=%u near=%u xor=%u increases=%u\n",
+           name,detail,peak,full.pixels,xorPeak,increases);
+    REQUIRE(!last && oldFade==1 && (axis || peak*4<=full.pixels));
 }
 
 static void check(const char *label,int ix,int iy,DWORD hash,int strips,int herb) {
@@ -113,12 +182,25 @@ static void check(const char *label,int ix,int iy,DWORD hash,int strips,int herb
     REQUIRE(full.pixels>half.pixels && half.pixels>0 && full.top<half.top);
     if(!strcmp(name,"stone")) REQUIRE(5*half.pixels>=full.pixels);
     REQUIRE(!hidden.pixels && full.pixels==again.pixels);
+    if(series) {
+        for(int axis=0;axis<=4;axis++){
+            sweep(rows,100,full,half,&root,axis);
+            sweep(rows,40,full,half,&root,axis);
+        }
+    }
 }
 
-int main(void) {
+int main(int argc,char **argv) {
+    if(argc>2 || (argc==2 && strcmp(argv[1],"--sweep"))) return 64;
     out=fopen("dressing-test.txt","wb");
     if(!out) return 1;
     setbuf(out,NULL);
+    if(argc==2) {
+        series=fopen("dressing-fade.csv","wb");
+        distanceSeries=fopen("dressing-distance.csv","wb");
+        REQUIRE(distanceSeries && fputs("axis,shape,detail_pct,step,meters,fade,visible,gained,lost,top,pulses\n",distanceSeries)>=0);
+        REQUIRE(series && fputs("shape,detail_pct,step,meters,fade,visible,gained,lost,top,pulses\n",series)>=0);
+    }
     DWORD code[463],hash=2166136261u;
     FILE *f=fopen("6ee815b7.vs","rb");
     REQUIRE(f && fread(code,1,sizeof code,f)==sizeof code && fgetc(f)==EOF && !ferror(f));
@@ -168,6 +250,8 @@ int main(void) {
     check("flower",728,12,0x096eb110u,ND_FLOWER,0);
     check("stone",468,7,0x7ff6080eu,ND_PEBBLE,0);
     check("herb",968,20,0xeb4bf304u,ND_FLOWER,1);
+    if(series) REQUIRE(fclose(series)==0);
+    if(distanceSeries) REQUIRE(fclose(distanceSeries)==0);
     IDirect3DIndexBuffer9_Release(ib);
     IDirect3DVertexBuffer9_Release(vb);
     IDirect3DVertexDeclaration9_Release(decl);

@@ -10,6 +10,8 @@ for source in tests/map_clock.c tests/motion_metric.c tests/pools.c tests/paving
     clang -std=c11 -O1 -g -fsanitize=address,undefined -fno-sanitize-recover=all -Wall -Wextra -Werror "$source" -lm -o "$T/check"
     "$T/check"
 done
+clang -std=c11 -O1 -g -fsanitize=address,undefined -fno-sanitize-recover=all -Wall -Wextra -Werror -Wno-unused-function -Inext/dressing tests/rosette.c -lm -o "$T/rosette"
+"$T/rosette"
 clang -std=c11 -O1 -g -fsanitize=address,undefined -fno-sanitize-recover=all -Wall -Wextra -Werror tests/eaves_section.c -lm -o "$T/eaves"
 "$T/eaves" --synthetic "$T/section.csv"
 python3 -B tools/eaves_section.py "$T/section.csv"

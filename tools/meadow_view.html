@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Рим · Растения и камни</title><style>
+*{box-sizing:border-box}body{background:#121a17;color:#e5e9d8;max-width:1070px;margin:auto;padding:28px clamp(15px,4vw,48px);font:16px/1.53 system-ui}
+small,a{color:#efc486}small{font-weight:bold;letter-spacing:.08em}h1,h2{font:normal clamp(32px,5vw,50px)/1.14 Georgia;margin:18px 0}
+h2{font-size:30px}p{color:#bccabc;max-width:81ch}nav,section{display:flex;flex-wrap:wrap;gap:12px;margin:18px 0}
+button,select{background:#23342d;color:#eef6e6;font:inherit;border:1px solid #576d62;border-radius:6px;padding:8px 13px;cursor:pointer}
+button[aria-pressed=true]{background:#e2c99e;color:#222e20}article{flex:1 1 270px}canvas{width:100%;display:block;background:#1a2823;border:1px solid #374b42;margin:6px 0}
+label{display:flex;align-items:center;gap:10px}#dist{width:min(72%,600px);accent-color:#e2c99e}
+output{color:#ffda99}#totals{padding:10px 0;font:normal 24px/1.4 Georgia}strong{font-variant-numeric:tabular-nums}a{display:inline-block;margin:12px 0}
+</style></head>
+<body><small>ROME 01 · D3D9 · МЕЛКИЕ ДЕТАЛИ</small>
+<h1>Что изменилось у земли</h1>
+<p>У цветка появилась боковая ветка с бутоном. Ножка теперь доходит до лепестков. У розетки сильнее загибаются кончики листьев. Камень оставлен для контроля. Положение корней у двух версий совпадает.</p>
+<nav id="pick" aria-label="Объект"><button>Цветок</button><button>Розетка</button><button>Камень</button></nav>
+<nav id="where" aria-label="Дистанция"><button>Вблизи</button><button>Середина перехода</button></nav>
+<section>
+<article>До изменения<canvas id="before" width="640" height="640"></canvas><strong id="old"></strong></article>
+<article>После изменения<canvas id="after" width="640" height="640"></canvas><strong id="new"></strong></article>
+</section>
+<p>Силуэты получены на видеокарте с одинаковой проекцией и сплошной заливкой. Показывают геометрию увеличенного образца. В игре цвет зависит от земли и освещения.</p>
+<h2>Поведение при удалении камеры</h2>
+<p>Один шаг равен 6,25 см. Считаем пиксели, которые появились или исчезли ровно на один кадр и вернулись в прежнее состояние. Движение силуэта тоже влияет на счётчик. Проверочные углы не участвовали в настройке.</p>
+<nav><label>Проекция<select id="angle"><option value="3">Проверочная 1</option><option value="4">Проверочная 2</option><option value="1">Основная 1</option><option value="2">Основная 2</option><option value="0">Фиксированная</option></select></label>
+<label>Детализация<select id="lod"><option value="100">100 %</option><option value="40">40 %</option></select></label></nav>
+<div id="totals"></div>
+<canvas id="chart" width="960" height="210" aria-label="Изменения за один кадр по мере удаления камеры"></canvas>
+<label>4 м <input id="dist" type="range" min="0" max="64" step="1" value="28" aria-label="Шаг камеры">8 м</label>
+<p><output id="step"></output></p>
+<p style="color:#e8bc83">Песочный — до изменения</p>
+<p style="color:#82d8b8">Зелёный — после изменения</p>
+<a href="progress.html">Вернуться к сводке</a>
+<script>
+const data=@@DATA@@;
+const get=id=>document.getElementById(id);
+let kind=0,far=0;
+function choose(id,current){
+ const b=get(id).children;
+ for(let i=0;i<b.length;i++)b[i].setAttribute('aria-pressed',String(i===current));
+}
+function update(){
+ const s=Number(get('dist').value);
+ const key=[kind,get('angle').value,get('lod').value].join('-');
+ const rows=data.curves.map(t=>t[key]);
+ const totals=rows.map(t=>t.reduce((a,p)=>a+p[1],0));
+ const max=Math.max(1,...rows.flatMap(t=>t.map(p=>p[1])));
+ const ctx=get('chart').getContext('2d');
+ ctx.clearRect(0,0,960,210);
+ ctx.strokeStyle='#46584f';ctx.lineWidth=1;
+ for(let i=0;i<=4;i++){ctx.beginPath();ctx.moveTo(16,190-i*43);ctx.lineTo(944,190-i*43);ctx.stroke()}
+ for(let j=0;j<2;j++){
+  ctx.beginPath();ctx.lineWidth=3;ctx.strokeStyle=j?'#82d8b8':'#e8bc83';
+  for(let i=0;i<=64;i++)ctx[i?'lineTo':'moveTo'](16+i*14.5,190-172*rows[j][i][1]/max);
+  ctx.stroke();
+ }
+ ctx.fillStyle='#fff';ctx.fillRect(15+s*14.5,8,2,193);
+ get('totals').textContent='За 65 шагов   '+totals[0]+' → '+totals[1]+'   ·   пик за шаг   '+Math.max(...rows[0].map(t=>t[1]))+' → '+Math.max(...rows[1].map(t=>t[1]));
+ get('step').textContent=(4+s/16).toFixed(2).replace('.',',')+' м   ·   кратких изменений   '+rows[0][s][1]+' → '+rows[1][s][1]+'   ·   видимых пикселей   '+rows[0][s][0]+' → '+rows[1][s][0];
+}
+function draw(){
+ choose('pick',kind);choose('where',far);
+ for(let i=0;i<2;i++){
+  const ctx=get(i?'after':'before').getContext('2d');
+  ctx.clearRect(0,0,640,640);ctx.fillStyle='#f0efcf';
+  const lines=data.masks[i][kind+(far?'-half':'-near')];
+  let total=0;
+  for(let n=0;n<lines.length;n+=3){
+   ctx.fillRect(lines[n+1],lines[n],lines[n+2],1);total+=lines[n+2];
+  }
+  get(i?'new':'old').textContent='Пикселей в силуэте — '+total;
+ }
+ update();
+}
+Array.from(get('pick').children).forEach((el,i)=>el.onclick=()=>{kind=i;draw()});
+Array.from(get('where').children).forEach((el,i)=>el.onclick=()=>{far=i;draw()});
+get('angle').onchange=get('lod').onchange=get('dist').oninput=update;draw();
+</script></body></html>

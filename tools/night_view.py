@@ -41,7 +41,8 @@ def render(where,bundle):
         raise ValueError('Pack changed')
     if where.is_relative_to(ROOT) or not (where/'210433.jpg').is_file():
         raise ValueError('Expected the private reference gallery')
-    links=[('materials','Сравнить материалы'),('motion','Найти мерцание по ключу'),
+    links=[('meadow','Сравнить геометрию растений'),('materials','Сравнить материалы'),
+           ('motion','Найти мерцание по ключу'),
            ('lights','Посмотреть смену огней'),('panels','Проверить глубину дверей'),
            ('eaves','Проверить свес крыши'),('index','Открыть архив y6')]
     if not all((where/(k+'.html')).is_file() for k,_ in links):

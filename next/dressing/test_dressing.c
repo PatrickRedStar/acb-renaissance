@@ -242,7 +242,62 @@ static void permutations(void) {
     CHECK(lo==9 && hi==14);
     printf("Flat patch, 6400 camera positions, three permutations. Visible cells %d-%d.\n",lo,hi);
 }
+static void attachment(const V *p,const V *top,float fraction) {
+    /* A leaf or fork is anchored at the centre of the primary stem. */
+    for(int k=0;k<3;k++){
+        float start=k==2?-.013f:0;
+        float expected=start+(top->p[k]/262136.f-start)*fraction;
+        CHECK(fabsf((p[0].p[k]+p[1].p[k])*(.5f/262136.f)-expected)<1e-6f);
+    }
+}
+static void meadow(void) {
+    int forks=0;
+    float reach=0,depth=1,minimum=1;
+    for(DWORD j=0;j<4096;j++){
+        NdRoot root={0};
+        root.sample=(V){{0,0,0},0xb1fe7f7f,0x337f7ffe,0xc0e6d3bc,0x663344ab,0x93950000};
+        root.hash=(ndHash(j)&~1023u)|256u|(j%34);
+        root.radius=.022f+.011f*ndRatio(root.hash,11);
+        root.height=.190f+.116f*ndRatio(root.hash,20);
+        root.blossom=1;
+        V v[ND_FLOWER*5+1],again[ND_FLOWER*5+1];
+        memset(v,0x57,sizeof v);memcpy(again,v,sizeof v);
+        float a=ndRatio(root.hash,12)*6.28318531f;
+        ndFlower(v,&root,a);ndFlower(again,&root,a);
+        CHECK(!memcmp(v,again,sizeof v));
+        for(unsigned i=0;i<sizeof(V);i++)CHECK(((unsigned char*)(v+ND_FLOWER*5))[i]==0x57);
+        attachment(v+10,v+4,.25f);attachment(v+15,v+4,.42f);
+        if(ndFork(&root)){
+            forks++;
+            attachment(v+20,v+4,.46f);
+            for(int i=55;i<70;i+=5){
+                V *next=v+(i==65?55:i+5);
+                CHECK(!memcmp(v+i+1,next,sizeof(V)));
+                CHECK(!memcmp(v+i+3,next+2,sizeof(V)));
+                CHECK(!memcmp(v+i+4,next+4,sizeof(V)));
+            }
+        }
+        for(int i=0;i<ND_FLOWER*5;i++){
+            float width=hypotf(v[i].p[0],v[i].p[1])/262136.f;
+            float height=v[i].p[2]/262136.f;
+            float hidden=((v[i].ao>>8)&255)*(.415f/255.f)-height-.32f*width;
+            CHECK(width<.14f && height>=-.014f && height<=root.height+.020f && hidden>.001f);
+            CHECK(v[i].uv==root.sample.uv && v[i].t==root.sample.t && v[i].c>>24==0xc0);
+            if(width>reach)reach=width;
+            if(hidden<depth)depth=hidden;
+        }
+        for(int i=0;i<10;i+=5){
+            float w=hypotf(v[i+2].p[0]-v[i+3].p[0],v[i+2].p[1]-v[i+3].p[1])/262136.f;
+            CHECK(w>.004f && v[4].p[2]-v[i+2].p[2]<.0021f*262136.f);
+            if(w<minimum)minimum=w;
+        }
+    }
+    CHECK(forks>850 && forks<1200);
+    printf("Blooms n=4096 side_buds=%d radius_mm=%.3f min_burial_mm=%.3f min_neck_mm=%.3f\n",
+           forks,reach*1000,depth*1000,minimum*1000);
+}
 int main(void) {
+    meadow();
     variants();
     pebble_fade();
     pressure();

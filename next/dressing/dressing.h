@@ -77,40 +77,106 @@ static void ndDome(V *v,const NdRoot *r,float cx,float cy,float z,
         ndVertex(v+4,r,cx+.08f*rx,cy-.12f*ry,z+h,tint,1.08f,0,0,1);
     }
 }
-static void ndFlower(V *v,const NdRoot *r,float a) {
-    float dx=sinf_(a),dy=sinf_(a+1.57079633f);
-    float h=r->height, cx=dx*.13f*h, cy=dy*.13f*h, radius=r->radius;
-    const DWORD green=0xa9d179u;
-    DWORD petal=(r->hash&0x80000000u) ? 0xffe6cbu : 0xffb03du;
-    /* Crossed stem strips, anchored inside the ground. */
+/* Keep a full-width neck until the last 2 mm. A taper starting at 60%
+   left a visible gap below the blossom once the stem became subpixel. */
+static void ndStem(V *v,const NdRoot *r,float dx,float dy,
+                   float x0,float y0,float z0,float x1,float y1,float z1,float width) {
     for(int j=0;j<2;j++,v+=5) {
         float tx=j ? -dy:dx,ty=j ? dx:dy;
         for(int i=0;i<5;i++) {
-            float u=i==4 ? 1.f : i<2 ? 0.f:.60f;
-            float w=i==4 ? 0.f : (i&1 ? .0023f:-.0023f)*(1-.3f*u);
-            ndVertex(v+i,r,cx*u*u+tx*w,cy*u*u+ty*w,(h+.013f)*u-.013f,green,.55f+.4f*u,
-                     -.7f*ty,.7f*tx,.714f);
+            float u=i==4?1.f:i<2?0.f:1.f-.002f/(z1-z0);
+            float w=i==4?0.f:(i&1?width:-width)*(1-.12f*u);
+            float x=i==4?x1:x0+(x1-x0)*u;
+            float y=i==4?y1:y0+(y1-y0)*u;
+            float z=i==4?z1:z0+(z1-z0)*u;
+            ndVertex(v+i,r,x+tx*w,y+ty*w,z,0xa9d179u,.55f+.4f*u,-.7f*ty,.7f*tx,.714f);
         }
     }
-    /* Paired curved leaves, then five spreading petals. */
-    for (int j=0;j<7;j++,v+=5) {
-        int leaf=j<2;
-        float t=a+(leaf ? 3.55f*j:1.25663706f*(j-2));
+}
+/* Bend each petal a little differently. A single head has a domed
+   centre. Paired flowers use the roots of the petals for the centre. */
+static void ndCrown(V *v,const NdRoot *r,float cx,float cy,float z,
+                    float radius,float a,DWORD tint,int amber,DWORD seed) {
+    float pitch=.06f+.10f*ndRatio(seed,9);
+    float cup=.32f+.14f*ndRatio(seed,17);
+    for(int j=0;j<5;j++,v+=5) {
+        DWORD bend=ndHash(seed+(DWORD)j);
+        float t=a+1.25663706f*j+.14f*(ndRatio(bend,8)-.5f);
         float sx=sinf_(t),sy=sinf_(t+1.57079633f);
-        float b=j ? .42f:.25f;
-        float len=leaf ? .26f*h:radius*(.89f+.11f*ndRatio(r->hash,j*3));
-        float x0=leaf ? cx*b*b:cx,y0=leaf ? cy*b*b:cy,z0=leaf ? (h+.013f)*b-.013f:h;
-        for (int i=0;i<5;i++) {
-            float q=i<2?0.f:i<4?.61f:1.f;
-            float width=(i<2?.11f:i<4?.36f:0.f)*(leaf?.42f:1.f)*len;
-            float w=(i&1)?width:-width;
-            float dz=leaf?len*(1.9f*q-1.08f*q*q):len*q*(.24f-.16f*dx*sx);
-            ndVertex(v+i,r,x0+q*len*sx-w*sy,y0+q*len*sy+w*sx,z0+dz,
-                     leaf?green:petal,leaf?.63f+.32f*q:1.06f+.23f*q,
-                     -.32f*sx,-.32f*sy,.947f);
+        float len=radius*(.86f+.14f*ndRatio(bend,16));
+        float lean=pitch*sx+.15f*(ndRatio(bend,0)-.5f);
+        for(int i=0;i<5;i++) {
+            float u=i<2?0.f:i<4?.57f:1.f;
+            float side=(i&1 ? 1.f:-1.f)*(i<2?.145f:i<4?.43f:0.f);
+            float dz=i<2?-.001f:len*(u*(cup*u+lean)+.19f*side*side);
+            if(dz>.019f) dz=.019f;
+            /* Stereographic normals follow the radial bend and raised edges. */
+            float radial=-.5f*(2*cup*u+lean),lateral=-.19f*side;
+            float inv=2.f/(1.f+radial*radial+lateral*lateral);
+            DWORD colour=amber && i<2 ? 0xc07b32u:tint;
+            ndVertex(v+i,r,cx+len*(u*sx-side*sy),cy+len*(u*sy+side*sx),z+dz,
+                     colour,.88f+.33f*u,inv*(radial*sx-lateral*sy),
+                     inv*(radial*sy+lateral*sx),inv-1);
         }
     }
-    ndDome(v,r,cx,cy,h,.34f*radius,.34f*radius,.008f,a,0xdf7826u,0);
+}
+/* Three strips meet along their edges. The waist opens out above a green
+   calyx and closes around a single tip. No camera-facing cards. */
+static void ndBud(V *v,const NdRoot *r,float cx,float cy,float z,
+                  float a,DWORD tint) {
+    float x[4],y[4],width=r->radius*.21f;
+    for(int i=0;i<3;i++){
+        float t=a+2.0943951f*i;
+        x[i]=sinf_(t);y[i]=sinf_(t+1.57079633f);
+    }
+    x[3]=x[0];y[3]=y[0];
+    for(int i=0;i<3;i++,v+=5){
+        for(int j=0;j<2;j++){
+            float dx=x[i+j],dy=y[i+j];
+            ndVertex(v+j,r,cx+.0015f*dx,cy+.0015f*dy,z-.001f,0x93af4cu,.58f,
+                     .96f*dx,.96f*dy,.28f);
+            ndVertex(v+j+2,r,cx+width*dx,cy+width*dy,z+1.16f*width,tint,.88f,
+                     .80f*dx,.80f*dy,.60f);
+        }
+        ndVertex(v+4,r,cx,cy,z+2.72f*width,tint,1.10f,0,0,1);
+    }
+}
+static int ndFork(const NdRoot *r) {
+    return (ndHash(r->hash^0x61ac8e89u)>>30)==2;
+}
+static void ndFlower(V *v,const NdRoot *r,float a) {
+    float dx=sinf_(a),dy=sinf_(a+1.57079633f);
+    float h=r->height,cx=dx*.085f*h,cy=dy*.085f*h,radius=r->radius;
+    DWORD petal=(r->hash&0x80000000u) ? 0xffe6cbu : 0xffb03du;
+    ndStem(v,r,dx,dy,0,0,-.013f,cx,cy,h,.00245f);
+    v+=10;
+    for(int j=0;j<2;j++,v+=5){
+        float t=a+3.55f*j;
+        float sx=sinf_(t),sy=sinf_(t+1.57079633f);
+        float b=j?.42f:.25f;
+        float len=h*(.22f+.055f*ndRatio(r->hash,10+6*j));
+        float x0=cx*b,y0=cy*b,z0=(h+.013f)*b-.013f;
+        for(int i=0;i<5;i++){
+            float u=i<2?0.f:i<4?.61f:1.f;
+            float side=(i&1?1.f:-1.f)*(i<2?.043f:i<4?.15f:0.f);
+            float dz=len*(1.9f*u-1.08f*u*u);
+            float nx=i<2?-.88f:i<4?-.5f:.24f;
+            float nz=i<2?.475f:i<4?.866f:.971f;
+            ndVertex(v+i,r,x0+len*(u*sx-side*sy),y0+len*(u*sy+side*sx),z0+dz,
+                     0xa9d179u,.63f+.32f*u,nx*sx,nx*sy,nz);
+        }
+    }
+    if(ndFork(r)){
+        /* 2+2+2 stem and leaf strips, five petals and three bud sectors. */
+        float gap=radius*(.68f+.18f*ndRatio(r->hash,15));
+        float x=cx-dy*gap,y=cy+dx*gap,z=h*(.66f+.09f*ndRatio(r->hash,21));
+        ndStem(v,r,-dy,dx,cx*.46f,cy*.46f,(h+.013f)*.46f-.013f,x,y,z,.00225f);
+        ndCrown(v+10,r,cx,cy,h,.64f*radius,a,petal,1,r->hash);
+        ndBud(v+35,r,x,y,z,a+.68f,petal);
+    } else {
+        ndCrown(v,r,cx,cy,h,.93f*radius,a,petal,0,r->hash);
+        ndDome(v+25,r,cx,cy,h,.34f*radius,.34f*radius,.008f,a,0xdf7826u,0);
+    }
 }
 /* Two staggered whorls share a root. The narrow upright leaves keep
    a silhouette above the splayed outer leaves seen from street level.
@@ -120,24 +186,39 @@ static int ndIsHerb(const NdRoot *r) {
 }
 static void ndHerb(V *v,const NdRoot *r,float a) {
     DWORD tint=(r->hash&0x10000u)?0xc7db7du:0x9bc996u;
+    DWORD plant=ndHash(r->hash^0x3c6ef372u);
+    int outer=7+(int)(plant&1);
+    /* Keep one leaf in each sector. Change the split and phase of the
+       inner crown per root, then jitter the leaves inside their sectors. */
+    float phase=.24f+.40f*ndRatio(plant,8);
     for(int j=0;j<ND_FLOWER;j++,v+=5) {
-        int inner=j>=7;
-        float t=a+.8975979f*(j%7)+(inner?.44879895f:0.f);
+        int inner=j>=outer;
+        DWORD leaf=ndHash(r->hash^((DWORD)(j+1)*0x9e3779b9u));
+        float radial=ndRatio(leaf,0),length=ndRatio(leaf,8);
+        float bend=ndRatio(leaf,16),width=ndRatio(leaf,24);
+        float step=outer==7?.8975979f:inner?1.04719755f:.78539816f;
+        float jitter=ndRatio(leaf*0x85ebca6bu,24)-.5f;
+        float t=a+step*(inner?j-outer:j)+(inner?phase:0.f)+.39f*jitter;
         float dx=sinf_(t),dy=sinf_(t+1.57079633f);
-        float q=ndRatio(ndHash(r->hash^(DWORD)(j+1)),15);
-        float span=r->radius*(inner?.49f:1.f)*(.77f+.23f*q);
-        float rise=r->height*(inner?1.f:.55f)*(.76f+.24f*q);
+        float span=r->radius*(inner?.32f+.18f*radial:.68f+.22f*radial);
+        float rise=r->height*(inner?.74f+.22f*length:.43f+.16f*length);
+        float waist=r->radius*(inner?.155f+.078f*width:.164f+.082f*width);
+        /* The shoulder bows across the chord. The outer tips hang below
+           the shoulder and the upright tips lean away from the crown. */
+        float bow=span*(bend-.5f)*.89f;
+        float shoulder=span*(inner?.29f+.12f*width:.43f+.12f*width);
+        float high=rise*(inner?.61f+.13f*radial:.86f+.12f*radial);
+        float end=rise*(inner?1.f:.50f+.28f*length);
         for(int i=0;i<5;i++){
             int tip=i==4,mid=i==2 || i==3;
-            float b=tip?1.f:mid?.39f:.015f;
-            float side=tip?0.f:(i&1?1.f:-1.f)*(mid?.20f:.036f)*r->radius;
-            float z=tip?rise*(inner?1.f:.77f):mid?rise*(inner?.71f:.87f):-.009f;
-            /* Slight twist and pale tips, independent of the camera. */
-            float turn=(q-.5f)*b*b*span*.42f;
-            float nx=tip && !inner?.384f:inner?-.80f:-.60f;
-            float nz=tip && !inner?.923f:inner?.60f:.80f;
-            ndVertex(v+i,r,dx*b*span-dy*(side+turn),dy*b*span+dx*(side+turn),z,
-                     tint,(tip?1.06f:mid?.85f:.47f)*(.88f+.12f*q),dx*nx,dy*nx,nz);
+            float b=tip?span:mid?shoulder:.015f*span;
+            float side=tip?0.f:(i&1?1.f:-1.f)*(mid?waist:.036f*r->radius);
+            side+=tip?.24f*bow:mid?-.105f*bow:0.f;
+            float z=tip?end:mid?high:-.009f;
+            float nx=inner?(tip?-.60f:-.80f):tip?.60f:mid?-.28f:-.80f;
+            float nz=inner?(tip?.80f:.60f):tip?.80f:mid?.96f:.60f;
+            ndVertex(v+i,r,dx*b-dy*side,dy*b+dx*side,z,
+                     tint,(tip?1.06f:mid?.85f:.47f)*(.88f+.12f*length),dx*nx,dy*nx,nz);
         }
     }
 }
