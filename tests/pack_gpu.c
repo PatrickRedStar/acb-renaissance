@@ -185,7 +185,7 @@ static void probes(const Map *m, Grid grid, DWORD level, const DWORD *image) {
     }
 }
 
-static void draw(const Vertex quad[4], DWORD level, int ag, int pass, DWORD *dest) {
+static void draw(const Vertex quad[4], float level, int ag, int pass, DWORD *dest) {
     float mode[4] = {(float)level, (float)ag, pass == COLOR, pass == NORMAL};
     OK(IDirect3DDevice9_SetPixelShaderConstantF(dev,0,mode,1));
     OK(IDirect3DDevice9_Clear(dev,0,NULL,D3DCLEAR_TARGET,0xfffc01fd,1,0));
@@ -255,7 +255,76 @@ static void preview(DWORD key) {
     REQUIRE(fclose(f)==0);
 }
 
-static void exercise(Pair pair, FILE *log) {
+/* Independent temporal samples. Read the inner 256 square so small maps
+   at lower mip can be tested without crossing a clamp boundary. */
+#include "motion_metric.h"
+enum { MSIDE=256, MAREA=MSIDE*MSIDE, MEASURED=3*MAREA };
+static void run_motion(Pair pair, Map maps[2][2], FILE *report) {
+    static const char *names[]={"near","mid","mip"};
+    static BYTE y[5][MAREA],baseline[MEASURED];
+    static DWORD first[PIXELS];
+    int ag=maps[0][1].format==D3DFMT_DXT5;
+    Grid grid=sampling_grid(&maps[0][0],&maps[0][1]);
+    for(int j=0;j<2;j++){
+        OK(IDirect3DDevice9_SetSamplerState(dev,j,D3DSAMP_MINFILTER,D3DTEXF_LINEAR));
+        OK(IDirect3DDevice9_SetSamplerState(dev,j,D3DSAMP_MAGFILTER,D3DTEXF_LINEAR));
+        OK(IDirect3DDevice9_SetSamplerState(dev,j,D3DSAMP_MIPFILTER,D3DTEXF_LINEAR));
+    }
+    for(int path=0;path<3;path++){
+        Pulse stat[2]={{0,0,0},{0,0,0}};
+        unsigned added=0,removed=0;
+        for(int b=0;b<2;b++){
+            for(int j=0;j<2;j++)
+                OK(IDirect3DDevice9_SetTexture(dev,j,(IDirect3DBaseTexture9*)maps[b][j].texture));
+            for(int t=0;t<=5;t++) {
+                int step=t%5;
+                float zoom=path==1?fminf(2.828427f,fminf(grid.w,grid.h)/268.f):1.f;
+                float level=path==1?1.5f:path==2?.5f+.5f*step:0.f;
+                float phase=path==2?0.f:(float)(step-2);
+                Vertex q[4];make_quad(q,grid);
+                for(int i=0;i<4;i++){
+                    q[i].u=.5f+zoom*(q[i].u-.5f+.4f*phase/grid.w);
+                    q[i].v=.5f+zoom*(q[i].v-.5f+.3f*phase/grid.h);
+                }
+                draw(q,level,ag,LIT,scratch.lit);
+                if(!t)memcpy(first,scratch.lit,sizeof first);
+                if(t==5){
+                    REQUIRE(!memcmp(first,scratch.lit,sizeof first));
+                    break;
+                }
+                for(int row=0;row<MSIDE;row++)for(int col=0;col<MSIDE;col++){
+                    int start=(SIDE-MSIDE)/2;
+                    y[t][row*MSIDE+col]=(BYTE)pulse_luma(scratch.lit[(start+row)*SIDE+start+col]);
+                }
+            }
+            for(int step=0;step<3;step++)for(int k=0;k<MAREA;k++){
+                unsigned amp=pulse_height(y[step][k],y[step+1][k],y[step+2][k]);
+                pulse_record(&stat[b],amp);
+                unsigned idx=step*MAREA+k;
+                if(b==0)baseline[idx]=(BYTE)amp;
+                else{
+                    added+=amp>=8&&baseline[idx]<8;
+                    removed+=amp<8&&baseline[idx]>=8;
+                }
+            }
+        }
+        REQUIRE(stat[1].count+removed==stat[0].count+added);
+        REQUIRE(fprintf(report,
+            "{\"diffuse\":\"%08lx\",\"normal\":\"%08lx\",\"path\":\"%s\",\"samples\":%d,"
+            "\"base\":[%u,%u,%u],\"trial\":[%u,%u,%u],\"added\":%u,\"removed\":%u,\"repeat_changed\":0}\n",
+            pair.diffuse,pair.normal,names[path],MEASURED,stat[0].count,stat[0].sum,stat[0].peak,
+            stat[1].count,stat[1].sum,stat[1].peak,added,removed)>0);
+    }
+    REQUIRE(fflush(report)==0);
+    for(int j=0;j<2;j++){
+        OK(IDirect3DDevice9_SetSamplerState(dev,j,D3DSAMP_MINFILTER,D3DTEXF_POINT));
+        OK(IDirect3DDevice9_SetSamplerState(dev,j,D3DSAMP_MAGFILTER,D3DTEXF_POINT));
+        OK(IDirect3DDevice9_SetSamplerState(dev,j,D3DSAMP_MIPFILTER,D3DTEXF_POINT));
+    }
+}
+
+
+static void exercise(Pair pair, FILE *log, FILE *motion) {
     Map maps[2][2];
     printf("pair=%08lx:%08lx tail=%lu\n",pair.diffuse,pair.normal,pair.tail);
     for (int b=0; b<2; ++b) {
@@ -300,6 +369,7 @@ static void exercise(Pair pair, FILE *log) {
         "\"lit_rgb_mae\":%.6f,\"peak\":%u,\"alpha_changed\":0,\"far_changed\":0,\"repeat_changed\":0}\n",
         pair.diffuse,pair.normal,ag?"AG":"RG",pair.tail,PIXELS,color,normal,lit,total/(3.*PIXELS),peak)>0);
     REQUIRE(fflush(log)==0);
+    run_motion(pair,maps,motion);
     for (int j=0; j<2; ++j) {
         OK(IDirect3DDevice9_SetTexture(dev,j,NULL));
         for (int b=0; b<2; ++b) {
@@ -312,7 +382,8 @@ static void exercise(Pair pair, FILE *log) {
 int main(void) {
     setvbuf(stdout,NULL,_IONBF,0);
     FILE *log = fopen("pack-results.jsonl","w");
-    REQUIRE(log);
+    FILE *motion=fopen("motion.jsonl","w");
+    REQUIRE(log&&motion);
     HWND h=CreateWindowExA(0,"STATIC","HD01 material test",WS_POPUP|WS_VISIBLE,
                            0,0,SIDE,SIDE,NULL,NULL,GetModuleHandleA(NULL),NULL);
     REQUIRE(h);
@@ -348,8 +419,8 @@ int main(void) {
         OK(IDirect3DDevice9_SetSamplerState(dev,j,D3DSAMP_MIPFILTER,D3DTEXF_POINT));
         OK(IDirect3DDevice9_SetSamplerState(dev,j,D3DSAMP_SRGBTEXTURE,FALSE));
     }
-    for (size_t i=0; i<sizeof(cases)/sizeof(cases[0]); ++i) exercise(cases[i],log);
-    REQUIRE(fclose(log)==0);
+    for (size_t i=0; i<sizeof(cases)/sizeof(cases[0]); ++i) exercise(cases[i],log,motion);
+    REQUIRE(fclose(log)==0 && fclose(motion)==0);
     IDirect3DSurface9_Release(readback); IDirect3DSurface9_Release(target);
     IDirect3DVertexShader9_Release(vs); IDirect3DPixelShader9_Release(ps);
     IDirect3DVertexDeclaration9_Release(decl);

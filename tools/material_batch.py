@@ -7,14 +7,18 @@ import json
 import os
 from pathlib import Path
 import re
+import runpy
 import subprocess
 import tempfile
 import time
 
 ROOT=Path(__file__).resolve().parents[1]
 SRC=ROOT/'tools/reliefpack'
-KINDS={'tile','masonry','wood','plaster','ground','metal','stone','marble','ceramic','profile'}
+KINDS={'tile','masonry','wood','plaster','ground','metal','stone','marble','ceramic','profile','contour'}
 TOKEN=re.compile('[a-f0-9]{8}')
+# The guarded batch is started with python -I. Resolve the same local allowlist
+# without relying on an import search path or accepting arbitrary queue labels.
+QUEUE=runpy.run_path(str(ROOT/'tools/material_queue.py'))
 
 
 def sha(path):
@@ -30,6 +34,10 @@ def select(doc):
         if (item['kind'] not in KINDS or d==n or not TOKEN.fullmatch(d) or not TOKEN.fullmatch(n)
                 or d in used or n in used):
             raise ValueError('Unclassified, reused or invalid keys')
+        if item['kind']=='contour' or d in QUEUE['CONTOURS']:
+            if item['kind']!='contour' or not QUEUE['contour_candidate'](
+                    d,n,item.get('stem'),item.get('signal'),item.get('invalid')):
+                raise ValueError('Unverified contour pair '+d)
         used.update((d,n))
         tasks.append({k:item[k] for k in ('diffuse','normal','kind','frames','calls')})
     return tasks
@@ -46,15 +54,19 @@ def expected(table):
 
 def prepare(job,src,hashes,folder):
     files=[job[k]+'.tex' for k in ('diffuse','normal')]
-    for name in files:
+    contour=job['kind']=='contour'
+    inputs=files+(['w_'+files[0]] if contour else [])
+    for name in inputs:
         p=src/name
-        if p.is_symlink() or not p.is_file() or (p.stat().st_size,sha(p))!=hashes[name]:
+        if name not in hashes or p.is_symlink() or not p.is_file() or (p.stat().st_size,sha(p))!=hashes[name]:
             raise ValueError('Source mismatch '+name)
     with tempfile.TemporaryDirectory(dir=folder/'scratch') as temp:
         run=subprocess.run([folder/'worker',src,temp,job['diffuse'],job['normal'],job['kind']],
                            text=True,capture_output=True,timeout=140)
         if run.returncode:
             reason=run.stderr.strip()
+            if contour and run.returncode==2 and reason=='No aligned edge support':
+                return dict(job,status='deferred',reason=reason)
             if run.returncode==2 and reason in {'No shared mip','No close-range level',
                     'UV aspect mismatch or narrow strip','Too few recoverable blocks',
                     'Too many invalid directions','Cutout diffuse requires separate processing',
@@ -91,7 +103,7 @@ def run(a):
     (target/'scratch').mkdir()
     (target/'gfx_r01').mkdir()
     flags=['-std=c++17','-O3','-Wall','-Wextra','-Werror','-ffp-contract=off']
-    recipe={name:sha(SRC/name) for name in ['worker.cpp','bc.hpp','signal.hpp']}
+    recipe={name:sha(SRC/name) for name in ['worker.cpp','bc.hpp','signal.hpp','contour.hpp']}
     subprocess.run(['g++',*flags,SRC/'worker.cpp','-o',target/'worker'],check=True)
     print('Selected',len(jobs),'pairs. Building privately.',flush=True)
     start=time.monotonic()

@@ -57,3 +57,5 @@ python3 -I -B tools/pack_guard.py sample "$BUNDLE" "$W/materials.html" "$W"/matr
 ```
 
 With `--linked`, keep the HTML and the sibling `materials-images` directory together. They contain private readbacks. The [aggregate measurements](bench-materials.json) omit the images and paths. Tests cover a central crop, a specific grazing light and an unchanged far mip. A repeated frame tests determinism at rest. Check camera motion and minification separately in the game.
+
+The [motion check](motion.md) now measures three matched five-frame sequences per material on the same device. The static reference and explicit mip comparisons remain unchanged.

@@ -1,5 +1,6 @@
 // One local pair per process. The caller publishes only completely verified pairs.
 #include "signal.hpp"
+#include "contour.hpp"
 #include <cstdio>
 #include <fstream>
 #include <iostream>
@@ -165,10 +166,41 @@ static U32 key(const std::string& k){
     check(k.size()==8 && k.find_first_not_of("0123456789abcdef")==std::string::npos,"Invalid key");
     return static_cast<U32>(std::stoul(k,nullptr,16));
 }
+static Surface panel(const fs::path& src,const std::string& color,const std::string& normal,
+                     Texture& c,Texture& n,int& supported) {
+    bool door=(color=="f1349b86"&&normal=="678e2727")||(color=="0567e7f1"&&normal=="aa5cbaed");
+    check(door||(color=="b1ac1478"&&normal=="de07949b"),"Unknown panel");
+    check(!c.bc3&&n.bc3&&c.levels.size()==13&&n.levels.size()==13,"Unexpected panel format");
+    for(auto* tex:{&c,&n})
+        check(tex->levels[0].w==(door?2048:512)&&tex->levels[0].h==4096,"Unexpected UV grid");
+    const auto path=src/("w_"+color+".tex");
+    constexpr size_t length=20+(4*1024*1024-1)/3;
+    check(!fs::is_symlink(path)&&fs::is_regular_file(path)&&fs::file_size(path)==length,"Missing panel height");
+    std::vector<Byte> height(length);
+    std::ifstream input(path,std::ios::binary);
+    check(bool(input.read(reinterpret_cast<char*>(height.data()),length)),"Height read failed");
+    auto* raw=height.data();
+    check(!std::memcmp(raw,"HD01",4)&&value(raw+4,4)==1024&&value(raw+8,4)==1024&&
+          value(raw+12,4)==50&&value(raw+16,4)==11,"Unexpected height layout");
+    auto grid=[&](int side,size_t offset){
+        const auto& lv=c.match(side);
+        edge::Grid g(lv.w,lv.h);
+        c.read(g.samples,lv,false);n.read(g.samples,n.match(side),true);
+        int span=side/lv.w;
+        for(int i=0;i<lv.w*lv.h;i++){
+            int total=0;
+            for(int j=0;j<span;j++)total+=raw[offset+i*span+j];
+            g.z[i]=float(total)/span;
+        }
+        return g;
+    };
+    return edge::carve(grid(512,20+1024*1024),grid(1024,20),supported);
+}
 int main(int argc,char** argv){
     try{
         check(argc==6,"Expected gfx_hd, new pair directory, diffuse, normal, kind");
-        std::string color=argv[3],normal=argv[4]; Kind kind=kindOf(argv[5]);
+        std::string color=argv[3],normal=argv[4]; bool contour=std::string(argv[5])=="contour";
+        Kind kind=contour?Profile:kindOf(argv[5]);
         U32 seed=key(color);key(normal);check(color!=normal,"Identical keys");
         fs::path src=fs::canonical(argv[1]),out=fs::canonical(argv[2]);
         check(src!=out&&fs::is_directory(out)&&fs::is_empty(out),"Choose a fresh empty output directory");
@@ -180,7 +212,8 @@ int main(int argc,char** argv){
         check(cc.w==nn.w&&cc.h==nn.h&&std::min(cc.w,cc.h)>=32,"UV aspect mismatch or narrow strip");
         std::vector<Sample> samples(cc.w*cc.h);
         c.read(samples,cc,false);n.read(samples,nn,true);
-        Surface field=sculpt(cc.w,cc.h,kind,seed,samples);
+        int supported=0;
+        Surface field=contour?panel(src,color,normal,c,n,supported):sculpt(cc.w,cc.h,kind,seed,samples);
         Counts sc,sn;
         for(int level=std::max(a,b);level>=256;level/=2){
             if(level<std::max(field.w,field.h)){
@@ -194,7 +227,7 @@ int main(int argc,char** argv){
         c.store(out/(color+".tex"));n.store(out/(normal+".tex"));
         std::cout<<"{\"diffuse_blocks\":"<<sc.modified<<",\"normal_blocks\":"<<sn.modified
                  <<",\"diffuse_tested\":"<<sc.total<<",\"normal_tested\":"<<sn.total
-                 <<",\"diffuse_levels\":"<<sc.levels<<",\"normal_levels\":"<<sn.levels<<"}\n";
+                 <<",\"diffuse_levels\":"<<sc.levels<<",\"normal_levels\":"<<sn.levels<<",\"edge_samples\":"<<supported<<"}\n";
         return 0;
     } catch(const std::exception& e){std::cerr<<e.what()<<'\n';return 2;}
 }

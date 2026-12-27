@@ -1,0 +1,450 @@
+{
+  "schema": 1,
+  "scene": "D3D9 fixed plane",
+  "batches": 24,
+  "pairs": 360,
+  "seen": 30,
+  "frames": 5,
+  "triples": 3,
+  "threshold": 8,
+  "paths": {
+    "near": {
+      "pairs": 360,
+      "samples": 70778880,
+      "base": {
+        "count": 1036534,
+        "sum": 38608712,
+        "peak": 88,
+        "mean": 0.5454835114655672,
+        "events_per_million": 14644.67931676794
+      },
+      "trial": {
+        "count": 1041109,
+        "sum": 38476722,
+        "peak": 86,
+        "mean": 0.5436186896430122,
+        "events_per_million": 14709.317242657697
+      },
+      "added": 220239,
+      "removed": 215664,
+      "delta_count": 4575,
+      "added_per_million": 3111.6485595703125,
+      "removed_per_million": 3047.0106336805557,
+      "repeat_changed": 0,
+      "top_growth": [
+        {
+          "diffuse": "8e294ee9",
+          "normal": "6bd034a2",
+          "kind": "profile",
+          "seen": true,
+          "base_count": 5451,
+          "trial_count": 6181,
+          "delta_count": 730,
+          "added": 2157,
+          "removed": 1427,
+          "added_per_million": 10971.0693359375
+        },
+        {
+          "diffuse": "0854c490",
+          "normal": "16bc63b2",
+          "kind": "profile",
+          "seen": true,
+          "base_count": 1810,
+          "trial_count": 2472,
+          "delta_count": 662,
+          "added": 1148,
+          "removed": 486,
+          "added_per_million": 5839.029947916667
+        },
+        {
+          "diffuse": "a9ad9535",
+          "normal": "c0998276",
+          "kind": "profile",
+          "seen": true,
+          "base_count": 3011,
+          "trial_count": 3659,
+          "delta_count": 648,
+          "added": 1559,
+          "removed": 911,
+          "added_per_million": 7929.484049479167
+        },
+        {
+          "diffuse": "9f798707",
+          "normal": "d8486d16",
+          "kind": "profile",
+          "seen": true,
+          "base_count": 3839,
+          "trial_count": 4371,
+          "delta_count": 532,
+          "added": 1490,
+          "removed": 958,
+          "added_per_million": 7578.531901041667
+        },
+        {
+          "diffuse": "a678e728",
+          "normal": "2019a2ba",
+          "kind": "ground",
+          "seen": false,
+          "base_count": 5313,
+          "trial_count": 5634,
+          "delta_count": 321,
+          "added": 1544,
+          "removed": 1223,
+          "added_per_million": 7853.190104166667
+        },
+        {
+          "diffuse": "8f6fbd5b",
+          "normal": "3fd8b593",
+          "kind": "stone",
+          "seen": false,
+          "base_count": 5773,
+          "trial_count": 6077,
+          "delta_count": 304,
+          "added": 1480,
+          "removed": 1176,
+          "added_per_million": 7527.669270833333
+        },
+        {
+          "diffuse": "5b2e7704",
+          "normal": "7be9ce4e",
+          "kind": "ground",
+          "seen": true,
+          "base_count": 2772,
+          "trial_count": 3067,
+          "delta_count": 295,
+          "added": 1026,
+          "removed": 731,
+          "added_per_million": 5218.505859375
+        },
+        {
+          "diffuse": "4c6f15df",
+          "normal": "3ec8979d",
+          "kind": "wood",
+          "seen": false,
+          "base_count": 4321,
+          "trial_count": 4609,
+          "delta_count": 288,
+          "added": 1135,
+          "removed": 847,
+          "added_per_million": 5772.908528645833
+        },
+        {
+          "diffuse": "5511bdaf",
+          "normal": "bc7cf69b",
+          "kind": "masonry",
+          "seen": false,
+          "base_count": 5952,
+          "trial_count": 6228,
+          "delta_count": 276,
+          "added": 1355,
+          "removed": 1079,
+          "added_per_million": 6891.886393229167
+        },
+        {
+          "diffuse": "4148199f",
+          "normal": "e848ce9f",
+          "kind": "ground",
+          "seen": false,
+          "base_count": 5079,
+          "trial_count": 5337,
+          "delta_count": 258,
+          "added": 1431,
+          "removed": 1173,
+          "added_per_million": 7278.4423828125
+        }
+      ]
+    },
+    "mid": {
+      "pairs": 360,
+      "samples": 70778880,
+      "base": {
+        "count": 629026,
+        "sum": 37294992,
+        "peak": 76,
+        "mean": 0.526922607421875,
+        "events_per_million": 8887.1991192853
+      },
+      "trial": {
+        "count": 698102,
+        "sum": 38852751,
+        "peak": 76,
+        "mean": 0.5489314185248481,
+        "events_per_million": 9863.139964916089
+      },
+      "added": 192806,
+      "removed": 123730,
+      "delta_count": 69076,
+      "added_per_million": 2724.061188874421,
+      "removed_per_million": 1748.1203432436344,
+      "repeat_changed": 0,
+      "top_growth": [
+        {
+          "diffuse": "8e294ee9",
+          "normal": "6bd034a2",
+          "kind": "profile",
+          "seen": true,
+          "base_count": 2303,
+          "trial_count": 4429,
+          "delta_count": 2126,
+          "added": 2398,
+          "removed": 272,
+          "added_per_million": 12196.858723958334
+        },
+        {
+          "diffuse": "0854c490",
+          "normal": "16bc63b2",
+          "kind": "profile",
+          "seen": true,
+          "base_count": 1369,
+          "trial_count": 2996,
+          "delta_count": 1627,
+          "added": 1761,
+          "removed": 134,
+          "added_per_million": 8956.9091796875
+        },
+        {
+          "diffuse": "a9ad9535",
+          "normal": "c0998276",
+          "kind": "profile",
+          "seen": true,
+          "base_count": 1173,
+          "trial_count": 2666,
+          "delta_count": 1493,
+          "added": 1637,
+          "removed": 144,
+          "added_per_million": 8326.212565104166
+        },
+        {
+          "diffuse": "fb41f05f",
+          "normal": "70d69524",
+          "kind": "masonry",
+          "seen": false,
+          "base_count": 7828,
+          "trial_count": 9145,
+          "delta_count": 1317,
+          "added": 3573,
+          "removed": 2256,
+          "added_per_million": 18173.2177734375
+        },
+        {
+          "diffuse": "9f798707",
+          "normal": "d8486d16",
+          "kind": "profile",
+          "seen": true,
+          "base_count": 1631,
+          "trial_count": 2947,
+          "delta_count": 1316,
+          "added": 1489,
+          "removed": 173,
+          "added_per_million": 7573.445638020833
+        },
+        {
+          "diffuse": "a38c98b1",
+          "normal": "3f0325de",
+          "kind": "masonry",
+          "seen": false,
+          "base_count": 5924,
+          "trial_count": 7077,
+          "delta_count": 1153,
+          "added": 2862,
+          "removed": 1709,
+          "added_per_million": 14556.884765625
+        },
+        {
+          "diffuse": "a473da88",
+          "normal": "9f6b6203",
+          "kind": "ground",
+          "seen": false,
+          "base_count": 4659,
+          "trial_count": 5680,
+          "delta_count": 1021,
+          "added": 2236,
+          "removed": 1215,
+          "added_per_million": 11372.884114583334
+        },
+        {
+          "diffuse": "55bc44ca",
+          "normal": "9b318bd6",
+          "kind": "masonry",
+          "seen": false,
+          "base_count": 3949,
+          "trial_count": 4899,
+          "delta_count": 950,
+          "added": 2117,
+          "removed": 1167,
+          "added_per_million": 10767.618815104166
+        },
+        {
+          "diffuse": "fa93d78b",
+          "normal": "4f6ff8b8",
+          "kind": "stone",
+          "seen": false,
+          "base_count": 5482,
+          "trial_count": 6387,
+          "delta_count": 905,
+          "added": 2387,
+          "removed": 1482,
+          "added_per_million": 12140.909830729166
+        },
+        {
+          "diffuse": "df359dea",
+          "normal": "111d1596",
+          "kind": "stone",
+          "seen": false,
+          "base_count": 4419,
+          "trial_count": 5319,
+          "delta_count": 900,
+          "added": 2167,
+          "removed": 1267,
+          "added_per_million": 11021.931966145834
+        }
+      ]
+    },
+    "mip": {
+      "pairs": 360,
+      "samples": 70778880,
+      "base": {
+        "count": 476273,
+        "sum": 36363611,
+        "peak": 108,
+        "mean": 0.5137635831479673,
+        "events_per_million": 6729.027077003761
+      },
+      "trial": {
+        "count": 523081,
+        "sum": 37918574,
+        "peak": 107,
+        "mean": 0.5357328909414786,
+        "events_per_million": 7390.354297779225
+      },
+      "added": 139264,
+      "removed": 92456,
+      "delta_count": 46808,
+      "added_per_million": 1967.5925925925926,
+      "removed_per_million": 1306.2653718171296,
+      "repeat_changed": 0,
+      "top_growth": [
+        {
+          "diffuse": "c9af77f2",
+          "normal": "a131531d",
+          "kind": "masonry",
+          "seen": false,
+          "base_count": 3700,
+          "trial_count": 4421,
+          "delta_count": 721,
+          "added": 1601,
+          "removed": 880,
+          "added_per_million": 8143.107096354167
+        },
+        {
+          "diffuse": "8e294ee9",
+          "normal": "6bd034a2",
+          "kind": "profile",
+          "seen": true,
+          "base_count": 1221,
+          "trial_count": 1923,
+          "delta_count": 702,
+          "added": 995,
+          "removed": 293,
+          "added_per_million": 5060.831705729167
+        },
+        {
+          "diffuse": "c28cbda0",
+          "normal": "a1afe833",
+          "kind": "profile",
+          "seen": true,
+          "base_count": 3664,
+          "trial_count": 4351,
+          "delta_count": 687,
+          "added": 1638,
+          "removed": 951,
+          "added_per_million": 8331.298828125
+        },
+        {
+          "diffuse": "9181d647",
+          "normal": "942002a6",
+          "kind": "masonry",
+          "seen": false,
+          "base_count": 3416,
+          "trial_count": 4057,
+          "delta_count": 641,
+          "added": 1575,
+          "removed": 934,
+          "added_per_million": 8010.8642578125
+        },
+        {
+          "diffuse": "70cdef07",
+          "normal": "3375e9e7",
+          "kind": "masonry",
+          "seen": false,
+          "base_count": 4407,
+          "trial_count": 5017,
+          "delta_count": 610,
+          "added": 1538,
+          "removed": 928,
+          "added_per_million": 7822.672526041667
+        },
+        {
+          "diffuse": "818301a2",
+          "normal": "aca2eaa9",
+          "kind": "masonry",
+          "seen": false,
+          "base_count": 3934,
+          "trial_count": 4537,
+          "delta_count": 603,
+          "added": 1906,
+          "removed": 1303,
+          "added_per_million": 9694.417317708334
+        },
+        {
+          "diffuse": "a38c98b1",
+          "normal": "3f0325de",
+          "kind": "masonry",
+          "seen": false,
+          "base_count": 2035,
+          "trial_count": 2635,
+          "delta_count": 600,
+          "added": 1372,
+          "removed": 772,
+          "added_per_million": 6978.352864583333
+        },
+        {
+          "diffuse": "25beef0d",
+          "normal": "a4ab8819",
+          "kind": "ground",
+          "seen": false,
+          "base_count": 2992,
+          "trial_count": 3526,
+          "delta_count": 534,
+          "added": 1371,
+          "removed": 837,
+          "added_per_million": 6973.2666015625
+        },
+        {
+          "diffuse": "eeb121b1",
+          "normal": "8db017f2",
+          "kind": "masonry",
+          "seen": false,
+          "base_count": 2602,
+          "trial_count": 3136,
+          "delta_count": 534,
+          "added": 1167,
+          "removed": 633,
+          "added_per_million": 5935.6689453125
+        },
+        {
+          "diffuse": "fa93d78b",
+          "normal": "4f6ff8b8",
+          "kind": "stone",
+          "seen": false,
+          "base_count": 2817,
+          "trial_count": 3342,
+          "delta_count": 525,
+          "added": 1449,
+          "removed": 924,
+          "added_per_million": 7369.9951171875
+        }
+      ]
+    }
+  }
+}

@@ -59,6 +59,37 @@ class QueueTests(unittest.TestCase):
                 print(f"{i} тр 90 d {frame:x} 7 {kind:x} ps aa vs bb RT 1 800x600 сост 15 0 "
                       f"{mask:x} 0 текст {slots}", file=dst)
 
+    def test_exact_contours_only(self):
+        cases = [
+            ('f1349b86', '678e2727', 'RMA_M_Door_01A'),
+            ('0567e7f1', 'aa5cbaed', 'RMA_M_Door_02A'),
+            ('b1ac1478', 'de07949b', 'RMA_R_TrimRich_01A'),
+        ]
+        self.assertEqual(queue.CONTOURS, {d: (n, stem) for d, n, stem in cases})
+
+        def row(d, n, stem, review='uncertain', invalid=.02):
+            pair = dict(diffuse=d, normal=n, stem=stem)
+            sample = dict(review=review)
+            if invalid is not None:
+                sample['invalid'] = invalid
+            (self.folder / 'pairs.json').write_text(json.dumps(dict(schema=1, pairs=[pair])))
+            self.signals.write_text(json.dumps(dict(samples={d: sample})))
+            return queue.load_pairs(self.folder, self.signals)[d]
+
+        for d, n, stem in cases:
+            with self.subTest(diffuse=d):
+                accepted = row(d, n, stem)
+                self.assertEqual((accepted['kind'], accepted['invalid']), ('contour', .02))
+                self.assertTrue(accepted['preserve_alpha'])
+                for args in [(d, 'deadbeef', stem), ('deadbeef', n, stem),
+                             (d, n, stem.lower()), (d, n, 'WoodDoor'),
+                             (d, n, stem, 'uncertain', .020001),
+                             (d, n, stem, 'uncertain', None),
+                             (d, n, stem, 'uncertain', False)]:
+                    self.assertEqual(row(*args)['kind'], 'review')
+                for review in queue.SIGNALS - {'uncertain'}:
+                    self.assertEqual(row(d, n, stem, review)['kind'], 'review')
+
     def test_order_and_duplicates(self):
         rows = [([2, 1, 2, 1], 15, 0x402), ([1, 2], 3, 0x401),
                 ([4, 3], 1, 0x402), ([4, 0, 3], 5, 0x402),

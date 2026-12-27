@@ -82,8 +82,12 @@ class Worker(unittest.TestCase):
 
     def test_recipes(self):
         c,n=terrain(1024,256,False,True),terrain(1024,256,True,True)
-        outputs={k:tuple(self.pair(c,n,k)) for k in sorted(batch.KINDS)}
-        self.assertEqual(len(set(outputs.values())),len(batch.KINDS))
+        # Contour needs two scales of independent height evidence and an
+        # exact key pair. Reject arbitrary synthetic keys even on valid BC.
+        self.pair(c,n,'contour',False)
+        free=batch.KINDS-{'contour'}
+        outputs={k:tuple(self.pair(c,n,k)) for k in sorted(free)}
+        self.assertEqual(len(set(outputs.values())),len(free))
         self.assertEqual(outputs['tile'],tuple(self.pair(c,n,'tile')))
 
     def test_mixed_footprints_and_bc1(self):

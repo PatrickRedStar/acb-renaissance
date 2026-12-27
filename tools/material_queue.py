@@ -70,6 +70,19 @@ PROFILES = {
     '0854c490':'16bc63b2', 'c28cbda0':'a1afe833', 'a3eb31cc':'d703fcff',
 }
 
+# These keys have a separate, manifest-checked height map. Eligibility only
+# nominates an edge test. The worker must still confirm geometric support.
+CONTOURS = {
+    'f1349b86': ('678e2727', 'RMA_M_Door_01A'),
+    '0567e7f1': ('aa5cbaed', 'RMA_M_Door_02A'),
+    'b1ac1478': ('de07949b', 'RMA_R_TrimRich_01A'),
+}
+
+
+def contour_candidate(d, n, stem, signal, invalid):
+    return (CONTOURS.get(d) == (n, stem) and signal == 'uncertain'
+            and type(invalid) in (float, int) and 0 <= invalid <= .02)
+
 
 def load_pairs(folder, signals_path):
     raw = json.loads((folder / "pairs.json").read_text(encoding="utf-8"))
@@ -94,9 +107,16 @@ def load_pairs(folder, signals_path):
         if (PROFILES.get(d)==n and kind=='review' and sig['review']=='aligned_signal'
                 and len(xy)==2 and xy[0]<=-.2 and xy[1]>=.2 and bad<=.02):
             kind,reason='profile','measured_relief_only'
+        if d in CONTOURS:
+            if kind == 'review' and contour_candidate(d, n, stem, sig['review'], sig.get('invalid')):
+                kind, reason = 'contour', 'height_edge_candidate'
+            elif kind != 'review':
+                kind, reason = 'review', 'unverified_contour'
         items[d] = dict(diffuse=d, normal=n, stem=stem, kind=kind, reason=reason,
                         signal=sig["review"], preserve_alpha=True,
                         **dict.fromkeys(COUNTS, 0))
+        if kind == 'contour':
+            items[d]['invalid'] = bad
     if set(samples) != set(items):
         raise ValueError("Signals and pair collection differ")
     return items

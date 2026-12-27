@@ -5,7 +5,7 @@ cd "$(dirname "$0")/.."
 T=$(mktemp -d)
 trap 'rm -rf -- "$T"' EXIT
 export TMPDIR="$T" PYTHONDONTWRITEBYTECODE=1 OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1
-for source in tests/pools.c tests/paving_state.c tests/mesh.c tests/courses.c tests/rim.c tests/overhang.c tests/relief.c tests/tilt.c tests/budget.c next/dressing/test_dressing.c; do
+for source in tests/motion_metric.c tests/pools.c tests/paving_state.c tests/mesh.c tests/courses.c tests/rim.c tests/overhang.c tests/relief.c tests/tilt.c tests/budget.c next/dressing/test_dressing.c; do
     echo "$source"
     clang -std=c11 -O1 -g -fsanitize=address,undefined -fno-sanitize-recover=all -Wall -Wextra -Werror "$source" -lm -o "$T/check"
     "$T/check"
@@ -23,9 +23,13 @@ python3 -B tests/test_signals.py
 python3 -B tests/test_shadow_guard.py
 python3 -B tests/test_material_queue.py
 python3 -B tests/test_material_batch.py
+python3 -B tests/test_contour_batch.py
+clang++ -std=c++17 -Wall -Wextra -Werror -fsanitize=address,undefined -fno-sanitize-recover=all -O1 tests/contour.cpp -o "$T/contour"
+"$T/contour"
 python3 -B tests/test_check_material_pack.py
 python3 -B tests/test_pack_lab.py
 python3 -B tests/test_pack_matrix.py
+python3 -B tests/test_motion_summary.py
 python3 -B tests/test_overlay_proxy.py
 python3 -B tests/test_overlay_trial.py
 python3 -B tests/test_baseline.py
