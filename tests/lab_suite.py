@@ -1,0 +1,91 @@
+"""Verify a freshly built private lab. --run also runs guarded D3D9 fixtures."""
+import argparse, hashlib, json, os, re, subprocess, sys
+from pathlib import Path
+ROOT=Path(__file__).resolve().parents[1]
+FIXTURES=('stone','roof','basestone','marble','eaves','atmos')
+SOURCES=('tests/stone.c','tests/adapter.c','tests/bridge.c','tests/atmos.c',
+         'tests/run.sh','tests/launch.sh','tests/test_lab.py','tests/lab_suite.py',
+         'tools/next.py','tools/build.py')
+FILES=tuple(n+'.exe' for n in FIXTURES)+('gfx_lab.dll','run.sh','launch.sh',
+    '3ca97557.vs','4d76bef0.vs','90aab900.ps','gfx_hd/grit.tex')+tuple(
+    'gfx_hd/w_'+key+'.tex' for key in ('fc1f7b74','0ee03349','8cf6cf8c','4ca101b6','a9ad9535'))
+
+def require(ok,reason):
+    if not ok: raise ValueError(reason)
+def sha(f):
+    require(f.is_file() and not f.is_symlink(),'Unexpected lab file '+f.name)
+    return hashlib.sha256(f.read_bytes()).hexdigest()
+def snapshot(lab,dist):
+    require(not (lab/'gfx_hd').is_symlink(),'Unexpected data link')
+    candidate=json.loads((dist/'candidate.json').read_text())
+    require(candidate['module']=='gfx_roma01.dll' and candidate['sha256']==sha(dist/'gfx_roma01.dll'),
+            'Candidate SHA-256 mismatch')
+    sources=[ROOT/n for n in SOURCES]
+    for folder in ('upstream/gfx','next'):
+        sources.extend(f for f in (ROOT/folder).rglob('*') if f.suffix in ('.h','.c','.sh','.py','.hlsl'))
+    return {'candidate':candidate['sha256'],'sources':{str(f.relative_to(ROOT)):sha(f) for f in sources},
+            'files':{n:sha(lab/n) for n in FILES}}
+def check(lab,dist):
+    require(not lab.is_relative_to(ROOT) and not (lab/'ACBSP.exe').exists(),
+            'Expected an isolated lab outside checkout and game')
+    doc=json.loads((lab/'lab-build.json').read_text())
+    require(doc==snapshot(lab,dist),'Stale or changed lab. Build again in a fresh directory.')
+    for f in ['launch.sh','run.sh']:
+        require(doc['files'][f]==doc['sources']['tests/'+f],'Runner changed')
+    return doc['candidate']
+
+def interpret(name,text):
+    rows=text.strip().splitlines()
+    require(rows and rows[-1]=='PASS' and not any('FAIL' in x for x in rows),'No clean PASS in '+name)
+    if name=='atmos':
+        wanted=('open','blocked-source','foreground','half-source','day','stale','repeat')
+        require(tuple(row.split(' ',1)[0] for row in rows[:-1])==wanted,'Missing INTZ scene')
+        return {'scenes':len(wanted)}
+    def numbers(rule):
+        match=re.findall(rule,text,re.M)
+        require(len(match)==1,'Incomplete or duplicated result in '+name)
+        return tuple(map(int,match[0]))
+    draw,fallback=numbers(r'^SUMMARY frames=80 drawn=(\d+) fallback=(\d+) rejected=2 restored=80$')
+    mesh,parallax,warmup=numbers(r'^WALL frames=80 mesh=(\d+) parallax=(\d+) warmup=(\d+) restored=80$')
+    require(draw>0 and draw+fallback==78 and mesh>0 and parallax>0 and mesh+parallax+warmup==80,
+            'Invalid draw counters for '+name)
+    require('REJECT EQUAL frame=79' in rows and 'REJECT blend frame=80' in rows,
+            'Missing fallback checks for '+name)
+    require(any(x.startswith('DEPTH frame=0 raised=0 ') for x in rows)
+            and any(re.match(r'DEPTH frame=78 raised=[1-9]\d* ',x) for x in rows),'Missing depth result')
+    return {'adapter_draws':draw,'wall_mesh':mesh,'parallax':parallax,'warmup':warmup}
+
+def idle():
+    return subprocess.run(['pgrep','-ix',r'ACBSP\.exe|ACRSP\.exe|test\.exe|probe\.exe|strandtest\.exe'],
+                          stdout=subprocess.DEVNULL).returncode==1
+
+def run(lab,dist):
+    candidate=check(lab,dist)
+    print('Verified inputs for',candidate,flush=True)
+    records={}
+    for name in FIXTURES:
+        if not idle():return 75
+        result=lab/(name+'-test.txt')
+        require(not os.path.lexists(result),'Choose a fresh lab to exclude stale reports')
+        status=subprocess.run(['flock','-n','-E','75','/tmp/acb-heavy.lock','nice','-n','15',
+                               'bash',str(lab/'run.sh'),name+'.exe']).returncode
+        if status:return status
+        require(result.is_file() and not result.is_symlink(),'No lab report')
+        records[name]=interpret(name,result.read_text(encoding='ascii',errors='replace'))
+        print(name,records[name],flush=True)
+    require(check(lab,dist)==candidate,'Inputs changed during verification')
+    with (lab/'suite.json').open('x') as out:
+        json.dump({'candidate':candidate,'fixtures':records},out,indent=2)
+    return 0
+if __name__=='__main__':
+    cli=argparse.ArgumentParser(description=__doc__)
+    cli.add_argument('lab',type=Path)
+    cli.add_argument('--dist',type=Path,default=ROOT/'dist')
+    cli.add_argument('--run',action='store_true')
+    a=cli.parse_args()
+    try:
+        lab=a.lab.resolve(strict=True)
+        if a.run:sys.exit(run(lab,a.dist))
+        print('Lab files verified without GPU.',check(lab,a.dist))
+    except (ValueError,OSError,KeyError,TypeError) as e:
+        cli.exit(2,str(e)+'\n')

@@ -62,6 +62,12 @@ int stone_test(Dev *d, IDirect3DTexture9 *height, int frame, UINT nv, HRESULT *r
         const SwStat *stats=&sw.stats[swClass(TARGET_NORMAL,TARGET_KEY)];
         if(sw.drawn!=submits || sw.error || sw.drawnKeys!=expected_bit ||
            stats->candidate!=80 || stats->render!=2 || stats->drawn!=sw.drawn) hit=-1;
+#if defined(ROOF_TEST)
+        /* Both a built rim and a successful submitted draw are required. */
+        if((sw.logged&0x18000)!=0x18000) hit=-1;
+#else
+        if(sw.logged&0x18000) hit=-1;
+#endif
         swRelease();
     }
     return hit;

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build five isolated x86 D3D9 fixtures. Never starts Wine or the game.
+"""Build isolated x86 D3D9 fixtures. Never starts Wine or the game.
 
 Use --work for a tools/next.py output (or a new directory to build one).
 Use --game for a local read-only source containing gfx_sh/ and gfx_hd/.
@@ -74,6 +74,11 @@ def prepare(work, game, lab):
     for name in ("stone_d9.h", "stone_mesh.h", "stone_budget.h"):
         if sha(g / name) != sha(ROOT / "next/surfaces" / name):
             raise ValueError("Surface sources changed. Rebuild next first.")
+    if "light" not in info["layers"]:
+        raise ValueError("Full lab also requires the light layer")
+    for name in ("waft.h", "waft_code.h", "waft_math.h"):
+        if sha(g / name) != sha(ROOT / "next/light" / name):
+            raise ValueError("Atmosphere sources changed. Rebuild next first.")
     if sha(g / "plug.sh") != sha(ROOT / "upstream/gfx/plug.sh"):
         raise ValueError("Unexpected plugin build script")
     lab.mkdir(mode=0o700,parents=True)
@@ -100,10 +105,16 @@ def prepare(work, game, lab):
         subprocess.run(["i686-w64-mingw32-gcc", "-O2", "-Wall", "-Werror", "-msse2",
                         "-mfpmath=sse", "-static", *defines, HERE / "stone.c",
                         HERE / "adapter.c", "-ld3d9", "-luser32", "-o", lab / exe], check=True)
+    subprocess.run(["i686-w64-mingw32-gcc", "-O2", "-Wall", "-Werror", "-msse2",
+                    "-mfpmath=sse", "-static", HERE / "atmos.c",
+                    "-ld3d9", "-luser32", "-o", lab / "atmos.exe"], check=True)
     for name in ("run.sh","launch.sh"):
         shutil.copy(HERE / name, lab / name)
+    suite = runpy.run_path(str(HERE / "lab_suite.py"))
+    info = suite["snapshot"](lab, work / "dist")
+    (lab / "lab-build.json").write_text(json.dumps(info, indent=2))
     print("Built stone.exe (28 faces), roof.exe (216 faces, COLOR0), "
-          "basestone.exe (238 faces), marble.exe (54 faces, COLOR0), eaves.exe (236 faces, COLOR0). No runtime started.")
+          "basestone.exe (238 faces), marble.exe (54 faces, COLOR0), eaves.exe (236 faces, COLOR0), atmos.exe (INTZ). No runtime started.")
 
 
 if __name__ == "__main__":

@@ -16,7 +16,7 @@ typedef struct {
     SwPlan plan;
     IDirect3DVertexBuffer9 *vb;
     IDirect3DIndexBuffer9 *ib;
-    int seen,done,start;
+    int seen,done,start,lipVertices;
     DWORD key;
     float amplitude;
     SwU8 map[SW_SIDE*SW_SIDE];
@@ -31,7 +31,7 @@ static struct {
     int kind;
     IDirect3DVertexDeclaration9 *decl;
     SwSlot slot[SW_SLOTS];
-    int lastSlice, mode, logged, error;
+    int lastSlice, mode, logged, error, courses;
     unsigned seenKeys, drawnKeys;
     unsigned drawn, attempted;
 } sw;
@@ -83,6 +83,8 @@ static void swInit(Dev *d) {
     /* Only the separately selected experimental module enables geometry.
        Optional 0 = full bypass, 1 = observation, 2 = geometry. */
     sw.mode=!len ? 2 : (len==1 && v[0]=='2' ? 2 : len==1 && v[0]=='1' ? 1 : 0);
+    len=GetEnvironmentVariableA("ACB_COURSES",v,8);
+    sw.courses=!len || (len==1 && v[0]=='1');
     swLog(0,sw.mode,SW_NV);
 }
 static void swDrop(SwOld *o) {
@@ -323,6 +325,8 @@ static SwSlot *swFind(const SwInput *in,const SwOld *o,DWORD key,float *weight) 
         c->scale=o->scale; c->key=key;
         c->amplitude=m->height;
         c->plan=plan;
+        c->plan.courses=sw.courses && key==0xfc1f7b74u;
+        c->lipVertices=0;
         c->input.count=in->count; c->input.faces=in->faces;
         memcpy(c->input.v,in->v,in->count*sizeof(SwVertex));
         memcpy(c->input.ix,in->ix,in->faces*6);
@@ -344,7 +348,7 @@ static int swBuild(Dev *d,SwSlot *c) {
     if(IDirect3DIndexBuffer9_Lock(c->ib,c->done*c->plan.ipf*2,count*c->plan.ipf*2,(void**)&ii,0)) {
         IDirect3DVertexBuffer9_Unlock(c->vb); goto bad;
     }
-    if(v && ii) for(int j=0;j<count;j++) swFace(&c->input,&c->plan,c->map,c->done+j,
+    if(v && ii) for(int j=0;j<count;j++) c->lipVertices+=swFace(&c->input,&c->plan,c->map,c->done+j,
                                                 c->amplitude/c->scale,v+j*c->plan.vpf,ii+j*c->plan.ipf);
     HRESULT vh=IDirect3DVertexBuffer9_Unlock(c->vb),ih=IDirect3DIndexBuffer9_Unlock(c->ib);
     if(vh || ih || !v || !ii) goto bad;
@@ -352,6 +356,7 @@ static int swBuild(Dev *d,SwSlot *c) {
     if(c->done!=(int)c->input.faces) return 0;
     c->start=frameNo;
     swLog(10,c->plan.vertices,c->plan.indices/3);
+    if(c->plan.courses && c->lipVertices>0) swLog(15,c->lipVertices,c->plan.vertices);
     return 1;
 bad:
     swLog(11,c->done,0); swFreeSlot(c); sw.error=1; return 0;
@@ -409,7 +414,10 @@ static int swDraw(Dev *d,IDirect3DTexture9 *tex,INT b,UINT mi,UINT nv,UINT s,UIN
     if(!swBuild(d,c)) { z->pending++; goto end; }
     weight*=swEase((frameNo-c->start)/18.f);
     if(weight>0) done=swSubmit(d,c,&o,weight,result);
-    if(done && !sw.error) z->drawn++;
+    if(done && !sw.error) {
+        z->drawn++;
+        if(c->plan.courses && c->lipVertices>0) swLog(16,c->lipVertices,c->plan.vertices);
+    }
     else if(sw.error) z->invalid++;
     else z->pending++;
     if(done && !sw.error && !(sw.drawnKeys&bit)) {

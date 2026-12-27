@@ -25,6 +25,12 @@ def report(lines):
                 code=int(values.get('code','-1'))
                 if code==0:
                     out['mode']=int(values['a'])
+                if code in (15,16):
+                    sample={k:int(values[k]) for k in ('frame','a','b')}
+                    if not 0<sample['a']<=sample['b']:raise ValueError()
+                    state='built' if code==15 else 'submitted'
+                    out.setdefault('roof_edges',{})[state]=dict(frame=sample['frame'],
+                           raised_samples=sample['a'],mesh_vertices=sample['b'])
                 if code in (11,12,13,14):out['errors'].append(code)
             elif parts[0]=='RELIEF':
                 kind=next((x for x in ('draw','count','detail','candidate') if x in values),None)

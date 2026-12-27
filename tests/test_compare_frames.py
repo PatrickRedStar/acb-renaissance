@@ -83,6 +83,41 @@ class Compare(unittest.TestCase):
         self.assertEqual(worst[-1]["preceding_post"]["upload_ms"], 50)
         self.assertIsNone(worst[1]["preceding_post"])
 
+    def test_adjacent_gpu_upload_and_draw_context(self):
+        s, = self.summary([
+            frame(1, 16, gpu_ms=49, uploaded_bytes=42, draw_count=1589),
+            frame(2, 39, gpu_ms=32, draw_count=33, max_gap_ms=0.1, before_draw_ms=38),
+            frame(3, 25, gpu_ms=25, draw_count=67, uploaded_bytes=512),
+            frame(4, 17, uploaded_bytes=128),
+            frame(5, 26, gpu_ms=99, uploaded_bytes=128),
+        ])
+        self.assertEqual(s["adjacent_pairs"], dict(count=4, gpu_observed=3, gpu_gt25=2,
+                         gpu_gt25_then_interval_gt25=1, uploaded=3, uploaded_then_interval_gt25=2))
+        worst, last = s["worst_gt25"]
+        self.assertEqual(worst["preceding_gpu_ms"], 49)
+        self.assertEqual((worst["max_gap_ms"], worst["before_draw_ms"]), (0.1, 38))
+        self.assertEqual((worst["preceding_draw_count"], worst["draw_count"],
+                          worst["following_draw_count"]), (1589, 33, 67))
+        self.assertIsNone(last["preceding_gpu_ms"])
+        self.assertIsNone(last["following_draw_count"])
+
+    def test_pairs_never_bridge_boundaries(self):
+        def candidate(n, ms=50, **kwargs):
+            return frame(n, ms, gpu_ms=51, uploaded_bytes=123, draw_count=17, **kwargs)
+        for rows in ([candidate(1), candidate(3)],
+                     [candidate(1), candidate(2, flags="deep"), candidate(3)],
+                     [candidate(1), candidate(2, probe_ms=1), candidate(3)],
+                     [candidate(1), candidate(2, ms=0), candidate(3)],
+                     [candidate(1), candidate(2, id=8)],
+                     [candidate(1), candidate(2, module="next"), candidate(3, module="next")]):
+            with self.subTest(rows=rows):
+                for segment in self.summary(rows):
+                    self.assertFalse(any(segment["adjacent_pairs"].values()))
+                    for worst in segment["worst_gt25"]:
+                        self.assertIsNone(worst["preceding_gpu_ms"])
+                        self.assertIsNone(worst["preceding_draw_count"])
+                        self.assertIsNone(worst["following_draw_count"])
+
     def test_pair(self):
         p = self.archive((frame(i, 50) for i in range(1, 1201)))
         q = self.archive((frame(i, 20, module="gfx_next.dll") for i in range(1, 3001)), "b.csv")

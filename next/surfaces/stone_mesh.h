@@ -28,6 +28,8 @@ typedef struct {
 } SwInput;
 typedef struct {
     SwU8 border[SW_MAXF]; /* Bit j corresponds to the edge opposite corner j. */
+    SwU8 pinned[SW_MAXF]; /* Incident to an open edge anywhere in the fan. */
+    int courses;
     float lo[3], hi[3];
     int div,vpf,ipf,vertices,indices;
 } SwPlan;
@@ -59,6 +61,7 @@ static int swResolution(unsigned faces,SwPlan *p) {
 }
 static int swPlan(const SwInput *in, SwPlan *p) {
     static struct SwEdge { unsigned key; int id; } edges[8192];
+    p->courses=0;
     if(!swResolution(in->faces,p)) return 0;
     for(int q=0;q<8192;q++) edges[q].key=0;
     if (in->count<3 || in->count>SW_LIMIT) return 0;
@@ -111,6 +114,19 @@ static int swPlan(const SwInput *in, SwPlan *p) {
         }
         if(!(area>1e-12f)) return 0;
     }
+    /* Pin only true open, split or UV boundaries. Pinning every original
+       vertex, including internal ones, dents a continuous tile at each
+       corner of the original low-poly mesh. Propagate through the fan
+       so two faces on opposite sides still share identical edge heights. */
+    static SwU8 boundary[SW_LIMIT];
+    for(unsigned i=0;i<in->count;i++) boundary[i]=0;
+    for(unsigned f=0;f<in->faces;f++) for(int j=0;j<3;j++)
+        if(p->border[f] & (7u^(1u<<j))) boundary[in->ix[3*f+j]]=1;
+    for(unsigned f=0;f<in->faces;f++) {
+        unsigned mask=0;
+        for(int j=0;j<3;j++) mask|=(unsigned)boundary[in->ix[3*f+j]]<<j;
+        p->pinned[f]=(SwU8)mask;
+    }
     return 1;
 }
 static float swDist2(const SwPlan *p,const float *eye) {
@@ -122,22 +138,73 @@ static float swDist2(const SwPlan *p,const float *eye) {
     }
     return d;
 }
-static float swMix(float x,float y,float z,int i,int j,int k,float inv) {
+/* Only for the verified tiled material. Four courses in the height
+   field, a pronounced low point near the last sample of each quarter.
+   A tile starts proud of the seam and loses height under the next row. */
+static float swCourse(float h,float v) {
+    float x=v*64.f;
+    float phase=x-swFloor(x);
+    float edge=swEase(phase*16.f)*(1.f-swEase((phase-.12f)*1.17f));
+    float stone=swEase((h-.50f)*2.f);
+    float crown=swEase((h-.23f)*2.1f);
+    return swUnit(.77f*stone+.23f*crown*edge);
+}
+/* A near-horizontal edge in UV with increasing V toward the interior.
+   Guard against atlas pieces, diagonal cuts, thin slivers and folds.
+   Never change a shared edge or move any point outside the source face. */
+static int swLipEdge(const SwInput *in,const SwPlan *p,int f,float amp) {
+    if(!p->courses || !p->border[f] || p->div<8) return -1;
+    const SwU16 *t=in->ix+3*f;
+    int match=-1;
+    for(int q=0;q<3;q++) if((p->border[f]>>q)&1) {
+        const SwVertex *a=&in->v[t[q]],*b=&in->v[t[(q+1)%3]],*c=&in->v[t[(q+2)%3]];
+        float u=b->uv[0]-c->uv[0],v=b->uv[1]-c->uv[1];
+        float inward=a->uv[1]-.5f*(b->uv[1]+c->uv[1]);
+        if(u*u<1.e-6f || v*v>.003f*u*u || v*v>1.e-6f ||
+           inward<.00075f || inward*64.f>.2f*p->div) continue;
+        float phase=32.f*(b->uv[1]+c->uv[1]);
+        phase-=swFloor(phase);
+        if(phase>.20f && phase<.96f) continue;
+        float length=0,altitude=0,project=0;
+        for(int l=0;l<3;l++) {
+            float x=c->p[l]-b->p[l],y=a->p[l]-b->p[l];
+            length+=x*x; altitude+=y*y; project+=x*y;
+        }
+        if(length<16*amp*amp || project<-.05f*length || project>1.05f*length ||
+           altitude*length-project*project<16*amp*amp*length) continue;
+        if(match>=0) return -1;
+        match=q;
+    }
+    return match;
+}
+static float swMix(float x,float y,float z,float i,float j,float k,float inv) {
     return (x*i+y*j+z*k)*inv;
 }
 /* Row y contains D+1-y vertices. Both sides of a shared edge evaluate
    the same two weighted endpoints, including identical feature fading. */
-static void swFace(const SwInput *in,const SwPlan *p,const SwU8 *map,
+static int swFace(const SwInput *in,const SwPlan *p,const SwU8 *map,
                    int f,float amp,SwVertex *out,SwU16 *idx) {
     const SwU16 *ix=in->ix+3*f;
     const SwVertex *a=in->v+ix[0],*b=in->v+ix[1],*c=in->v+ix[2];
     float inv=1.f/p->div;
-    int row=f*p->vpf, border=p->border[f];
+    int row=f*p->vpf, border=p->border[f], pinned=p->pinned[f];
+    int edge=swLipEdge(in,p,f,amp),raised=0;
     for(int y=0;y<=p->div;y++) {
         int len=p->div-y;
         for(int x=0;x<=len;x++,out++) {
             int i=len-x,j=x,k=y;
-#define SW_BLEND(field) swMix(a->field,b->field,c->field,i,j,k,inv)
+            float bary[3]={(float)i,(float)j,(float)k};
+            int lip=edge>=0 && i>=1 && j>=1 && k>=1 && bary[edge]==1.f &&
+                    bary[(edge+1)%3]>=2.f && bary[(edge+2)%3]>=2.f;
+            if(lip) {
+                /* Steepen the return in the first interior strip.
+                   Resample every attribute at the new barycentrics.
+                   The undeformed surface still maps to the original UVs. */
+                bary[edge]=.125f;
+                bary[(edge+1)%3]+=.4375f;
+                bary[(edge+2)%3]+=.4375f;
+            }
+#define SW_BLEND(field) swMix(a->field,b->field,c->field,bary[0],bary[1],bary[2],inv)
             for(int u=0;u<3;u++) out->p[u]=SW_BLEND(p[u]);
             out->p[3]=a->p[3];
             for(int u=0;u<2;u++) out->uv[u]=SW_BLEND(uv[u]);
@@ -147,13 +214,36 @@ static void swFace(const SwInput *in,const SwPlan *p,const SwU8 *map,
                 out->normal[u]=(SwU8)(SW_BLEND(normal[u])+.5f);
                 out->tangent[u]=(SwU8)(SW_BLEND(tangent[u])+.5f);
             }
-            int ramp=p->div-swLarger(i,swLarger(j,k));
+            int ramp=p->div-swLarger((pinned&1)?i:0,swLarger((pinned&2)?j:0,(pinned&4)?k:0));
             if((border&1) && i<ramp) ramp=i;
             if((border&2) && j<ramp) ramp=j;
             if((border&4) && k<ramp) ramp=k;
             float h=swMap(map,out->uv[0],out->uv[1]);
             /* Keep the original surface at mortar level, including seams. */
-            float d=swEase((h-.50f)*2.f)*amp*swEase(.5f*ramp)*(1.f/127);
+            float shape=p->courses ? swCourse(h,out->uv[1]) : swEase((h-.50f)*2.f);
+            float rise=shape*swEase(.5f*ramp);
+            if(lip) {
+                /* Read ten texels into this course. Preserve the dark gaps
+                   between neighbouring tiles, including at the rolled end. */
+                float inner=swMap(map,out->uv[0],out->uv[1]+10.f/4096.f);
+                float rim=.76f*swEase((inner-.33f)*1.9f);
+                if(rim>rise) rise=rim;
+                /* Keep a dark channel open. Two vertices one strip back
+                   support this lip. Bound its rise over the lower one to
+                   avoid a thin, isolated fin along the cut. */
+                for(int s=1;s<=2;s++) {
+                    int w[3]={i,j,k};
+                    int side=(edge+s)%3;
+                    w[edge]++; w[side]--;
+                    float u=swMix(a->uv[0],b->uv[0],c->uv[0],w[0],w[1],w[2],inv);
+                    float v=swMix(a->uv[1],b->uv[1],c->uv[1],w[0],w[1],w[2],inv);
+                    float support=swCourse(swMap(map,u,v),v);
+                    if(w[side]==1 && (border & (1<<side))) support*=.5f;
+                    if(rise>support+.12f) rise=support+.12f;
+                }
+                raised+=rise>.12f;
+            }
+            float d=rise*amp*(1.f/127);
             for(int u=0;u<3;u++) out->delta[u]=(SW_BLEND(normal[u])-127)*d;
 #undef SW_BLEND
             if(x<len) {
@@ -166,5 +256,6 @@ static void swFace(const SwInput *in,const SwPlan *p,const SwU8 *map,
         }
         row+=len+1;
     }
+    return raised;
 }
 #endif

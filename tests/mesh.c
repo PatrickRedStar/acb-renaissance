@@ -158,11 +158,8 @@ static void verify(const SwInput *m,const SwPlan *p,const char *label) {
         CHECK(a->normal[3]==12+(19*x+9*z+SW_DIV/2)/SW_DIV);
         CHECK(a->tangent[3]==230-(13*x+6*z+(SW_DIV-1)/2)/SW_DIV);
         CHECK(fabs(a->delta[0])<1e-8 && fabs(a->delta[2])<1e-8);
-        int dx=x%SW_DIV,dz=z%SW_DIV;
-        int pin=x==0 || x==W || z==0 || z==H || (!dx && !dz);
-        int rim=x==1 || x==W-1 || z==1 || z==H-1 ||
-                (!dx && (dz==1 || dz==SW_DIV-1)) || (!dz && (dx==1 || dx==SW_DIV-1)) ||
-                (dx==1 && dz==SW_DIV-1) || (dz==1 && dx==SW_DIV-1);
+        int pin=x==0 || x==W || z==0 || z==H;
+        int rim=x==1 || x==W-1 || z==1 || z==H-1;
         double h=height(a->uv[0],a->uv[1]);
         double expected=ease((h-.50)*2.0)*amp*(pin?0.:rim?.5:1.);
         CHECK(fabs(-a->delta[1]-expected)<1e-7);

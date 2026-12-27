@@ -71,6 +71,9 @@ class Segment:
         self.slow = Counter()
         self.stages = Counter()
         self.worst = []
+        self.pairs = dict(count=0, gpu_observed=0, gpu_gt25=0, gpu_gt25_then_interval_gt25=0,
+                          uploaded=0, uploaded_then_interval_gt25=0)
+        self.last_measured = self.pending = None
 
     def add(self, row, prev):
         d = self.data
@@ -92,14 +95,31 @@ class Segment:
         duration = row["interval_ms"]
         d["zero_intervals"] += int(not duration)
         if row["diagnostic"] or crossed or not duration:
+            self.last_measured = self.pending = None
             return
         self.ms.append(duration)
+        # Count all usable pairs, including cases with a normal second interval.
+        # A new segment starts without a predecessor, even if frame numbers match.
+        post = self.last_measured if not gap else None
+        self.last_measured = row
+        if post is not None:
+            p = self.pairs
+            p["count"] += 1
+            p["gpu_observed"] += int(post["gpu_ms"] is not None)
+            if post["gpu_ms"] is not None and post["gpu_ms"] > 25:
+                p["gpu_gt25"] += 1
+                p["gpu_gt25_then_interval_gt25"] += int(duration > 25)
+            if post["uploaded_bytes"] > 0:
+                p["uploaded"] += 1
+                p["uploaded_then_interval_gt25"] += int(duration > 25)
+            if self.pending is not None:
+                self.pending["following_draw_count"] = row["draw_count"]
+        self.pending = None
         if duration <= 25:
             return
 
         # The CSV stage is already computed by trace9._location. Post-Present
         # operations in i-1 belong to interval i. Never carry them across gaps.
-        post = prev if prev and not gap and not prev["diagnostic"] else None
         stage = row["stage"]
         if (stage not in CPU or "thread_skips" in row["flags"]
                 or (stage.startswith("previous_") and not post)):
@@ -116,7 +136,12 @@ class Segment:
         })
         worst = dict(frame=frame, interval_ms=duration, cpu_stage=stage, gpu_ms=gpu,
                      present_ms=row["present_ms"], draw_ms=row["draw_ms"],
+                     max_gap_ms=row["max_gap_ms"], before_draw_ms=row["before_draw_ms"],
+                     preceding_gpu_ms=post["gpu_ms"] if post else None,
+                     preceding_draw_count=post["draw_count"] if post else None,
+                     draw_count=row["draw_count"], following_draw_count=None,
                      preceding_post={k: post[k] for k in POST} if post else None)
+        self.pending = worst
         self.worst.append(worst)
         self.worst.sort(key=lambda x: -x["interval_ms"])
         del self.worst[5:]
@@ -127,7 +152,8 @@ class Segment:
         result = dict(self.data, measured=len(ordered), seconds=round(total / 1000, 6),
                       short=total < 60000 or len(ordered) < 1000,
                       interval_ms={p: percentile(ordered, f) for p, f in PERCENTILES.items()},
-                      gt25_cpu_stages=self.stages, gt25_observations=self.slow, worst_gt25=self.worst)
+                      gt25_cpu_stages=self.stages, gt25_observations=self.slow, worst_gt25=self.worst,
+                      adjacent_pairs=self.pairs)
         for limit in (25, 50):
             count = sum(x > limit for x in ordered)
             result[f"gt{limit}"] = dict(count=count, per_min=round(count * 60000 / total, 6) if total else None)
@@ -185,6 +211,7 @@ def report(paths):
         "Linear percentiles and rates use summed positive intervals excluding module transitions, deep, dump and probe_ms > 0. Exclusions can overlap.",
         "CSV omits request IDs and focus. Reset, attach, loading screens and background intervals may remain.",
         "Only gaps inside a run are counted. The first five inclusive missing ranges are shown per segment.",
+        "Adjacent pairs require consecutive measured frames in one segment. GPU and uploaded_bytes > 0 refer to the first, interval_gt25 to the second.",
         "Short means under 60 measured seconds or 1000 intervals. Delta requires one measured segment per input and matching test conditions for interpretation.",
         "CPU stage estimates the longest region. GPU and creation/upload timings can overlap. They do not establish cause.",
     ])
