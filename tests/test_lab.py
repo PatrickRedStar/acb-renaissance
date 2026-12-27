@@ -21,10 +21,10 @@ import tempfile
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
 SHADERS = {"3ca97557.vs": 417, "4d76bef0.vs": 420, "90aab900.ps": 1145}
-MAPS = ("w_fc1f7b74.tex", "w_0ee03349.tex", "w_8cf6cf8c.tex", "w_4ca101b6.tex", "w_a9ad9535.tex", "grit.tex")
+MAPS = ("w_fc1f7b74.tex", "w_0ee03349.tex", "w_8cf6cf8c.tex", "w_4ca101b6.tex", "w_a9ad9535.tex", "w_f1349b86.tex", "grit.tex")
 PROGRAMS = (("stone.exe", []), ("roof.exe", ["-DROOF_TEST=1"]),
             ("basestone.exe", ["-DBASESTONE_TEST=1"]), ("marble.exe", ["-DMARBLE_TEST=1"]),
-            ("eaves.exe", ["-DEAVES_TEST=1"]))
+            ("eaves.exe", ["-DEAVES_TEST=1"]), ("door.exe", ["-DDOOR_TEST=1"]))
 
 
 def local_data(game, lab):
@@ -129,7 +129,7 @@ def prepare(work, game, lab):
     info = suite["snapshot"](lab, work / "dist")
     (lab / "lab-build.json").write_text(json.dumps(info, indent=2))
     print("Built stone.exe (28 faces), roof.exe (216 faces, COLOR0), "
-          "basestone.exe (238 faces), marble.exe (54 faces, COLOR0), eaves.exe (236 faces, COLOR0), atmos.exe (INTZ), paving.exe (SM3). No runtime started.")
+          "basestone.exe (238 faces), marble.exe (54 faces, COLOR0), eaves.exe (236 faces, COLOR0), door.exe (22 faces), atmos.exe (INTZ), paving.exe (SM3). No runtime started.")
 
 
 if __name__ == "__main__":

@@ -5,14 +5,15 @@
 #define SW_ACTIVE 4
 #define SW_PROBES 8
 #define SW_HOLD 6
-#define SW_KINDS 5
+#define SW_KINDS 6
 typedef struct { unsigned normal, key; float height, outer, ramp; } SwMaterial;
 static const SwMaterial swMat[SW_KINDS]={
     {0xc3e1033cu,0xfc1f7b74u,.035f,13.f,6.f},
     {0x37b3f468u,0x0ee03349u,.020f, 8.f,4.f},
     {0xf56101c5u,0x8cf6cf8cu,.012f, 7.f,3.f},
     {0x600bb116u,0x4ca101b6u,.006f, 6.f,3.f},
-    {0xc0998276u,0xa9ad9535u,.014f, 9.f,4.f}
+    {0xc0998276u,0xa9ad9535u,.014f, 9.f,4.f},
+    {0x678e2727u,0xf1349b86u,.018f, 8.f,4.f}
 };
 static int swClass(unsigned n,unsigned k) {
     for(int i=0;i<SW_KINDS;i++) if(swMat[i].normal==n && swMat[i].key==k) return i;

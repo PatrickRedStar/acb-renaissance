@@ -29,7 +29,7 @@ typedef struct {
 typedef struct {
     SwU8 border[SW_MAXF]; /* Bit j corresponds to the edge opposite corner j. */
     SwU8 pinned[SW_MAXF]; /* Incident to an open edge anywhere in the fan. */
-    int courses;
+    int courses,panels;
     float lo[3], hi[3];
     int div,vpf,ipf,vertices,indices;
 } SwPlan;
@@ -61,7 +61,7 @@ static int swResolution(unsigned faces,SwPlan *p) {
 }
 static int swPlan(const SwInput *in, SwPlan *p) {
     static struct SwEdge { unsigned key; int id; } edges[8192];
-    p->courses=0;
+    p->courses=p->panels=0;
     if(!swResolution(in->faces,p)) return 0;
     for(int q=0;q<8192;q++) edges[q].key=0;
     if (in->count<3 || in->count>SW_LIMIT) return 0;
@@ -138,6 +138,10 @@ static float swDist2(const SwPlan *p,const float *eye) {
     }
     return d;
 }
+/* Door atlas: the central half of the 256px height field lies near
+   0.55..0.69. Keep grooves flat, raise panels over a smooth shoulder,
+   then flatten the highest relief. Never add a lip at an open edge. */
+static float swPanel(float h) { return swEase((h-.56f)/.22f); }
 /* Only for the verified tiled material. Four courses in the height
    field, a pronounced low point near the last sample of each quarter.
    A tile starts proud of the seam and loses height under the next row. */
@@ -220,7 +224,8 @@ static int swFace(const SwInput *in,const SwPlan *p,const SwU8 *map,
             if((border&4) && k<ramp) ramp=k;
             float h=swMap(map,out->uv[0],out->uv[1]);
             /* Keep the original surface at mortar level, including seams. */
-            float shape=p->courses ? swCourse(h,out->uv[1]) : swEase((h-.50f)*2.f);
+            float shape=p->courses ? swCourse(h,out->uv[1]) :
+                        p->panels ? swPanel(h) : swEase((h-.50f)*2.f);
             float rise=shape*swEase(.5f*ramp);
             if(lip) {
                 /* Read ten texels into this course. Preserve the dark gaps

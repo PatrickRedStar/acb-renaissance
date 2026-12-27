@@ -2,13 +2,13 @@
 import argparse, hashlib, json, os, re, subprocess, sys
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1]
-FIXTURES=('stone','roof','basestone','marble','eaves','atmos','paving')
+FIXTURES=('stone','roof','basestone','marble','eaves','door','atmos','paving')
 SOURCES=('tests/stone.c','tests/paving_gpu.c','tests/test_paving.py','tests/adapter.c','tests/bridge.c','tests/atmos.c',
          'tests/run.sh','tests/launch.sh','tests/test_lab.py','tests/lab_suite.py',
          'tools/next.py','tools/build.py')
 FILES=tuple(n+'.exe' for n in FIXTURES)+('wide.ps','soft.ps','test.ps','test.vs','gfx_lab.dll','run.sh','launch.sh',
     '3ca97557.vs','4d76bef0.vs','90aab900.ps','gfx_hd/grit.tex')+tuple(
-    'gfx_hd/w_'+key+'.tex' for key in ('fc1f7b74','0ee03349','8cf6cf8c','4ca101b6','a9ad9535'))
+    'gfx_hd/w_'+key+'.tex' for key in ('fc1f7b74','0ee03349','8cf6cf8c','4ca101b6','a9ad9535','f1349b86'))
 
 def require(ok,reason):
     if not ok: raise ValueError(reason)

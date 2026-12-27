@@ -63,6 +63,41 @@ static void validate(unsigned n) {
     }
     printf("input=%u divisions=%d vertices=%d triangles=%d matched=%d raised=%d\n",n,d,plan.vertices,plan.indices/3,matched,raised);
 }
+static void door(int nx,int ny) {
+    grid(nx,ny);
+    /* One atlas repeat, synthetic rectangular mesh. */
+    for(int y=0;y<=ny;y++) for(int x=0;x<=nx;x++){
+        SwVertex *v=&src.v[y*(nx+1)+x];
+        v->uv[0]=x/(16.f*nx); v->uv[1]=y/(16.f*ny);
+    }
+    CHECK(swPlan(&src,&plan) && !plan.panels && !plan.courses);
+    plan.panels=1;
+    CHECK(swPanel(.56f)==0.f && fabsf(swPanel(.67f)-.5f)<.00001f && swPanel(.8f)==1.f);
+    int raised=0,seams=0,border=0;
+    for(int f=0;f<(int)src.faces;f++){
+        SwVertex *v=vertices+plan.vpf*f;
+        CHECK(swFace(&src,&plan,heights,f,.018f,v,indices+plan.ipf*f)==0);
+        for(int i=0;i<plan.vpf;i++) {
+            float shift=-v[i].delta[1];
+            CHECK(shift>=0 && shift<=.01801f);
+            if(shift>.009f) raised++;
+            if(v[i].p[0]<.00001f || v[i].p[2]<.00001f ||
+               v[i].p[0]>nx*.5f-.00001f || v[i].p[2]>ny*.5f-.00001f) {
+                CHECK(shift==0); border++;
+            }
+        }
+        if(f%2) for(int j=0,d=plan.div;j<=d;j++) {
+            int other=j*(d+1)-j*(j-1)/2+(d-j);
+            CHECK(!memcmp(v-plan.vpf+other,v+d-j,sizeof(SwVertex)));
+            seams++;
+        }
+    }
+    CHECK(raised>0 && border>0 && seams>0);
+    if(src.faces==22) CHECK(plan.vertices==26950 && plan.indices==50688*3);
+    printf("DOOR input=%u vertices=%d triangles=%d matched=%d pinned=%d over9mm=%d\n",
+           src.faces,plan.vertices,plan.indices/3,seams,border,raised);
+    CHECK(swPlan(&src,&plan) && !plan.panels);
+}
 int main(int argc,char **argv){
     for(int i=0;i<65536;i++) heights[i]=(unsigned char)((i*13+(i>>8)*29)&255);
     if(argc==2) {
@@ -75,6 +110,7 @@ int main(int argc,char **argv){
         CHECK(plan.vertices<=SW_NV && plan.indices<=SW_NI);
     }
     CHECK(!swResolution(0,&plan) && !swResolution(SW_MAXF+1,&plan));
+    door(2,2); door(11,1); door(4,6); door(1,31);
     unsigned profiles[]={2,28,54,86,151,216,225,236,238,253,394,613,768};
     for(unsigned i=0;i<sizeof profiles/sizeof profiles[0];i++) validate(profiles[i]);
     src.faces=SW_MAXF+1;CHECK(!swPlan(&src,&plan));

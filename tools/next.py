@@ -21,7 +21,8 @@ def build(out,layers):
            'additional':{name:hd[name] for name in [
                'w_fc1f7b74.tex','grit.tex','fc1f7b74.tex','c3e1033c.tex','37b3f468.tex','0ee03349.tex',
                'f56101c5.tex','8cf6cf8c.tex','w_8cf6cf8c.tex','600bb116.tex','4ca101b6.tex','w_4ca101b6.tex',
-               'c0998276.tex','a9ad9535.tex','w_a9ad9535.tex']}}
+               'c0998276.tex','a9ad9535.tex','w_a9ad9535.tex',
+               '678e2727.tex','f1349b86.tex','w_f1349b86.tex']}}
     if 'paving' in layers:
         trial['additional'].update({name:hd[name] for name in (
             '672b6a85.tex','55b92664.tex','w_55b92664.tex','ec862f5e.tex','329d5179.tex',

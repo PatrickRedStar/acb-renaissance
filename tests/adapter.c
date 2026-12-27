@@ -17,6 +17,10 @@ static float sq(float x) { return sqrtf(x); }
 enum { faces=216, expected_vertices=33048, expected_faces=55296, expected_bit=1 }; /* D=16 */
 #define TARGET_NORMAL 0xc3e1033cu
 #define TARGET_KEY 0xfc1f7b74u
+#elif defined(DOOR_TEST)
+enum { faces=22, expected_vertices=26950, expected_faces=50688, expected_bit=32 }; /* D=48 */
+#define TARGET_NORMAL 0x678e2727u
+#define TARGET_KEY 0xf1349b86u
 #elif defined(EAVES_TEST)
 enum { faces=236, expected_vertices=32096, expected_faces=53100, expected_bit=16 }; /* D=15 */
 #define TARGET_NORMAL 0xc0998276u

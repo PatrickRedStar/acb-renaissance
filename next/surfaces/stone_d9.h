@@ -31,7 +31,7 @@ static struct {
     int kind;
     IDirect3DVertexDeclaration9 *decl;
     SwSlot slot[SW_SLOTS];
-    int lastSlice, mode, logged, error, courses;
+    int lastSlice, mode, logged, error, courses, doors;
     unsigned seenKeys, drawnKeys;
     unsigned drawn, attempted;
 } sw;
@@ -85,6 +85,8 @@ static void swInit(Dev *d) {
     sw.mode=!len ? 2 : (len==1 && v[0]=='2' ? 2 : len==1 && v[0]=='1' ? 1 : 0);
     len=GetEnvironmentVariableA("ACB_COURSES",v,8);
     sw.courses=!len || (len==1 && v[0]=='1');
+    len=GetEnvironmentVariableA("ACB_DOORS",v,8);
+    sw.doors=!len || (len==1 && v[0]=='1');
     swLog(0,sw.mode,SW_NV);
 }
 static void swDrop(SwOld *o) {
@@ -326,6 +328,7 @@ static SwSlot *swFind(const SwInput *in,const SwOld *o,DWORD key,float *weight) 
         c->amplitude=m->height;
         c->plan=plan;
         c->plan.courses=sw.courses && key==0xfc1f7b74u;
+        c->plan.panels=key==0xf1349b86u;
         c->lipVertices=0;
         c->input.count=in->count; c->input.faces=in->faces;
         memcpy(c->input.v,in->v,in->count*sizeof(SwVertex));
@@ -394,7 +397,7 @@ static int swDraw(Dev *d,IDirect3DTexture9 *tex,INT b,UINT mi,UINT nv,UINT s,UIN
     float weight=0; int done=0;
     int k=0;
     while(k<SW_KINDS && swMat[k].key!=key) k++;
-    if(k==SW_KINDS) return 0;
+    if(k==SW_KINDS || (!sw.doors && key==0xf1349b86u)) return 0;
     sw.kind=k;
     SwStat *z=sw.stats+k;
     z->candidate++;

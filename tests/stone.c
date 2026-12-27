@@ -14,6 +14,9 @@ extern int stone_test(IDirect3DDevice9 *d, IDirect3DTexture9 *height,
 #if defined(ROOF_TEST)
 enum { NX=12, NY=9 };
 #define RESULTS "roof-test.txt"
+#elif defined(DOOR_TEST)
+enum { NX=11, NY=1 };
+#define RESULTS "door-test.txt"
 #elif defined(EAVES_TEST)
 enum { NX=59, NY=2 };
 #define RESULTS "eaves-test.txt"
@@ -218,6 +221,8 @@ static void readback(const char *test) {
 static void slice_test(void) {
 #if defined(MARBLE_TEST)
     const float cut=.003f;
+#elif defined(DOOR_TEST)
+    const float cut=.009f;
 #elif defined(EAVES_TEST)
     const float cut=.007f;
 #elif defined(BASESTONE_TEST)

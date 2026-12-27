@@ -51,8 +51,12 @@ class Activation(unittest.TestCase):
     def test_latest(self):
         r=report(['модуль gfx_roma01.dll: a\n','RELIEF draw=ee03349 faces=28 out=64512 color=0\n',
                   'модуль gfx_y6.dll: b\n'])
-        self.assertEqual(len(r['missing_evidence']),5)
+        self.assertEqual(len(r['missing_evidence']),6)
         self.assertEqual(r['module'],'gfx_y6.dll')
+    def test_door(self):
+        r=report(['RELIEF draw=f1349b86 faces=22 out=50688 color=0\n'])
+        self.assertNotIn('Door_01A',r['missing_evidence'])
+        self.assertEqual(r['materials']['f1349b86']['first_mesh']['out'],50688)
     def test_gate(self):
         r=report(['RELIEF detail=fc1f7b74 code=0 a=4ed5e883 b=10001\n',
                   'RELIEF candidate=fc1f7b74 vertices=130 faces=216\n',
