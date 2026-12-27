@@ -1,0 +1,200 @@
+// One local pair per process. The caller publishes only completely verified pairs.
+#include "signal.hpp"
+#include <cstdio>
+#include <fstream>
+#include <iostream>
+#include <filesystem>
+#include <memory>
+#include <limits>
+#include <cerrno>
+
+using namespace rp;
+namespace fs=std::filesystem;
+static void check(bool valid,const char* why){if(!valid)throw std::runtime_error(why);}
+struct Level {int w,h;size_t offset;};
+struct Texture{
+    std::vector<Level> levels;
+    std::vector<Byte> bytes;
+    bool bc3;
+    int step;
+    explicit Texture(const fs::path& filename){
+        check(fs::is_regular_file(filename)&&!fs::is_symlink(filename),"Bad input path");
+        size_t length=fs::file_size(filename);
+        check(length>20&&length<=26000000,"Bad input length");
+        bytes.resize(length);
+        std::ifstream input(filename,std::ios::binary);
+        check(bool(input.read(reinterpret_cast<char*>(bytes.data()),length)),"Read failure");
+        const auto* b=bytes.data();
+        check(!std::memcmp(b,"HD01",4),"Not HD01");
+        bc3=!std::memcmp(b+12,"DXT5",4);step=bc3?16:8;
+        check(bc3||!std::memcmp(b+12,"DXT1",4),"Unsupported compression");
+        U32 w=value(b+4,4),h=value(b+8,4),n=value(b+16,4);
+        check(w&&h&&!(w&(w-1))&&!(h&(h-1))&&w<=4096&&h<=4096&&n>0&&n<=13,"Bad map dimensions");
+        size_t pos=20;
+        for(U32 i=0;i<n;++i){
+            levels.push_back({int(w),int(h),pos});
+            pos+=((w+3)/4)*((h+3)/4)*step;
+            check(pos<=length&&((w>1||h>1)||i+1==n),"Truncated or repeated mip");
+            w=std::max(1u,w/2);h=std::max(1u,h/2);
+        }
+        check(pos==length,"Unexpected mip tail");
+    }
+    const Level& match(int size)const{
+        for(auto& q:levels)if(std::max(q.w,q.h)==size)return q;
+        throw std::runtime_error("No shared mip");
+    }
+    void read(std::vector<Sample>& src,const Level& dim,bool normal){
+        const Byte* ptr=bytes.data()+dim.offset;
+        int outside=0,pattern=0,holes=0;
+        for(int y=0;y<dim.h;y+=4)for(int x=0;x<dim.w;x+=4,ptr+=step){
+            Pixel p[16];decode(ptr,bc3,p);
+            for(int j=0;j<16;++j){
+                auto& s=src[(y+j/4)*dim.w+x+j%4];
+                if(normal){
+                    s.nx=(bc3?p[j].a:p[j].r)/127.5f-1;
+                    s.ny=p[j].g/127.5f-1;
+                    outside+=norm2(p[j],bc3)>255*255;
+                    pattern+=bc3?(p[j].r<247||std::abs(p[j].g-p[j].b)>14):p[j].b<115;
+                }else{
+                    holes+=!bc3&&!p[j].a;
+                    s.light=luma(p[j]);
+                }
+            }
+        }
+        int area=dim.w*dim.h;
+        check(!holes,"Cutout diffuse requires separate processing");
+        check(100LL*outside<=3LL*area,"Too many invalid directions");
+        check(100LL*pattern<=area,"Uncertain normal channel layout");
+    }
+    void store(const fs::path& path)const{
+        FILE* file=std::fopen(path.c_str(),"wbx");
+        check(file,"Cannot create a fresh output");
+        bool wrote=std::fwrite(bytes.data(),1,bytes.size(),file)==bytes.size();
+        bool closed=std::fclose(file)==0;
+        check(wrote&&closed,"Output write failure");
+    }
+};
+struct Counts{int total=0,modified=0,levels=0;};
+// Check every newly steep transition on the *encoded* block, including
+// neighbours already written in raster order and those still unchanged.
+// The unmodified block is always a safe last resort because its predecessors
+// were checked against this original footprint.
+static bool edgeOK(const Pixel* old,const Byte* prior,const Byte* dest,int pitch,int step,bool normal){
+    bool bc3=step==16;
+    Pixel q[16];decode(dest,bc3,q);
+    auto distance=[&](Pixel a,Pixel b){
+        int x=std::abs((normal&&bc3?a.a:a.r)-(normal&&bc3?b.a:b.r));
+        int y=std::abs(a.g-b.g);
+        return std::max({x,y,normal?0:std::abs(a.b-b.b)});
+    };
+    auto bad=[&](Pixel a,Pixel b,Pixel c,Pixel d){
+        return distance(c,d)>=23 && distance(a,b)<=9;
+    };
+    for(int i=0;i<16;++i){
+        if(i%4&&bad(old[i],old[i-1],q[i],q[i-1]))return false;
+        if(i>=4&&bad(old[i],old[i-4],q[i],q[i-4]))return false;
+    }
+    for(int dir=0;dir<4;++dir){
+        int stride=dir<2?step:pitch,shift=(dir%2==0?-1:1)*stride;
+        Pixel a[16],b[16];
+        decode(prior+shift,bc3,a);
+        decode(dest+shift,bc3,b);
+        for(int j=0;j<4;++j){
+            int i=dir<2?4*j+3*(dir%2):j+12*(dir%2);
+            int k=dir<2?4*j+3*(1-dir%2):j+12*(1-dir%2);
+            if(bad(old[i],a[k],q[i],b[k]))return false;
+        }
+    }
+    return true;
+}
+static Pixel update(Pixel p,const Detail& d,bool normal,bool bc3){
+    if(normal){
+        float x=(bc3?p.a:p.r)/127.5f-1,y=p.g/127.5f-1;
+        if(x*x+y*y>=.94f)return p;
+        x+=d.x;y+=d.y;
+        float len=x*x+y*y;
+        if(len>.94f){float f=std::sqrt(.94f/len); x*=f;y*=f;}
+        Byte u=Byte(clamp8(127.5f*(1+x))),v=Byte(clamp8(127.5f*(1+y)));
+        if(bc3)return {255,v,v,u};
+        return {u,v,Byte(clamp8(127.5f*(1+std::sqrt(std::max(0.f,1.f-x*x-y*y))))),255};
+    }
+    float gain=unit(luma(p)*4.f);
+    auto channel=[&](int c,float warm){
+        return Byte(clamp8(c+gain*((.68f+.32f*c/128.f)*d.tone+d.warm*warm)));
+    };
+    return {channel(p.r,1.f),channel(p.g,-.14f),channel(p.b,-.95f),p.a};
+}
+static void apply(Texture& input,const Level& dim,const Surface& residual,bool normal,Counts& stats){
+    Byte* ptr=input.bytes.data()+dim.offset;
+    size_t size=size_t(dim.w)*dim.h/16*input.step;
+    std::vector<Byte> source(ptr,ptr+size);
+    const Byte* first=ptr;
+    float mixWeight=smooth((std::max(dim.w,dim.h)-128.f)/480.f);
+    int before=stats.modified;
+    for(int y=0;y<dim.h;y+=4)for(int x=0;x<dim.w;x+=4,ptr+=input.step){
+        // Keep a full block of original pixels along the texture perimeter.
+        if(x==0||y==0||x+4>=dim.w||y+4>=dim.h)continue;
+        ++stats.total;
+        Pixel p[16],q[16];decode(ptr,input.bc3,p);
+        bool safe=true;
+        for(int i=0;i<16;++i){
+            if(normal&&(norm2(p[i],input.bc3)>255*255 ||
+               (input.bc3 && (p[i].r<247||std::abs(p[i].g-p[i].b)>14)))){safe=false;break;}
+            if(!normal&&!input.bc3&&!p[i].a){safe=false;break;}
+            Detail d=residual.sample(x+i%4,y+i/4,dim.w,dim.h)*mixWeight;
+            q[i]=update(p[i],d,normal,input.bc3);
+        }
+        if(!safe)continue;
+        const Byte* prior=source.data()+(ptr-first);
+        for(int attempt=0;attempt<3;++attempt){
+            if(!encode(ptr,p,q,input.bc3,normal))break;
+            if(edgeOK(p,prior,ptr,dim.w/4*input.step,input.step,normal)){
+                ++stats.modified;
+                break;
+            }
+            std::memcpy(ptr,prior,input.step);
+            for(int i=0;i<16;++i){
+                auto soft=[](int a,int b){return Byte((a+b+1)/2);};
+                q[i]={soft(p[i].r,q[i].r),soft(p[i].g,q[i].g),soft(p[i].b,q[i].b),soft(p[i].a,q[i].a)};
+            }
+        }
+    }
+    stats.levels+=stats.modified!=before;
+}
+static U32 key(const std::string& k){
+    check(k.size()==8 && k.find_first_not_of("0123456789abcdef")==std::string::npos,"Invalid key");
+    return static_cast<U32>(std::stoul(k,nullptr,16));
+}
+int main(int argc,char** argv){
+    try{
+        check(argc==6,"Expected gfx_hd, new pair directory, diffuse, normal, kind");
+        std::string color=argv[3],normal=argv[4]; Kind kind=kindOf(argv[5]);
+        U32 seed=key(color);key(normal);check(color!=normal,"Identical keys");
+        fs::path src=fs::canonical(argv[1]),out=fs::canonical(argv[2]);
+        check(src!=out&&fs::is_directory(out)&&fs::is_empty(out),"Choose a fresh empty output directory");
+        Texture c(src/(color+".tex")),n(src/(normal+".tex"));
+        int a=std::max(c.levels[0].w,c.levels[0].h),b=std::max(n.levels[0].w,n.levels[0].h);
+        int size=std::min({a,b,2048});
+        check(size>=256,"No close-range level");
+        auto cc=c.match(size),nn=n.match(size);
+        check(cc.w==nn.w&&cc.h==nn.h&&std::min(cc.w,cc.h)>=32,"UV aspect mismatch or narrow strip");
+        std::vector<Sample> samples(cc.w*cc.h);
+        c.read(samples,cc,false);n.read(samples,nn,true);
+        Surface field=sculpt(cc.w,cc.h,kind,seed,samples);
+        Counts sc,sn;
+        for(int level=std::max(a,b);level>=256;level/=2){
+            if(level<std::max(field.w,field.h)){
+                if(std::min(field.w,field.h)<16)break;
+                field.reduce();
+            }
+            if(level<=a)apply(c,c.match(level),field,false,sc);
+            if(level<=b)apply(n,n.match(level),field,true,sn);
+        }
+        check(sc.modified>=8&&sn.modified>=8,"Too few recoverable blocks");
+        c.store(out/(color+".tex"));n.store(out/(normal+".tex"));
+        std::cout<<"{\"diffuse_blocks\":"<<sc.modified<<",\"normal_blocks\":"<<sn.modified
+                 <<",\"diffuse_tested\":"<<sc.total<<",\"normal_tested\":"<<sn.total
+                 <<",\"diffuse_levels\":"<<sc.levels<<",\"normal_levels\":"<<sn.levels<<"}\n";
+        return 0;
+    } catch(const std::exception& e){std::cerr<<e.what()<<'\n';return 2;}
+}

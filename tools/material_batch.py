@@ -1,0 +1,132 @@
+"""Reconstruct selected HD material pairs into a new local staging pack."""
+import argparse
+from collections import Counter
+import concurrent.futures
+import hashlib
+import json
+import os
+from pathlib import Path
+import re
+import subprocess
+import tempfile
+import time
+
+ROOT=Path(__file__).resolve().parents[1]
+SRC=ROOT/'tools/reliefpack'
+KINDS={'tile','masonry','wood','plaster','ground','metal','stone','marble','ceramic','profile'}
+TOKEN=re.compile('[a-f0-9]{8}')
+
+
+def sha(path):
+    with path.open('rb') as f:return hashlib.file_digest(f,'sha256').hexdigest()
+
+
+def select(doc):
+    tasks=[]
+    used=set()
+    for item in doc['items']:
+        if item['kind']=='review':continue
+        d,n=item['diffuse'],item['normal']
+        if (item['kind'] not in KINDS or d==n or not TOKEN.fullmatch(d) or not TOKEN.fullmatch(n)
+                or d in used or n in used):
+            raise ValueError('Unclassified, reused or invalid keys')
+        used.update((d,n))
+        tasks.append({k:item[k] for k in ('diffuse','normal','kind','frames','calls')})
+    return tasks
+
+
+def expected(table):
+    data={}
+    for line in table.read_text().splitlines():
+        token,size,name=line.split('\t')
+        if not re.fullmatch('[a-f0-9]{64}',token) or name in data:raise ValueError('Invalid source manifest')
+        data[name]=(int(size),token)
+    return data
+
+
+def prepare(job,src,hashes,folder):
+    files=[job[k]+'.tex' for k in ('diffuse','normal')]
+    for name in files:
+        p=src/name
+        if p.is_symlink() or not p.is_file() or (p.stat().st_size,sha(p))!=hashes[name]:
+            raise ValueError('Source mismatch '+name)
+    with tempfile.TemporaryDirectory(dir=folder/'scratch') as temp:
+        run=subprocess.run([folder/'worker',src,temp,job['diffuse'],job['normal'],job['kind']],
+                           text=True,capture_output=True,timeout=140)
+        if run.returncode:
+            reason=run.stderr.strip()
+            if run.returncode==2 and reason in {'No shared mip','No close-range level',
+                    'UV aspect mismatch or narrow strip','Too few recoverable blocks',
+                    'Too many invalid directions','Cutout diffuse requires separate processing',
+                    'Uncertain normal channel layout'}:
+                return dict(job,status='deferred',reason=reason)
+            raise RuntimeError('Worker failed on '+files[0]+': '+reason[:200])
+        metrics=json.loads(run.stdout)
+        output={}
+        for name in files:
+            p=Path(temp)/name
+            if (not p.is_file() or p.is_symlink() or p.stat().st_size!=hashes[name][0]
+                    or p.read_bytes()[:20]!=(src/name).read_bytes()[:20]):
+                raise ValueError('Changed layout '+name)
+            digest=sha(p)
+            if digest==hashes[name][1]:raise ValueError('No material change')
+            output[name]=dict(source=hashes[name][1],result=digest,bytes=p.stat().st_size)
+        for name in files:
+            os.link(Path(temp)/name,folder/'gfx_r01'/name)
+        return dict(job,status='encoded',files=output,**metrics)
+
+
+def run(a):
+    src=a.gfx_hd.resolve(strict=True)
+    target=a.out.resolve()
+    if (target.is_relative_to(ROOT) or target.is_relative_to(src) or
+            target.is_relative_to(src.parent) or a.out.is_symlink() or a.out.exists()):
+        raise ValueError('Choose a new work folder outside the game, source snapshot and repository')
+    if not 1<=a.jobs<=4 or (a.limit is not None and a.limit<=0):
+        raise ValueError('Check --limit and --jobs')
+    jobs=select(json.loads(a.queue.read_text()))[:a.limit]
+    if not jobs:raise ValueError('Empty material selection')
+    hashes=expected(a.manifest)
+    target.mkdir(mode=0o700,parents=True,exist_ok=False)
+    (target/'scratch').mkdir()
+    (target/'gfx_r01').mkdir()
+    flags=['-std=c++17','-O3','-Wall','-Wextra','-Werror','-ffp-contract=off']
+    recipe={name:sha(SRC/name) for name in ['worker.cpp','bc.hpp','signal.hpp']}
+    subprocess.run(['g++',*flags,SRC/'worker.cpp','-o',target/'worker'],check=True)
+    print('Selected',len(jobs),'pairs. Building privately.',flush=True)
+    start=time.monotonic()
+    report={'schema':1,'queue':sha(a.queue),'inputs':sha(a.manifest),'recipe':recipe,
+            'selected':len(jobs),'items':[],'flags':flags}
+    with (target/'progress.jsonl').open('x') as log:
+        with concurrent.futures.ThreadPoolExecutor(max_workers=a.jobs) as pool:
+            jobs_by_result=[pool.submit(prepare,job,src,hashes,target) for job in jobs]
+            try:
+                for future in concurrent.futures.as_completed(jobs_by_result):
+                    item=future.result()
+                    report['items'].append(item)
+                    print(json.dumps(item,sort_keys=True),file=log,flush=True)
+                    n=len(report['items'])
+                    if n%10==0 or n==len(jobs):
+                        print(f'{n}/{len(jobs)} pairs, {time.monotonic()-start:.1f} s',flush=True)
+            except BaseException:
+                for f in jobs_by_result:f.cancel()
+                raise
+    for name,digest in recipe.items():
+        if sha(SRC/name)!=digest:raise ValueError('Source changed during build')
+    report['items'].sort(key=lambda i:i['diffuse'])
+    report['totals']=Counter(i['status'] for i in report['items'])
+    report['accepted_kinds']=Counter(i['kind'] for i in report['items'] if i['status']=='encoded')
+    report['bytes']=sum(info['bytes'] for i in report['items'] for info in i.get('files',{}).values())
+    with (target/'batch.json').open('x') as f:json.dump(report,f,indent=2,sort_keys=True)
+    print(report['totals'])
+
+
+if __name__=='__main__':
+    cli=argparse.ArgumentParser(description=__doc__)
+    cli.add_argument('gfx_hd',type=Path)
+    cli.add_argument('manifest',type=Path)
+    cli.add_argument('queue',type=Path)
+    cli.add_argument('out',type=Path)
+    cli.add_argument('--jobs',type=int,default=2)
+    cli.add_argument('--limit',type=int)
+    run(cli.parse_args())
