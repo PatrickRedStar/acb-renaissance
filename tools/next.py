@@ -2,7 +2,7 @@
 import argparse, json, runpy, shutil
 from build import ROOT, FLAGS, reproduce, plugin, sha
 from pathlib import Path
-LAYERS=('surfaces','dressing','light')
+LAYERS=('surfaces','dressing','light','paving','pools')
 def build(out,layers):
     g=reproduce(out)
     for layer in layers:
@@ -22,6 +22,13 @@ def build(out,layers):
                'w_fc1f7b74.tex','grit.tex','fc1f7b74.tex','c3e1033c.tex','37b3f468.tex','0ee03349.tex',
                'f56101c5.tex','8cf6cf8c.tex','w_8cf6cf8c.tex','600bb116.tex','4ca101b6.tex','w_4ca101b6.tex',
                'c0998276.tex','a9ad9535.tex','w_a9ad9535.tex']}}
+    if 'paving' in layers:
+        trial['additional'].update({name:hd[name] for name in (
+            '672b6a85.tex','55b92664.tex','w_55b92664.tex','ec862f5e.tex','329d5179.tex',
+            'a4ab8819.tex','25beef0d.tex','58cfcca4.tex','a81d52d0.tex')})
+    if 'pools' in layers:
+        trial['additional'].update({name:hd[name] for name in (
+            '09300ea9.tex','f0b2b110.tex','aea32aa1.tex','2024434d.tex')})
     (pkg/'manifest.json').write_text(json.dumps(trial,indent=2)+'\n')
     print('EXPERIMENTAL',dll.name,sha(dll))
     return g

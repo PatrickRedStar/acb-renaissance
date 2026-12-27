@@ -8,6 +8,44 @@ DETAIL={0:'pixel_shader_and_layers',1:'depth_func_and_states',2:'vs_size_and_has
         4:'stream0_pool_usage',5:'stream1_pool_usage',6:'index_pool_usage'}
 def fresh():
     return dict(module=None,mode=None,materials={},effects={},errors=[],bad_rows=0)
+PAVE_GATES=('original_shader','depth_or_alpha','wide_variant','shader_warmup',
+            'height_map','sampler_bind','shader_bind','draw_error')
+def paving(out,values):
+    # Shader creation and failures have no family ID. One shader is shared.
+    kind,=[k for k in ('candidate','built','draw','failed','skip') if k in values]
+    if kind=='failed':
+        reason=values[kind]
+        if reason not in ('shader','restore'):raise ValueError()
+        out.setdefault('paving',{}).setdefault('failures',[]).append(reason)
+        return
+    frame=int(values['frame'])
+    number=int(values[kind])
+    if frame<0 or number<=0:raise ValueError()
+    if kind=='built':
+        out.setdefault('paving',{}).setdefault('built',dict(frame=frame,words=number))
+        return
+    # rp.seen[4] and rp.shown[4] reserve zero for unsupported materials.
+    if number>3:raise ValueError()
+    sample=dict(frame=frame)
+    if kind=='candidate':
+        for field in ('ps','wide'):
+            if not re.fullmatch(r'[0-9a-fA-F]{1,8}',values[field]):raise ValueError()
+            sample[field]=values[field].lower().zfill(8)
+    elif kind=='skip':
+        gate=int(values['gate'])
+        if not 0<=gate<len(PAVE_GATES):raise ValueError()
+    else:
+        sample['faces']=int(values['faces'])
+        if sample['faces']<=0:raise ValueError()
+    families=out.setdefault('paving',{}).setdefault('families',{})
+    family=families.setdefault(str(number),dict(submitted=False))
+    if kind=='skip':
+        family.setdefault('first_skip',{}).setdefault(PAVE_GATES[gate],frame)
+    elif kind=='candidate':
+        family.setdefault('candidate',sample)
+    else:
+        family.setdefault('first_draw',sample)
+        family['submitted']=True
 def report(lines):
     out=fresh()
     for line in lines:
@@ -17,7 +55,7 @@ def report(lines):
             out=fresh()
             out['module']=mod[1]
         parts=line.strip().split()
-        if not parts or parts[0] not in ('STONE','RELIEF','ATMOS','DRESS'):continue
+        if not parts or parts[0] not in ('STONE','RELIEF','ATMOS','DRESS','PAVE','POOL'):continue
         if not line.endswith('\n'):continue # a live writer may be halfway through
         try:
             values=dict(x.split('=',1) for x in parts[1:] if '=' in x)
@@ -49,6 +87,12 @@ def report(lines):
                 elif kind=='detail':
                     field=DETAIL.get(int(values['code']))
                     if field:m['details'][field]=[f"{int(values[k],16):08x}" for k in ('a','b')]
+            elif parts[0]=='POOL':
+                frame,faces=int(values['frame']),int(values['faces'])
+                if values['draw']!='1' or faces<1 or frame<0:raise ValueError()
+                out['effects'].setdefault('POOL',dict(draw=1,frame=frame,triangles=faces))
+            elif parts[0]=='PAVE':
+                paving(out,values)
             elif 'draw' in values:
                 out['effects'][parts[0]]={k:int(values[k]) for k in ('draw','frame','triangles')}
         except (ValueError,KeyError):

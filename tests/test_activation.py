@@ -3,6 +3,51 @@ import sys,unittest
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'tools'))
 from activation import report
 class Activation(unittest.TestCase):
+    def test_skip_recovery(self):
+        r=report(['PAVE skip=3 gate=3 frame=10\n','PAVE skip=3 gate=4 frame=70\n',
+                  'PAVE skip=3 gate=4 frame=71\n','PAVE skip=3 gate=-1 frame=77\n',
+                  'PAVE draw=3 frame=82 faces=3\n'])
+        family=r['paving']['families']['3']
+        self.assertEqual(family['first_skip'],dict(shader_warmup=10,height_map=70))
+        self.assertTrue(family['submitted'])
+        self.assertEqual(r['bad_rows'],1)
+    def test_first_pool(self):
+        r=report(['POOL draw=0 frame=1 faces=34\n','POOL draw=1 frame=2 faces=34\n',
+                  'POOL draw=1 frame=3 faces=58\n','POOL draw=1 frame=4 faces=0\n'])
+        self.assertEqual(r['effects']['POOL'],dict(draw=1,frame=2,triangles=34))
+        self.assertEqual(r['bad_rows'],2)
+    def test_paving_candidates_and_build(self):
+        rows=['PAVE candidate=1 ps=546f0258 wide=AbCd frame=50\n',
+              'PAVE built=2120 frame=51\n','PAVE draw=1 frame=52 faces=4']
+        r=report(rows)
+        self.assertEqual(r['bad_rows'],0)
+        self.assertNotIn('PAVE',r['effects'])
+        p=r['paving']
+        self.assertEqual(p['built'],dict(frame=51,words=2120))
+        self.assertEqual(p['families']['1'],dict(submitted=False,
+                         candidate=dict(frame=50,ps='546f0258',wide='0000abcd')))
+    def test_paving_first_draw_per_family(self):
+        r=report(['PAVE candidate=1 ps=546f0258 wide=abcd frame=50\n',
+                  'PAVE candidate=2 ps=11111111 wide=beef frame=53\n',
+                  'PAVE draw=1 frame=82 faces=48\n','PAVE draw=3 frame=83 faces=12\n',
+                  'PAVE draw=1 frame=90 faces=99\n','PAVE failed=restore\n'])
+        self.assertEqual(r['bad_rows'],0)
+        f=r['paving']['families']
+        self.assertTrue(f['1']['submitted'])
+        self.assertEqual(f['1']['first_draw'],dict(frame=82,faces=48))
+        self.assertFalse(f['2']['submitted'])
+        self.assertEqual(f['3'],dict(submitted=True,first_draw=dict(frame=83,faces=12)))
+        self.assertEqual(r['paving']['failures'],['restore'])
+    def test_paving_failure_and_reset(self):
+        rows=['PAVE failed=shader\n','PAVE draw=0 frame=4 faces=7\n',
+              'PAVE draw=4 frame=4 faces=7\n','PAVE draw=1 frame=4 faces=0\n',
+              'PAVE draw=2 frame=1\n','PAVE candidate=2 ps=xyz wide=3 frame=10\n',
+              'PAVE built=0 frame=22\n','PAVE failed=other\n',
+              'PAVE candidate=1 draw=1 frame=11 faces=5\n']
+        r=report(rows)
+        self.assertEqual(r['bad_rows'],8)
+        self.assertEqual(r['paving'],dict(failures=['shader']))
+        self.assertNotIn('paving',report(rows+['module gfx_y6.dll: b\n']))
     def test_latest(self):
         r=report(['модуль gfx_roma01.dll: a\n','RELIEF draw=ee03349 faces=28 out=64512 color=0\n',
                   'модуль gfx_y6.dll: b\n'])

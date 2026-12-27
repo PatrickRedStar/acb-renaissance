@@ -2,11 +2,11 @@
 import argparse, hashlib, json, os, re, subprocess, sys
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1]
-FIXTURES=('stone','roof','basestone','marble','eaves','atmos')
-SOURCES=('tests/stone.c','tests/adapter.c','tests/bridge.c','tests/atmos.c',
+FIXTURES=('stone','roof','basestone','marble','eaves','atmos','paving')
+SOURCES=('tests/stone.c','tests/paving_gpu.c','tests/test_paving.py','tests/adapter.c','tests/bridge.c','tests/atmos.c',
          'tests/run.sh','tests/launch.sh','tests/test_lab.py','tests/lab_suite.py',
          'tools/next.py','tools/build.py')
-FILES=tuple(n+'.exe' for n in FIXTURES)+('gfx_lab.dll','run.sh','launch.sh',
+FILES=tuple(n+'.exe' for n in FIXTURES)+('wide.ps','soft.ps','test.ps','test.vs','gfx_lab.dll','run.sh','launch.sh',
     '3ca97557.vs','4d76bef0.vs','90aab900.ps','gfx_hd/grit.tex')+tuple(
     'gfx_hd/w_'+key+'.tex' for key in ('fc1f7b74','0ee03349','8cf6cf8c','4ca101b6','a9ad9535'))
 
@@ -37,6 +37,16 @@ def check(lab,dist):
 def interpret(name,text):
     rows=text.strip().splitlines()
     require(rows and rows[-1]=='PASS' and not any('FAIL' in x for x in rows),'No clean PASS in '+name)
+    if name=='paving':
+        require(len(rows)==6 and rows[0]=='created wide soft' and rows[1][6:]==rows[4][6:],
+                'Missing shader creation, duplicate row or unstable readback')
+        for line,kind,goal in zip(rows[1:5],('recess','ridge','far','repeat'),
+                                 ((51,42,193),(213,210,47),(190,210,193),(51,42,193))):
+            fields=line.split()
+            require(len(fields)==4 and fields[0]==kind and
+                    all(abs(int(n)-target)<=tol for n,target,tol in zip(fields[1:],goal,(1,1,0))),
+                    'Unexpected paving pixels')
+        return {'created':2,'pixel_cases':4}
     if name=='atmos':
         wanted=('open','blocked-source','foreground','half-source','day','stale','repeat')
         require(tuple(row.split(' ',1)[0] for row in rows[:-1])==wanted,'Missing INTZ scene')

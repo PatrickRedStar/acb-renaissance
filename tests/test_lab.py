@@ -79,6 +79,10 @@ def prepare(work, game, lab):
     for name in ("waft.h", "waft_code.h", "waft_math.h"):
         if sha(g / name) != sha(ROOT / "next/light" / name):
             raise ValueError("Atmosphere sources changed. Rebuild next first.")
+    for layer, headers in (("paving", ("paving_d9.h", "paving_shader.h")), ("pools", ("pools.h",))):
+        for name in headers:
+            if layer in info["layers"] and sha(g / name) != sha(ROOT / "next" / layer / name):
+                raise ValueError(f"{layer} sources changed. Rebuild next first.")
     if sha(g / "plug.sh") != sha(ROOT / "upstream/gfx/plug.sh"):
         raise ValueError("Unexpected plugin build script")
     lab.mkdir(mode=0o700,parents=True)
@@ -108,13 +112,24 @@ def prepare(work, game, lab):
     subprocess.run(["i686-w64-mingw32-gcc", "-O2", "-Wall", "-Werror", "-msse2",
                     "-mfpmath=sse", "-static", HERE / "atmos.c",
                     "-ld3d9", "-luser32", "-o", lab / "atmos.exe"], check=True)
+    if "paving" not in info["layers"]:
+        raise ValueError("Full lab also requires the paving layer")
+    fragments=runpy.run_path(str(HERE / "test_paving.py"))
+    with tempfile.TemporaryDirectory(dir=work) as t:
+        temp=Path(t)
+        fragments["compile_fragments"](temp,[str(game / "gfx_sh/11120388.ps")])
+        for name in ("wide.ps","soft.ps","test.ps","test.vs"):
+            shutil.copyfile(temp / name, lab / name)
+    subprocess.run(["i686-w64-mingw32-gcc", "-O2", "-Wall", "-Werror", "-msse2",
+                    "-mfpmath=sse", "-static", HERE / "paving_gpu.c", "-ld3d9", "-luser32",
+                    "-o",lab / "paving.exe"], check=True)
     for name in ("run.sh","launch.sh"):
         shutil.copy(HERE / name, lab / name)
     suite = runpy.run_path(str(HERE / "lab_suite.py"))
     info = suite["snapshot"](lab, work / "dist")
     (lab / "lab-build.json").write_text(json.dumps(info, indent=2))
     print("Built stone.exe (28 faces), roof.exe (216 faces, COLOR0), "
-          "basestone.exe (238 faces), marble.exe (54 faces, COLOR0), eaves.exe (236 faces, COLOR0), atmos.exe (INTZ). No runtime started.")
+          "basestone.exe (238 faces), marble.exe (54 faces, COLOR0), eaves.exe (236 faces, COLOR0), atmos.exe (INTZ), paving.exe (SM3). No runtime started.")
 
 
 if __name__ == "__main__":

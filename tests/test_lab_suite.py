@@ -21,6 +21,11 @@ class TestLab(unittest.TestCase):
             with self.assertRaises(ValueError):suite.interpret('stone',REPORT.replace(x,'missing'))
         with self.assertRaises(ValueError):suite.interpret('stone',REPORT+REPORT)
         with self.assertRaises(ValueError):suite.interpret('stone','FAIL\n'+REPORT)
+    def test_paving(self):
+        raw='created wide soft\nrecess 51 42 193\nridge 213 210 47\nfar 190 210 193\nrepeat 51 42 193\nPASS\n'
+        self.assertEqual(suite.interpret('paving',raw)['pixel_cases'],4)
+        for token in ['wide','recess','47','190','repeat 51']:
+            with self.assertRaises(ValueError):suite.interpret('paving',raw.replace(token,'0'))
     def test_atmos(self):
         s='open\nblocked-source\nforeground\nhalf-source\nday\nstale\nrepeat\nPASS\n'
         self.assertEqual(suite.interpret('atmos',s)['scenes'],7)
