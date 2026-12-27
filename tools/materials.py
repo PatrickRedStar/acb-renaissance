@@ -1,0 +1,76 @@
+#!/usr/bin/env python3
+"""Aggregate geometry candidates in one local y6 capture session. CPU only."""
+import argparse
+from collections import Counter
+import json
+from pathlib import Path
+import re
+from activation import KEYS
+from evidence import frame_rows
+
+ROOT=Path(__file__).resolve().parents[1]
+SURFACES=ROOT/'next/surfaces'
+VS={'3ca97557','4d76bef0'}
+RECORDED_PS='4ed5e883'
+
+def selectors():
+    header=(SURFACES/'stone_budget.h').read_text()
+    pairs=re.findall(r'\{0x([0-9a-f]{8})u,0x([0-9a-f]{8})u,',header)
+    if len(pairs)!=len(KEYS) or {k for n,k in pairs}!=set(KEYS):
+        raise ValueError('Material list changed. Check selectors and activation keys.')
+    limit=re.search(r'#define SW_MAXF (\d+)',(SURFACES/'stone_mesh.h').read_text())
+    if not limit:raise ValueError('Missing face limit')
+    return {k:n for n,k in pairs},int(limit[1])
+
+def aggregate(files):
+    normal,limit=selectors()
+    stats={k:dict(name=KEYS[k],normal=v,bound=0,candidates=0,frames=0,
+                  other_vs=0,other_ps=0,over_limit=0,faces=Counter()) for k,v in normal.items()}
+    seen={}
+    indexed=missing=partial=covered=total=0
+    per_frame=Counter()
+    for path in files:
+        (frame,expected,digest),rows,lost=frame_rows(path)
+        sig=(expected,digest)
+        if frame in seen:
+            if seen[frame]!=sig:raise ValueError('Conflicting snapshots. Keep runs separate.')
+            continue
+        seen[frame]=sig
+        indexed+=len(rows)
+        missing+=lost
+        partial+=int(lost>0)
+        hits=set()
+        count=0
+        for _,n,vs,ps,hd,s0,s1,_ in rows:
+            if hd&3!=3 or normal.get(s1)!=s0:continue
+            entry=stats[s1]
+            entry['bound']+=1
+            if vs not in VS:entry['other_vs']+=1
+            elif ps!=RECORDED_PS:entry['other_ps']+=1
+            elif not 1<=n<=limit:entry['over_limit']+=1
+            else:
+                entry['candidates']+=1
+                entry['faces'][n]+=1
+                count+=1
+                hits.add(s1)
+        for k in hits:stats[k]['frames']+=1
+        covered+=bool(hits)
+        per_frame[count]+=1
+        total+=count
+    if not seen:raise ValueError('No *.draws.gz snapshots')
+    for s in stats.values():
+        s['common_triangles']=dict(sorted(s.pop('faces').items(),key=lambda x:(-x[1],x[0]))[:5])
+    return dict(note='y6 slot, recorded shader and triangle matches only. Runtime checks and visibility pending.',
+                snapshots=len(seen),incomplete=partial,missing_rows=missing,indexed=indexed,
+                frames_with_candidates=covered,candidates=total,
+                candidate_count_histogram=dict(sorted(per_frame.items())),profiles=stats)
+
+if __name__=='__main__':
+    cli=argparse.ArgumentParser(description=__doc__)
+    cli.add_argument('folder',type=Path)
+    cli.add_argument('--prefix',default='',help='Filename prefix of a single run')
+    cli.add_argument('--limit',type=int)
+    args=cli.parse_args()
+    if args.limit is not None and args.limit<1:cli.error('Expected a positive limit')
+    files=sorted(p for p in args.folder.glob('*.draws.gz') if p.name.startswith(args.prefix) and p.is_file())
+    print(json.dumps(aggregate(files[:args.limit]),indent=2))

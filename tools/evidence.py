@@ -11,6 +11,13 @@ from pathlib import Path
 
 
 TARGET = dict(s0="37b3f468", s1="0ee03349", vs="3ca97557", triangles=28)
+# drawlist.py writes d[3] (ticks, decimal) at parts[5], then d[5] (hex) at
+# parts[6]. The legacy writer used 0 for DIP, with no topology byte. In
+# upstream/gfx/d3d9.c DIP calls enter9(...,2,t,n) and telemetry.h packs
+# kind | (t << 8). Require TRIANGLELIST (4) for that format. Bare 2 meant
+# DIPUP in the old format. It must not be interpreted as a modern DIP.
+LEGACY_DIP = 0
+DIP_TRIANGLELIST = (4 << 8) | 2
 
 
 def frame_rows(path):
@@ -41,8 +48,7 @@ def frame_rows(path):
             hd = int(parts[17], 16)
             ps, vs, s0, s1, s2 = (f"{int(parts[i],16):08x}" for i in (8,10,20,21,22))
             kind = int(parts[6], 16)
-            # Old captures have no primitive-type byte. New captures use 4 for TRIANGLELIST.
-            if (kind & 255) == 0 and (kind >> 8) in (0,4):
+            if kind in (LEGACY_DIP, DIP_TRIANGLELIST):
                 rows.append((draw, int(parts[2]), vs, ps, hd, s0, s1, s2))
     return (frame, expected, digest.digest()), rows, expected - recorded
 
@@ -77,7 +83,7 @@ def snapshots(folders):
     numbers = set()
     pairs = defaultdict(list)
     exact, secondary = [], []
-    missing = incomplete = total = 0
+    missing = incomplete = total = indexed = 0
     for path in paths:
         key, rows, lost = frame_rows(path)
         if key in seen:
@@ -90,6 +96,7 @@ def snapshots(folders):
         missing += lost
         incomplete += int(lost > 0)
         total += expected
+        indexed += len(rows)
         for draw, triangles, vs, ps, hd, s0, s1, s2 in rows:
             hit = (frame, draw, ps, vs, triangles, path.name)
             if (hd & 3) == 3 and int(s0,16) and int(s1,16):
@@ -105,7 +112,8 @@ def snapshots(folders):
     return {
         "snapshots": dict(files=len(paths), distinct_frames=len(numbers),
                           duplicates=len(paths)-len(seen), partial_frames=incomplete,
-                          declared_draws=total, recorded_draws=total-missing, missing_draws=missing),
+                          declared_draws=total, recorded_draws=total-missing, missing_draws=missing,
+                          indexed_candidates=indexed),
         "target": TARGET,
         "exact": summary(exact),
         "same_texture_in_s2": summary(secondary),
@@ -158,7 +166,8 @@ def main():
             report["timing_by_module"] = timing(args.timing)
         report["notes"] = [
             "Один сеанс. Копии с тем же кадром, заголовком и строками учтены один раз. В неполных кадрах подсчитаны только сохранившиеся вызовы.",
-            "Номера draw взяты из drawlist.py с нуля. Для trace9.py прибавьте 1. В архиве без типа примитива принято обозначение треугольников из drawlist.",
+            "Номера draw взяты из drawlist.py с нуля. Для trace9.py прибавьте 1.",
+            "В новых записях выбран 0x402 (DIP, TRIANGLELIST). В старых принят DIP с кодом 0. Тип примитива для него не записан.",
             "Отбор по индексированным вызовам и маске HD. Слот s2 подсчитан отдельно. Наблюдаемый PS мог быть подменён модом.",
             "Пары ранжированы по числу разных кадров, затем вызовов. Привязка не доказывает выборку, видимость, слой, пригодность меша или связь с конкретным пикселем.",
             "Интервалы между возвратами Present и время GPU приведены отдельно в мс. Перцентили линейные, учтены положительные измерения. Пороги строгие.",

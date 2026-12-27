@@ -29,7 +29,7 @@ typedef struct {
 typedef struct {
     SwU8 border[SW_MAXF]; /* Bit j corresponds to the edge opposite corner j. */
     SwU8 pinned[SW_MAXF]; /* Incident to an open edge anywhere in the fan. */
-    int courses,panels;
+    int courses,panels,trim;
     float lo[3], hi[3];
     int div,vpf,ipf,vertices,indices;
 } SwPlan;
@@ -61,7 +61,7 @@ static int swResolution(unsigned faces,SwPlan *p) {
 }
 static int swPlan(const SwInput *in, SwPlan *p) {
     static struct SwEdge { unsigned key; int id; } edges[8192];
-    p->courses=p->panels=0;
+    p->courses=p->panels=p->trim=0;
     if(!swResolution(in->faces,p)) return 0;
     for(int q=0;q<8192;q++) edges[q].key=0;
     if (in->count<3 || in->count>SW_LIMIT) return 0;
@@ -142,6 +142,14 @@ static float swDist2(const SwPlan *p,const float *eye) {
    0.55..0.69. Keep grooves flat, raise panels over a smooth shoulder,
    then flatten the highest relief. Never add a lip at an open edge. */
 static float swPanel(float h) { return swEase((h-.56f)/.22f); }
+/* On straight trims most of the field lies within a few levels of
+   0.58. Keep those broad planes still. Two soft steps pick out the
+   shoulder and narrower crown. The 1:8 ornamental strip uses a gentler
+   single ramp to avoid turning the carving into a row of sharp ridges. */
+static float swTrim(float h,int narrow) {
+    if(narrow) return swEase((h-.56f)/.31f);
+    return .57f*swEase((h-.59f)/.085f)+.43f*swEase((h-.685f)/.115f);
+}
 /* Only for the verified tiled material. Four courses in the height
    field, a pronounced low point near the last sample of each quarter.
    A tile starts proud of the seam and loses height under the next row. */
@@ -225,7 +233,8 @@ static int swFace(const SwInput *in,const SwPlan *p,const SwU8 *map,
             float h=swMap(map,out->uv[0],out->uv[1]);
             /* Keep the original surface at mortar level, including seams. */
             float shape=p->courses ? swCourse(h,out->uv[1]) :
-                        p->panels ? swPanel(h) : swEase((h-.50f)*2.f);
+                        p->panels ? swPanel(h) :
+                        p->trim ? swTrim(h,p->trim==2) : swEase((h-.50f)*2.f);
             float rise=shape*swEase(.5f*ramp);
             if(lip) {
                 /* Read ten texels into this course. Preserve the dark gaps

@@ -5,16 +5,22 @@
 #define SW_ACTIVE 4
 #define SW_PROBES 8
 #define SW_HOLD 6
-#define SW_KINDS 6
-typedef struct { unsigned normal, key; float height, outer, ramp; } SwMaterial;
-static const SwMaterial swMat[SW_KINDS]={
-    {0xc3e1033cu,0xfc1f7b74u,.035f,13.f,6.f},
-    {0x37b3f468u,0x0ee03349u,.020f, 8.f,4.f},
-    {0xf56101c5u,0x8cf6cf8cu,.012f, 7.f,3.f},
-    {0x600bb116u,0x4ca101b6u,.006f, 6.f,3.f},
-    {0xc0998276u,0xa9ad9535u,.014f, 9.f,4.f},
-    {0x678e2727u,0xf1349b86u,.018f, 8.f,4.f}
+enum { SW_STONE,SW_TILES,SW_DOOR,SW_TRIM,SW_ORNAMENT };
+typedef struct { unsigned normal, key; float height, outer, ramp; int form; } SwMaterial;
+static const SwMaterial swMat[]={
+    {0xc3e1033cu,0xfc1f7b74u,.035f,13.f,6.f,SW_TILES},
+    {0x37b3f468u,0x0ee03349u,.020f, 8.f,4.f,SW_STONE},
+    {0xf56101c5u,0x8cf6cf8cu,.012f, 7.f,3.f,SW_STONE},
+    {0x600bb116u,0x4ca101b6u,.006f, 6.f,3.f,SW_STONE},
+    {0xc0998276u,0xa9ad9535u,.014f, 9.f,4.f,SW_STONE},
+    {0x678e2727u,0xf1349b86u,.018f, 8.f,4.f,SW_DOOR},
+    {0xd8486d16u,0x9f798707u,.021f,10.f,5.f,SW_TRIM},
+    {0x6bd034a2u,0x8e294ee9u,.016f, 9.f,5.f,SW_TRIM},
+    {0xaa5cbaedu,0x0567e7f1u,.016f, 8.f,4.f,SW_DOOR},
+    {0xde07949bu,0xb1ac1478u,.012f, 8.f,4.f,SW_ORNAMENT}
 };
+enum { SW_KINDS=sizeof(swMat)/sizeof(*swMat) };
+typedef char SwKeyBits[SW_KINDS<=32 ? 1 : -1];
 static int swClass(unsigned n,unsigned k) {
     for(int i=0;i<SW_KINDS;i++) if(swMat[i].normal==n && swMat[i].key==k) return i;
     return -1;

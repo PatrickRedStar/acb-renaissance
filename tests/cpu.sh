@@ -12,6 +12,8 @@ for source in tests/pools.c tests/paving_state.c tests/mesh.c tests/courses.c te
 done
 python3 -B next/light/test_light.py
 if [[ -f tests/test_package.py ]]; then python3 -B tests/test_package.py; fi
+python3 -B tests/test_evidence.py
+python3 -B tests/test_materials.py
 python3 -B tests/test_selector.py
 python3 -B tests/test_compare_frames.py
 python3 -B tests/test_paving.py

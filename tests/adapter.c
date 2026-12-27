@@ -17,6 +17,22 @@ static float sq(float x) { return sqrtf(x); }
 enum { faces=216, expected_vertices=33048, expected_faces=55296, expected_bit=1 }; /* D=16 */
 #define TARGET_NORMAL 0xc3e1033cu
 #define TARGET_KEY 0xfc1f7b74u
+#elif defined(TRIM2_TEST)
+enum { faces=76, expected_vertices=33060, expected_faces=59584, expected_bit=64 }; /* D=28 */
+#define TARGET_NORMAL 0xd8486d16u
+#define TARGET_KEY 0x9f798707u
+#elif defined(TRIM1_TEST)
+enum { faces=160, expected_vertices=33600, expected_faces=57760, expected_bit=128 }; /* D=19 */
+#define TARGET_NORMAL 0x6bd034a2u
+#define TARGET_KEY 0x8e294ee9u
+#elif defined(DOOR2_TEST)
+enum { faces=336, expected_vertices=30576, expected_faces=48384, expected_bit=256 }; /* D=12 */
+#define TARGET_NORMAL 0xaa5cbaedu
+#define TARGET_KEY 0x0567e7f1u
+#elif defined(ORNAMENT_TEST)
+enum { faces=88, expected_vertices=33264, expected_faces=59488, expected_bit=512 }; /* D=26 */
+#define TARGET_NORMAL 0xde07949bu
+#define TARGET_KEY 0xb1ac1478u
 #elif defined(DOOR_TEST)
 enum { faces=22, expected_vertices=26950, expected_faces=50688, expected_bit=32 }; /* D=48 */
 #define TARGET_NORMAL 0x678e2727u

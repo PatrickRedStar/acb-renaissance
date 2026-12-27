@@ -103,6 +103,35 @@ static void ndFlower(V *v,const NdRoot *r,float a) {
     }
     ndDome(v,r,cx,cy,h,.34f*radius,.34f*radius,.008f,a,0xdf7826u,0);
 }
+/* Two staggered whorls share a root. The narrow upright leaves keep
+   a silhouette above the splayed outer leaves seen from street level.
+   Each blade shares the existing 5-vertex strip layout and wind fade. */
+static int ndIsHerb(const NdRoot *r) {
+    return r->blossom && (r->hash&0x200u);
+}
+static void ndHerb(V *v,const NdRoot *r,float a) {
+    DWORD tint=(r->hash&0x10000u)?0xc7db7du:0x9bc996u;
+    for(int j=0;j<ND_FLOWER;j++,v+=5) {
+        int inner=j>=7;
+        float t=a+.8975979f*(j%7)+(inner?.44879895f:0.f);
+        float dx=sinf_(t),dy=sinf_(t+1.57079633f);
+        float q=ndRatio(ndHash(r->hash^(DWORD)(j+1)),15);
+        float span=r->radius*(inner?.49f:1.f)*(.77f+.23f*q);
+        float rise=r->height*(inner?1.f:.55f)*(.76f+.24f*q);
+        for(int i=0;i<5;i++){
+            int tip=i==4,mid=i==2 || i==3;
+            float b=tip?1.f:mid?.39f:.015f;
+            float side=tip?0.f:(i&1?1.f:-1.f)*(mid?.20f:.036f)*r->radius;
+            float z=tip?rise*(inner?1.f:.77f):mid?rise*(inner?.71f:.87f):-.009f;
+            /* Slight twist and pale tips, independent of the camera. */
+            float turn=(q-.5f)*b*b*span*.42f;
+            float nx=tip && !inner?.384f:inner?-.80f:-.60f;
+            float nz=tip && !inner?.923f:inner?.60f:.80f;
+            ndVertex(v+i,r,dx*b*span-dy*(side+turn),dy*b*span+dx*(side+turn),z,
+                     tint,(tip?1.06f:mid?.85f:.47f)*(.88f+.12f*q),dx*nx,dy*nx,nz);
+        }
+    }
+}
 static int ndRoot(NdRoot *r,const V *grass,int cellX,int cellY) {
     /* First two vertices straddle the original barycentric point.
        Y6 buries them 15 mm below that point to hide the grass seam. */
@@ -122,7 +151,10 @@ static int ndRoot(NdRoot *r,const V *grass,int cellX,int cellY) {
        margins, and keep low stones in the sparser patches. */
     float bladeHeight=grass[4].p[2]*(1.f/262136.f)-z;
     r->blossom=(h&0x100) && bladeHeight>.105f;
-    if (r->blossom) {
+    if (ndIsHerb(r)) {
+        r->radius=.069f+.039f*ndRatio(h,11);
+        r->height=.141f+.069f*ndRatio(h,20);
+    } else if (r->blossom) {
         r->radius=.022f+.011f*ndRatio(h,11);
         r->height=.190f+.116f*ndRatio(h,20);
     } else {
@@ -147,7 +179,8 @@ static int ndBuild(V *buf,int capacity,int count,int cellX,int cellY,const float
         if (rows+n>limit || (nbn && covered(world,r.x,r.y,r.z,r.height+.020f))) continue;
         V *out=buf+(count+rows)*5;
         float a=ndRatio(r.hash,12)*6.28318531f;
-        if (r.blossom) ndFlower(out,&r,a);
+        if (ndIsHerb(&r)) ndHerb(out,&r,a);
+        else if (r.blossom) ndFlower(out,&r,a);
         else ndDome(out,&r,0,0,0,r.radius,r.radius*(.65f+.27f*ndRatio(r.hash,10)),
                     r.height,a,(r.hash&0x10000u)?0xd8b69cu:0xc2b8ccu,1);
         rows+=n;

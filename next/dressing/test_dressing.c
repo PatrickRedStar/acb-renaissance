@@ -96,7 +96,34 @@ static double cpu(void) {
     CHECK(!clock_gettime(CLOCK_THREAD_CPUTIME_ID,&t));
     return t.tv_sec*1e6+t.tv_nsec/1000.;
 }
+static void variants(void) {
+    const unsigned xy[][3]={{728,12,0x096eb110u},{468,7,0x7ff6080eu},{968,20,0xeb4bf304u}};
+    for(int kind=0;kind<3;kind++){
+        float x=(xy[kind][0]+.25f)/256.f,y=(xy[kind][1]+.25f)/256.f;
+        for(int j=0;j<5;j++) {
+            data[j]=(V){{(x+(j&1?.005f:-.005f))*262136.f,y*262136.f,
+                         (j==4?.212f:-.015f)*262136.f},0xb1fe7f7f,0x337f7ffe,
+                         0xffe6d3bc,0x663344ab,0x93950000};
+        }
+        NdRoot root;
+        CHECK(ndRoot(&root,data,0,0)>=0 && root.hash==xy[kind][2]);
+        CHECK(ndIsHerb(&root)==(kind==2) && root.blossom==(kind!=1));
+        int rows=ndBuild(data,END,1,0,0,world);
+        CHECK(rows==(kind==1?ND_PEBBLE:ND_FLOWER));
+        float peak[3]={-1,-1,-1};
+        for(int i=0;i<rows*5;i++){
+            V *v=data+5+i;
+            for(int j=0;j<3;j++){
+                float h=v->p[2]/262136.f-ndFade(3.f+5.5f*j,1)*((v->ao>>8)&255)*(.415f/255.f);
+                if(h>peak[j]) peak[j]=h;
+            }
+        }
+        CHECK(peak[0]>peak[1] && peak[1]>0 && peak[2]<0);
+        printf("dressing %d peak mm %.2f / %.2f / %.2f\n",kind,peak[0]*1000,peak[1]*1000,peak[2]*1000);
+    }
+}
 int main(void) {
+    variants();
     for(int kind=-1;kind<=1;kind++) {
         roots(kind);
         int n=generate(END);
@@ -138,6 +165,6 @@ int main(void) {
     for(int i=0;i<250;i++) sum+=ndBuild(data,END,GRASS,-1,-2,world);
     double elapsed=cpu()-start;
     CHECK(sum==224*250);
-    printf("PASS. 16 plants, 16 stones and mixed cases. Peak 1120 vertices, 672 triangles. CPU %.1f us/full cell.\n",elapsed/250);
+    printf("PASS. Flowers, herbs, pebbles and mixed cells. Peak 1120 vertices, 672 triangles. CPU %.1f us/full cell.\n",elapsed/250);
     return 0;
 }

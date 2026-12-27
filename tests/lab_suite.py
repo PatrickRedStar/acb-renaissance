@@ -2,13 +2,15 @@
 import argparse, hashlib, json, os, re, subprocess, sys
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1]
-FIXTURES=('stone','roof','basestone','marble','eaves','door','atmos','paving')
-SOURCES=('tests/stone.c','tests/paving_gpu.c','tests/test_paving.py','tests/adapter.c','tests/bridge.c','tests/atmos.c',
+FIXTURES=('stone','roof','basestone','marble','eaves','door','trim2','trim1','door2','ornament',
+          'atmos','paving','dressing')
+SOURCES=('tests/stone.c','tests/dressing_gpu.c','tests/paving_gpu.c','tests/test_paving.py','tests/adapter.c','tests/bridge.c','tests/atmos.c',
          'tests/run.sh','tests/launch.sh','tests/test_lab.py','tests/lab_suite.py',
          'tools/next.py','tools/build.py')
 FILES=tuple(n+'.exe' for n in FIXTURES)+('wide.ps','soft.ps','test.ps','test.vs','gfx_lab.dll','run.sh','launch.sh',
-    '3ca97557.vs','4d76bef0.vs','90aab900.ps','gfx_hd/grit.tex')+tuple(
-    'gfx_hd/w_'+key+'.tex' for key in ('fc1f7b74','0ee03349','8cf6cf8c','4ca101b6','a9ad9535','f1349b86'))
+    '3ca97557.vs','4d76bef0.vs','6ee815b7.vs','90aab900.ps','gfx_hd/grit.tex')+tuple(
+    'gfx_hd/w_'+key+'.tex' for key in ('fc1f7b74','0ee03349','8cf6cf8c','4ca101b6','a9ad9535','f1349b86',
+                                            '9f798707','8e294ee9','0567e7f1','b1ac1478'))
 
 def require(ok,reason):
     if not ok: raise ValueError(reason)
@@ -37,6 +39,16 @@ def check(lab,dist):
 def interpret(name,text):
     rows=text.strip().splitlines()
     require(rows and rows[-1]=='PASS' and not any('FAIL' in x for x in rows),'No clean PASS in '+name)
+    if name=='dressing':
+        require(len(rows)==4,'Missing dressing silhouettes')
+        result={}
+        for kind,row in zip(('flower','stone','herb'),rows):
+            m=re.fullmatch(kind+r' near=(\d+) half=(\d+) hidden=(\d+) repeat=(\d+)',row)
+            require(m,'Invalid dressing sample')
+            near,half,hidden,repeat=map(int,m.groups())
+            require(near==repeat and near>half>0 and hidden==0,'Unstable dressing silhouette')
+            result[kind]={'near':near,'half':half}
+        return result
     if name=='paving':
         require(len(rows)==6 and rows[0]=='created wide soft' and rows[1][6:]==rows[4][6:],
                 'Missing shader creation, duplicate row or unstable readback')

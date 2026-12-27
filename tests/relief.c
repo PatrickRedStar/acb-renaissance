@@ -63,24 +63,28 @@ static void validate(unsigned n) {
     }
     printf("input=%u divisions=%d vertices=%d triangles=%d matched=%d raised=%d\n",n,d,plan.vertices,plan.indices/3,matched,raised);
 }
-static void door(int nx,int ny) {
+static void facade(int nx,int ny,int trim,float cap) {
     grid(nx,ny);
     /* One atlas repeat, synthetic rectangular mesh. */
     for(int y=0;y<=ny;y++) for(int x=0;x<=nx;x++){
         SwVertex *v=&src.v[y*(nx+1)+x];
         v->uv[0]=x/(16.f*nx); v->uv[1]=y/(16.f*ny);
     }
-    CHECK(swPlan(&src,&plan) && !plan.panels && !plan.courses);
-    plan.panels=1;
+    CHECK(swPlan(&src,&plan) && !plan.panels && !plan.courses && !plan.trim);
+    plan.panels=!trim; plan.trim=trim;
+    CHECK(swTrim(.59f,0)==0.f && swTrim(.81f,0)==1.f && swTrim(.90f,1)==1.f);
+    CHECK(fabsf(swTrim(.68f,0)-.57f)<.00001f);
+    for(int k=1;k<=255;k++) for(int narrow=0;narrow<2;narrow++)
+        CHECK(swTrim(k/255.f,narrow)>=swTrim((k-1)/255.f,narrow));
     CHECK(swPanel(.56f)==0.f && fabsf(swPanel(.67f)-.5f)<.00001f && swPanel(.8f)==1.f);
     int raised=0,seams=0,border=0;
     for(int f=0;f<(int)src.faces;f++){
         SwVertex *v=vertices+plan.vpf*f;
-        CHECK(swFace(&src,&plan,heights,f,.018f,v,indices+plan.ipf*f)==0);
+        CHECK(swFace(&src,&plan,heights,f,cap,v,indices+plan.ipf*f)==0);
         for(int i=0;i<plan.vpf;i++) {
             float shift=-v[i].delta[1];
-            CHECK(shift>=0 && shift<=.01801f);
-            if(shift>.009f) raised++;
+            CHECK(shift>=0 && shift<=cap+.00001f);
+            if(shift>.5f*cap) raised++;
             if(v[i].p[0]<.00001f || v[i].p[2]<.00001f ||
                v[i].p[0]>nx*.5f-.00001f || v[i].p[2]>ny*.5f-.00001f) {
                 CHECK(shift==0); border++;
@@ -94,9 +98,9 @@ static void door(int nx,int ny) {
     }
     CHECK(raised>0 && border>0 && seams>0);
     if(src.faces==22) CHECK(plan.vertices==26950 && plan.indices==50688*3);
-    printf("DOOR input=%u vertices=%d triangles=%d matched=%d pinned=%d over9mm=%d\n",
-           src.faces,plan.vertices,plan.indices/3,seams,border,raised);
-    CHECK(swPlan(&src,&plan) && !plan.panels);
+    printf("FACADE trim=%d input=%u vertices=%d triangles=%d matched=%d pinned=%d over_half=%d\n",
+           trim,src.faces,plan.vertices,plan.indices/3,seams,border,raised);
+    CHECK(swPlan(&src,&plan) && !plan.panels && !plan.trim);
 }
 int main(int argc,char **argv){
     for(int i=0;i<65536;i++) heights[i]=(unsigned char)((i*13+(i>>8)*29)&255);
@@ -110,7 +114,8 @@ int main(int argc,char **argv){
         CHECK(plan.vertices<=SW_NV && plan.indices<=SW_NI);
     }
     CHECK(!swResolution(0,&plan) && !swResolution(SW_MAXF+1,&plan));
-    door(2,2); door(11,1); door(4,6); door(1,31);
+    facade(2,2,0,.018f); facade(11,1,0,.018f); facade(4,6,0,.018f); facade(1,31,0,.018f);
+    facade(19,2,1,.021f); facade(10,8,1,.016f); facade(12,14,0,.016f); facade(11,4,2,.012f);
     unsigned profiles[]={2,28,54,86,151,216,225,236,238,253,394,613,768};
     for(unsigned i=0;i<sizeof profiles/sizeof profiles[0];i++) validate(profiles[i]);
     src.faces=SW_MAXF+1;CHECK(!swPlan(&src,&plan));

@@ -20,11 +20,14 @@ import tempfile
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
-SHADERS = {"3ca97557.vs": 417, "4d76bef0.vs": 420, "90aab900.ps": 1145}
-MAPS = ("w_fc1f7b74.tex", "w_0ee03349.tex", "w_8cf6cf8c.tex", "w_4ca101b6.tex", "w_a9ad9535.tex", "w_f1349b86.tex", "grit.tex")
+SHADERS = {"3ca97557.vs": 417, "4d76bef0.vs": 420, "90aab900.ps": 1145, "6ee815b7.vs": 463}
+MAPS = ("w_fc1f7b74.tex", "w_0ee03349.tex", "w_8cf6cf8c.tex", "w_4ca101b6.tex", "w_a9ad9535.tex", "w_f1349b86.tex",
+        "w_9f798707.tex", "w_8e294ee9.tex", "w_0567e7f1.tex", "w_b1ac1478.tex", "grit.tex")
 PROGRAMS = (("stone.exe", []), ("roof.exe", ["-DROOF_TEST=1"]),
             ("basestone.exe", ["-DBASESTONE_TEST=1"]), ("marble.exe", ["-DMARBLE_TEST=1"]),
-            ("eaves.exe", ["-DEAVES_TEST=1"]), ("door.exe", ["-DDOOR_TEST=1"]))
+            ("eaves.exe", ["-DEAVES_TEST=1"]), ("door.exe", ["-DDOOR_TEST=1"]),
+            ("trim2.exe", ["-DTRIM2_TEST=1"]), ("trim1.exe", ["-DTRIM1_TEST=1"]),
+            ("door2.exe", ["-DDOOR2_TEST=1"]), ("ornament.exe", ["-DORNAMENT_TEST=1"]))
 
 
 def local_data(game, lab):
@@ -123,13 +126,17 @@ def prepare(work, game, lab):
     subprocess.run(["i686-w64-mingw32-gcc", "-O2", "-Wall", "-Werror", "-msse2",
                     "-mfpmath=sse", "-static", HERE / "paving_gpu.c", "-ld3d9", "-luser32",
                     "-o",lab / "paving.exe"], check=True)
+    if "dressing" not in info["layers"] or sha(g / "dressing.h") != sha(ROOT / "next/dressing/dressing.h"):
+        raise ValueError("Full lab needs a fresh dressing layer")
+    subprocess.run(["i686-w64-mingw32-gcc", "-O2", "-Wall", "-Werror", "-msse2",
+                    "-mfpmath=sse", "-static", HERE / "dressing_gpu.c", "-ld3d9", "-luser32",
+                    "-o",lab / "dressing.exe"], check=True)
     for name in ("run.sh","launch.sh"):
         shutil.copy(HERE / name, lab / name)
     suite = runpy.run_path(str(HERE / "lab_suite.py"))
     info = suite["snapshot"](lab, work / "dist")
     (lab / "lab-build.json").write_text(json.dumps(info, indent=2))
-    print("Built stone.exe (28 faces), roof.exe (216 faces, COLOR0), "
-          "basestone.exe (238 faces), marble.exe (54 faces, COLOR0), eaves.exe (236 faces, COLOR0), door.exe (22 faces), atmos.exe (INTZ), paving.exe (SM3). No runtime started.")
+    print("Built", ", ".join(suite["FIXTURES"]), "without starting the runtime.")
 
 
 if __name__ == "__main__":

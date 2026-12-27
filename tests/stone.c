@@ -14,6 +14,18 @@ extern int stone_test(IDirect3DDevice9 *d, IDirect3DTexture9 *height,
 #if defined(ROOF_TEST)
 enum { NX=12, NY=9 };
 #define RESULTS "roof-test.txt"
+#elif defined(TRIM2_TEST)
+enum { NX=19, NY=2 };
+#define RESULTS "trim2-test.txt"
+#elif defined(TRIM1_TEST)
+enum { NX=10, NY=8 };
+#define RESULTS "trim1-test.txt"
+#elif defined(DOOR2_TEST)
+enum { NX=12, NY=14 };
+#define RESULTS "door2-test.txt"
+#elif defined(ORNAMENT_TEST)
+enum { NX=11, NY=4 };
+#define RESULTS "ornament-test.txt"
 #elif defined(DOOR_TEST)
 enum { NX=11, NY=1 };
 #define RESULTS "door-test.txt"
@@ -31,7 +43,7 @@ enum { NX=7, NY=2 };
 #define RESULTS "stone-test.txt"
 #endif
 
-#if defined(ROOF_TEST) || defined(MARBLE_TEST) || defined(EAVES_TEST)
+#if defined(ROOF_TEST) || defined(MARBLE_TEST) || defined(EAVES_TEST) || defined(TRIM2_TEST) || defined(DOOR2_TEST) || defined(ORNAMENT_TEST)
 #define TEST_COLOR0
 enum { STRIDE1=8, VS_WORDS=420 };
 #define VS_FILE "4d76bef0.vs"
@@ -221,6 +233,12 @@ static void readback(const char *test) {
 static void slice_test(void) {
 #if defined(MARBLE_TEST)
     const float cut=.003f;
+#elif defined(TRIM1_TEST) || defined(DOOR2_TEST)
+    const float cut=.008f;
+#elif defined(TRIM2_TEST)
+    const float cut=.010f;
+#elif defined(ORNAMENT_TEST)
+    const float cut=.006f;
 #elif defined(DOOR_TEST)
     const float cut=.009f;
 #elif defined(EAVES_TEST)

@@ -1,0 +1,200 @@
+{
+  "note": "y6 slot, recorded shader and triangle matches only. Runtime checks and visibility pending.",
+  "snapshots": 29,
+  "incomplete": 4,
+  "missing_rows": 26,
+  "indexed": 67166,
+  "frames_with_candidates": 25,
+  "candidates": 1372,
+  "candidate_count_histogram": {
+    "0": 4,
+    "1": 1,
+    "4": 1,
+    "10": 1,
+    "11": 1,
+    "15": 1,
+    "16": 1,
+    "25": 1,
+    "27": 1,
+    "32": 2,
+    "37": 1,
+    "41": 1,
+    "42": 1,
+    "55": 1,
+    "56": 2,
+    "57": 1,
+    "61": 1,
+    "63": 1,
+    "77": 1,
+    "98": 1,
+    "102": 1,
+    "133": 1,
+    "154": 1,
+    "167": 1
+  },
+  "profiles": {
+    "fc1f7b74": {
+      "name": "Roof_Tiles",
+      "normal": "c3e1033c",
+      "bound": 254,
+      "candidates": 217,
+      "frames": 23,
+      "other_vs": 20,
+      "other_ps": 10,
+      "over_limit": 7,
+      "common_triangles": {
+        "253": 21,
+        "216": 18,
+        "394": 15,
+        "225": 12,
+        "93": 10
+      }
+    },
+    "0ee03349": {
+      "name": "OldStone",
+      "normal": "37b3f468",
+      "bound": 3,
+      "candidates": 3,
+      "frames": 2,
+      "other_vs": 0,
+      "other_ps": 0,
+      "over_limit": 0,
+      "common_triangles": {
+        "40": 2,
+        "28": 1
+      }
+    },
+    "8cf6cf8c": {
+      "name": "BaseStone",
+      "normal": "f56101c5",
+      "bound": 41,
+      "candidates": 35,
+      "frames": 11,
+      "other_vs": 1,
+      "other_ps": 5,
+      "over_limit": 0,
+      "common_triangles": {
+        "158": 24,
+        "238": 11
+      }
+    },
+    "4ca101b6": {
+      "name": "Broken_Marble",
+      "normal": "600bb116",
+      "bound": 8,
+      "candidates": 8,
+      "frames": 6,
+      "other_vs": 0,
+      "other_ps": 0,
+      "over_limit": 0,
+      "common_triangles": {
+        "54": 4,
+        "106": 2,
+        "385": 1,
+        "424": 1
+      }
+    },
+    "a9ad9535": {
+      "name": "Roof_Elements",
+      "normal": "c0998276",
+      "bound": 242,
+      "candidates": 216,
+      "frames": 23,
+      "other_vs": 15,
+      "other_ps": 11,
+      "over_limit": 0,
+      "common_triangles": {
+        "86": 21,
+        "151": 15,
+        "236": 13,
+        "2": 12,
+        "118": 11
+      }
+    },
+    "f1349b86": {
+      "name": "Door_01A",
+      "normal": "678e2727",
+      "bound": 315,
+      "candidates": 282,
+      "frames": 23,
+      "other_vs": 27,
+      "other_ps": 6,
+      "over_limit": 0,
+      "common_triangles": {
+        "22": 60,
+        "62": 39,
+        "8": 29,
+        "48": 17,
+        "146": 17
+      }
+    },
+    "9f798707": {
+      "name": "Trim_02A",
+      "normal": "d8486d16",
+      "bound": 368,
+      "candidates": 285,
+      "frames": 24,
+      "other_vs": 13,
+      "other_ps": 26,
+      "over_limit": 44,
+      "common_triangles": {
+        "76": 38,
+        "200": 28,
+        "371": 19,
+        "4": 17,
+        "278": 15
+      }
+    },
+    "8e294ee9": {
+      "name": "Trim_01A",
+      "normal": "6bd034a2",
+      "bound": 216,
+      "candidates": 166,
+      "frames": 21,
+      "other_vs": 20,
+      "other_ps": 22,
+      "over_limit": 8,
+      "common_triangles": {
+        "731": 26,
+        "160": 24,
+        "379": 17,
+        "64": 15,
+        "206": 14
+      }
+    },
+    "0567e7f1": {
+      "name": "Door_02A",
+      "normal": "aa5cbaed",
+      "bound": 138,
+      "candidates": 119,
+      "frames": 20,
+      "other_vs": 1,
+      "other_ps": 11,
+      "over_limit": 7,
+      "common_triangles": {
+        "205": 17,
+        "735": 13,
+        "123": 11,
+        "336": 11,
+        "471": 11
+      }
+    },
+    "b1ac1478": {
+      "name": "TrimRich_01A",
+      "normal": "de07949b",
+      "bound": 50,
+      "candidates": 41,
+      "frames": 5,
+      "other_vs": 1,
+      "other_ps": 3,
+      "over_limit": 5,
+      "common_triangles": {
+        "88": 3,
+        "103": 3,
+        "302": 3,
+        "379": 3,
+        "497": 3
+      }
+    }
+  }
+}
