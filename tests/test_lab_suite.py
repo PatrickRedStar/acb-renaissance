@@ -18,6 +18,12 @@ PASS
 """
 
 class TestLab(unittest.TestCase):
+    def test_panels(self):
+        for name in ('door','door2'):
+            data='PANEL old=43000 stepped=22000 repeat=22000\n'+REPORT
+            self.assertEqual(suite.interpret(name,data)['stepped_above_cut'],22000)
+            for bad in (REPORT,data.replace('repeat=22000','repeat=22001'),data.replace('43000','21999')):
+                with self.assertRaises(ValueError): suite.interpret(name,bad)
     def test_tilt(self):
         self.assertEqual(suite.interpret('stone',REPORT)['tilt_pixels'],50000)
         for bad in (REPORT.replace('50000','0'), REPORT.replace('changed=0','changed=1'),

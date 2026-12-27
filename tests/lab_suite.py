@@ -6,6 +6,7 @@ FIXTURES=('stone','roof','basestone','marble','eaves','door','trim2','trim1','do
           'castle','wooddoor','rdoor','atmos','paving','dressing')
 SOURCES=('tests/stone.c','tests/dressing_gpu.c','tests/paving_gpu.c','tests/test_paving.py','tests/adapter.c','tests/bridge.c','tests/atmos.c',
          'tests/run.sh','tests/launch.sh','tests/test_lab.py','tests/lab_suite.py','tests/test_basis.py','tests/profiles.c','tests/test_lineage.py',
+         'tests/panels.c','tests/profile_grid.h',
          'tools/next.py','tools/build.py','tools/baseline.py','stable/release.json','stable/gfx_hd.tsv')
 FILES=tuple(n+'.exe' for n in FIXTURES)+('wide.ps','soft.ps','test.ps','test.vs','gfx_lab.dll','run.sh','launch.sh',
     '3ca97557.vs','4d76bef0.vs','6ee815b7.vs','90aab900.ps','gfx_hd/grit.tex')+tuple(
@@ -81,6 +82,10 @@ def interpret(name,text):
     slope,=numbers(r'^SLOPE frame=77 changed=(\d+)$')
     require(baseline==0 and 1000<slope<=104000,'Missing relief lighting for '+name)
     rim={}
+    if name in ('door','door2'):
+        old,stepped,repeat=numbers(r'^PANEL old=(\d+) stepped=(\d+) repeat=(\d+)$')
+        require(104000>old>stepped>10000 and stepped==repeat,'Invalid door depth result')
+        rim.update(old_above_cut=old,stepped_above_cut=stepped)
     if name=='roof':
         pixels,=numbers(r'^RIM before=0 after=(\d+)$')
         require(0<pixels<=240*24,'Invalid projected eaves silhouette')

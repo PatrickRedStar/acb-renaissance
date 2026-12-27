@@ -5,9 +5,9 @@
   "probes": 1105920,
   "fixed_BGRA": [
     0,
-    79962,
+    79944,
     0,
-    86510
+    86508
   ],
   "dimensions": {
     "same_grid": 336,
@@ -19,9 +19,9 @@
     "pairs": 360,
     "observed": 30,
     "lit_rgb_mae_min": 0.059195,
-    "lit_rgb_mae_median": 3.1218760000000003,
+    "lit_rgb_mae_median": 3.0943240000000003,
     "lit_rgb_mae_max": 7.575148,
-    "lit_pixels_changed": 73534969,
+    "lit_pixels_changed": 73520855,
     "pixels": 94371840
   },
   "alpha_changed": 0,
@@ -86,9 +86,9 @@
       "pairs": 9,
       "observed": 9,
       "lit_rgb_mae_min": 1.156662,
-      "lit_rgb_mae_median": 3.247354,
-      "lit_rgb_mae_max": 4.351112,
-      "lit_pixels_changed": 2020139,
+      "lit_rgb_mae_median": 2.775163,
+      "lit_rgb_mae_max": 3.984239,
+      "lit_pixels_changed": 2006025,
       "pixels": 2359296
     },
     "stone": {

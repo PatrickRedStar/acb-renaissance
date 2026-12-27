@@ -19,55 +19,19 @@
         "events_per_million": 14644.67931676794
       },
       "trial": {
-        "count": 959452,
-        "sum": 36808377,
+        "count": 958611,
+        "sum": 36795819,
         "peak": 90,
-        "mean": 0.5200474633110894,
-        "events_per_million": 13555.625632957175
+        "mean": 0.5198700375027127,
+        "events_per_million": 13543.743557400174
       },
-      "added": 182791,
-      "removed": 259873,
-      "delta_count": -77082,
-      "added_per_million": 2582.5641773365164,
-      "removed_per_million": 3671.61786114728,
+      "added": 181634,
+      "removed": 259557,
+      "delta_count": -77923,
+      "added_per_million": 2566.2174931278937,
+      "removed_per_million": 3667.1532524956597,
       "repeat_changed": 0,
       "top_growth": [
-        {
-          "diffuse": "0854c490",
-          "normal": "16bc63b2",
-          "kind": "profile",
-          "seen": true,
-          "base_count": 1810,
-          "trial_count": 2069,
-          "delta_count": 259,
-          "added": 834,
-          "removed": 575,
-          "added_per_million": 4241.943359375
-        },
-        {
-          "diffuse": "9f798707",
-          "normal": "d8486d16",
-          "kind": "profile",
-          "seen": true,
-          "base_count": 3839,
-          "trial_count": 3963,
-          "delta_count": 124,
-          "added": 1160,
-          "removed": 1036,
-          "added_per_million": 5900.065104166667
-        },
-        {
-          "diffuse": "8e294ee9",
-          "normal": "6bd034a2",
-          "kind": "profile",
-          "seen": true,
-          "base_count": 5451,
-          "trial_count": 5546,
-          "delta_count": 95,
-          "added": 1729,
-          "removed": 1634,
-          "added_per_million": 8794.148763020834
-        },
         {
           "diffuse": "f93aa86f",
           "normal": "5bab020a",
@@ -81,18 +45,6 @@
           "added_per_million": 2421.0611979166665
         },
         {
-          "diffuse": "a9ad9535",
-          "normal": "c0998276",
-          "kind": "profile",
-          "seen": true,
-          "base_count": 3011,
-          "trial_count": 3090,
-          "delta_count": 79,
-          "added": 1123,
-          "removed": 1044,
-          "added_per_million": 5711.873372395833
-        },
-        {
           "diffuse": "6e5878d7",
           "normal": "bfd9f6bb",
           "kind": "ground",
@@ -103,6 +55,18 @@
           "added": 823,
           "removed": 753,
           "added_per_million": 4185.994466145833
+        },
+        {
+          "diffuse": "0854c490",
+          "normal": "16bc63b2",
+          "kind": "profile",
+          "seen": true,
+          "base_count": 1810,
+          "trial_count": 1879,
+          "delta_count": 69,
+          "added": 613,
+          "removed": 544,
+          "added_per_million": 3117.8792317708335
         },
         {
           "diffuse": "bdd91b14",
@@ -151,6 +115,42 @@
           "added": 73,
           "removed": 36,
           "added_per_million": 371.2972005208333
+        },
+        {
+          "diffuse": "17131e14",
+          "normal": "6c899dea",
+          "kind": "metal",
+          "seen": false,
+          "base_count": 1040,
+          "trial_count": 1076,
+          "delta_count": 36,
+          "added": 93,
+          "removed": 57,
+          "added_per_million": 473.0224609375
+        },
+        {
+          "diffuse": "c846351c",
+          "normal": "d51bddce",
+          "kind": "metal",
+          "seen": false,
+          "base_count": 580,
+          "trial_count": 611,
+          "delta_count": 31,
+          "added": 60,
+          "removed": 29,
+          "added_per_million": 305.17578125
+        },
+        {
+          "diffuse": "982d372f",
+          "normal": "41b73b96",
+          "kind": "metal",
+          "seen": false,
+          "base_count": 1107,
+          "trial_count": 1136,
+          "delta_count": 29,
+          "added": 82,
+          "removed": 53,
+          "added_per_million": 417.0735677083333
         }
       ]
     },
@@ -165,17 +165,17 @@
         "events_per_million": 8887.1991192853
       },
       "trial": {
-        "count": 430978,
-        "sum": 31099525,
+        "count": 430974,
+        "sum": 31099358,
         "peak": 76,
-        "mean": 0.43938989992494937,
-        "events_per_million": 6089.07628942419
+        "mean": 0.43938754046404804,
+        "events_per_million": 6089.019775390625
       },
-      "added": 57337,
-      "removed": 255385,
-      "delta_count": -198048,
-      "added_per_million": 810.0862856264467,
-      "removed_per_million": 3608.209115487558,
+      "added": 57314,
+      "removed": 255366,
+      "delta_count": -198052,
+      "added_per_million": 809.761329933449,
+      "removed_per_million": 3607.940673828125,
       "repeat_changed": 0,
       "top_growth": [
         {
@@ -215,6 +215,18 @@
           "added_per_million": 315.3483072916667
         },
         {
+          "diffuse": "0567e7f1",
+          "normal": "aa5cbaed",
+          "kind": "contour",
+          "seen": true,
+          "base_count": 493,
+          "trial_count": 513,
+          "delta_count": 20,
+          "added": 59,
+          "removed": 39,
+          "added_per_million": 300.0895182291667
+        },
+        {
           "diffuse": "2fda0cc2",
           "normal": "36467b5a",
           "kind": "marble",
@@ -225,18 +237,6 @@
           "added": 52,
           "removed": 33,
           "added_per_million": 264.4856770833333
-        },
-        {
-          "diffuse": "0567e7f1",
-          "normal": "aa5cbaed",
-          "kind": "contour",
-          "seen": true,
-          "base_count": 493,
-          "trial_count": 510,
-          "delta_count": 17,
-          "added": 61,
-          "removed": 44,
-          "added_per_million": 310.2620442708333
         },
         {
           "diffuse": "9ca4b1c7",
@@ -311,17 +311,17 @@
         "events_per_million": 6729.027077003761
       },
       "trial": {
-        "count": 437047,
-        "sum": 34944399,
+        "count": 436935,
+        "sum": 34941738,
         "peak": 107,
-        "mean": 0.4937122344970703,
-        "events_per_million": 6174.822206850405
+        "mean": 0.49367463853624133,
+        "events_per_million": 6173.23981391059
       },
-      "added": 91132,
-      "removed": 130358,
-      "delta_count": -39226,
-      "added_per_million": 1287.5592267071759,
-      "removed_per_million": 1841.7640968605324,
+      "added": 90999,
+      "removed": 130337,
+      "delta_count": -39338,
+      "added_per_million": 1285.6801350911458,
+      "removed_per_million": 1841.467398184317,
       "repeat_changed": 0,
       "top_growth": [
         {
@@ -354,11 +354,11 @@
           "kind": "contour",
           "seen": true,
           "base_count": 3402,
-          "trial_count": 3523,
-          "delta_count": 121,
-          "added": 583,
-          "removed": 462,
-          "added_per_million": 2965.2913411458335
+          "trial_count": 3524,
+          "delta_count": 122,
+          "added": 564,
+          "removed": 442,
+          "added_per_million": 2868.65234375
         },
         {
           "diffuse": "b28c3704",

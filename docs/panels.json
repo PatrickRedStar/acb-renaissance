@@ -1,0 +1,92 @@
+[
+  {
+    "key": "f1349b86",
+    "triangles": 50688,
+    "entries": 26950,
+    "unique": 25921,
+    "stitches": 1029,
+    "pinned": 1152,
+    "changed": 16781,
+    "rising": 10024,
+    "falling": 6757,
+    "at_least_1mm": 11477,
+    "mean_abs_mm": 1.1221,
+    "peak_abs_mm": 3.96902,
+    "peak_mm": [
+      18.0,
+      18.0
+    ],
+    "above_6mm": [
+      9592,
+      11034
+    ],
+    "above_9mm": [
+      7889,
+      5422
+    ],
+    "above_10mm": [
+      7340,
+      4313
+    ],
+    "tilted": [
+      21128,
+      21241
+    ],
+    "slope_changed": 20592,
+    "mean_angle_change_deg": 0.43282,
+    "max_angle_change_deg": 2.35434,
+    "max_deg": [
+      6.0391,
+      6.0391
+    ],
+    "median_build_ms": [
+      1.255,
+      1.345
+    ]
+  },
+  {
+    "key": "0567e7f1",
+    "triangles": 48384,
+    "entries": 30576,
+    "unique": 24505,
+    "stitches": 6071,
+    "pinned": 624,
+    "changed": 15512,
+    "rising": 12016,
+    "falling": 3496,
+    "at_least_1mm": 10679,
+    "mean_abs_mm": 1.01977,
+    "peak_abs_mm": 3.52801,
+    "peak_mm": [
+      16.0,
+      16.0
+    ],
+    "above_6mm": [
+      4541,
+      7154
+    ],
+    "above_8mm": [
+      3333,
+      2252
+    ],
+    "above_10mm": [
+      2392,
+      1323
+    ],
+    "tilted": [
+      19688,
+      20299
+    ],
+    "slope_changed": 19801,
+    "mean_angle_change_deg": 0.39481,
+    "max_angle_change_deg": 2.11062,
+    "max_deg": [
+      5.5967,
+      5.5967
+    ],
+    "median_build_ms": [
+      1.433,
+      1.599
+    ]
+  }
+]

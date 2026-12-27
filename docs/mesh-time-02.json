@@ -1,0 +1,153 @@
+{
+  "candidate": "75c97fde3d5cef776e512015a6df6886c14e12858d9e6bd539f7c9480d9cc303",
+  "chunks": {
+    "n": 178,
+    "median_ms": 0.1322,
+    "p95_ms": 0.2001,
+    "max_ms": 0.3717,
+    "sum_ms": 25.5062
+  },
+  "phases": {
+    "prepare": {
+      "n": 178,
+      "median_ms": 0.0002,
+      "p95_ms": 0.0037,
+      "max_ms": 0.1254,
+      "sum_ms": 0.204
+    },
+    "create": {
+      "n": 178,
+      "median_ms": 0.0001,
+      "p95_ms": 0.0452,
+      "max_ms": 0.056,
+      "sum_ms": 0.624
+    },
+    "lock": {
+      "n": 178,
+      "median_ms": 0.0002,
+      "p95_ms": 0.0003,
+      "max_ms": 0.0007,
+      "sum_ms": 0.0443
+    },
+    "face": {
+      "n": 178,
+      "median_ms": 0.12795,
+      "p95_ms": 0.1986,
+      "max_ms": 0.2307,
+      "sum_ms": 24.6006
+    },
+    "unlock": {
+      "n": 178,
+      "median_ms": 0.0002,
+      "p95_ms": 0.0003,
+      "max_ms": 0.0005,
+      "sum_ms": 0.0333
+    }
+  },
+  "fixtures": {
+    "stone": {
+      "key": "0ee03349",
+      "chunks": 14,
+      "vertices": 34300,
+      "total_ms": 1.691,
+      "max_ms": 0.168,
+      "peak_stage": "face"
+    },
+    "roof": {
+      "key": "fc1f7b74",
+      "chunks": 14,
+      "vertices": 33048,
+      "total_ms": 2.892,
+      "max_ms": 0.3717,
+      "peak_stage": "face"
+    },
+    "basestone": {
+      "key": "8cf6cf8c",
+      "chunks": 13,
+      "vertices": 32368,
+      "total_ms": 1.6473,
+      "max_ms": 0.1754,
+      "peak_stage": "face"
+    },
+    "marble": {
+      "key": "4ca101b6",
+      "chunks": 14,
+      "vertices": 34020,
+      "total_ms": 1.8439,
+      "max_ms": 0.1766,
+      "peak_stage": "face"
+    },
+    "eaves": {
+      "key": "a9ad9535",
+      "chunks": 13,
+      "vertices": 32096,
+      "total_ms": 1.7206,
+      "max_ms": 0.175,
+      "peak_stage": "face"
+    },
+    "door": {
+      "key": "f1349b86",
+      "chunks": 11,
+      "vertices": 26950,
+      "total_ms": 1.6353,
+      "max_ms": 0.1819,
+      "peak_stage": "face"
+    },
+    "trim2": {
+      "key": "9f798707",
+      "chunks": 16,
+      "vertices": 33060,
+      "total_ms": 2.5007,
+      "max_ms": 0.2384,
+      "peak_stage": "face"
+    },
+    "trim1": {
+      "key": "8e294ee9",
+      "chunks": 14,
+      "vertices": 33600,
+      "total_ms": 2.2024,
+      "max_ms": 0.2219,
+      "peak_stage": "face"
+    },
+    "door2": {
+      "key": "0567e7f1",
+      "chunks": 12,
+      "vertices": 30576,
+      "total_ms": 1.9693,
+      "max_ms": 0.2156,
+      "peak_stage": "face"
+    },
+    "ornament": {
+      "key": "b1ac1478",
+      "chunks": 15,
+      "vertices": 33264,
+      "total_ms": 1.8101,
+      "max_ms": 0.1775,
+      "peak_stage": "face"
+    },
+    "castle": {
+      "key": "3d35fdda",
+      "chunks": 14,
+      "vertices": 32760,
+      "total_ms": 1.9018,
+      "max_ms": 0.1806,
+      "peak_stage": "face"
+    },
+    "wooddoor": {
+      "key": "56fe7441",
+      "chunks": 14,
+      "vertices": 34104,
+      "total_ms": 1.8491,
+      "max_ms": 0.188,
+      "peak_stage": "face"
+    },
+    "rdoor": {
+      "key": "8737c7d1",
+      "chunks": 14,
+      "vertices": 33600,
+      "total_ms": 1.8427,
+      "max_ms": 0.1842,
+      "peak_stage": "face"
+    }
+  }
+}

@@ -38,6 +38,7 @@ static struct {
     IDirect3DVertexDeclaration9 *decl;
     SwSlot slot[SW_SLOTS];
     int lastSlice, mode, logged, error, courses, doors, trim;
+    int doorSteps;
     int tilt,lit[2],eaves;
     unsigned seenKeys, drawnKeys, litKeys;
     unsigned drawn, attempted;
@@ -104,6 +105,8 @@ static void swInit(Dev *d) {
     sw.eaves=!len || (len==1 && v[0]=='1');
     len=GetEnvironmentVariableA("ACB_DOORS",v,8);
     sw.doors=!len || (len==1 && v[0]=='1');
+    len=GetEnvironmentVariableA("ACB_DOOR_STEPS",v,8);
+    sw.doorSteps=!len || (len==1 && v[0]=='1');
     len=GetEnvironmentVariableA("ACB_TRIM",v,8);
     sw.trim=!len || (len==1 && v[0]=='1');
     len=GetEnvironmentVariableA("ACB_PRIORITY",v,8);
@@ -362,7 +365,7 @@ static SwSlot *swFind(const SwInput *in,const SwOld *o,DWORD key,float *weight,i
         c->amplitude=m->height;
         c->plan=plan;
         c->plan.courses=sw.courses && m->form==SW_TILES;
-        c->plan.panels=m->form==SW_DOOR;
+        c->plan.panels=swPanelMode(m,sw.doorSteps);
         c->plan.trim=m->form==SW_CASTLE ? 3 : m->form==SW_ORNAMENT ? 2 : m->form==SW_TRIM;
         c->lipVertices=0; c->tilts=0; c->overhang=0;
         c->input.count=in->count; c->input.faces=in->faces;

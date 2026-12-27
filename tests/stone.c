@@ -230,8 +230,10 @@ static void original(void) {
     OK(IDirect3DDevice9_DrawIndexedPrimitive(d,D3DPT_TRIANGLELIST,0,0,NV,0,NT));
 }
 
+#if defined(ROOF_TEST) || defined(DOOR_TEST) || defined(DOOR2_TEST)
+extern int stone_sample(IDirect3DDevice9 *d, IDirect3DTexture9 *height, int step, UINT nv);
+#endif
 #if defined(ROOF_TEST)
-extern int stone_rim(IDirect3DDevice9 *d, IDirect3DTexture9 *height, int step, UINT nv);
 
 /* The usual perspective projects even a pure -Z rise past the old edge.
    Centre the view on the upper edge so that clipY = 16*(Y-edgeY).
@@ -242,7 +244,7 @@ static int rim_pixels(int remesh) {
     for(int step=1;step<=80 && !done;step++) {
         OK(IDirect3DDevice9_Clear(d,0,NULL,D3DCLEAR_TARGET|D3DCLEAR_ZBUFFER,0xff122338,1,0));
         OK(IDirect3DDevice9_BeginScene(d));
-        if(remesh) done=stone_rim(d,height,step,NV);
+        if(remesh) done=stone_sample(d,height,step,NV);
         else { original(); done=1; }
         OK(IDirect3DDevice9_EndScene(d));
         REQUIRE(done>=0);
@@ -349,7 +351,7 @@ static void readback(const char *test) {
    while raised stone still occludes it. The shorter profiles need a
    shallower cut. Set the projected depth of the 2 m plane to the depth
    of a plane at 2 m minus the cut, keeping the raster footprint fixed. */
-static void slice_test(void) {
+static int slice_test(void) {
 #if defined(MARBLE_TEST)
     const float cut=.003f;
 #elif defined(TRIM1_TEST) || defined(DOOR2_TEST)
@@ -396,7 +398,24 @@ static void slice_test(void) {
     fprintf(out,"DEPTH frame=%d raised=%d lower=%d cut_mm=%d\n",frame,front,back,
             (int)(cut*1000.f+.5f));
     REQUIRE(front+back==104000 && back>500 && (!frame ? !front:front>10000));
+    return front;
 }
+#if defined(DOOR_TEST) || defined(DOOR2_TEST)
+static int panel_pixels(int stepped) {
+    REQUIRE(SetEnvironmentVariableA("ACB_DOOR_STEPS",stepped?"1":"0"));
+    int done=0;
+    for(int step=1;step<=80 && !done;step++) {
+        OK(IDirect3DDevice9_Clear(d,0,NULL,D3DCLEAR_TARGET|D3DCLEAR_ZBUFFER,0xff122338,1,0));
+        OK(IDirect3DDevice9_BeginScene(d));
+        done=stone_sample(d,height,step,NV);
+        OK(IDirect3DDevice9_EndScene(d));
+        REQUIRE(done>=0);
+        restored();
+    }
+    REQUIRE(done==1);
+    return slice_test();
+}
+#endif
 static void logger(const char *fmt,...) {
     va_list ap; va_start(ap,fmt); vprintf(fmt,ap); va_end(ap); puts(""); fflush(stdout);
 }
@@ -495,6 +514,14 @@ int main(void) {
     REQUIRE(drawn>0);
 #if defined(ROOF_TEST)
     check_rim();
+#endif
+#if defined(DOOR_TEST) || defined(DOOR2_TEST)
+    int old=panel_pixels(0);
+    int stepped=panel_pixels(1);
+    int repeat=panel_pixels(1);
+    fprintf(out,"PANEL old=%d stepped=%d repeat=%d\n",old,stepped,repeat);
+    REQUIRE(old>stepped && stepped==repeat);
+    REQUIRE(SetEnvironmentVariableA("ACB_DOOR_STEPS",NULL));
 #endif
     fullwall();
     IDirect3DTexture9_Release(height);

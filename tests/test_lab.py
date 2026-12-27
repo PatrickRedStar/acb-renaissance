@@ -107,6 +107,11 @@ def prepare(work, game, lab):
                         "-fsanitize=address,undefined","-fno-sanitize-recover=all",
                         HERE/"profiles.c","-lm","-o",checker],check=True)
         subprocess.run([checker,lab/"gfx_hd"],check=True)
+        subprocess.run(["clang","-std=c11","-O1","-Wall","-Wextra","-Werror","-Wno-unused-function",
+                        "-fsanitize=address,undefined","-fno-sanitize-recover=all",
+                        HERE/"panels.c","-lm","-o",checker],check=True)
+        with (lab/'panels.jsonl').open('x') as out:
+            subprocess.run([checker,lab/"gfx_hd"],check=True,stdout=out)
     # Keep the instrumented symbol out of both release modules. build.plugin()
     # writes all of its intermediates into this private temporary tree.
     with tempfile.TemporaryDirectory(dir=lab) as tmp:

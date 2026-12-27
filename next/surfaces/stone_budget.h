@@ -111,6 +111,14 @@ static int swClass(unsigned n,unsigned k) {
     for(int i=0;i<SW_KINDS;i++) if(swMat[i].normal==n && swMat[i].key==k) return i;
     return -1;
 }
+/* The two M_Door atlases share the raised-panel profile. The other door
+   materials retain their original curve, including when steps are enabled. */
+static inline int swPanelMode(const SwMaterial *m,int steps) {
+    if(m->form!=SW_DOOR) return 0;
+    if(steps && ((m->key==0xf1349b86u && m->normal==0x678e2727u) ||
+                 (m->key==0x0567e7f1u && m->normal==0xaa5cbaedu))) return 2;
+    return 1;
+}
 typedef struct {
     unsigned key,first,start,nv,faces;
     float world[12];

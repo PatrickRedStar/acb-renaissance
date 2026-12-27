@@ -107,10 +107,10 @@ int stone_test(Dev *d, IDirect3DTexture9 *height, int frame, UINT nv, HRESULT *r
     return hit;
 }
 
-#if defined(ROOF_TEST)
-/* Each half of the overhang comparison starts with an empty cache. Require
+#if defined(ROOF_TEST) || defined(DOOR_TEST) || defined(DOOR2_TEST)
+/* Each comparison starts with an empty cache. Require
    an actual full-weight submission, independently of the 80 main frames. */
-int stone_rim(Dev *d, IDirect3DTexture9 *height, int step, UINT nv) {
+int stone_sample(Dev *d, IDirect3DTexture9 *height, int step, UINT nv) {
     frameNo=step;
     if(step==1) swInit(d);
     HRESULT result=E_FAIL;

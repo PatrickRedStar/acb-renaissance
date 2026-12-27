@@ -141,6 +141,8 @@ struct Prefilter {
         float gain=kind==Metal||kind==Marble?.4f:1.f;
         strength=gain*(full?.075f:.36f);
         detail=full?(profile?.78f:1.f):(profile?.22f:.46f);
+        // Limit this adjustment to the native mip of the 2048 profiles.
+        if(full && profile && std::max(dim.w,dim.h)==2048)detail=.60f;
         grid.resize(dim.w*dim.h);
         const Byte* ptr=input.bytes.data()+dim.offset;
         for(int y=0;y<dim.h;y+=4)for(int x=0;x<dim.w;x+=4,ptr+=input.step) {
@@ -239,6 +241,25 @@ static Surface panel(const fs::path& src,const std::string& color,const std::str
     };
     return edge::carve(grid(512,20+1024*1024),grid(1024,20),supported);
 }
+// The 2048 panel samples lie a quarter of a cell either side of the
+// 1024 centres. Integrate their bilinear XY deltas over each 2x2 footprint
+// with [1,6,1]/8 per axis. Preserve tone, warmth and the outer guard.
+static void integratePanelXY(Surface& field){
+    const int w=field.w,h=field.h;
+    const auto src=field.residual;
+    for(int y=1;y<h-1;++y)for(int x=1;x<w-1;++x){
+        const int i=y*w+x;
+        auto row=[&](int j){
+            Detail d=src[j]*6.f;
+            d+=src[j-1];d+=src[j+1];
+            return d;
+        };
+        Detail d=row(i)*6.f;
+        d+=row(i-w);d+=row(i+w);
+        field.residual[i].x=d.x/64.f;
+        field.residual[i].y=d.y/64.f;
+    }
+}
 int main(int argc,char** argv){
     try{
         check(argc==6,"Expected gfx_hd, new pair directory, diffuse, normal, kind");
@@ -259,6 +280,7 @@ int main(int argc,char** argv){
         Surface field=contour?panel(src,color,normal,c,n,supported):sculpt(cc.w,cc.h,kind,seed,samples);
         Counts sc,sn;
         for(int level=std::max(a,b);level>=256;level/=2){
+            if(contour && level==1024)integratePanelXY(field);
             if(level<std::max(field.w,field.h)){
                 if(std::min(field.w,field.h)<16)break;
                 field.reduce();

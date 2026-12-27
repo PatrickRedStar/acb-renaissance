@@ -150,6 +150,13 @@ static float swDist2(const SwPlan *p,const float *eye) {
    0.55..0.69. Keep grooves flat, raise panels over a smooth shoulder,
    then flatten the highest relief. Never add a lip at an open edge. */
 static float swPanel(float h) { return swEase((h-.56f)/.22f); }
+/* A shallow shoulder separates two rounded bevels. Keep both caps and
+   use the same zero-slope joins in displacement and lighting samples. */
+static float swPanelSteps(float h) {
+    if(h<.635f) return .40f*swEase((h-.56f)/.075f);
+    if(h<.695f) return .40f+.10f*swEase((h-.635f)/.060f);
+    return .50f+.50f*swEase((h-.695f)/.085f);
+}
 /* On straight trims most of the field lies within a few levels of
    0.58. Keep those broad planes still. Two soft steps pick out the
    shoulder and narrower crown. The 1:8 ornamental strip uses a gentler
@@ -206,6 +213,7 @@ static float swMix(float x,float y,float z,float i,float j,float k,float inv) {
 }
 static float swShape(const SwPlan *p,float h,float v) {
     return p->courses ? swCourse(h,v) :
+           p->panels==2 ? swPanelSteps(h) :
            p->panels ? swPanel(h) :
            p->trim==3 ? swCastle(h) :
            p->trim ? swTrim(h,p->trim==2) : swEase((h-.50f)*2.f);

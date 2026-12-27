@@ -5,6 +5,22 @@
 #include <cassert>
 int main(int argc,char **argv){
     assert(argc==2);
+    {
+        // Match the average of four bilinear fine-grid samples.
+        Surface trial{16,8,std::vector<Detail>(128)};
+        for(int i=0;i<128;++i)trial.residual[i]={.002f*(i%11),-.01f*(i%7),.3f*i,.77f*i};
+        const auto src=trial;
+        integratePanelXY(trial);
+        for(int y=1;y<7;++y)for(int x=1;x<15;++x){
+            Detail expected;
+            for(int v:{0,1})for(int u:{0,1})
+                expected+=src.sample(2*x+u,2*y+v,32,16)*.25f;
+            const int i=y*16+x;
+            const auto d=trial.residual[i];
+            assert(d.tone==src.residual[i].tone&&d.warm==src.residual[i].warm);
+            assert(std::abs(d.x-expected.x)<1.e-7f&&std::abs(d.y-expected.y)<1.e-7f);
+        }
+    }
     std::vector<Byte> file(20+256+64);
     std::memcpy(file.data(),"HD01",4);
     for(int k:{4,8})emit(file.data()+k,16,4);
