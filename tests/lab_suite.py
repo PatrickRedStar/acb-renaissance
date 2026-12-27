@@ -6,7 +6,7 @@ FIXTURES=('stone','roof','basestone','marble','eaves','door','trim2','trim1','do
           'atmos','paving','dressing')
 SOURCES=('tests/stone.c','tests/dressing_gpu.c','tests/paving_gpu.c','tests/test_paving.py','tests/adapter.c','tests/bridge.c','tests/atmos.c',
          'tests/run.sh','tests/launch.sh','tests/test_lab.py','tests/lab_suite.py',
-         'tools/next.py','tools/build.py')
+         'tools/next.py','tools/build.py','tools/baseline.py','stable/release.json','stable/gfx_hd.tsv')
 FILES=tuple(n+'.exe' for n in FIXTURES)+('wide.ps','soft.ps','test.ps','test.vs','gfx_lab.dll','run.sh','launch.sh',
     '3ca97557.vs','4d76bef0.vs','6ee815b7.vs','90aab900.ps','gfx_hd/grit.tex')+tuple(
     'gfx_hd/w_'+key+'.tex' for key in ('fc1f7b74','0ee03349','8cf6cf8c','4ca101b6','a9ad9535','f1349b86',
@@ -23,8 +23,8 @@ def snapshot(lab,dist):
     require(candidate['module']=='gfx_roma01.dll' and candidate['sha256']==sha(dist/'gfx_roma01.dll'),
             'Candidate SHA-256 mismatch')
     sources=[ROOT/n for n in SOURCES]
-    for folder in ('upstream/gfx','next'):
-        sources.extend(f for f in (ROOT/folder).rglob('*') if f.suffix in ('.h','.c','.sh','.py','.hlsl'))
+    for folder in ('upstream/gfx','upstream/y8','next'):
+        sources.extend(f for f in (ROOT/folder).rglob('*') if f.suffix in ('.h','.c','.sh','.py','.hlsl','.json'))
     return {'candidate':candidate['sha256'],'sources':{str(f.relative_to(ROOT)):sha(f) for f in sources},
             'files':{n:sha(lab/n) for n in FILES}}
 def check(lab,dist):

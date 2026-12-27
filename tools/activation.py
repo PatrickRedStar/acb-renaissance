@@ -72,6 +72,13 @@ def report(lines):
                            raised_samples=sample['a'],mesh_vertices=sample['b'])
                 if code in (11,12,13,14):out['errors'].append(code)
             elif parts[0]=='RELIEF':
+                if 'priority' in values:
+                    key=f"{int(values['priority'],16):08x}"
+                    sample={k:int(values[k]) for k in ('frame','scans','promoted')}
+                    if key not in KEYS or sample['frame']<0 or not 0<sample['promoted']<=sample['scans']:
+                        raise ValueError()
+                    out['priority_sample']=dict(material=KEYS[key],**sample)
+                    continue
                 kind=next((x for x in ('draw','count','detail','candidate') if x in values),None)
                 if not kind:continue
                 key=f"{int(values[kind],16):08x}"

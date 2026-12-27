@@ -1,6 +1,6 @@
 {
-  "version": "y6",
-  "source": "80b3d8fc92935ca9f8c1bd48fc333cba20e10203",
+  "version": "y8",
+  "source": "ec321401e029e65fe3d811c4b2e180f782423709",
   "files": {
     "d3d9.dll": {
       "bytes": 39424,
@@ -13,17 +13,17 @@
     },
     "gfx_auto.txt": {
       "bytes": 10,
-      "sha256": "2e8833051d9bc49421490cd7f6f723cc27f884be8b0a1dada1f3d6b439c3dcd8"
+      "sha256": "032976693be6fb1e42a3ac1dc31d651d2e6cece0d2b095b1e0314f37e9d4bc64"
     },
-    "gfx_y6.dll": {
-      "bytes": 825856,
-      "sha256": "b0d73501b4b7ae635a810d0ef7680bd332920c08cf1d4d3362df5f6bd41759fb",
-      "timestamp": 1798393502
+    "gfx_y8.dll": {
+      "bytes": 790528,
+      "sha256": "3f4ef820ca65c388613877f43320c006d40cfbd01b4fd91181af79d1847baf1b",
+      "timestamp": 1798399708
     }
   },
   "branch": "next",
   "module": "gfx_roma01.dll",
-  "sha256": "a977a6224e615043c4ac2220532ce86f13fc5c02a0b82d11c23bc3811f75a12a",
+  "sha256": "ab30713d7172313ef800710f116c4f2638fabd81b72e1175c13df5cfa84af755",
   "layers": [
     "surfaces",
     "dressing",

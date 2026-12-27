@@ -65,12 +65,18 @@ def prepare(work, game, lab):
         raise ValueError("Choose a fresh lab directory")
     sys.path.insert(0, str(ROOT / "tools"))
     from build import FLAGS, clone_tree, plugin, sha
+    from baseline import release
 
     if not work.exists():
         api = runpy.run_path(str(ROOT / "tools/next.py"))
         api["build"](work, api["LAYERS"])
     g = work / "gfx"
     info = json.loads((work / "dist/candidate.json").read_text())
+    base = release(info["version"])
+    module = "gfx_" + base["version"] + ".dll"
+    if (info["source"] != base["source"] or info["files"] != base["files"]
+            or sha(g / "out" / module) != base["files"][module]["sha256"]):
+        raise ValueError("Reference build changed. Rebuild next first.")
     if (info["branch"] != "next" or "surfaces" not in info["layers"]
             or info["flags"] != FLAGS):
         raise ValueError("Expected a next build with the surfaces layer")

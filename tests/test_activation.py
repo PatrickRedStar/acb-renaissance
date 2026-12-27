@@ -64,6 +64,12 @@ class Activation(unittest.TestCase):
         self.assertNotIn('Trim_02A',r['missing_evidence'])
         self.assertIn('Trim_01A',r['missing_evidence'])
         self.assertIn('TrimRich_01A',r['missing_evidence'])
+    def test_priority(self):
+        r=report(['RELIEF priority=567e7f1 frame=26 scans=20 promoted=1\n',
+                  'RELIEF priority=f1349b86 frame=29 scans=0 promoted=1\n'])
+        self.assertEqual(r['priority_sample']['material'],'Door_02A')
+        self.assertEqual(r['bad_rows'],1)
+        self.assertIn('Door_02A',r['missing_evidence'])
     def test_gate(self):
         r=report(['RELIEF detail=fc1f7b74 code=0 a=4ed5e883 b=10001\n',
                   'RELIEF candidate=fc1f7b74 vertices=130 faces=216\n',

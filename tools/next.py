@@ -1,22 +1,23 @@
 """Build the experimental module in an isolated folder. Does not install it."""
 import argparse, json, runpy, shutil
-from build import ROOT, FLAGS, reproduce, plugin, sha
+from build import ROOT, FLAGS, plugin, sha
+from baseline import BASES, DEFAULT, prepare
 from pathlib import Path
 LAYERS=('surfaces','dressing','light','paving','pools')
-def build(out,layers):
-    g=reproduce(out)
+def build(out,layers,version=DEFAULT):
+    g,m=prepare(out,version)
+    base='gfx_'+version+'.dll'
     for layer in layers:
         runpy.run_path(str(ROOT/'next'/layer/'apply.py'))['apply'](g)
     dll=plugin(g,'gfx_roma01')
     pkg=out/'dist'
     pkg.mkdir()
     shutil.copyfile(dll,pkg/dll.name)
-    m=json.loads((ROOT/'stable/release.json').read_text())
     m.update({'branch':'next','module':dll.name,'sha256':sha(dll),'layers':layers,'flags':FLAGS})
     (pkg/'candidate.json').write_text(json.dumps(m,indent=2)+'\n')
     hd={row.split('\t')[2]:row.split('\t')[0] for row in (ROOT/'stable/gfx_hd.tsv').read_text().splitlines()}
-    trial={'module':dll.name,'base':'gfx_y6.dll','module_sha256':m['sha256'],
-           'base_sha256':m['files']['gfx_y6.dll']['sha256'],'proxy_sha256':m['files']['d3d9.dll']['sha256'],
+    trial={'module':dll.name,'base':base,'module_sha256':m['sha256'],
+           'base_sha256':m['files'][base]['sha256'],'proxy_sha256':m['files']['d3d9.dll']['sha256'],
            'height_sha256':hd['w_0ee03349.tex'],
            'additional':{name:hd[name] for name in [
                'w_fc1f7b74.tex','grit.tex','fc1f7b74.tex','c3e1033c.tex','37b3f468.tex','0ee03349.tex',
@@ -41,5 +42,6 @@ if __name__=='__main__':
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument('--out',required=True,type=Path)
     p.add_argument('--without',action='append',choices=LAYERS,default=[])
+    p.add_argument('--base',choices=BASES,default=DEFAULT)
     a=p.parse_args()
-    build(a.out.resolve(),[l for l in LAYERS if l not in a.without])
+    build(a.out.resolve(),[l for l in LAYERS if l not in a.without],a.base)

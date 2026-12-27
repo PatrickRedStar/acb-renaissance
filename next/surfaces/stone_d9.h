@@ -89,6 +89,8 @@ static void swInit(Dev *d) {
     sw.doors=!len || (len==1 && v[0]=='1');
     len=GetEnvironmentVariableA("ACB_TRIM",v,8);
     sw.trim=!len || (len==1 && v[0]=='1');
+    len=GetEnvironmentVariableA("ACB_PRIORITY",v,8);
+    sw.budget.enabled=!len || (len==1 && v[0]=='1');
     swLog(0,sw.mode,SW_NV);
 }
 static void swDrop(SwOld *o) {
@@ -295,16 +297,18 @@ static int swEqualInput(const SwInput *a,const SwInput *b) {
     for(unsigned j=0;j<a->faces*3;j++) if(a->ix[j]!=b->ix[j]) return 0;
     return 1;
 }
-static SwSlot *swFind(const SwInput *in,const SwOld *o,DWORD key,float *weight) {
+static SwSlot *swFind(const SwInput *in,const SwOld *o,DWORD key,float *weight,int probe) {
     SwStat *z=sw.stats+sw.kind;
     const SwMaterial *m=swMat+sw.kind;
     SwSlot *c=0,*vacant=0;
     for(int i=0;i<SW_SLOTS;i++) {
         SwSlot *s=sw.slot+i;
         if(s->input.count && s->key==key && ab(s->scale-o->scale)<.0001f && swEqualInput(&s->input,in)) { c=s; break; }
-        if(!s->input.count || (frameNo-s->seen>36 && (!vacant || s->seen<vacant->seen))) vacant=s;
+        if(!s->input.count) vacant=s;
+        else if(!swCacheBusy(&sw.budget,i) && (sw.budget.enabled || frameNo-s->seen>36) &&
+                (!vacant || (vacant->input.count && s->seen<vacant->seen))) vacant=s;
     }
-    if(!c && !vacant && sw.mode==2) { z->busy++; swLog(8,SW_SLOTS,0); return 0; }
+    if(probe!=SW_SCAN && !c && !vacant && sw.mode==2) { z->busy++; swLog(8,SW_SLOTS,0); return 0; }
     SwPlan plan={0};
     if(!c) {
         /* All vertices, including unused ones. A conservative bound may
@@ -323,6 +327,10 @@ static SwSlot *swFind(const SwInput *in,const SwOld *o,DWORD key,float *weight) 
     *weight=swEase((m->outer-dist)/m->ramp);
     if(*weight<=0) { z->distant++; return 0; }
     if(sw.mode==1) { z->pending++; return 0; }
+    if(probe==SW_SCAN){
+        swConfirm(&sw.budget,&o->id,*weight);
+        z->budget++; return 0;
+    }
     if(!c) {
         if(!vacant) { swLog(8,SW_SLOTS,0); return 0; }
         c=vacant; swFreeSlot(c);
@@ -414,12 +422,17 @@ static int swDraw(Dev *d,IDirect3DTexture9 *tex,INT b,UINT mi,UINT nv,UINT s,UIN
     if(probe<0) { z->budget++; goto end; }
     if(!swVS(d,&o)) { z->shader++; swLog(5,sw.error,0); goto end; }
     if(!swSource(d,&o,b,mi,nv,s,faces,&input)) { z->source++; swLog(9,(int)o.stride[0],(int)o.stride[1]); goto end; }
-    SwSlot *c=swFind(&input,&o,key,&weight);
+    SwSlot *c=swFind(&input,&o,key,&weight,probe);
     if(!c) goto end;
-    if(!swAdmit(&sw.budget,&o.id,probe)) { z->budget++; goto end; }
+    if(!swAdmit(&sw.budget,&o.id,probe,(int)(c-sw.slot),weight)) { z->budget++; goto end; }
+    if(sw.budget.reserved && probe==SW_ACTIVE &&
+       (sw.budget.promoted==1 || !(sw.budget.promoted%128)))
+        Log("RELIEF priority=%x frame=%d scans=%d promoted=%d",key,frameNo,
+            sw.budget.scans,sw.budget.promoted);
     if(!swMapRead(c,tex)) { z->invalid++; swLog(14,0,0); sw.error=1; goto end; }
     if(!swBuild(d,c)) { z->pending++; goto end; }
-    weight*=swEase((frameNo-c->start)/18.f);
+    float meshGain=swEase((frameNo-c->start)/18.f),placeGain=swGain(&sw.budget,probe);
+    weight*=meshGain<placeGain?meshGain:placeGain;
     if(weight>0) done=swSubmit(d,c,&o,weight,result);
     if(done && !sw.error) {
         z->drawn++;
