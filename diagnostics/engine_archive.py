@@ -2,9 +2,8 @@
 import csv
 import json
 import threading
-import time
 from pathlib import Path
-from timeline import write, encode
+from mesh_archive import MeshArchive
 
 COLUMNS=("id","frame","epoch","module","interval_ms","present_ms","gpu_ms","before_draw_ms",
          "max_gap_ms","next_draw_id","after_draw_ms","draw_ms","draw_count","max_draw_ms",
@@ -13,11 +12,18 @@ COLUMNS=("id","frame","epoch","module","interval_ms","present_ms","gpu_ms","befo
          "reset_ms","stage","flags")
 
 
+def encode(value):
+    # Keep both binary collectors independent of timeline's video dependencies.
+    return json.dumps(value,ensure_ascii=False,allow_nan=False)
+
+
 class FrameArchive:
     def __init__(self, path, source, start):
         self.path,self.source,self.start=Path(path),Path(source),start
         self.last=0
         self.run=None
+        self.identity=None
+        self.mesh=MeshArchive(self.path,self.source.with_name("acbw-mesh.bin"))
         self.stop=threading.Event()
         self.file=None
         self.slow=None
@@ -37,6 +43,7 @@ class FrameArchive:
             except (OSError,ValueError,RuntimeError,ImportError) as e:
                 self.stats["error"]=type(e).__name__
             if final:break
+        self.mesh.close()
         for f in (self.file,self.slow):
             if f:f.close()
 
@@ -49,14 +56,17 @@ class FrameArchive:
             newest=h[4]
             # Leave headroom for lazy, non-blocking timestamp queries.
             end=newest if final else max(0,newest-10)
-            changed=self.run!=h[2]
+            identity=(h[2],h[3],h[11])
+            changed=self.identity!=identity
             if changed:
                 latest=r._row(FRAME,newest)
                 if latest is None or r._frame(h,latest)["epoch"]<self.start:return
             first=max(1,newest-FRAME[1]+1)
             gap=0 if changed else max(0,first-self.last-1)
             begin=max(first,1 if changed else self.last+1)
-            if begin>end:return
+            if begin>end and not changed:
+                if r._same(h):self.mesh.poll(h)
+                return
             batch=[]
             for n in range(begin,end+1):
                 row=r._row(FRAME,n)
@@ -65,11 +75,25 @@ class FrameArchive:
                 else:
                     v=r._frame(h,row)
                     if v["epoch"]>=self.start:batch.append(v)
+            first_frame=1
+            if changed:
+                if batch:first_frame=batch[0]["frame"]
+                else:
+                    # The accepted observations may all be in the ten-frame
+                    # GPU tail. Locate the start without consuming this tail.
+                    first_frame=newest
+                    for n in range(max(first,end+1),newest):
+                        row=r._row(FRAME,n)
+                        if row is not None and r._frame(h,row)["epoch"]>=self.start:
+                            first_frame=n
+                            break
             if not r._same(h):return
             if changed:self.stats["runs"]+=1
             self.run,self.last=h[2],end
+            self.identity=identity
             self.stats["missing"]+=gap
         finally:r.close()
+        self.mesh.poll(h,first_frame)
         if not batch:return
         if self.file is None:
             self.file=(self.path/"engine-frames.csv").open("w",encoding="utf-8",newline="")
@@ -88,4 +112,6 @@ class FrameArchive:
         self.file.flush()
         self.slow.flush()
         self.stats.update(last_frame=self.last,run_id=self.run,last_epoch=batch[-1]["epoch"])
-        write(self.path/"engine-status.json",encode(self.stats))
+        tmp=self.path/"engine-status.json.tmp"
+        tmp.write_text(encode(self.stats),encoding="utf-8")
+        tmp.replace(self.path/"engine-status.json")

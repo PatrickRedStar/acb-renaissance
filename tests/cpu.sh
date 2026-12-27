@@ -22,6 +22,7 @@ python3 -B tests/test_pair_index.py
 python3 -B tests/test_signals.py
 python3 -B tests/test_shadow_guard.py
 python3 -B tests/test_material_queue.py
+python3 -B tests/test_architecture_queue.py
 python3 -B tests/test_material_batch.py
 python3 -B tests/test_contour_batch.py
 clang++ -std=c++17 -Wall -Wextra -Werror -fsanitize=address,undefined -fno-sanitize-recover=all -O1 tests/contour.cpp -o "$T/contour"
@@ -40,6 +41,7 @@ python3 -B tests/test_selector.py
 python3 -B tests/test_compare_frames.py
 python3 -B tests/test_gap_report.py
 python3 -B tests/test_mesh_times.py
+python3 -B tests/test_mesh_archive.py
 python3 -B tests/test_paving.py
 python3 -B tests/test_activation.py
 python3 -B tests/test_lab_suite.py

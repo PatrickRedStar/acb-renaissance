@@ -96,7 +96,8 @@ def run(a):
         raise ValueError('Choose a new work folder outside the game, source snapshot and repository')
     if not 1<=a.jobs<=4 or (a.limit is not None and a.limit<=0):
         raise ValueError('Check --limit and --jobs')
-    jobs=select(json.loads(a.queue.read_text()))[:a.limit]
+    request=json.loads(a.queue.read_text())
+    jobs=select(request)[:a.limit]
     if not jobs:raise ValueError('Empty material selection')
     hashes=expected(a.manifest)
     target.mkdir(mode=0o700,parents=True,exist_ok=False)
@@ -109,6 +110,8 @@ def run(a):
     start=time.monotonic()
     report={'schema':1,'queue':sha(a.queue),'inputs':sha(a.manifest),'recipe':recipe,
             'selected':len(jobs),'items':[],'flags':flags}
+    if request.get('lab_only') or request.get('approved_for_game') is False:
+        report['lab_only']=True
     with (target/'progress.jsonl').open('x') as log:
         with concurrent.futures.ThreadPoolExecutor(max_workers=a.jobs) as pool:
             jobs_by_result=[pool.submit(prepare,job,src,hashes,target) for job in jobs]

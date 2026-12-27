@@ -23,6 +23,9 @@ class MeshTimes(unittest.TestCase):
         self.addCleanup(tmp.cleanup)
         self.ring = Path(tmp.name) / "acbw-mesh.bin"
         self.csv = Path(tmp.name) / "engine-frames.csv"
+        self.folder = Path(tmp.name)
+        self.index = self.folder / "mesh-index.jsonl"
+        self.parts = []
 
     def snapshot(self, last, run=123):
         self.data = bytearray(64 * 4097)
@@ -43,6 +46,36 @@ class MeshTimes(unittest.TestCase):
             writer = csv.writer(out)
             writer.writerow("id frame module interval_ms flags probe_ms max_gap_ms".split())
             writer.writerows(rows)
+
+    def save_index(self):
+        self.index.write_text("".join(json.dumps(p) + "\n" for p in self.parts), encoding="utf-8")
+
+    def part(self, segment=1, **overrides):
+        name = f"acbw-mesh-{len(self.parts) + 1:06d}.bin"
+        _, _, run, _, last = struct.unpack_from("<5I", self.data)
+        first = max(1, last - 4095)
+        previous = self.parts[-1] if self.parts else {}
+        after = previous["last"] if previous.get("segment") == segment else 0
+        begin = max(first, after + 1)
+        entry = dict(segment=segment, file=name, run_id=run, first=first, first_new=begin,
+                     last=last, overlap=begin - first, missing=max(0, first - after - 1),
+                     rows=last - begin + 1, torn=0, prestart=0, invalid=0)
+        entry.update(overrides)
+        self.parts.append(entry)
+        self.save_index()
+        path = self.folder / name
+        path.write_bytes(self.data)
+        return path
+
+    def two_parts(self):
+        self.snapshot(2)
+        self.row(1, frame=9)
+        self.row(2)
+        self.part()
+        struct.pack_into("<I", self.data, 16, 4)
+        self.row(3, local=21)
+        self.row(4)
+        return self.part()
 
     def test_header_and_length(self):
         for field, value in ((0, 42), (1, 2), (3, 0), (15, 1)):
@@ -136,6 +169,117 @@ class MeshTimes(unittest.TestCase):
         self.csv.write_text("frame,module\n10,gfx_roma01.dll\n", encoding="utf-8")
         with self.assertRaises(ValueError):
             self.measure(True)
+
+    def test_auto_join_overlap_and_cross_snapshot_frame(self):
+        self.two_parts()
+        self.snapshot(1, run=124)
+        struct.pack_into("<I", self.data, 12, 2000000)
+        self.row(1)
+        self.part(segment=2)
+        self.archive([(run, frame, "GFX_Roma01.dll", ms, "", 0, 0) for run, frame, ms in
+                      ((123, 9, 20), (123, 10, 25), (124, 10, 30))])
+        r = mesh.report(self.folder)
+        self.assertEqual((r["rows"], r["overlap"], r["snapshots"]), (5, 2, 3))
+        self.assertEqual((r["frames"], r["matched_frames"], r["total_ms"]), (3, 3, 0.675))
+        self.assertEqual([p["frames"] for p in r["segments"]], [2, 1])
+        self.assertEqual([p["matched_frames"] for p in r["segments"]], [2, 1])
+        self.assertEqual(r["phases"]["face"]["total_ms"], 0.18)
+        self.assertFalse(r["partial"])
+        slow, _, fast = r["slowest_frames"]
+        self.assertEqual((slow["global_frame"], slow["segment"], slow["chunks"]), (10, 1, 3))
+        self.assertEqual((slow["total_ms"], slow["engine"]["interval_ms"]), (0.45, 25))
+        self.assertEqual((fast["total_ms"], fast["engine"]["interval_ms"]), (0.075, 30))
+        output = io.StringIO()
+        with contextlib.redirect_stdout(output):
+            mesh.main([str(self.folder)])
+        self.assertEqual(json.loads(output.getvalue()), r)
+        for secret in (str(self.folder), "35798214", "pid"):
+            self.assertNotIn(secret, output.getvalue())
+
+    def test_gaps_prestart_invalid_and_torn_are_partial(self):
+        self.snapshot(4100)
+        for n in range(6, 4101):
+            self.row(n)
+        self.row(7, end=0)
+        self.row(8, stage=6)
+        self.part(rows=4093, prestart=1, torn=1, invalid=1)
+        r = mesh.report(self.folder)
+        self.assertEqual((r["rows"], r["missing"], r["overwritten"]), (4093, 4, 4))
+        self.assertEqual((r["prestart"], r["invalid"], r["torn"]), (1, 1, 1))
+        self.assertTrue(r["partial"])
+        self.assertTrue(r["slowest_frames"][0]["partial"])
+
+    def test_same_run_number_different_sessions_not_joined(self):
+        self.snapshot(1)
+        self.row(1)
+        self.part()
+        struct.pack_into("<I", self.data, 20, 200)
+        self.part(segment=3)
+        self.archive([(123, 10, "gfx_roma01.dll", 20, "", 0, 0)])
+        r = mesh.report(self.folder)
+        self.assertEqual((r["frames"], r["matched_frames"]), (2, 0))
+
+    def test_empty_incomplete_and_abandoned_snapshots(self):
+        self.index.touch()
+        with self.assertRaises(ValueError):
+            mesh.report(self.folder)
+        self.snapshot(1)
+        self.part(rows=0, torn=1)
+        with self.assertRaises(ValueError):
+            mesh.report(self.folder)
+        self.row(2)
+        struct.pack_into("<I", self.data, 16, 2)
+        self.part()
+        self.parts.pop()
+        self.save_index()
+        with self.assertRaises(ValueError):
+            mesh.report(self.folder)
+        self.index.write_text('{"file":', encoding="utf-8")
+        with self.assertRaises(ValueError):
+            mesh.report(self.folder)
+
+    def test_reject_inconsistent_and_unsafe_index(self):
+        snap = self.two_parts()
+        original = self.parts[-1].copy()
+        for key, value in (("segment", 0), ("run_id", 124), ("first", 2), ("first_new", 2),
+                           ("last", 5), ("overlap", 1), ("missing", 1), ("rows", 3),
+                           ("prestart", 1), ("invalid", True), ("file", "../other.bin"),
+                           ("file", str(snap)), ("file", self.parts[0]["file"])):
+            with self.subTest(key=key, value=value):
+                self.parts[-1] = dict(original, **{key: value})
+                self.save_index()
+                with self.assertRaises(ValueError):
+                    mesh.report(self.folder)
+        self.parts[-1] = original
+        self.save_index()
+        (self.folder / "mesh-status.json").write_text('{"schema":1,"snapshots":1}')
+        with self.assertRaises(ValueError):
+            mesh.report(self.folder)
+
+    def test_reject_changed_clock_run_sequence_and_overlap(self):
+        snap = self.two_parts()
+        baseline = snap.read_bytes()
+        for offset, value in ((8, 999), (12, 2000000), (16, 3), (20, 888),
+                              (128 + 32, 900), (256, 1)):
+            data = bytearray(baseline)
+            struct.pack_into("<I", data, offset, value)
+            snap.write_bytes(data)
+            with self.subTest(offset=offset), self.assertRaises(ValueError):
+                mesh.report(self.folder)
+
+    def test_reject_links_or_missing_files(self):
+        snap = self.two_parts()
+        self.archive([(123, 10, "gfx_roma01.dll", 20, "", 0, 0)])
+        for item in (snap, self.index, self.csv):
+            tmp = item.rename(self.folder / "other")
+            item.symlink_to(tmp)
+            with self.assertRaises((ValueError, OSError)):
+                mesh.report(self.folder)
+            item.unlink()
+            tmp.rename(item)
+        snap.unlink()
+        with self.assertRaises((ValueError, OSError)):
+            mesh.report(self.folder)
 
 
 if __name__ == "__main__":
