@@ -1,0 +1,138 @@
+{
+  "candidate": "729a7e03de82ce14a8b3f8fd943108f70b22f75ff6e7c177ae0a07cfce0c449e",
+  "fixtures": {
+    "stone": {
+      "adapter_draws": 63,
+      "wall_mesh": 33,
+      "parallax": 15,
+      "warmup": 32,
+      "tilt_pixels": 103613
+    },
+    "roof": {
+      "rim_pixels": 2823,
+      "adapter_draws": 63,
+      "wall_mesh": 33,
+      "parallax": 15,
+      "warmup": 32,
+      "tilt_pixels": 102881
+    },
+    "basestone": {
+      "adapter_draws": 64,
+      "wall_mesh": 34,
+      "parallax": 14,
+      "warmup": 32,
+      "tilt_pixels": 103067
+    },
+    "marble": {
+      "adapter_draws": 63,
+      "wall_mesh": 33,
+      "parallax": 15,
+      "warmup": 32,
+      "tilt_pixels": 89300
+    },
+    "eaves": {
+      "adapter_draws": 64,
+      "wall_mesh": 34,
+      "parallax": 14,
+      "warmup": 32,
+      "tilt_pixels": 102957
+    },
+    "door": {
+      "old_above_cut": 78663,
+      "stepped_above_cut": 73844,
+      "adapter_draws": 66,
+      "wall_mesh": 36,
+      "parallax": 12,
+      "warmup": 32,
+      "tilt_pixels": 88890
+    },
+    "trim2": {
+      "adapter_draws": 61,
+      "wall_mesh": 31,
+      "parallax": 17,
+      "warmup": 32,
+      "tilt_pixels": 84299
+    },
+    "trim1": {
+      "adapter_draws": 63,
+      "wall_mesh": 33,
+      "parallax": 15,
+      "warmup": 32,
+      "tilt_pixels": 83697
+    },
+    "door2": {
+      "old_above_cut": 75310,
+      "stepped_above_cut": 71002,
+      "adapter_draws": 65,
+      "wall_mesh": 35,
+      "parallax": 13,
+      "warmup": 32,
+      "tilt_pixels": 82422
+    },
+    "ornament": {
+      "adapter_draws": 62,
+      "wall_mesh": 32,
+      "parallax": 16,
+      "warmup": 32,
+      "tilt_pixels": 91357
+    },
+    "castle": {
+      "adapter_draws": 63,
+      "wall_mesh": 33,
+      "parallax": 15,
+      "warmup": 32,
+      "tilt_pixels": 76824
+    },
+    "wooddoor": {
+      "adapter_draws": 63,
+      "wall_mesh": 33,
+      "parallax": 15,
+      "warmup": 32,
+      "tilt_pixels": 80941
+    },
+    "rdoor": {
+      "adapter_draws": 63,
+      "wall_mesh": 33,
+      "parallax": 15,
+      "warmup": 32,
+      "tilt_pixels": 78641
+    },
+    "cornice": {
+      "adapter_draws": 64,
+      "wall_mesh": 34,
+      "parallax": 14,
+      "warmup": 32,
+      "tilt_pixels": 90049,
+      "depth_pixels_above_3mm": 54410
+    },
+    "cornicec": {
+      "adapter_draws": 64,
+      "wall_mesh": 34,
+      "parallax": 14,
+      "warmup": 32,
+      "tilt_pixels": 90049,
+      "depth_pixels_above_3mm": 54410
+    },
+    "atmos": {
+      "scenes": 7
+    },
+    "paving": {
+      "created": 2,
+      "pixel_cases": 4
+    },
+    "dressing": {
+      "flower": {
+        "near": 5494,
+        "half": 2421
+      },
+      "stone": {
+        "near": 4950,
+        "half": 1465
+      },
+      "herb": {
+        "near": 18056,
+        "half": 7397
+      }
+    }
+  }
+}

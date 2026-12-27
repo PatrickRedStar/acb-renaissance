@@ -292,11 +292,17 @@ def report(path, frames=None):
         return result
 
     frame_peaks, sums = [], Counter()
+    slow_intervals, over25, over50 = [], 0, 0
     for order, (key, acc) in enumerate(by_frame.items()):
         hz = clocks[key[0]][1]
         ticks = sum(acc[2:])
         sums[hz] += ticks
         _top(frame_peaks, ticks * 1000 / hz, order, key, None)
+        if key in matched and matched[key]['interval_ms']>25:
+            ms=matched[key]['interval_ms']
+            over25+=1
+            over50+=ms>50
+            _top(slow_intervals,ms,order,key,None)
     phases = {name: _phase(histograms[i], failures[i], slowest(peaks[i], True))
               for i, name in enumerate(PHASES)}
     output = dict(rows=rows, errors=sum(failures.values()), torn=totals["torn"],
@@ -305,6 +311,8 @@ def report(path, frames=None):
                   matched_frames=len(matched), total_ms=round(math.fsum(
                       t * 1000 / hz for hz, t in sums.items()), 6),
                   phases=phases, slowest_chunks=slowest(peaks[-1]), slowest_frames=slowest(frame_peaks))
+    output['coincidences']=dict(interval_gt25=over25,interval_gt50=over50,
+                                longest_intervals=slowest(slow_intervals))
     if directory:
         output.update(totals, segments=list(segments.values()), archive_errors=archive_errors,
                       partial=bool(archive_errors) or any(p["partial"] for p in segments.values()),

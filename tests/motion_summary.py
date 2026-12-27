@@ -94,11 +94,11 @@ def validate_case(pair, case, verified, manifest):
             'Invalid verified color difference')
 
 
-def batch_report(folder, pairs, manifest):
+def batch_report(folder, pairs, manifest, cross=False):
     m.check(folder.is_dir() and not folder.is_symlink(), 'Missing or unsafe batch')
     inputs = parse(read(folder/'inputs.json'))
     report = parse(read(folder/'verified.json'))
-    lines = read(folder/'motion.jsonl').splitlines()
+    lines = read(folder/('cross.jsonl' if cross else 'motion.jsonl')).splitlines()
     n = len(pairs)
     m.check(inputs['private'] is True and inputs['side'] == 512, 'Wrong fixture')
     probes = integer(report['probes'], 3072*n, 3072*n)
@@ -147,7 +147,7 @@ def totals(rows):
                 removed_per_million=removed*1_000_000/samples, repeat_changed=0, top_growth=top)
 
 
-def summary(bundle, root):
+def summary(bundle, root, cross=False):
     # Reuse the matrix generator's exact observed-first ordering. No executable,
     # texture, game file or readback image is opened by this metadata check.
     parse(read(bundle/'materials.json'))
@@ -159,11 +159,11 @@ def summary(bundle, root):
     rows = {path: [] for path in PATHS}
     for i, pairs in enumerate(batches, 1):
         try:
-            for row in batch_report(root/f'batch-{i:02d}', pairs, manifest):
+            for row in batch_report(root/f'batch-{i:02d}', pairs, manifest, cross):
                 rows[row['path']].append(row)
         except (KeyError, TypeError, ValueError) as err:
             raise ValueError(f'Invalid batch {i:02d}: {err}') from err
-    return dict(schema=1, scene='D3D9 fixed plane', batches=len(batches),
+    return dict(schema=1, scene='D3D9 offset crop and perpendicular pan' if cross else 'D3D9 fixed plane', batches=len(batches),
                 pairs=len(rows['near']), seen=sum(r['seen'] for r in rows['near']),
                 frames=5, triples=3, threshold=THRESHOLD,
                 paths={path: totals(group) for path, group in rows.items()})
@@ -173,8 +173,9 @@ if __name__ == '__main__':
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument('bundle', type=Path)
     cli.add_argument('matrix_dir', type=Path)
+    cli.add_argument('--cross',action='store_true',help='Use the independent offset crop')
     args = cli.parse_args()
     try:
-        print(json.dumps(summary(args.bundle, args.matrix_dir), allow_nan=False, indent=2))
+        print(json.dumps(summary(args.bundle, args.matrix_dir, args.cross), allow_nan=False, indent=2))
     except (KeyError, TypeError, ValueError, OSError, OverflowError) as exc:
         cli.error(str(exc))

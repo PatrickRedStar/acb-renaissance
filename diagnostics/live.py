@@ -290,6 +290,9 @@ def round_watch(args,path,halt):
         if engine:engine.close()
         if video:video.close()
         disconnect()
+        if archive:
+            from mesh_archive import summarize_capture
+            t.mesh=summarize_capture(t.path)
         if args.video_fps and t.vframes and t.vsecs>5 and t.vframes/t.vsecs < args.video_fps*.80:
             t.note+=" Темп анализа ниже 80% запрошенной частоты. Проверьте стоимость захвата."
         if not t.times:status+=". Интервалов нет, проверьте доступ к окну XWayland и фокус"

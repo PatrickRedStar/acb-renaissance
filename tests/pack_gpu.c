@@ -259,7 +259,7 @@ static void preview(DWORD key) {
    at lower mip can be tested without crossing a clamp boundary. */
 #include "motion_metric.h"
 enum { MSIDE=256, MAREA=MSIDE*MSIDE, MEASURED=3*MAREA };
-static void run_motion(Pair pair, Map maps[2][2], FILE *report) {
+static void run_motion(Pair pair, Map maps[2][2], FILE *report,int cross) {
     static const char *names[]={"near","mid","mip"};
     static BYTE y[5][MAREA],baseline[MEASURED];
     static DWORD first[PIXELS];
@@ -281,10 +281,15 @@ static void run_motion(Pair pair, Map maps[2][2], FILE *report) {
                 float zoom=path==1?fminf(2.828427f,fminf(grid.w,grid.h)/268.f):1.f;
                 float level=path==1?1.5f:path==2?.5f+.5f*step:0.f;
                 float phase=path==2?0.f:(float)(step-2);
+                /* Holdout: perpendicular pan, off-centre crop, independent LOD phase.
+                   The 268 guard leaves all measured pixels inside the same tile. */
+                if(cross && path==2)level-=.25f;
+                float du=cross?.21f*(1.f-268*zoom/grid.w):0.f;
+                float dv=cross?-.18f*(1.f-268*zoom/grid.h):0.f;
                 Vertex q[4];make_quad(q,grid);
                 for(int i=0;i<4;i++){
-                    q[i].u=.5f+zoom*(q[i].u-.5f+.4f*phase/grid.w);
-                    q[i].v=.5f+zoom*(q[i].v-.5f+.3f*phase/grid.h);
+                    q[i].u=.5f+du+zoom*(q[i].u-.5f+(cross?.3f:.4f)*phase/grid.w);
+                    q[i].v=.5f+dv+zoom*(q[i].v-.5f+(cross?-.4f:.3f)*phase/grid.h);
                 }
                 draw(q,level,ag,LIT,scratch.lit);
                 if(!t)memcpy(first,scratch.lit,sizeof first);
@@ -324,7 +329,7 @@ static void run_motion(Pair pair, Map maps[2][2], FILE *report) {
 }
 
 
-static void exercise(Pair pair, FILE *log, FILE *motion) {
+static void exercise(Pair pair, FILE *log, FILE *motion,FILE *cross) {
     Map maps[2][2];
     printf("pair=%08lx:%08lx tail=%lu\n",pair.diffuse,pair.normal,pair.tail);
     for (int b=0; b<2; ++b) {
@@ -369,7 +374,8 @@ static void exercise(Pair pair, FILE *log, FILE *motion) {
         "\"lit_rgb_mae\":%.6f,\"peak\":%u,\"alpha_changed\":0,\"far_changed\":0,\"repeat_changed\":0}\n",
         pair.diffuse,pair.normal,ag?"AG":"RG",pair.tail,PIXELS,color,normal,lit,total/(3.*PIXELS),peak)>0);
     REQUIRE(fflush(log)==0);
-    run_motion(pair,maps,motion);
+    run_motion(pair,maps,motion,0);
+    run_motion(pair,maps,cross,1);
     for (int j=0; j<2; ++j) {
         OK(IDirect3DDevice9_SetTexture(dev,j,NULL));
         for (int b=0; b<2; ++b) {
@@ -383,7 +389,8 @@ int main(void) {
     setvbuf(stdout,NULL,_IONBF,0);
     FILE *log = fopen("pack-results.jsonl","w");
     FILE *motion=fopen("motion.jsonl","w");
-    REQUIRE(log&&motion);
+    FILE *cross=fopen("cross.jsonl","w");
+    REQUIRE(log&&motion&&cross);
     HWND h=CreateWindowExA(0,"STATIC","HD01 material test",WS_POPUP|WS_VISIBLE,
                            0,0,SIDE,SIDE,NULL,NULL,GetModuleHandleA(NULL),NULL);
     REQUIRE(h);
@@ -419,8 +426,8 @@ int main(void) {
         OK(IDirect3DDevice9_SetSamplerState(dev,j,D3DSAMP_MIPFILTER,D3DTEXF_POINT));
         OK(IDirect3DDevice9_SetSamplerState(dev,j,D3DSAMP_SRGBTEXTURE,FALSE));
     }
-    for (size_t i=0; i<sizeof(cases)/sizeof(cases[0]); ++i) exercise(cases[i],log,motion);
-    REQUIRE(fclose(log)==0 && fclose(motion)==0);
+    for (size_t i=0; i<sizeof(cases)/sizeof(cases[0]); ++i) exercise(cases[i],log,motion,cross);
+    REQUIRE(fclose(log)==0 && fclose(motion)==0 && fclose(cross)==0);
     IDirect3DSurface9_Release(readback); IDirect3DSurface9_Release(target);
     IDirect3DVertexShader9_Release(vs); IDirect3DPixelShader9_Release(ps);
     IDirect3DVertexDeclaration9_Release(decl);

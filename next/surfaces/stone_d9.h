@@ -451,7 +451,8 @@ static int swDraw(Dev *d,IDirect3DTexture9 *tex,INT b,UINT mi,UINT nv,UINT s,UIN
     int k=0;
     while(k<SW_KINDS && swMat[k].key!=key) k++;
     if(k==SW_KINDS || (!sw.doors && swMat[k].form==SW_DOOR) ||
-       (!sw.trim && (swMat[k].form==SW_TRIM || swMat[k].form==SW_ORNAMENT || swMat[k].form==SW_CASTLE))) return 0;
+       (!sw.trim && (swMat[k].form==SW_TRIM || swMat[k].form==SW_ORNAMENT ||
+                     swMat[k].form==SW_CASTLE || swMat[k].form==SW_CORNICE))) return 0;
     sw.kind=k;
     SwStat *z=sw.stats+k;
     z->candidate++;

@@ -166,3 +166,24 @@ class MeshArchive:
             self.stats[name] += count
         _publish(self.path / "mesh-status.json",
                  json.dumps(self.stats, ensure_ascii=False).encode(), replace=True)
+
+
+def summarize_capture(folder):
+    """Run after capture shutdown. Older standalone watchers can lack the offline tool."""
+    import csv
+    import runpy
+    folder=Path(folder)
+    if not (folder/'mesh-index.jsonl').is_file():
+        return None
+    tool=Path(__file__).resolve().parents[1]/'tools'/'mesh_times.py'
+    try:
+        stats=runpy.run_path(str(tool))['report'](folder)
+        peak=max((r['total_ms'] for r in stats['slowest_frames']),default=0.)
+        result=dict(rows=stats['rows'],frames=stats['frames'],peak=peak,
+                    matches=stats['matched_frames'],partial=stats['partial'],
+                    gt25=stats['coincidences']['interval_gt25'],gt50=stats['coincidences']['interval_gt50'])
+        with (folder/'mesh-report.json').open('x',encoding='utf-8') as f:
+            json.dump(stats,f,indent=2,allow_nan=False)
+        return result
+    except (OSError,ValueError,TypeError,KeyError,ImportError,csv.Error,OverflowError,struct.error):
+        return dict(unavailable=True)

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Offline summary of 13 complete mesh traces from a verified D3D9 lab."""
+"""Offline summary of complete mesh traces from a verified D3D9 lab."""
 import argparse
 import json
 import math

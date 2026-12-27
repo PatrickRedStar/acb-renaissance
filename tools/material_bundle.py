@@ -66,7 +66,7 @@ def build(batch,checks,proxy,out):
             'Choose a new local destination outside Git and inputs')
     doc=read(batch/'batch.json')
     require(not doc.get('lab_only'),'Lab profiles have no verified game bindings')
-    for name in ['worker.cpp','bc.hpp','signal.hpp','contour.hpp']:
+    for name in ['worker.cpp','bc.hpp','signal.hpp','contour.hpp','mip_selection.json']:
         require(sha(ROOT/'tools/reliefpack'/name)==doc['recipe'][name],'Stale worker')
     files,pairs=shortlist(doc,read(checks))
     require({p.name for p in (batch/'gfx_r01').iterdir()}==set(files),'Unexpected asset')

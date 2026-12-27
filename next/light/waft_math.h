@@ -1,4 +1,4 @@
-/* Analytic motion. No frame history or per-frame randomness.
+/* Analytic motion. Only source selection and gain use short history.
    Camera space has +Z forward. World space has +Z up. */
 #ifndef WAFT_AMOUNT
 #define WAFT_AMOUNT 1.0f
@@ -49,6 +49,21 @@ static int wfStronger(const WfSource *a,const WfSource *b) {
     for(int j=0;j<3;j++) if(a->world[j]!=b->world[j]) return a->world[j]<b->world[j];
     return 0;
 }
+/* Matches use the same world-space radius as the priority bonus. Gain
+   history goes to the nearest match, never to another type or draw index. */
+static int wfMatch(const WfSource *p,const WfSource *previous,int n,unsigned used) {
+    float best=.09f;
+    int match=-1;
+    for(int i=0;i<n;i++) if(p->fire==previous[i].fire && !(used&(1u<<i))) {
+        float d2=0;
+        for(int j=0;j<3;j++) {
+            float t=p->world[j]-previous[i].world[j]; d2+=t*t;
+        }
+        if(d2<best) { best=d2; match=i; }
+    }
+    return match;
+}
+#define WF_BONUS 1.12f
 static int wfOffer(WfSource *rank,const WfView *v,WfSource p,const WfSource *previous,int n) {
     float z=p.xyz[2];
     if (!(p.gain>.001f && z>1.65f && z<19.f && p.size>0 && p.size<4 &&
@@ -61,19 +76,47 @@ static int wfOffer(WfSource *rank,const WfView *v,WfSource p,const WfSource *pre
     /* A small advantage only in the ranking. The fade in wfBuild still
        compares unmodified scores, including at a four-way tie. */
     p.priority=p.score;
-    for(int i=0;i<n;i++) if(p.fire==previous[i].fire) {
-        float d2=0;
-        for(int j=0;j<3;j++) {
-            float t=p.world[j]-previous[i].world[j]; d2+=t*t;
-        }
-        if(d2<.09f) { p.priority*=1.12f; break; }
-    }
+    if(wfMatch(&p,previous,n,0)>=0) p.priority*=WF_BONUS;
     for (int i=0;i<=wfMax;i++) if (wfStronger(&p,rank+i)) {
         for (int j=wfMax;j>i;j--) rank[j]=rank[j-1];
         rank[i]=p;
         break;
     }
     return 1;
+}
+
+/* Preserve the selected set. When a challenger is already brighter, let
+   the weakest incumbent fade over its remaining priority advantage. Fade
+   in an actual replacement for 100 ms. Never submit the lost source again.
+   The small floor keeps a just-visible incumbent eligible for its bonus. */
+enum { wfRise=100 };
+static void wfEnvelope(const WfSource *rank,const WfSource *last,int n,
+                       const unsigned *oldAge,unsigned dt,unsigned *age,float *gain) {
+    for(int i=0;i<wfMax;i++) { age[i]=wfRise; gain[i]=1; }
+    const WfSource *cut=rank+wfMax,*weak=cut-1;
+    if(n!=wfMax || !(cut->score>0)) return;
+    if(rank[0].score==cut->score && rank[1].score==cut->score && weak->score==cut->score) return;
+    int match[wfMax],retained=0;
+    unsigned used=0;
+    for(int i=0;i<wfMax;i++) {
+        match[i]=wfMatch(rank+i,last,n,used);
+        if(match[i]>=0) { used|=1u<<match[i]; retained++; }
+    }
+    if(retained<wfMax-1) return;
+    int displaced=wfMatch(cut,last,n,used)>=0;
+    for(int i=0;i<wfMax;i++) {
+        if(match[i]<0) {
+            if(displaced) age[i]=0;
+        } else {
+            unsigned elapsed=oldAge[match[i]]+dt;
+            if(elapsed<wfRise) age[i]=elapsed;
+        }
+        gain[i]=(1+63*(age[i]*(1.f/wfRise)))*(1.f/64);
+    }
+    if(retained==wfMax && cut->score>weak->score) {
+        float margin=(cut->score-weak->score)/((WF_BONUS-1)*weak->score);
+        gain[wfMax-1]*=1-(63.f/64)*wfSmooth(margin);
+    }
 }
 
 static int wfBuild(const WfView *v,const WfSource *p,float cut,unsigned ms,

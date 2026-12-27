@@ -3,7 +3,7 @@ import argparse, hashlib, json, os, re, struct, subprocess, sys
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1]
 FIXTURES=('stone','roof','basestone','marble','eaves','door','trim2','trim1','door2','ornament',
-          'castle','wooddoor','rdoor','atmos','paving','dressing')
+          'castle','wooddoor','rdoor','cornice','cornicec','atmos','paving','dressing')
 SOURCES=('tests/stone.c','tests/dressing_gpu.c','tests/paving_gpu.c','tests/test_paving.py','tests/adapter.c','tests/bridge.c','tests/atmos.c',
          'tests/run.sh','tests/launch.sh','tests/test_lab.py','tests/lab_suite.py','tests/test_basis.py','tests/profiles.c','tests/test_lineage.py',
          'tests/panels.c','tests/profile_grid.h',
@@ -12,7 +12,7 @@ FILES=tuple(n+'.exe' for n in FIXTURES)+('wide.ps','soft.ps','test.ps','test.vs'
     '3ca97557.vs','4d76bef0.vs','6ee815b7.vs','90aab900.ps','gfx_hd/grit.tex')+tuple(
     'gfx_hd/w_'+key+'.tex' for key in ('0ee03349','fc1f7b74','8cf6cf8c','4ca101b6','a9ad9535','f1349b86',
                                             '9f798707','8e294ee9','0567e7f1','b1ac1478',
-                                            '3d35fdda','56fe7441','8737c7d1'))
+                                            '3d35fdda','56fe7441','8737c7d1','99ec77c0'))
 
 def require(ok,reason):
     if not ok: raise ValueError(reason)
@@ -106,7 +106,7 @@ def check_chunks(lab,name):
     require(h[:3]==(0x314d4253,1,0) and h[3] and 0<h[4]<=80,'Unexpected mesh header')
     first=0
     keys=[int(Path(f).stem[2:],16) for f in FILES if f.startswith('gfx_hd/w_')]
-    key=keys[FIXTURES.index(name)]
+    key=keys[FIXTURES.index('cornice' if name=='cornicec' else name)]
     for i in range(1,h[4]+1):
         r=struct.unpack_from('<16I',data,(i+1)*64)
         require(r[0]==r[-1]==i and r[1]==0 and 1000<r[2]<=1080 and r[3]==key,'Mesh trace identity')

@@ -19,6 +19,7 @@ TOKEN=re.compile('[a-f0-9]{8}')
 # The guarded batch is started with python -I. Resolve the same local allowlist
 # without relying on an import search path or accepting arbitrary queue labels.
 QUEUE=runpy.run_path(str(ROOT/'tools/material_queue.py'))
+MIP_TOKEN=runpy.run_path(str(ROOT/'tools/select_mips.py'))['token']
 
 
 def sha(path):
@@ -52,7 +53,7 @@ def expected(table):
     return data
 
 
-def prepare(job,src,hashes,folder):
+def prepare(job,src,hashes,folder,policy='base',selection=None):
     files=[job[k]+'.tex' for k in ('diffuse','normal')]
     contour=job['kind']=='contour'
     inputs=files+(['w_'+files[0]] if contour else [])
@@ -61,7 +62,10 @@ def prepare(job,src,hashes,folder):
         if name not in hashes or p.is_symlink() or not p.is_file() or (p.stat().st_size,sha(p))!=hashes[name]:
             raise ValueError('Source mismatch '+name)
     with tempfile.TemporaryDirectory(dir=folder/'scratch') as temp:
-        run=subprocess.run([folder/'worker',src,temp,job['diffuse'],job['normal'],job['kind']],
+        signature=MIP_TOKEN(job['diffuse'],job['normal'],job['kind'],*(hashes[n][1] for n in files))
+        strong=not contour and (policy=='strong' or (policy=='tuned' and selection.get(job['diffuse'])==signature))
+        extra=['--strong-mips'] if strong else []
+        run=subprocess.run([folder/'worker',src,temp,job['diffuse'],job['normal'],job['kind'],*extra],
                            text=True,capture_output=True,timeout=140)
         if run.returncode:
             reason=run.stderr.strip()
@@ -85,7 +89,7 @@ def prepare(job,src,hashes,folder):
             output[name]=dict(source=hashes[name][1],result=digest,bytes=p.stat().st_size)
         for name in files:
             os.link(Path(temp)/name,folder/'gfx_r01'/name)
-        return dict(job,status='encoded',files=output,**metrics)
+        return dict(job,status='encoded',files=output,strong_mips=strong,**metrics)
 
 
 def run(a):
@@ -104,17 +108,18 @@ def run(a):
     (target/'scratch').mkdir()
     (target/'gfx_r01').mkdir()
     flags=['-std=c++17','-O3','-Wall','-Wextra','-Werror','-ffp-contract=off']
-    recipe={name:sha(SRC/name) for name in ['worker.cpp','bc.hpp','signal.hpp','contour.hpp']}
+    recipe={name:sha(SRC/name) for name in ['worker.cpp','bc.hpp','signal.hpp','contour.hpp','mip_selection.json']}
+    selection=json.loads((SRC/'mip_selection.json').read_text())
     subprocess.run(['g++',*flags,SRC/'worker.cpp','-o',target/'worker'],check=True)
     print('Selected',len(jobs),'pairs. Building privately.',flush=True)
     start=time.monotonic()
     report={'schema':1,'queue':sha(a.queue),'inputs':sha(a.manifest),'recipe':recipe,
-            'selected':len(jobs),'items':[],'flags':flags}
+            'selected':len(jobs),'items':[],'flags':flags,'mip_policy':a.mip_policy}
     if request.get('lab_only') or request.get('approved_for_game') is False:
         report['lab_only']=True
     with (target/'progress.jsonl').open('x') as log:
         with concurrent.futures.ThreadPoolExecutor(max_workers=a.jobs) as pool:
-            jobs_by_result=[pool.submit(prepare,job,src,hashes,target) for job in jobs]
+            jobs_by_result=[pool.submit(prepare,job,src,hashes,target,a.mip_policy,selection) for job in jobs]
             try:
                 for future in concurrent.futures.as_completed(jobs_by_result):
                     item=future.result()
@@ -144,4 +149,5 @@ if __name__=='__main__':
     cli.add_argument('out',type=Path)
     cli.add_argument('--jobs',type=int,default=2)
     cli.add_argument('--limit',type=int)
+    cli.add_argument('--mip-policy',choices=('tuned','base','strong'),default='tuned')
     run(cli.parse_args())

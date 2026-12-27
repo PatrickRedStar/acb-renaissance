@@ -14,6 +14,7 @@ clang -std=c11 -O1 -g -fsanitize=address,undefined -fno-sanitize-recover=all -Wa
 "$T/eaves" --synthetic "$T/section.csv"
 python3 -B tools/eaves_section.py "$T/section.csv"
 python3 -B next/light/test_light.py
+python3 -B tests/waft_swap.py > "$T/energy.json"
 if [[ -f tests/test_package.py ]]; then python3 -B tests/test_package.py; fi
 python3 -B tests/test_evidence.py
 python3 -B tests/test_episodes.py
@@ -33,6 +34,8 @@ python3 -B tests/test_check_material_pack.py
 python3 -B tests/test_pack_lab.py
 python3 -B tests/test_pack_matrix.py
 python3 -B tests/test_motion_summary.py
+python3 -B tests/test_mip_retention.py
+python3 -B tests/test_select_mips.py
 python3 -B tests/test_motion_view.py
 python3 -B tests/test_overlay_proxy.py
 python3 -B tests/test_overlay_trial.py

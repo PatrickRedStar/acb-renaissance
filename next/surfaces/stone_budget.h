@@ -88,7 +88,7 @@ static int swBuildCount(SwBuildQueue *q,int enabled,int frame,int *lastSlice,
     swForgetBuild(q,slot);
     return remaining;
 }
-enum { SW_STONE,SW_TILES,SW_DOOR,SW_TRIM,SW_ORNAMENT,SW_CASTLE };
+enum { SW_STONE,SW_TILES,SW_DOOR,SW_TRIM,SW_ORNAMENT,SW_CASTLE,SW_CORNICE };
 typedef struct { unsigned normal, key; float height, outer, ramp; int form; } SwMaterial;
 static const SwMaterial swMat[]={
     {0xc3e1033cu,0xfc1f7b74u,.035f,13.f,6.f,SW_TILES},
@@ -103,7 +103,9 @@ static const SwMaterial swMat[]={
     {0xde07949bu,0xb1ac1478u,.012f, 8.f,4.f,SW_ORNAMENT},
     {0x54413647u,0x3d35fddau,.024f,10.f,5.f,SW_CASTLE},
     {0x46be990du,0x56fe7441u,.018f, 8.f,4.f,SW_DOOR},
-    {0x18164e9fu,0x8737c7d1u,.017f, 8.f,4.f,SW_DOOR}
+    {0x18164e9fu,0x8737c7d1u,.017f, 8.f,4.f,SW_DOOR},
+    /* Smooth stone curve for the shared trim. Leave its colour map intact. */
+    {0xd584afbcu,0x99ec77c0u,.006f, 8.f,4.f,SW_CORNICE}
 };
 enum { SW_KINDS=sizeof(swMat)/sizeof(*swMat) };
 typedef char SwKeyBits[SW_KINDS<=32 ? 1 : -1];

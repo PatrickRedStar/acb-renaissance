@@ -8,6 +8,8 @@ _Static_assert(sizeof(WfVertex)==24,"XYZW TEX1");
 
 static WfSource wfLast[wfMax];
 static unsigned wfStamp;
+static unsigned wfClock,wfAge[wfMax];
+static float wfEye[3],wfForward[3];
 static int wfCount;
 static void wfMake(Dev *d, void **r) {
     wfCount=0;
@@ -22,18 +24,25 @@ static void wfMake(Dev *d, void **r) {
 static int wfLight(Dev *d, IDirect3DSurface9 *dst, float night) {
     if (!(night>.02f) || cmF!=frameNo || aoF!=frameNo || aoZf!=frameNo ||
         !ltR->r[wfPS] || !ltR->r[wfVS] || !aoR->r[aZ] ||
-        !(aoT[0]>.04f && aoT[1]>.04f && aoW && aoH)) return 0;
+        !(aoT[0]>.04f && aoT[1]>.04f && aoW && aoH)) { wfCount=0; return 0; }
     int fires=hsF==frameNo && nhs>0 && nhs<=40 ? nhs : 0;
     int lights=lsF==frameNo && nls>0 && nls<=32 ? nls : 0;
-    if (!fires && !lights) return 0;
+    if (!fires && !lights) { wfCount=0; return 0; }
     WfView view={{0},aoT[0],aoT[1],1.f/aoW,1.f/aoH};
     WfSource rank[wfMax+1]={0};
-    int previous=(unsigned)frameNo-wfStamp==1u?wfCount:0;
+    unsigned clock=GetTickCount(),dt=clock-wfClock;
     int accepted[40]={0};
+    float jump=0,turn=0;
     for (int j=0;j<3;j++) {
         float s = j<2 ? aoT[j] : 1;
         for (int i=0;i<3;i++) view.m[j*3+i]=cmW[4*j+i]*s;
+        float delta=cmE[j]-wfEye[j];
+        jump+=delta*delta;
+        turn+=cmW[8+j]*wfForward[j];
+        wfEye[j]=cmE[j]; wfForward[j]=cmW[8+j];
     }
+    /* A skipped frame, pause, teleport or camera cut breaks continuity. */
+    int previous=(unsigned)frameNo-wfStamp==1u && dt<=120u && jump<4 && turn>.5f ? wfCount:0;
     /* haloNote only reports additive flame draws on the main target.
        Positions are already in view space, sizes in scene units. */
     for (int i=0;i<fires;i++) {
@@ -77,12 +86,16 @@ static int wfLight(Dev *d, IDirect3DSurface9 *dst, float night) {
         {D3DRS_SEPARATEALPHABLENDENABLE,FALSE},{D3DRS_SRCBLEND,D3DBLEND_INVDESTCOLOR},
         {D3DRS_DESTBLEND,D3DBLEND_ONE},{D3DRS_COLORWRITEENABLE,7}
     };
-    unsigned clock=GetTickCount();
+    unsigned age[wfMax];
+    float gain[wfMax];
+    wfClock=clock;
+    wfEnvelope(rank,wfLast,previous,wfAge,dt,age,gain);
     int touched=0, fault=0;
     for (int i=0;i<wfMax && rank[i].score>0;i++) {
         float c[8];
         int count=wfBuild(&view,&rank[i],rank[wfMax].score,clock,vertices,c);
         if (!count) continue;
+        for(int j=4;j<7;j++) c[j]*=gain[i];
         if (!touched) {
             touched=1;
             HRESULT hr=0;
@@ -98,6 +111,7 @@ static int wfLight(Dev *d, IDirect3DSurface9 *dst, float night) {
         }
         if (FAILED(IDirect3DDevice9_SetPixelShaderConstantF(d,4,c,2))) { fault=10; break; }
         if (FAILED(baseU(d,D3DPT_TRIANGLELIST,count/3,vertices,sizeof(WfVertex)))) { fault=11; break; }
+        wfAge[wfCount]=age[i];
         wfLast[wfCount++]=rank[i];
         /* Evidence of successful submission, independent of fragments
            surviving scene depth. No sampling or log I/O in steady state. */

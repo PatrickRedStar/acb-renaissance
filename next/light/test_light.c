@@ -165,6 +165,58 @@ static void stable_sources(void) {
     for(int j=0;j<3;j++) assert(!memcmp(first[j].world,wfLast[j].world,12));
     nhs=0;
 }
+static void advance(int frames) {
+    frameNo+=frames; cmF=aoF=aoZf=hsF=lsF=frameNo;
+}
+static void contest(int hz) {
+    const unsigned start=~0u-35u; /* Cross the 32-bit clock wrap during the rise. */
+    const float weak=.47f+.53f*1.7f*.2f;
+    nhs=4; nls=0;
+    for(int i=0;i<4;i++) Hs[i]=(Hal){i&1?.9f:-.9f,i&2?-.55f:.55f,4.2f,.7f};
+    Hs[2].r=.2f; Hs[3].r=.18f;
+    advance(2); assert(render(start-70,1)==3);
+    Hs[3].r=(weak*1.1198f-.47f)/(.53f*1.7f);
+    advance(1); assert(render(start-35,1)==3 && wfLast[2].world[0]<0 && curr[4]<.01f);
+    Hs[3].r=(weak*1.1202f-.47f)/(.53f*1.7f);
+    float full=weak*1.1202f*(.42f+.58f*wfSmooth(.1202f*4)),last=0;
+    int ms=0;
+    for(int i=0;ms<100;i++) {
+        ms=(i*1000+hz/2)/hz;
+        Hal tmp=Hs[0]; Hs[0]=Hs[3]; Hs[3]=tmp;
+        advance(1); assert(render(start+ms,1)==3 && wfLast[2].world[0]>.89f);
+        float relative=curr[4]/full;
+        assert(relative>=last && relative-last<1.01f*10/hz+.011f && relative<=1.00001f);
+        if(!ms) assert(relative<.02f);
+        last=relative;
+    }
+    assert(ms<=105 && last>.99999f);
+    /* A disappeared source is not retained. Removing competition preserves
+       the exact ordinary gain, even during a new transition. */
+    for(int i=0;i<4;i++) Hs[i]=(Hal){i&1?.9f:-.9f,i&2?-.55f:.55f,4.2f,.2f};
+    wfAge[0]=wfAge[1]=wfAge[2]=0;
+    advance(1); assert(render(start+ms+16,1)==3 && fabsf(curr[4]-.42f*weak)<.00001f);
+    for(nhs=3;nhs>0;nhs--) {
+        wfAge[0]=wfAge[1]=wfAge[2]=0;
+        advance(1); assert(render(start+ms+(5-nhs)*16,1)==nhs && fabsf(curr[4]-weak)<.00001f);
+    }
+    advance(1); assert(!render(start+ms+80,1) && !wfCount);
+}
+static void forget_sources(void) {
+    nhs=1; Hs[0]=(Hal){0,0,4,.34f};
+    advance(1); assert(render(300,1)==1);
+    advance(1); assert(render(310,1)==1 && wfLast[0].priority>wfLast[0].score);
+    advance(2); assert(render(320,1)==1 && wfLast[0].priority==wfLast[0].score);
+    advance(1); assert(render(500,1)==1 && wfLast[0].priority==wfLast[0].score);
+    cmE[0]=2.1f; Hs[0].x=-2.1f; /* Same world position after a camera cut. */
+    advance(1); assert(render(510,1)==1 && wfLast[0].priority==wfLast[0].score);
+    advance(1); aoZf--; assert(!render(520,1) && !wfCount); aoZf=frameNo;
+    cmE[0]=Hs[0].x=0;
+    WfSource p=wfLast[0],near[2]={p,p};
+    near[0].world[0]+=.21f; near[1].world[0]+=.05f;
+    assert(wfMatch(&p,near,2,0)==1 && wfMatch(&p,near,2,2)==0);
+    near[0].fire=near[1].fire=0;
+    assert(wfMatch(&p,near,2,0)<0);
+}
 int main(void){
     bound_vs=aoR->r[aVS]=&aoObj;
     aoR->r[aZ]=&ltObj;
@@ -194,6 +246,7 @@ int main(void){
     assert(embers>0 && stretched>500);
     printf("Embers: %d generated, %d elongated. Ties, world phase, daylight and clock wrap OK.\n",embers,stretched);
     printf("CPU draw budget, daytime, occlusion guards, overlap, stale depth and restoration OK. Max quad area %.2f%%\n",100*max_covered/(aoW*aoH));
+    contest(30); contest(60); contest(144); forget_sources();
     sample_fixture=1; aoW=640; aoH=360;
     nhs=1; Hs[0]=(Hal){0,0,4,.34f};
     assert(render(37000,1)==1);

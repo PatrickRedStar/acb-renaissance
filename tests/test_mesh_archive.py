@@ -13,7 +13,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / "diagnostics"), str(ROOT / "tools")]
 from d3d9 import trace9
 from engine_archive import FrameArchive
-from mesh_archive import MeshArchive, THRESHOLD
+from mesh_archive import MeshArchive, THRESHOLD, summarize_capture
 import mesh_times
 
 
@@ -64,6 +64,25 @@ class MeshArchiveTests(unittest.TestCase):
 
     def status(self):
         return json.loads((self.out / "mesh-status.json").read_text())
+
+    def test_digest(self):
+        from report import _mesh
+        self.assertIsNone(summarize_capture(self.out))
+        self.ring(4,frame=lambda n:100 if n==1 else 190)
+        self.archive.poll(engine_header(frames=260))
+        self.archive.close()
+        (self.out/'engine-frames.csv').write_text(
+            'id,frame,module,interval_ms,flags,probe_ms\n'
+            '123,100,gfx_roma01.dll,68,,0\n123,190,gfx_roma01.dll,27,,0\n')
+        summary=summarize_capture(self.out)
+        self.assertEqual((summary['rows'],summary['matches'],summary['gt25'],summary['gt50']),(4,2,2,1))
+        self.assertEqual(summary['peak'],1.2)
+        report=json.loads((self.out/'mesh-report.json').read_text())
+        self.assertEqual([x['global_frame'] for x in report['coincidences']['longest_intervals']],[100,190])
+        self.assertEqual(report['slowest_frames'][0]['global_frame'],190)
+        self.assertIn('mesh-report.json',_mesh(summary))
+        self.assertEqual(_mesh(None),'')
+        self.assertEqual(summarize_capture(self.out),dict(unavailable=True))
 
     def test_pressure_overlap_and_tail(self):
         a = self.archive

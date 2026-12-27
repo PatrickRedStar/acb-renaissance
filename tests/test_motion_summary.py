@@ -61,6 +61,16 @@ class MotionSummary(unittest.TestCase):
     def summary(self):
         return motion.summary(self.bundle, self.matrix)
 
+    def test_offset_crop_needs_its_own_samples(self):
+        with self.assertRaises((ValueError,OSError)):
+            motion.summary(self.bundle,self.matrix,True)
+        for folder in self.matrix.glob('batch-*'):
+            (folder/'cross.jsonl').write_bytes((folder/'motion.jsonl').read_bytes())
+        extra=motion.summary(self.bundle,self.matrix,True)
+        ref=motion.summary(self.bundle,self.matrix)
+        self.assertNotEqual(extra['scene'],ref['scene'])
+        self.assertEqual(extra['paths'],ref['paths'])
+
     def test_isolated_cli_and_metrics(self):
         result = subprocess.run([sys.executable, '-I', '-B', HERE/'motion_summary.py',
                                  self.bundle, self.matrix], capture_output=True, text=True, check=True)

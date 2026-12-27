@@ -37,7 +37,7 @@ class TestLab(unittest.TestCase):
             with self.assertRaises(ValueError): roof(bad)
     def test_surface_inventory(self):
         names=[Path(exe).stem for exe,_ in PROGRAMS]
-        self.assertEqual(len(names),13)
+        self.assertEqual(len(names),15)
         self.assertEqual(len(set(names)),len(names))
         self.assertEqual(tuple(names),suite.FIXTURES[:-3])
         self.assertEqual(set(MAPS),{Path(s).name for s in suite.FILES if s.startswith('gfx_hd/')})

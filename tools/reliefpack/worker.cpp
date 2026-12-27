@@ -133,13 +133,13 @@ struct Prefilter {
     int width;
     float strength,detail;
     std::vector<XY> grid;
-    Prefilter(const Texture& input,const Level& dim,Kind kind,bool enabled):
+    Prefilter(const Texture& input,const Level& dim,Kind kind,bool enabled,bool strong=false):
         width(dim.w),strength(0),detail(1) {
         if(!enabled)return;
         bool full=dim.w==input.levels[0].w;
         bool profile=kind==Profile;
         float gain=kind==Metal||kind==Marble?.4f:1.f;
-        strength=gain*(full?.075f:.36f);
+        strength=gain*(full?.075f:(strong?.50f:.36f));
         detail=full?(profile?.78f:1.f):(profile?.22f:.46f);
         // Limit this adjustment to the native mip of the 2048 profiles.
         if(full && profile && std::max(dim.w,dim.h)==2048)detail=.60f;
@@ -168,8 +168,8 @@ struct Prefilter {
     }
 };
 
-static void apply(Texture& input,const Level& dim,const Surface& residual,bool normal,Counts& stats,Kind kind,bool filter){
-    Prefilter pf(input,dim,kind,filter&&normal);
+static void apply(Texture& input,const Level& dim,const Surface& residual,bool normal,Counts& stats,Kind kind,bool filter,bool strong=false){
+    Prefilter pf(input,dim,kind,filter&&normal,strong);
     Byte* ptr=input.bytes.data()+dim.offset;
     size_t size=size_t(dim.w)*dim.h/16*input.step;
     std::vector<Byte> source(ptr,ptr+size);
@@ -262,7 +262,8 @@ static void integratePanelXY(Surface& field){
 }
 int main(int argc,char** argv){
     try{
-        check(argc==6,"Expected gfx_hd, new pair directory, diffuse, normal, kind");
+        check(argc==6||(argc==7&&std::string(argv[6])=="--strong-mips"),
+              "Expected gfx_hd, new pair directory, diffuse, normal, kind and optional --strong-mips");
         std::string color=argv[3],normal=argv[4]; bool contour=std::string(argv[5])=="contour";
         Kind kind=contour?Profile:kindOf(argv[5]);
         U32 seed=key(color);key(normal);check(color!=normal,"Identical keys");
@@ -286,7 +287,7 @@ int main(int argc,char** argv){
                 field.reduce();
             }
             if(level<=a)apply(c,c.match(level),field,false,sc,kind,false);
-            if(level<=b)apply(n,n.match(level),field,true,sn,kind,!contour);
+            if(level<=b)apply(n,n.match(level),field,true,sn,kind,!contour,argc==7);
         }
         check(sc.modified>=8&&sn.modified>=8,"Too few recoverable blocks");
         c.store(out/(color+".tex"));n.store(out/(normal+".tex"));
