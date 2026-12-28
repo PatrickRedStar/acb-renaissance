@@ -2,7 +2,8 @@
 import numpy as np
 F=np.float32
 UNARY={1:lambda a:a,6:lambda a:1/a[...,:1],7:lambda a:1/np.sqrt(abs(a[...,:1])),14:lambda a:np.exp2(a[...,:1]),
-       15:lambda a:np.log2(abs(a[...,:1])),19:lambda a:a-np.floor(a),35:abs}
+       15:lambda a:np.log2(abs(a[...,:1])),19:lambda a:a-np.floor(a),35:abs,
+       36:lambda a:a/np.sqrt((a[...,:3]**2).sum(-1,keepdims=True)),37:lambda a:np.concatenate([np.cos(a[...,:1]),np.sin(a[...,:1]),0*a[...,:2]],-1)}
 MULTI={2:lambda a,b:a+b,4:lambda a,b,c:a*b+c,5:lambda a,b:a*b,8:lambda a,b:(a[...,:3]*b[...,:3]).sum(-1,keepdims=True),
        9:lambda a,b:(a*b).sum(-1,keepdims=True),10:np.minimum,11:np.maximum,18:lambda a,b,c:a*b+(1-a)*c,
        88:lambda a,b,c:np.where(a>=0,b,c),90:lambda a,b,c:(a[...,:2]*b[...,:2]).sum(-1,keepdims=True)+c}
@@ -21,14 +22,14 @@ def count(w):
     return len(ops),ops.count(0x5f)
 
 
-def run(w,uv,const,tex):
+def run(w,uv,const,tex,vpos=None):
     """tex: {sampler: f(coords)->rgba}; const: {register: four floats}."""
     regs={}; const=dict(const); inputs={}
     def kind(t): return (t>>28&7)|(t>>8&0x18),t&0x7ff
     def read(t):
         k,n=kind(t)
-        v=np.asarray(const.get(n,(0,)*4),F) if k==2 else regs.get(n) if k==0 else uv
-        if v is None or k not in (0,1,2): raise ValueError('Unset register %d:%d'%(k,n))
+        v=np.asarray(const.get(n,(0,)*4),F) if k==2 else regs.get(n) if k==0 else vpos if k==17 else uv
+        if v is None or k not in (0,1,2,17): raise ValueError('Unset register %d:%d'%(k,n))
         v=v[...,[t>>s&3 for s in (16,18,20,22)]]
         m=t>>24&15
         if m not in (0,1,11,12): raise ValueError('Source modifier %d'%m)

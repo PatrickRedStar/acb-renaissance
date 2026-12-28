@@ -5,7 +5,7 @@ if __name__=='__main__':
     sys.path.insert(0,str(Path(__file__).resolve().parent))
 from build import ROOT, FLAGS, plugin, sha
 from baseline import BASES, DEFAULT, prepare
-LAYERS=('flame','redraw','surfaces','dressing','light','paving','pools','houses','props','grade','plaster','banktext','holds')
+LAYERS=('flame','redraw','surfaces','dressing','light','paving','pools','houses','props','grade','plaster','banktext','holds','shade')
 
 def surface_files(source):
     """Use the same normal, colour and height set as swClass in the module."""
