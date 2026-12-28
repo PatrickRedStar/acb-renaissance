@@ -42,8 +42,8 @@ static const BYTE prMat[PR_ALL][4] = { { 0, 1, 6, 9 }, { 2, 3, 16, 17 }, { 4, 5,
 static int prIn(const DWORD *t, int n, DWORD k) { int a = 0, b = n - 1; while (a <= b) { int m = (a + b)/2; if (t[m] == k) return 1; if (t[m] < k) a = m + 1; else b = m - 1; } return 0; }
 #define PR_IN(t, k) prIn(t, sizeof t/sizeof *t, k)
 static void prLoadEnd(void);
-static void prRelease(void) {
-    prLoadEnd();
+static void prForget(int all); static void prRelease(void) {
+    prLoadEnd(); prForget(1);
     if (pr.f) HeapFree(GetProcessHeap(), 0, pr.f);
     DROP(pr.vs); DROP(pr.wall[0]); DROP(pr.wall[1]); DROP(pr.ps[0]); DROP(pr.ps[1]); for (int i = 0; i < PR_TEX; i++) DROP(pr.t[i]);
     for (int i = 0; i < PR_ACTIVE; i++) { DROP(prItem[i].own.v); DROP(prItem[i].own.i); }
@@ -279,14 +279,16 @@ static void prMatrix(const float *P, const float *W, float s2, const PrSpot *o, 
 }
 /* Чьи постоянные годятся предметам. У игры каждое имя g_* живёт в одном регистре во всех шейдерах, поэтому хватает списка прочитанных регистров.
    3 — сама стена 90aab900, 2 — читает всё солнце стены, 1 — только свет помещения и туман: в туннелях стены без солнца. +4 — простая стена, её выборки верны для наших карт. */
+static struct { IDirect3DPixelShader9 *ps; int fr, r; } prRk[1024];      /* держим шейдер, пока помним ответ: игра удаляет шейдеры на ходу, и по тому же адресу появляется другой */
+static void prForget(int all) { static int at; for (int i = 0; i < (all ? 1024 : 16); i++) { int k = at++ & 1023; if (prRk[k].ps && (all || frameNo - prRk[k].fr >= 300)) { UNKEEP(prRk[k].ps); prRk[k].ps = 0; } } }      /* просроченные отпускаем, по 16 мест за кадр */
 static int prRank(IDirect3DPixelShader9 *ps) {
-    static struct { IDirect3DPixelShader9 *ps; int fr, r; } C[1024]; static DWORD a[8192]; int at = (int)(((DWORD)ps >> 4 ^ (DWORD)ps >> 14) & 1023); if (C[at].ps == ps && frameNo - C[at].fr < 300) return C[at].r;
+    static DWORD a[8192]; int at = (int)(((DWORD)ps >> 4 ^ (DWORD)ps >> 14) & 1023); if (prRk[at].ps == ps && frameNo - prRk[at].fr < 300) return prRk[at].r;
     static const BYTE dark[] = { 12, 16, 17, 24, 25, 26, 27, 28, 29, 87, 88, 89 }, sun[] = { 52, 53, 64, 65, 74, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 115 };
     BYTE c[256] = {0}; DWORD smp = 0; UINT sz = sizeof a; int r = 0; if (!IDirect3DPixelShader9_GetFunction(ps, a, &sz) && a[0] == 0xFFFF0300) {
         for (UINT i = 1; i < 8192 && a[i] != 0xFFFF;) { DWORD op = a[i] & 0xFFFF; if (op == 0xFFFE) { i += 1 + (a[i] >> 16 & 0x7FFF); continue; } UINT l = a[i] >> 24 & 15; if (i + l >= 8192) break;
             if (op == 0x1F) { if ((a[i+2] & 0x70001800) == 0x20000800) smp |= 1u << (a[i+2] & 15); } else if (op != 0x51) for (UINT q = 2; q <= l; q++) if ((a[i+q] & 0x70001800) == 0x20000000 && (a[i+q] & 0x7FF) < 256) c[a[i+q] & 0x7FF] = 1; i += 1 + l; }
         r = smp >> 12 & 1; for (UINT i = 0; i < sizeof dark; i++) r &= c[dark[i]]; if (r) { int s = (smp & 0xC040) == 0xC040; for (UINT i = 0; i < sizeof sun; i++) s &= c[sun[i]]; r += s; DWORD h = psHash(ps); if (h == 0x90aab900u) r = 7; if (h == 0x7bccb436u) r = 5; } }
-    C[at].ps = ps; C[at].fr = frameNo; C[at].r = r; return r; }
+    KEEP(ps); UNKEEP(prRk[at].ps); prRk[at].ps = ps; prRk[at].fr = frameNo; prRk[at].r = r; return r; }
 /* Оба шейдера стены ищем среди созданных игрой: в туннеле простая стена может ни разу не попасться. По 16 за кадр. */
 static void prSeek(void) {
     if ((pr.wall[0] && pr.wall[1]) || (!pr.seek && frameNo - pr.seekF < 600)) return; pr.seekF = frameNo; EnterCriticalSection(&suL);
@@ -302,7 +304,7 @@ static void prDraw(Dev *d, D3DPRIMITIVETYPE t) {
     IDirect3DPixelShader9 *ps = 0; IDirect3DDevice9_GetPixelShader(d, &ps); if (!ps) return; int rank = prRank(ps), plain = rank & 4; IDirect3DPixelShader9_Release(ps); rank &= 3;
     if (!rank || (pr.hostF == frameNo && rank <= pr.best) || !inMain(d)) return;
     /* Ждём того же, кто вёл прошлый кадр, иначе свет предметов менялся бы от порядка рисования. Не дождались вдвое дольше прежнего — его в кадре нет, рисуем с тем, что есть. */
-    if (pr.seenF != frameNo) { pr.seenF = frameNo; if (pr.best | pr.low) pr.want = pr.best ? pr.best : pr.low; pr.best = pr.low = pr.held = 0; prSeek(); }
+    if (pr.seenF != frameNo) { pr.seenF = frameNo; if (pr.best | pr.low) pr.want = pr.best ? pr.best : pr.low; pr.best = pr.low = pr.held = 0; prSeek(); prForget(0); }
     if (pr.hostF != frameNo && rank < pr.want && pr.held++ < pr.room) { if (rank > pr.low) pr.low = rank; return; }
     SwOld h = {0}; if (!swPass(d, &h)) return; const float *W = h.id.world; float s2 = h.scale*h.scale; if (rank > pr.best) pr.best = rank; float cam[4], amb[24]; if (pr.hostF == frameNo) { if (rank == 3 && !IDirect3DDevice9_GetPixelShaderConstantF(d, 24, amb, 6)) prSky(amb, 3); return; }
     if (!pr.vs && (rank == 3 || !(++pr.tries & 7)) && matchVS(d, 1680, 0x4d76bef0u)) IDirect3DDevice9_GetVertexShader(d, &pr.vs);

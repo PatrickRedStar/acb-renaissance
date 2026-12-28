@@ -21,6 +21,8 @@ typedef struct Dev { const struct Vtbl *lpVtbl; State s; int calls, fail, draws,
 static int set(Dev *d) { return ++d->calls == d->fail ? -1 : 0; }
 static Obj *ref(Obj *o) { if (o) o->refs++; return o; }
 #define DROP(x) do { if (x) (x)->refs--; } while (0)
+#define KEEP(x) ((x)->refs++)
+#define UNKEEP(x) DROP(x)
 #define REL(T) static void T##_Release(T *o) { o->refs--; }
 REL(IDirect3DVertexBuffer9) REL(IDirect3DIndexBuffer9) REL(IDirect3DVertexDeclaration9) REL(IDirect3DPixelShader9) REL(IDirect3DBaseTexture9)
 static int IDirect3DDevice9_GetStreamSource(Dev *d, int i, Obj **v, UINT *o, UINT *s) { (void)i; *v = ref(d->s.vb); *o = d->s.of; *s = d->s.st; return 0; }
@@ -186,6 +188,10 @@ static void sky(void) {
     for (int i = 0; i < 400; i++) { c[24][0] = .9f; crowd(sun, 1); } CHECK(fabsf(pr.amb[0] - .9f) < .001f);
     for (int i = 0; i < 200; i++) { frameNo++; for (int k = 0; k < 2; k++) { bind(1); D.s.ps = k ? &hostPS : &sunPS; c[24][0] = k ? .5f : .9f; for (int q = 0; q < 3; q++) for (int e = 0; e < 4; e++) D.s.vc[q][e] = host[4*q+e] - (e == 3 ? c[12][q] : 0); D.s.vc[3][3] = 100; prDraw(&D, D3DPT_TRIANGLELIST); } } CHECK(fabsf(pr.amb[0] - .5f) < .001f);      /* стена идёт в кадре после того, кто его ведёт */
     c[24][0] = old; D.s.ps = &hostPS; prRelease(); }
+/* Пока слой помнит ответ о шейдере, адрес не может достаться другому. Просроченных не держим. */
+static void pins(void) {
+    static Obj brief; int r = brief.refs; crowd((Obj *[]){ &brief, &hostPS }, 2); CHECK(brief.refs == r + 1); for (int i = 0; i < 200; i++) { crowd((Obj *[]){ &hostPS }, 1); CHECK(brief.refs == r + 1); }
+    for (int i = 0; i < 200; i++) crowd((Obj *[]){ &hostPS }, 1); CHECK(brief.refs == r); crowd((Obj *[]){ &brief, &hostPS }, 2); prRelease(); CHECK(brief.refs == r); D.s.ps = &hostPS; }
 /* Пока отбор треугольников растянут на кадры, из памяти может уйти другая сетка. Отобрать надо то же, что без перерыва. */
 static void resume(void) {
     static PrFace f[2000]; int n[2]; PrSlot s = { { 10, 10, 9 }, { 1, 0, 0 }, 9, 0, 1, 1, 1 }; frameNo += 5000; for (int i = 0; i < 2000; i++) { float y = 9 + (i % 40)*.05f, z = .1f + (i/40)*.05f; f[i] = (PrFace){ .p = { 10, y, z, 10, y + .05f, z, 10, y, z + .05f }, .n = { 1, 0, 0 } }; }
@@ -202,7 +208,7 @@ int main(void) {
     for (int k = 0; k < 2; k++) { int n[2] = {0}; lamps = k ? "1" : 0; env[0] = "0"; env[1] = 0; for (int i = 0; i < 1500; i++) frame(); for (int i = 0; i < PR_ACTIVE; i++) if (prItem[i].used) n[prItem[i].spot.kind == PR_LANTERN]++; CHECK(n[0] && !n[1] == !k); prRelease(); } CHECK(refs() == r0); env[1] = "0";
     /* выключатели независимы */
     env[0] = 0; for (int i = 0; i < 1500; i++) frame(); CHECK(pr.drawn >= 4 && !pr.hungDrawn && D.shades == 1); prRelease();
-    env[0] = "0"; env[1] = 0; for (int i = 0; i < 1500; i++) frame(); CHECK(pr.hungDrawn >= 1 && pr.hungDrawn == pr.drawn && !D.shades); prRelease(); CHECK(refs() == r0); env[0] = 0; order(); r0 = refs(); resume(); sky(); CHECK(refs() == r0);
+    env[0] = "0"; env[1] = 0; for (int i = 0; i < 1500; i++) frame(); CHECK(pr.hungDrawn >= 1 && pr.hungDrawn == pr.drawn && !D.shades); prRelease(); CHECK(refs() == r0); env[0] = 0; order(); r0 = refs(); resume(); sky(); pins(); CHECK(refs() == r0);
     for (int i = 0; i < 4000; i++) frame();
     printf("mock street: %d active, %d drawn (%d hanging), %d triangles, %d draw calls, %d shadow batch\n", pr.count, pr.drawn, pr.hungDrawn, pr.tris, D.draws + D.shades, D.shades);
     CHECK(pr.count >= 4 && pr.drawn >= 4 && !pr.error && pr.drawn <= PR_ACTIVE && D.draws + D.shades <= PR_CALLS && D.shades == 1 && pr.calls == D.draws + D.shades && pr.tris <= PR_ACTIVE*PR_MAXT);
@@ -232,7 +238,7 @@ int main(void) {
     { int gone = 0; for (int i = 0; i < PR_ACTIVE; i++) if (keep[i].used) { int hit = 0; for (int j = 0; j < PR_ACTIVE; j++) hit |= prItem[j].used && fabsf(prItem[j].spot.p[0] - keep[i].spot.p[0]) + fabsf(prItem[j].spot.p[1] - keep[i].spot.p[1]) < .004f && prItem[j].spot.kind == keep[i].spot.kind; CHECK(hit || keep[i].spot.kind < PR_KINDS); gone += !hit; } CHECK(gone < 5); }      /* у уличных запас у стены зависит от того, какая группа встала первой */
     /* отказ каждого по очереди изменяющего вызова */
     int calls; D.fail = 0; frame(); calls = D.calls; CHECK(calls > 90); for (int k = 1; k <= calls; k++) { bind(1); State a = D.s; D.fail = k; frame(); CHECK(pr.error); D.fail = 0; pr.error = 0; D.s = a; frame(); CHECK(pr.drawn && !pr.error); }
-    CHECK(refs() == r0 + 2);      /* держим шейдер вершин и шейдер стены */
+    prForget(1); CHECK(refs() == r0 + 2);      /* держим шейдер вершин и шейдер стены */
     prRelease(); /* одна плохая карта снимает только свои предметы: корзину, а не слой. Причины: обрыв, чужой файл, короткий, нет файла */
     for (broken = 1; broken < 5; broken++) { bad = 18; for (int i = 0; i < 2500; i++) frame(); CHECK(!pr.error && !files && !prL.t && pr.tex == PR_TEX && !pr.t[18] && pr.t[19] && pr.drawn >= 4 && pr.hungDrawn); for (int i = 0; i < PR_ACTIVE; i++) CHECK(!prItem[i].used || prItem[i].spot.kind != PR_BASKET); prRelease(); }
     tunnel(); CHECK(refs() == r0);
