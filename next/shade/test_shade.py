@@ -1,4 +1,4 @@
-"""The shipped programs on exact depth: a 5 cm ledge must shade the wall below it, open surfaces and people's outlines must not darken."""
+"""The shipped programs on exact depth: a 5 cm ledge must shade the wall below it, open surfaces and people's outlines must not darken, and a figure gets neither a pale rim nor a second shadow."""
 from pathlib import Path
 import importlib.util, re, subprocess, sys, tempfile, unittest
 import numpy as np
@@ -12,7 +12,8 @@ W,H,T,F=160,120,(.0474,.03556),(1.0001,-.1)      # a 160x120 piece of the 1440p 
 X,Y=np.meshgrid(((np.arange(W)+.5)/W*2-1)*T[0],(1-(np.arange(H)+.5)/H*2)*T[1])
 
 
-def corner(code,z,day=1,up=1,scale=1440,sun=(0,0,0,0),light=.8):
+def corner(code,z,day=1,up=1,scale=1440,sun=(0,0,0,0),light=.8,T=T):
+    H,W=z.shape
     uv=np.stack([*np.meshgrid((np.arange(W)+.5)/W,(np.arange(H)+.5)/H),0*z,0*z+1],-1).astype('f4'); vp=np.stack([*np.meshgrid(np.arange(W),np.arange(H)),0*z,0*z+1],-1).astype('f4'); d=(F[0]+F[1]/z).astype('f4')
     def tex(q):
         v=d[np.clip(np.floor(q[...,1]*H),0,H-1).astype(int),np.clip(np.floor(q[...,0]*W),0,W-1).astype(int)]; return np.repeat(v[...,None],4,-1)
@@ -24,7 +25,27 @@ def wall(ledge,z=10.,low=.02,high=.08):      # a wall facing the eye with a ledg
     near=z-ledge; out=np.full((H,W),z); under=(Y>low/z)&(Y<=low/near); out[under]=low/Y[under]; out[(Y>low/near)&(Y<high/near)]=near; return out
 
 
+def figure(W=640,H=360,ty=.427,pitch=.28,eye=1.8):      # a person 1.8 m tall 4 m ahead on flat ground, the whole picture; world: x right, y ahead, z up
+    x,y=np.meshgrid(((np.arange(W)+.5)/W*2-1)*ty*W/H,(1-(np.arange(H)+.5)/H*2)*ty); c,s=np.cos(pitch),np.sin(pitch)
+    ray=np.stack([x,c+y*s,y*c-s],-1); view=lambda v:(v[0],v[1]*s+v[2]*c,v[1]*c-v[2]*s)      # world to camera axes
+    with np.errstate(all='ignore'):
+        ground=np.where(ray[...,2]<0,-eye/ray[...,2],1e4); lo,hi=np.array([-.2,4,-eye]),np.array([.2,4.25,1.8-eye]); a,b=lo/ray,hi/ray; n,f=np.minimum(a,b).max(-1),np.maximum(a,b).min(-1)
+    body=(n<f)&(n<ground); z=np.minimum(np.where(body,n,ground),60.); return z,body,ray*z[...,None],view,(ty*W/H,ty)
+
+
 class Shade(unittest.TestCase):
+    def test_no_rim_on_the_ground_round_a_figure(self):
+        # Paving seen at a slant, 3.6 m away; a coat hangs in front of its left half, and a second one leaves a gap 9 pixels wide.
+        for gap in (0,9):
+            z=3.6/(1-1.6*Y); edge=80; z[:,:edge]=3.3
+            if gap: z[:,edge+gap:]=3.3
+            a=corner(P['ShPs'],z)[50:70]; near=a[:,edge+1:edge+(gap or 6)-1].mean()
+            if not gap: rest=a[:,edge+9:edge+16].mean()
+            self.assertGreater(near,.9*rest)
+    def test_no_second_shadow_of_a_figure(self):
+        z,body,p,view,t=figure(); e=np.radians(35); away=np.array([.6,-.8,0]); sun=(*view((-.6*np.cos(e),.8*np.cos(e),np.sin(e))),K['SH_SUN'])      # low sun ahead on the left: the shadow comes towards the eye
+        f=lambda q:q-corner(P['ShPs'],z,scale=360,T=t); d=f(corner(P['ShPs'],z,scale=360,T=t,sun=sun)); q=p-np.array([.1,4,-1.8]); along=q@away; ground=~body&(abs(p[...,2]+1.8)<1e-3)&(abs(q[...,0]*.8+q[...,1]*.6)<.12)
+        self.assertGreater(d[ground&(along>.03)&(along<.2)].mean(),.1); self.assertLess(d[~body&(along>.6)].max(),.02)      # touches the feet, ends long before the 2.6 m of the real one
     def test_small_ledge_shades_wall(self):
         for ledge,least in ((.05,.2),(.14,.33)):
             z=wall(ledge); below=(Y*10<.005)&(Y*10>-.04)&(abs(X*10)<.3); far=(Y*10<-.29)&(abs(X*10)<.3)
@@ -39,10 +60,6 @@ class Shade(unittest.TestCase):
         for z in (3.,10.,40.): self.assertLess(corner(P['ShPs'],np.full((H,W),z)).max(),1e-3)
         steep=6/(1-9*Y); self.assertLess(corner(P['ShPs'],steep)[1:-1,1:-1].max(),.01)
         z=np.full((H,W),10.); z[:,60:100]=6.; self.assertLess(corner(P['ShPs'],z).max(),1e-3)      # a person four metres before the wall: no halo
-    def test_long_sun_shadow(self):
-        # A bar 3 cm wide one metre before the wall: its shadow lands 0.87 m below and beside, outside this small picture unless the sun is almost behind the eye.
-        z=np.full((H,W),10.); bar=(X*9.2>-.015)&(X*9.2<.015); z[bar]=9.2; sun=(.13,.05,-.99,K['SH_SUN']); d=corner(P['ShPs'],z,sun=sun)-corner(P['ShPs'],z); shadow=(X*10>-.13)&(X*10<-.08)&(abs(Y)<.02)
-        self.assertGreater(d[shadow].mean(),.2); self.assertLess(d[(X*10>.1)&(abs(Y)<.02)].max(),.02)
     def test_round_bodies_stay_mild(self):
         # An arm of 5 cm radius beside a torso of 15 cm at six metres.
         x=X*6; z=np.full((H,W),30.); t=abs(x+.05)<.15; z[t]=6-np.sqrt(.15**2-(x[t]+.05)**2); a=abs(x-.12)<.05; z[a]=np.minimum(z[a],6-.05-np.sqrt(.05**2-(x[a]-.12)**2))
@@ -61,10 +78,10 @@ class Shade(unittest.TestCase):
         return run(code,uv,{3:(4,4.5,45,1/90),4:(0,1,2,1.2),5:(.01,.01,0,0)},{0:f((o,10,0,1)),1:lambda q:np.concatenate([c,c[:,:1]],1).astype('f4'),2:f((0,0,0,10)),3:f((.1,.1,.1,10))},0*uv+7)[:,:3]
     def test_join(self):
         c=np.array([[.2,.2,.2],[.9,.9,.9]]); a,b=self.join(JOIN,0,c),self.join(P['ShAp'],0,c); np.testing.assert_array_equal(a,b)      # no occlusion: the same picture
-        r=self.join(P['ShAp'],.5,c); self.assertGreater(r[0,2],r[0,0]); self.assertGreater(r[1,0],r[1,2])                            # cool shade, warm sun
+        r=self.join(P['ShAp'],.5,c); self.assertGreater(r[0,2],r[0,0]); self.assertAlmostEqual(r[1,0],r[1,2],places=5)      # cool shade, neutral in the sun
         self.assertGreater((r[1]/b[1]).mean(),(r[0]/b[0]).mean()); self.assertGreater(self.join(P['ShAp'],.9,c).min(),.02)
     def test_cost(self):
-        (a,ta),(b,tb)=count(OLD),count(P['ShPs']); print('corner pass %d>%d instructions, reads %d>%d'%(a,b,ta,tb)); self.assertEqual(tb,ta+29); self.assertLess(b-a,1400)
+        (a,ta),(b,tb)=count(OLD),count(P['ShPs']); print('corner pass %d>%d instructions, reads %d>%d'%(a,b,ta,tb)); self.assertEqual(tb,ta+33); self.assertLess(b-a,1650)
         self.assertEqual(count(JOIN)[1],count(P['ShAp'])[1])
     def test_switch(self):
         with tempfile.TemporaryDirectory() as t:

@@ -10,7 +10,7 @@
 #define SH_UP .6f     /* how much more an occluder above shades than the ground below */
 static int shOn(void) {
     static int on = -1;
-    if (on < 0) { char v[4]; DWORD n = GetEnvironmentVariableA("ACB_SHADE", v, sizeof v); on = !(n == 1 && v[0] == '0'); Log("SHADE on=%d corner=%d sun=%d reach_cm=220", on, (int)(SH_CORNER*100), (int)(SH_SUN*100)); }
+    if (on < 0) { char v[4]; DWORD n = GetEnvironmentVariableA("ACB_SHADE", v, sizeof v); on = !(n == 1 && v[0] == '0'); Log("SHADE on=%d corner=%d sun=%d reach_cm=220 height_cm=35", on, (int)(SH_CORNER*100), (int)(SH_SUN*100)); }
     return on;
 }
 static float shContact(void) {
