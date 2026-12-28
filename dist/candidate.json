@@ -23,7 +23,7 @@
   },
   "branch": "next",
   "module": "gfx_roma01.dll",
-  "sha256": "74d5e408b3c2b1f582600c8601d31ac7fdb57fd41d7cda25f2196d2f6bb58d55",
+  "sha256": "42706b361253376de6fe65bbe376f7dc4f499419b2b8ce29e9c955b19a9958d6",
   "layers": [
     "flame",
     "redraw",
@@ -31,7 +31,9 @@
     "dressing",
     "light",
     "paving",
-    "pools"
+    "pools",
+    "houses",
+    "props"
   ],
   "flags": [
     "-DHG=0.24f",
