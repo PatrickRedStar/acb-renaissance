@@ -47,11 +47,12 @@ int main(void) {
         check(2,1,0xffffu,key,j==3);
         key[j]^=1u;
     }
-    /* Texture sets of the owner's frames: puddles and the river reflect, the film over a dry street does not. */
+    /* Texture sets of the owner's frames: only the river reflects, a puddle and the film over a dry street stay with the game. */
     const DWORD puddle[4]={0x09300ea9u,0xf0b2b110u,0xaea32aa1u,0},villa[4]={0x085f3a61u,0x61d9ee34u,0x1e794383u,0};
     const DWORD film[4]={0x09300ea9u,0x3a3a7777u,0,0},film2[4]={0x2024434du,0x3a3a7777u,0,0},river[4]={0x2024434du,0,0,0};
-    assert(poolReal(2,15,puddle) && poolReal(2,15,villa) && poolReal(1,15,river));
-    assert(!poolReal(2,15,film) && !poolReal(1,15,film2) && !poolReal(2,11,puddle));
+    assert(poolReal(1,15,river));
+    assert(!poolReal(2,15,puddle) && !poolReal(2,15,villa));      /* a puddle stays as the game draws it */
+    assert(!poolReal(2,15,film) && !poolReal(1,15,film2));
     assert(poolReal(1,13,film2));      /* the river shader does not read slot 1: what lies there is left over */
     assert(!poolEverywhere());
     poolNote(0,36,0,0);

@@ -1,10 +1,8 @@
-/* Reflect only where the game itself has water. Its puddles keep their water mask, a puddle SpecularMap, in the
-   third slot. GEN_Water_01A_DiffuseMap is a thin film the game lays over dry streets, with no puddle mask in that slot:
-   the whole street mirrored. River and sea have no such film. ACB_WET_ALL=1 brings those reflections back. */
+/* Reflect only in open water. The game's puddles (kind 2) are nearly matt mud, and a mirror there read as a reflection on
+   dry paving, so the game draws them itself. GEN_Water_01A_DiffuseMap is a thin film it lays over dry streets: the whole
+   street mirrored. River and sea have no such film. ACB_WET_ALL=1 brings all those reflections back. */
 static int poolReal(int kind,DWORD used,const DWORD *key) {
-    if(kind==1) return !((used>>1&1) && key[1]==0x3a3a7777u);
-    if(used>>2&1) for(UINT i=0;i<sizeof(WETK)/sizeof(*WETK);i++) if(WETK[i].p && WETK[i].k==key[2]) return 1;
-    return 0;
+    return kind==1 && !((used>>1&1) && key[1]==0x3a3a7777u);
 }
 
 static int poolEverywhere(void) {
