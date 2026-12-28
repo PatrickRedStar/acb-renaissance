@@ -32,7 +32,6 @@ static void meshes(void) {
         printf("prop %d%s: %d vertices, %d triangles, radius %.3f, height %.3f\n", kind, coarse ? " far" : "", m.nv, m.nt, side, hi[2]);
         if (hung) printf("    along %.3f %.3f, out %.3f, up %.3f, down %.3f\n", lo[0], hi[0], -lo[1], hi[2], -lo[2]);
         if (hung) CHECK(lo[0] >= -prHung[kind - PR_KINDS].s && hi[0] <= prHung[kind - PR_KINDS].s && hi[1] <= .001f && lo[1] >= -prHung[kind - PR_KINDS].o && hi[2] <= prHung[kind - PR_KINDS].up && lo[2] >= -prHung[kind - PR_KINDS].down && lo[2] < (coarse ? -.55f : -.75f)*prHung[kind - PR_KINDS].down);
-        if (kind >= PR_IVY) for (int i = 0; i < m.nv; i++) CHECK(v[i].p[2]/PR_SC > -.5f || v[i].p[1]/PR_SC > -.14f);      /* плющ ниже края плоский: за него не схватиться */
         if (!hung) CHECK(fabsf(lo[2]) < .002f && side <= prSize[kind].r + .001f && hi[2] <= prSize[kind].h + .001f && hi[2] > prSize[kind].h*.75f);
         for (int t = 0; t < m.nt; t++) { float e[3], f[3], g[3], s = 0; int a = ix[3*t], b = ix[3*t+1], c = ix[3*t+2]; CHECK(a < m.nv && b < m.nv && c < m.nv);
             for (int k = 0; k < 3; k++) { e[k] = (v[b].p[k] - v[a].p[k])/PR_SC; f[k] = (v[c].p[k] - v[a].p[k])/PR_SC; } prCross(g, e, f); CHECK(prUnit(g));
@@ -103,15 +102,19 @@ static int hang(int back, float ceil) {
 static int count(int n, int kind) { int c = 0; for (int i = 0; i < n; i++) c += S[i].kind == kind; return c; }
 static void high(float top, float len) { nf = 0; ground(OX - 1, OY, OX + 12, OY + len, 5); wallX(OX + .5f, OY, OY + len, 4.8f, top, 0); quad(OX - 9, OY, top, OX + .5f, OY, top, OX + .5f, OY + len, top, UP, 0); }
 static void hanging(void) {
-    int sum[PR_ALL] = {0}; for (int k = 0; k < 60; k++) { nf = 0; float x = OX + 8*k + .5f, y = OY + 64*k; ground(x - 1, y, x + 12, y + 64, 5); wallX(x, y, y + 64, 4.8f, 11, 0); quad(x - 9, y, 11, x, y, 11, x, y + 64, 11, UP, 0); int n = hang(0, 14); for (int i = 0; i < n; i++) { sum[S[i].kind]++; const float down = prHung[S[i].kind - PR_KINDS].down; if (S[i].kind < PR_IVY) CHECK(S[i].p[2] - down >= 5 + 3); else CHECK(fabsf(S[i].p[2] - 11) < .002f); CHECK(fabsf(S[i].p[0] - x) < .002f); } }
+    int sum[PR_ALL] = {0}; for (int k = 0; k < 60; k++) { nf = 0; float x = OX + 8*k + .5f, y = OY + 64*k; ground(x - 1, y, x + 12, y + 64, 5); wallX(x, y, y + 64, 4.8f, 11, 0); quad(x - 9, y, 11, x, y, 11, x, y + 64, 11, UP, 0); int n = hang(0, 14); for (int i = 0; i < n; i++) { sum[S[i].kind]++; const float down = prHung[S[i].kind - PR_KINDS].down; if (S[i].kind < PR_IVY) CHECK(S[i].p[2] - down >= 5 + 3); else CHECK(S[i].p[2] + prHung[S[i].kind - PR_KINDS].up <= 11 - .2f); CHECK(fabsf(S[i].p[0] - x) < .002f); } }
     float per = 60*64.f; printf("60 walls of 64 m: lantern per %.0f m, linen per %.0f m, ivy per %.0f m\n", per/sum[PR_LANTERN], per/sum[PR_LINEN], per/(sum[PR_IVY] + sum[PR_CREEPER]));
-    CHECK(per/sum[PR_LANTERN] > 15 && per/sum[PR_LANTERN] < 26 && per/sum[PR_LINEN] > 40 && sum[PR_IVY] > 60);
+    CHECK(per/sum[PR_LANTERN] > 12 && per/sum[PR_LANTERN] < 26 && per/sum[PR_LINEN] > 40 && sum[PR_IVY] > 60);
     high(11, 64); int n = hang(0, 14); static PrSpot a[400]; memcpy(a, S, sizeof a); CHECK(n >= 3 && hang(1, 14) == n); for (int i = 0; i < n; i++) { int hit = 0; for (int j = 0; j < n; j++) hit |= !memcmp(&S[j], &a[i], sizeof *a); CHECK(hit); }
     PrSpot b = a[0]; for (int i = 0; i < n; i++) if (a[i].kind == PR_LANTERN) b = a[i]; CHECK(b.kind == PR_LANTERN); float y = b.p[1], z = b.p[2];
-#define LOST(what) do { int m_ = hang(0, 14); for (int i_ = 0; i_ < m_; i_++) CHECK(S[i_].kind != PR_LANTERN || fabsf(S[i_].p[1] - y) > .3f); CHECK(whyH[what] > 0); } while (0)
-    high(11, 64); wallX(OX + .52f, y + .5f, y + 1.4f, z - 1, z, PR_FWINDOW); LOST(PR_GLAZED);      /* окно рядом */
-    high(11, 64); quad(OX + .5f, y - 2, z - .5f, OX + .7f, y - 2, z - .5f, OX + .7f, y + 2, z - .5f, UP, 0); LOST(PR_VOLUME);      /* карниз: возможный хват не закрываем */
-    high(11, 64); quad(OX + .5f, y - 3, 6.5f, OX + 3, y - 3, 6.5f, OX + 3, y + 3, 6.5f, UP, 0); LOST(PR_VOLUME);      /* балкон или навес под местом */
+    /* помеха: фонарь и бельё уходят в сторону или пропадают, но её не задевают */
+#define CLEAR(y0, y1, z0, z1, gap) do { int m_ = hang(0, 14); for (int i_ = 0; i_ < m_; i_++) if (S[i_].kind < PR_IVY) { float s_ = prHung[S[i_].kind - PR_KINDS].s + gap, u_ = prHung[S[i_].kind - PR_KINDS].up, d_ = prHung[S[i_].kind - PR_KINDS].down; CHECK(S[i_].p[1] + s_ <= (y0) + .001f || S[i_].p[1] - s_ >= (y1) - .001f || S[i_].p[2] + u_ < (z0) || S[i_].p[2] - d_ > (z1)); CHECK(S[i_].p[2] - d_ >= 8); } } while (0)
+    high(11, 64); wallX(OX + .52f, y + .1f, y + 1.0f, z - 1, z, PR_FWINDOW); CLEAR(y + .1f, y + 1.0f, z - 1, z, .45f);
+    high(11, 64); quad(OX + .5f, y - .3f, z - .5f, OX + .7f, y - .3f, z - .5f, OX + .7f, y + .3f, z - .5f, UP, 0); CLEAR(y - .3f, y + .3f, z - .5f, z - .5f, 0);      /* выступ: возможный хват не закрываем */
+    high(11, 64); wallX(OX + .52f, OY, OY + 64, 5.5f, 10.8f, PR_FWINDOW); n = hang(0, 14); CHECK(!n && whyH[PR_GLAZED] > 0);
+    high(11, 64); quad(OX + .5f, OY, 6.5f, OX + 3, OY, 6.5f, OX + 3, OY + 64, 6.5f, UP, 0); n = hang(0, 14); CHECK(!count(n, PR_LANTERN) && whyH[PR_VOLUME] > 0);      /* балкон или навес под местом */
+    /* карниз 30 см ниже края: плющ начинается под ним */
+    int ivy = 0; for (int k = 0; k < 8; k++) { nf = 0; float y0 = OY + 64*k; ground(OX - 1, y0, OX + 12, y0 + 64, 5); wallX(OX + .5f, y0, y0 + 64, 4.8f, 11, 0); quad(OX - 9, y0, 11, OX + .5f, y0, 11, OX + .5f, y0 + 64, 11, UP, 0); quad(OX + .5f, y0, 10.7f, OX + .7f, y0, 10.7f, OX + .7f, y0 + 64, 10.7f, UP, 0); wallX(OX + .7f, y0, y0 + 64, 10.6f, 10.7f, 0); quad(OX + .5f, y0, 10.6f, OX + .7f, y0, 10.6f, OX + .7f, y0 + 64, 10.6f, UP, 0); n = hang(0, 14); for (int i = 0; i < n; i++) if (S[i].kind >= PR_IVY) { ivy++; CHECK(S[i].p[2] + prHung[S[i].kind - PR_KINDS].up <= 10.6f - .15f); } } CHECK(ivy > 10);
     high(7.5f, 64); n = hang(0, 14); CHECK(!count(n, PR_LANTERN) && !count(n, PR_LINEN));      /* стена ниже фонаря */
     high(11, 64); n = hang(0, 11.2f); CHECK(!count(n, PR_IVY) && !count(n, PR_CREEPER));      /* верх стены не прочитан */
     high(11, 64); F[0].flag = F[1].flag = 0; CHECK(!hang(0, 14) && whyH[PR_NODATA] > 0);

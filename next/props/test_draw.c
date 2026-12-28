@@ -9,12 +9,12 @@
 #define CHECK(v) do { if (!(v)) { fprintf(stderr, "line %d: %s\n", __LINE__, #v); exit(1); } } while (0)
 typedef uint32_t DWORD, UINT; typedef int32_t INT, HRESULT; typedef uint8_t BYTE; typedef uint16_t WORD; typedef int D3DPRIMITIVETYPE, D3DRENDERSTATETYPE, BOOL;
 typedef struct { float p[3]; DWORD n, t, c, uv, ao; } V;
-typedef struct { int refs, size, key; BYTE *data; } Obj;
+typedef struct { int refs, size, key, cut; BYTE *data; } Obj;
 typedef Obj IDirect3DVertexBuffer9, IDirect3DIndexBuffer9, IDirect3DVertexDeclaration9, IDirect3DVertexShader9, IDirect3DPixelShader9, IDirect3DBaseTexture9, IDirect3DTexture9;
 typedef struct { WORD Stream, Offset; BYTE Type, Method, Usage, UsageIndex; } D3DVERTEXELEMENT9;
 typedef struct { int Format, Pool; UINT Size; } D3DVERTEXBUFFER_DESC, D3DINDEXBUFFER_DESC;
 enum { MAXD3DDECLLENGTH = 64, D3DPT_TRIANGLELIST = 4, D3DPOOL_MANAGED = 1, D3DFMT_INDEX16 = 101, D3DUSAGE_WRITEONLY = 8, D3DLOCK_READONLY = 16, D3DLOCK_NOOVERWRITE = 4096, D3DDECLTYPE_SHORT4 = 7, D3DDECLTYPE_UBYTE4 = 5, D3DDECLUSAGE_POSITION = 0, D3DDECLUSAGE_BLENDWEIGHT = 1, D3DDECLUSAGE_BLENDINDICES = 2, D3DDECLUSAGE_NORMAL = 3, D3DTADDRESS_WRAP = 1, D3DCULL_NONE = 1,
-       D3DRS_ALPHATESTENABLE = 0, D3DRS_ALPHABLENDENABLE, D3DRS_ZWRITEENABLE, D3DRS_CULLMODE, D3DRS_ZENABLE, D3DRS_ZFUNC, D3DRS_STENCILENABLE, D3DRS_SEPARATEALPHABLENDENABLE, D3DRS_BLENDOP, D3DRS_SRCBLEND, D3DRS_DESTBLEND, D3DRS_COLORWRITEENABLE, D3DRS_COLORWRITEENABLE1, D3DRS_DEPTHBIAS, RS_N, D3DCMP_LESSEQUAL = 4, D3DBLENDOP_ADD = 1, D3DBLEND_ZERO = 1, D3DBLEND_INVSRCALPHA = 6, D3DSAMP_ADDRESSU = 0, D3DSAMP_ADDRESSV };
+       D3DRS_ALPHATESTENABLE = 0, D3DRS_ALPHABLENDENABLE, D3DRS_ZWRITEENABLE, D3DRS_CULLMODE, D3DRS_ZENABLE, D3DRS_ZFUNC, D3DRS_STENCILENABLE, D3DRS_SEPARATEALPHABLENDENABLE, D3DRS_BLENDOP, D3DRS_SRCBLEND, D3DRS_DESTBLEND, D3DRS_COLORWRITEENABLE, D3DRS_COLORWRITEENABLE1, D3DRS_DEPTHBIAS, D3DRS_ALPHAREF, D3DRS_ALPHAFUNC, RS_N, D3DCMP_GREATEREQUAL = 7, D3DCMP_LESSEQUAL = 4, D3DBLENDOP_ADD = 1, D3DBLEND_ZERO = 1, D3DBLEND_INVSRCALPHA = 6, D3DSAMP_ADDRESSU = 0, D3DSAMP_ADDRESSV };
 typedef struct { float vc[32][4], pc[140][4]; Obj *vb, *ib, *dc, *vs, *ps, *tx[4]; UINT of, st; DWORD rs[RS_N], sm[4][2]; BOOL b[16]; } State;
 typedef struct Dev { const struct Vtbl *lpVtbl; State s; int calls, fail, draws, tris, glows, shades; } Dev; struct Vtbl { HRESULT (*GetPixelShader)(Dev *, Obj **); };
 static int set(Dev *d) { return ++d->calls == d->fail ? -1 : 0; }
@@ -77,7 +77,7 @@ static HRESULT base0(Dev *d, int t, INT b, UINT mi, UINT nv, UINT s, UINT n) {
     /* Точка сетки обязана попасть в одно место экрана через обе матрицы. Камера: P = W, масштаб 1. */
     const V *v = (const V *)d->s.vb->data + nv/2; for (int i = 0; i < 3; i++) { float a = 0, c = 0; for (int k = 0; k < 3; k++) { a += d->s.vc[i][k]*v->p[k]/262136; c += d->s.vc[8+i][k]*v->p[k]/262136; } a += d->s.vc[i][3]; c += d->s.vc[8+i][3] - d->s.pc[12][i]; CHECK(fabsf(a - c) < .002f); if (nseen < 4096) seen[nseen][i] = d->s.vc[8+i][3]; }
     if (nseen < 4096) nseen++;
-    d->draws++; d->tris += n; if (d->s.ps != &hostPS) d->glows++; return 0; }
+    d->s.tx[1]->cut |= d->s.rs[D3DRS_ALPHATESTENABLE] ? 2 : 1; d->draws++; d->tris += n; if (d->s.ps != &hostPS) d->glows++; return 0; }
 #include "props_d9.h"
 static HRESULT baseU(Dev *d, int t, UINT n, const void *v, UINT z) {      /* пятна: места от глаза, цвет не прибавляется, глубина не пишется */
     const V *q = v; const DWORD *k = d->s.rs; (void)t; CHECK(busy && z == sizeof(V) && n == (UINT)pr.nsh/3 && n <= 4*PR_ACTIVE && d->s.ps == pr.ps[0] && d->s.vs == pr.vs && d->s.dc == bd && !d->s.b[15]);
@@ -88,9 +88,9 @@ static HRESULT baseU(Dev *d, int t, UINT n, const void *v, UINT z) {      /* п�
 
 static Dev D = { .lpVtbl = &vtbl }; static Obj ground_, stone_, vs_, dc_;
 typedef struct { short p[4]; DWORD n; } G;
-static struct { Obj *vb, *ib; int key; } M[2];
+static struct { Obj *vb, *ib; int key; } M[3];
 #define WX 640.f
-#define WY (-320.f)
+#define WY (-160.f)
 static float host[12];
 static void quadMesh(int i, float p[4][3], DWORD n, Obj *t) {      /* в осях камня: повёрнут на 90°, масштаб 2 */
     M[i].vb = mk(4*sizeof(G)); M[i].ib = mk(12); M[i].key = t->key; for (int k = 0; k < 4; k++) { G *g = (G *)M[i].vb->data + k; float q[3]; for (int c = 0; c < 3; c++) { q[c] = 0; for (int r = 0; r < 3; r++) q[c] += host[4*r+c]*(p[k][r] - host[4*r+3])/4; g->p[c] = (short)lrintf(q[c]/(3.81481e-6f*600)); } g->p[3] = 600; g->n = n; }
@@ -99,8 +99,8 @@ static void bind(int i) {
     D.s.vb = M[i].vb; D.s.ib = M[i].ib; D.s.of = 0; D.s.st = sizeof(G); D.s.dc = &dc_; D.s.vs = &vs_; D.s.ps = &hostPS; D.s.tx[0] = &stone_; D.s.tx[1] = i ? &stone_ : &ground_; }
 static int ending = 1;      /* чем кончается кадр: 0 ничем, 1 лужа, 2 последнее рисование прохода */
 static void frame(void) {
-    frameNo++; for (int i = 0; i < 2; i++) { bind(i); for (int k = 0; k < 3; k++) for (int c = 0; c < 4; c++) D.s.vc[k][c] = host[4*k+c] - (c == 3 ? D.s.pc[12][k] : 0); D.s.vc[3][3] = 100;
-        prNote(&D, 0, 0, 4, 0, 2); if (i) { State a = D.s; D.calls = D.draws = D.tris = D.glows = D.shades = 0; prDraw(&D, D3DPT_TRIANGLELIST); CHECK(!busy);
+    frameNo++; for (int i = 0; i < 3; i++) { bind(i); for (int k = 0; k < 3; k++) for (int c = 0; c < 4; c++) D.s.vc[k][c] = host[4*k+c] - (c == 3 ? D.s.pc[12][k] : 0); D.s.vc[3][3] = 100;
+        prNote(&D, 0, 0, 4, 0, 2); if (i == 1) { State a = D.s; D.calls = D.draws = D.tris = D.glows = D.shades = 0; prDraw(&D, D3DPT_TRIANGLELIST); CHECK(!busy);
             if (ending) { DWORD zw = D.s.rs[D3DRS_ZWRITEENABLE]; prContact(&D, 0); CHECK(!D.shades); if (ending == 1) prContact(&D, 1); else { D.s.rs[D3DRS_ZWRITEENABLE] = 0; D.s.ps = &otherPS; prContact(&D, 0); CHECK(!D.shades); D.s.ps = &lastPS; prContact(&D, 0); D.s.rs[D3DRS_ZWRITEENABLE] = zw; D.s.ps = &hostPS; } int once = D.shades; prContact(&D, 1); CHECK(D.shades == once && !busy); } if (!D.fail) CHECK(!memcmp(&a, &D.s, sizeof a)); else if (D.calls >= D.fail) CHECK(pr.error); int same_ = memcmp(&a, &D.s, sizeof a) == 0; if (D.fail && pr.error && !same_) CHECK(strstr(lastLog, "restore") && !strstr(lastLog, "restore 0")); } } }
 static void scene(void) {
     for (int k = 0; k < 140; k++) for (int c = 0; c < 4; c++) D.s.pc[k][c] = .01f*k + .001f*c; for (int k = 0; k < 32; k++) for (int c = 0; c < 4; c++) D.s.vc[k][c] = k + .1f*c;
@@ -108,8 +108,9 @@ static void scene(void) {
     D.s.pc[12][0] = WX + 6; D.s.pc[12][1] = WY + 20; D.s.pc[12][2] = 6.7f; D.s.rs[D3DRS_ZWRITEENABLE] = 1; D.s.rs[D3DRS_CULLMODE] = 3; D.s.rs[D3DRS_COLORWRITEENABLE] = 15; D.s.b[15] = 0; for (int i = 0; i < 4; i++) D.s.sm[i][0] = D.s.sm[i][1] = 3;
     ground_.key = 0x55b92664; stone_.key = 0x11111111;
     float g[4][3] = { { WX - 1, WY, 5 }, { WX + 14, WY, 5 }, { WX + 14, WY + 40, 5 }, { WX - 1, WY + 40, 5 } }, s[4][3] = { { WX + .5f, WY, 4.8f }, { WX + .5f, WY + 40, 4.8f }, { WX + .5f, WY + 40, 12 }, { WX + .5f, WY, 12 } };
-    quadMesh(0, g, 0x00FF7F7F, &ground_); quadMesh(1, s, 0x007F007F, &stone_); }      /* местная -y = мировая +x */
-static int refs(void) { return M[0].vb->refs + M[0].ib->refs + M[1].vb->refs + M[1].ib->refs + vs_.refs + dc_.refs + stone_.refs + ground_.refs + hostPS.refs + lastPS.refs + otherPS.refs; }
+    quadMesh(0, g, 0x00FF7F7F, &ground_); quadMesh(1, s, 0x007F007F, &stone_);
+    float top[4][3] = { { WX - 8, WY, 12 }, { WX + .5f, WY, 12 }, { WX + .5f, WY + 40, 12 }, { WX - 8, WY + 40, 12 } }; quadMesh(2, top, 0x00FF7F7F, &stone_); }      /* местная -y = мировая +x */
+static int refs(void) { return M[0].vb->refs + M[0].ib->refs + M[1].vb->refs + M[1].ib->refs + M[2].vb->refs + M[2].ib->refs + vs_.refs + dc_.refs + stone_.refs + ground_.refs + hostPS.refs + lastPS.refs + otherPS.refs; }
 int main(void) {
     scene(); int r0 = refs();
     env[0] = env[1] = "0"; for (int i = 0; i < 300; i++) frame(); CHECK(!pr.nf && !D.draws && !pr.vs); prRelease(); CHECK(refs() == r0);
@@ -124,6 +125,7 @@ int main(void) {
     for (int i = 0; i < 2000; i++) { D.s.pc[12][1] = WY + 20 + 12*sinf(i*.01f); D.s.pc[12][0] = WX + 6 + 3*sinf(i*.017f); frame(); }
     for (int i = 0; i < PR_ACTIVE; i++) if (keep[i].used) { int hit = 0; for (int j = 0; j < PR_ACTIVE; j++) hit |= prItem[j].used && !memcmp(&prItem[j].spot, &keep[i].spot, sizeof(PrSpot)); CHECK(hit); }
     CHECK(pr.count >= n);
+    for (int i = 0; i < PR_TEX; i++) CHECK(!pr.t[i]->cut || pr.t[i]->cut == (i == 13 ? 2 : 1)); CHECK(pr.t[13]->cut);      /* по альфе режется только плющ */
     /* ночь: без солнца 60 кадров стекло разгорается, днём гаснет */
     CHECK(pr.night > .9f); for (int i = 0; i < 300; i++) { ltF = frameNo; ltDay = 1.2f; frame(); } CHECK(pr.night < .01f); ltF = -999;
     /* без луж хватает последнего рисования прохода, без обоих тени пропадают молча */

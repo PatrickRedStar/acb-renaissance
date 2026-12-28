@@ -8,7 +8,7 @@
 #include "props_place.h"
 #include "props_hang.h"
 #include "props_code.h"
-enum { PR_MESHES = 4096, PR_FACES = 64000, PR_NEAR = 4000, PR_ACTIVE = 96, PR_CALLS = 192, PR_TRIED = 4096, PR_READS = 3, PR_TEX = 13 };
+enum { PR_MESHES = 4096, PR_FACES = 64000, PR_NEAR = 4000, PR_ACTIVE = 96, PR_CALLS = 192, PR_TRIED = 4096, PR_READS = 3, PR_TEX = 14 };
 #define PR_KEEP 26.f      /* треугольники дальше от камеры не храним */
 #define PR_PUT 21.f       /* новые предметы ставим не дальше */
 #define PR_FAR 40.f       /* к этому расстоянию предмет ушёл в землю */
@@ -28,9 +28,9 @@ static struct {
     PrGpu g[PR_ALL][2];
 } pr;
 static PrRec prRec[PR_MESHES]; static PrItem prItem[PR_ACTIVE]; static struct { unsigned key; int until; } prTried[PR_TRIED]; static V prSh[12*PR_ACTIVE];
-/* рельеф и цвет: доски, ящик, глина, ткань, рельеф верёвки, листва, цвет верёвки, железо. */
-static const DWORD prTex[PR_TEX] = { 0x4e8ba9eau, 0x22ed1b1du, 0x59f46c5fu, 0x2ad49864u, 0x60ce713bu, 0x9fa29af2u, 0x1bb4e1c3u, 0x570e5e63u, 0x3c525312u, 0xb702a80cu, 0x5309fd24u, 0x0973bfdcu, 0x8480020eu };
-static const BYTE prMat[PR_ALL][4] = { { 0, 1 }, { 2, 3 }, { 4, 5, 6, 9 }, { 6, 7, 6, 9 }, { 8, 10, 6, 9 }, { 11, 12, 11, 12 }, { 11, 12, 6, 7 }, { 6, 9, 6, 9 }, { 6, 9, 6, 9 } };      /* рельеф и цвет закрытой части, потом остальной: листва, стекло, ткань */
+/* рельеф и цвет: доски, ящик, глина, ткань, рельеф верёвки, листва, цвет верёвки, железо, плющ. */
+static const DWORD prTex[PR_TEX] = { 0x4e8ba9eau, 0x22ed1b1du, 0x59f46c5fu, 0x2ad49864u, 0x60ce713bu, 0x9fa29af2u, 0x1bb4e1c3u, 0x570e5e63u, 0x3c525312u, 0xb702a80cu, 0x5309fd24u, 0x0973bfdcu, 0x8480020eu, 0xaa762694u };
+static const BYTE prMat[PR_ALL][4] = { { 0, 1 }, { 2, 3 }, { 4, 5, 6, 9 }, { 6, 7, 6, 9 }, { 8, 10, 6, 9 }, { 11, 12, 11, 12 }, { 11, 12, 6, 7 }, { 6, 13, 6, 13 }, { 6, 13, 6, 13 } };      /* рельеф и цвет закрытой части, потом остальной: листва, стекло, ткань */
 static int prIn(const DWORD *t, int n, DWORD k) { int a = 0, b = n - 1; while (a <= b) { int m = (a + b)/2; if (t[m] == k) return 1; if (t[m] < k) a = m + 1; else b = m - 1; } return 0; }
 #define PR_IN(t, k) prIn(t, sizeof t/sizeof *t, k)
 static void prRelease(void) {
@@ -145,8 +145,8 @@ static void prDraw(Dev *d, D3DPRIMITIVETYPE t) {
     { float n = frameNo - ltF < 60 ? 1 - ltDay : 1; pr.night += ((n < 0 ? 0 : n) - pr.night)*.03f; }      /* тот же признак ночи, что у фонарей игры: нет солнца — ночь или помещение */
     if (pr.shF > 0 && pr.nsh) pr.shLost++; pr.nsh = 0; pr.shF = -9999;
     if (pr.f) prStep(); pr.drawn = pr.tris = pr.calls = pr.hung = pr.hungDrawn = 0; if (!pr.count) goto done; if (!prReady(d)) goto done;
-    float P[16], oldW[12], c0[4], glow[4] = { .5f + 1.4f*pr.night }, tone[4], one[4] = { 1, 1, 1, 1 }; UINT o0, st0, freq = 0; DWORD cull = 0, addr[4]; IDirect3DVertexBuffer9 *vb = 0; IDirect3DIndexBuffer9 *ib = 0; IDirect3DVertexDeclaration9 *dc = 0; IDirect3DVertexShader9 *vs = 0; IDirect3DPixelShader9 *own = 0; IDirect3DBaseTexture9 *tx[2] = {0};
-    HRESULT r = IDirect3DDevice9_GetVertexShaderConstantF(d, 0, P, 4); r |= IDirect3DDevice9_GetVertexShaderConstantF(d, 8, oldW, 3); r |= IDirect3DDevice9_GetPixelShaderConstantF(d, 128, tone, 1); r |= IDirect3DDevice9_GetPixelShaderConstantF(d, 0, c0, 1); r |= d->lpVtbl->GetPixelShader(d, &own); r |= IDirect3DDevice9_GetStreamSourceFreq(d, 0, &freq); r |= IDirect3DDevice9_GetRenderState(d, D3DRS_CULLMODE, &cull);
+    float P[16], oldW[12], c0[4], glow[4] = { .5f + 1.4f*pr.night }, tone[4], one[4] = { 1, 1, 1, 1 }; UINT o0, st0, freq = 0; DWORD cull = 0, addr[4], cut[3]; static const D3DRENDERSTATETYPE cutK[3] = { D3DRS_ALPHATESTENABLE, D3DRS_ALPHAREF, D3DRS_ALPHAFUNC }; static const DWORD cutN[3] = { 1, 90, D3DCMP_GREATEREQUAL }; IDirect3DVertexBuffer9 *vb = 0; IDirect3DIndexBuffer9 *ib = 0; IDirect3DVertexDeclaration9 *dc = 0; IDirect3DVertexShader9 *vs = 0; IDirect3DPixelShader9 *own = 0; IDirect3DBaseTexture9 *tx[2] = {0};
+    HRESULT r = IDirect3DDevice9_GetVertexShaderConstantF(d, 0, P, 4); r |= IDirect3DDevice9_GetVertexShaderConstantF(d, 8, oldW, 3); r |= IDirect3DDevice9_GetPixelShaderConstantF(d, 128, tone, 1); r |= IDirect3DDevice9_GetPixelShaderConstantF(d, 0, c0, 1); r |= d->lpVtbl->GetPixelShader(d, &own); r |= IDirect3DDevice9_GetStreamSourceFreq(d, 0, &freq); r |= IDirect3DDevice9_GetRenderState(d, D3DRS_CULLMODE, &cull); for (int i = 0; i < 3; i++) r |= IDirect3DDevice9_GetRenderState(d, cutK[i], &cut[i]);
     for (int i = 0; i < 4; i++) r |= IDirect3DDevice9_GetSamplerState(d, i/2, i & 1 ? D3DSAMP_ADDRESSV : D3DSAMP_ADDRESSU, &addr[i]);
     r |= IDirect3DDevice9_GetStreamSource(d, 0, &vb, &o0, &st0); r |= IDirect3DDevice9_GetIndices(d, &ib); r |= IDirect3DDevice9_GetVertexDeclaration(d, &dc); r |= IDirect3DDevice9_GetVertexShader(d, &vs); r |= IDirect3DDevice9_GetTexture(d, 0, &tx[0]); r |= IDirect3DDevice9_GetTexture(d, 1, &tx[1]);
     if (r || freq != 1 || !vb || !ib || !dc || !vs || !own) goto drop;
@@ -160,12 +160,13 @@ static void prDraw(Dev *d, D3DPRIMITIVETYPE t) {
         prMatrix(P, W, s2, &at, p, w); float X = p[3] + p[2]*mid, Y = p[7] + p[6]*mid, Q = p[15] + p[14]*mid; if (Q < -R || ab(X) > Q + R*(1 + sq(p[0]*p[0] + p[1]*p[1] + p[2]*p[2])) || ab(Y) > Q + R*(1 + sq(p[4]*p[4] + p[5]*p[5] + p[6]*p[6]))) continue;
         q->close = q->dist < PR_LOD + (q->close ? 1.f : 0); const PrGpu *m = &pr.g[kind][!q->close]; int need = (m->solid > 0) + (m->nt > m->solid); if (pr.calls + need > PR_CALLS - 1) continue;      /* один вызов оставлен теням */
         r = IDirect3DDevice9_SetVertexShaderConstantF(d, 0, p, 4); r |= IDirect3DDevice9_SetVertexShaderConstantF(d, 8, w, 3); r |= IDirect3DDevice9_SetStreamSource(d, 0, m->v, 0, sizeof(V)); r |= IDirect3DDevice9_SetIndices(d, m->i);
-        for (int k = 0; !r && k < 2; k++) { int from = k ? m->solid : 0, n = k ? m->nt - m->solid : m->solid, lit = k && kind == PR_LANTERN; const BYTE *c = prMat[kind] + 2*k; if (!n) continue; r = IDirect3DDevice9_SetTexture(d, 0, (void *)pr.t[c[0]]); r |= IDirect3DDevice9_SetTexture(d, 1, (void *)pr.t[c[1]]);
-            if (lit) { r |= IDirect3DDevice9_SetPixelShaderConstantF(d, 0, glow, 1); r |= baseSP(d, pr.ps[1]); } if (!r) { r = base0(d, D3DPT_TRIANGLELIST, 0, 0, m->nv, 3*from, n); pr.calls++; } if (lit) { r |= baseSP(d, own); r |= IDirect3DDevice9_SetPixelShaderConstantF(d, 0, c0, 1); } }
+        for (int k = 0; !r && k < 2; k++) { int from = k ? m->solid : 0, n = k ? m->nt - m->solid : m->solid, lit = k && kind == PR_LANTERN, leaf = kind >= PR_IVY; const BYTE *c = prMat[kind] + 2*k; if (!n) continue; r = IDirect3DDevice9_SetTexture(d, 0, (void *)pr.t[c[0]]); r |= IDirect3DDevice9_SetTexture(d, 1, (void *)pr.t[c[1]]);
+            for (int j = 0; leaf && j < 3; j++) r |= IDirect3DDevice9_SetRenderState(d, cutK[j], cutN[j]);
+            if (lit) { r |= IDirect3DDevice9_SetPixelShaderConstantF(d, 0, glow, 1); r |= baseSP(d, pr.ps[1]); } if (!r) { r = base0(d, D3DPT_TRIANGLELIST, 0, 0, m->nv, 3*from, n); pr.calls++; } if (lit) { r |= baseSP(d, own); r |= IDirect3DDevice9_SetPixelShaderConstantF(d, 0, c0, 1); } for (int j = 0; leaf && j < 3; j++) r |= IDirect3DDevice9_SetRenderState(d, cutK[j], cut[j]); }
         if (!r) { pr.drawn++; pr.hungDrawn += hung; pr.tris += m->nt; if (!hung) pr.nsh += prShadow(prSh + pr.nsh, &q->spot, &q->slot, cam, g, .03f); } }
     if (!r && pr.nsh) { PrSpot eye = { { cam[0], cam[1], cam[2] }, 1, 0, { 0, 0 }, 0 }; prMatrix(P, W, s2, &eye, pr.shP, pr.shW); pr.shF = frameNo; }
     { HRESULT e = r; r = IDirect3DDevice9_SetTexture(d, 0, tx[0]); r |= IDirect3DDevice9_SetTexture(d, 1, tx[1]); for (int i = 0; i < 4; i++) r |= IDirect3DDevice9_SetSamplerState(d, i/2, i & 1 ? D3DSAMP_ADDRESSV : D3DSAMP_ADDRESSU, addr[i]);
-      r |= IDirect3DDevice9_SetPixelShaderConstantF(d, 128, tone, 1); r |= IDirect3DDevice9_SetPixelShaderConstantF(d, 24, amb, 6); r |= IDirect3DDevice9_SetVertexShaderConstantF(d, 0, P, 4); r |= IDirect3DDevice9_SetVertexShaderConstantF(d, 8, oldW, 3); r |= IDirect3DDevice9_SetRenderState(d, D3DRS_CULLMODE, cull);
+      r |= IDirect3DDevice9_SetPixelShaderConstantF(d, 128, tone, 1); r |= IDirect3DDevice9_SetPixelShaderConstantF(d, 24, amb, 6); r |= IDirect3DDevice9_SetVertexShaderConstantF(d, 0, P, 4); r |= IDirect3DDevice9_SetVertexShaderConstantF(d, 8, oldW, 3); r |= IDirect3DDevice9_SetRenderState(d, D3DRS_CULLMODE, cull); for (int i = 0; i < 3; i++) r |= IDirect3DDevice9_SetRenderState(d, cutK[i], cut[i]);
       r |= IDirect3DDevice9_SetPixelShaderConstantF(d, 0, c0, 1); r |= baseSP(d, own); r |= IDirect3DDevice9_SetVertexShader(d, vs); r |= IDirect3DDevice9_SetIndices(d, ib); r |= IDirect3DDevice9_SetStreamSource(d, 0, vb, o0, st0); r |= IDirect3DDevice9_SetVertexDeclaration(d, dc); busy = 0;
       if (e || r) { pr.error = 1; Log("PROPS off: draw %x restore %x", e, r); } }
 drop:
