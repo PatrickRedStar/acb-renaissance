@@ -4,20 +4,22 @@
 #ifndef HOUSE_WINDOW_D9_H
 #define HOUSE_WINDOW_D9_H
 #include "window.h"
-#define HW_SLOTS 48
+#define HW_SLOTS 160            /* near and far copies, houses without windows too */
+#define HW_KEEP 300             /* frames a house out of view keeps its place, at least */
+#define HW_BIRTH 45.f           /* frames new parts take to unfold */
 #define HW_FAR 40.f             /* metres: nothing from here */
 #define HW_RAMP 12.f            /* full size from HW_FAR-HW_RAMP */
 #define HW_UPLOADS 3            /* mesh rewrites per frame */
 #define HW_CLOSE 14.f           /* slats flatten towards this distance */
 #define HW_CHECK 16             /* least frames between content checks of a mesh, one mesh per frame */
 /* Every draw with a window atlas ends in exactly one of these after SEEN. */
-enum { HW_SEEN,HW_GATE,HW_STATE,HW_SHADER,HW_BUFFER,HW_FULL,HW_WAIT,HW_NOFIT,HW_DISTANT,HW_DRAWN,HW_ENDS };
+enum { HW_SEEN,HW_GATE,HW_STATE,HW_SHADER,HW_BUFFER,HW_FULL,HW_WAIT,HW_NOFIT,HW_DISTANT,HW_DRAWN,HW_VIEW,HW_FARCOPY,HW_ENDS };
 typedef struct {
     SwPlace id;
     void *vb,*ib;
     UINT ofs,stride;
     unsigned hash,n,next,quads,plants;  /* next: windows still to fit; plants follow the quads */
-    int state,seen,born,checked,bad;    /* state: 0 free, 1 fitting, 2 ready; bad: buffers not readable */
+    int state,seen,born,checked,bad,coarse; /* state: 0 free, 1 fitting, 2 ready; bad: buffers not readable */
     float scale,up[3];
     HwWindow w[HW_WINDOWS];
     unsigned char k[HW_WINDOWS],near_[HW_WINDOWS];  /* size and slats of each window in 1/64 as uploaded */
@@ -30,7 +32,7 @@ static struct {
     IDirect3DIndexBuffer9 *ib;
     IDirect3DTexture9 *cloth[2];    /* normal map and picture of the plants */
     int noCloth;
-    HwSlot slot[HW_SLOTS];
+    HwSlot slot[HW_SLOTS];      /* next/shadow reads slots, decl, ib and frame */
     HwWhy why;
     unsigned n[HW_SKINS][HW_ENDS],refused[8],span,pooled,changed,meshes,windows,leaves;
 } hw;
@@ -193,6 +195,17 @@ static int hwCloth(Dev *d) {
     }
     return 1;
 }
+/* The near copy in the place of a far one. */
+static HwSlot *hwNear(const HwSlot *c) {
+    for(int i=0;i<HW_SLOTS;i++) {
+        HwSlot *s=hw.slot+i;
+        if(s->state!=2 || s->coarse || !s->n || s->id.key!=c->id.key) continue;
+        int same=1;
+        for(int j=0;j<12;j++) same&=ab(s->id.world[j]-c->id.world[j])<.001f;
+        if(same) return s;
+    }
+    return 0;
+}
 static HwSlot *hwFind(const SwOld *o) {
     HwSlot *c=0;
     for(int i=0;i<HW_SLOTS;i++) {
@@ -200,7 +213,7 @@ static HwSlot *hwFind(const SwOld *o) {
         if(!s->state) { if(!c || c->state) c=s; continue; }
         if(s->vb==(void*)o->vb[0] && s->ib==(void*)o->ib && s->ofs==o->ofs[0] &&
            s->stride==o->stride[0] && swSamePlace(&s->id,&o->id)) return s;
-        if(hw.frame-s->seen>120 && (!c || (c->state && s->seen<c->seen))) c=s;
+        if(hw.frame-s->seen>HW_KEEP && (!c || (c->state && s->seen<c->seen))) c=s;
     }
     if(!c) return 0;
     hwFree(c);
@@ -219,7 +232,9 @@ static void hwStep(Dev *d,HwSlot *c,int skin,const SwOld *o,INT b,UINT mi,UINT n
         hwIn.skin=skin;
         int read=hwRead(d,o,b,mi,nv,s,n,&hwIn,&c->hash);
         memcpy(c->up,o->id.world+8,12);
-        if(read && hwNorm(c->up)) {
+        c->coarse=read && hwCoarse(skin,n,hwIn.faces);
+        if(c->coarse) c->n=0;
+        else if(read && hwNorm(c->up)) {
             hwPanes=hwCollect(&hwIn,c->scale,c->up,hwPane,&hw.why);
             c->n=hwWindows(&hwIn,c->scale,c->up,hwPane,hwPanes,c->w,&hw.why);
         } else c->bad=1;
@@ -251,7 +266,7 @@ static void hwStep(Dev *d,HwSlot *c,int skin,const SwOld *o,INT b,UINT mi,UINT n
     }
     if(c->next<c->n) return;
     hw.job=0; c->state=2; c->born=hw.frame;
-    /* Another detail level of a house already shown must not grow again. */
+    /* The same house from other buffers must not grow again. */
     for(int i=0;i<HW_SLOTS;i++) {
         const HwSlot *t=hw.slot+i;
         if(t!=c && t->state==2 && t->n && hw.frame-t->seen<60 && t->born<c->born && t->id.world[3]==c->id.world[3] &&
@@ -265,7 +280,7 @@ static void hwStep(Dev *d,HwSlot *c,int skin,const SwOld *o,INT b,UINT mi,UINT n
    1 ready, 0 not yet, -1 too far. */
 static int hwUpload(Dev *d,HwSlot *c,const SwOld *o) {
     unsigned char k[HW_WINDOWS],z[HW_WINDOWS];
-    float birth=swEase((hw.frame-c->born)/18.f);
+    float birth=swEase((hw.frame-c->born)/HW_BIRTH);
     int any=0,change=0;
     for(unsigned i=0;i<c->n;i++) {
         float p[3];
@@ -359,8 +374,8 @@ static void hwReport(void) {
     hw.stamp=frameNo;
     for(int i=0;i<HW_SKINS;i++) {
         const unsigned *n=hw.n[i];
-        Log("HOUSE count key=%08x frame=%d seen=%d gate=%d state=%d vs=%d buffer=%d full=%d wait=%d nofit=%d far=%d drawn=%d",
-            hwSkin[i].key,frameNo,n[HW_SEEN],n[HW_GATE],n[HW_STATE],n[HW_SHADER],n[HW_BUFFER],n[HW_FULL],n[HW_WAIT],n[HW_NOFIT],n[HW_DISTANT],n[HW_DRAWN]);
+        Log("HOUSE count key=%08x frame=%d seen=%d gate=%d state=%d vs=%d buffer=%d full=%d wait=%d nofit=%d far=%d drawn=%d view=%d farcopy=%d",
+            hwSkin[i].key,frameNo,n[HW_SEEN],n[HW_GATE],n[HW_STATE],n[HW_SHADER],n[HW_BUFFER],n[HW_FULL],n[HW_WAIT],n[HW_NOFIT],n[HW_DISTANT],n[HW_DRAWN],n[HW_VIEW],n[HW_FARCOPY]);
     }
     const HwWhy *y=&hw.why;
     Log("HOUSE fit error=%d span=%d pooled=%d changed=%d meshes=%d windows=%d leaves=%d",
@@ -392,7 +407,8 @@ static void hwDraw(Dev *d,INT b,UINT mi,UINT nv,UINT s,UINT n) {
     SwOld o={0};
     UINT freq=0;
     hwQuiet(&quiet);
-    if(!hwPass(d,&o)) { end=HW_STATE; hwRefused(d,key,psHash(ps)); goto end; }
+    sw.stats[0].view=0;
+    if(!hwPass(d,&o)) { end=sw.stats[0].view?HW_VIEW:HW_STATE; if(end==HW_STATE) hwRefused(d,key,psHash(ps)); goto end; }
     /* The two-layer programs of the surfaces layer scale UV and read blend weights. */
     if(!swVS(d,&o) || o.program>1) { end=HW_SHADER; goto end; }
     if(IDirect3DDevice9_GetVertexDeclaration(d,&o.decl) || !o.decl || IDirect3DDevice9_GetIndices(d,&o.ib) || !o.ib ||
@@ -406,10 +422,16 @@ static void hwDraw(Dev *d,INT b,UINT mi,UINT nv,UINT s,UINT n) {
     if(c->state==2 && c->n && !hw.checks && hw.frame-c->checked>=HW_CHECK) {
         hw.checks=1;
         unsigned now=0;
-        if(!hwRead(d,&o,b,mi,nv,s,n,0,&now) || now!=c->hash) { hw.changed++; hwFree(c); goto end; }
+        if(hwRead(d,&o,b,mi,nv,s,n,0,&now) && now!=c->hash) {      /* a buffer busy for once is no reason to drop the parts */
+             hw.changed++; hwFree(c); goto end; }
         c->checked=hw.frame;
     }
     if(c->state!=2) hwStep(d,c,skin,&o,b,mi,nv,s,n);
+    if(c->coarse) {
+        HwSlot *t=hwNear(c);
+        if(!t) { end=HW_FARCOPY; goto end; }
+        t->seen=hw.frame; c=t;
+    }
     if(c->state==2 && !c->n) end=c->bad?HW_BUFFER:HW_NOFIT;
     if(c->state==2 && c->n) {
         int ready=hwUpload(d,c,&o);

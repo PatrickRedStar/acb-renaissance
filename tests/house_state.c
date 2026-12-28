@@ -27,11 +27,11 @@ static UINT lastFaces;
 static DWORD texKey=0x469065ea,stage=2;
 #include "../next/surfaces/stone_mesh.h"
 #include "../next/surfaces/stone_budget.h"
-typedef struct { unsigned details; int other; } SwStat;
+typedef struct { unsigned details; int other,view; } SwStat;
 typedef struct { IDirect3DVertexDeclaration9 *decl; Buffer *vb[2],*ib; UINT ofs[2],stride[2];
     float scale,eye[4]; int colored,partial,program; SwPlace id; } SwOld;
-static struct { SwStat stats[1]; int kind,mode,logged; } sw={{{5,6}},7,2,9};
-static int layered;
+static struct { SwStat stats[1]; int kind,mode,logged; } sw={{{5,6,0}},7,2,9};
+static int layered,mirrored;
 static float eyeY=-3,placeX;
 static int counts,refusals;
 static void Log(const char *f,...) { reported+=strstr(f,"HOUSE error")!=0; counts+=strstr(f,"count key")!=0; refusals+=strstr(f,"refused")!=0; }
@@ -50,7 +50,8 @@ static DWORD samples(void *p) { (void)p; return stage; }
 static DWORD GetEnvironmentVariableA(const char *k,char *v,UINT n) {
     assert(!strcmp(k,"ACB_HOUSES") && n==8); v[0]=enabled?'1':'0'; v[1]=0; return 1; }
 static int swPass(Dev *d,SwOld *o) {
-    (void)d; assert(sw.kind==0 && sw.mode==1 && sw.stats[0].details==~0u);
+    (void)d; if(!pass) sw.stats[0].view+=mirrored;
+    assert(sw.kind==0 && sw.mode==1 && sw.stats[0].details==~0u);
     const float w[12]={1,0,0,placeX,0,1,0,0,0,0,1,0},e[4]={0,eyeY,3,1};
     memcpy(o->id.world,w,sizeof w); memcpy(o->eye,e,sizeof e); o->scale=1; return pass && !state[D3DRS_ALPHABLENDENABLE] && !state[D3DRS_STENCILENABLE]; }
 static int swVS(Dev *d,SwOld *o) { (void)d; o->colored=1; o->program=layered?3:1; return 1; }
@@ -149,8 +150,8 @@ int main(void) {
     texKey=1; frame(1); texKey=0x469065ea; stage=1; frame(1); stage=2; pass=0; frame(1); pass=1;
     layered=1; frame(1); layered=0;
     assert(!draws && !reads && hw.n[0][HW_STATE]==1 && hw.n[0][HW_SHADER]==1 && hw.n[0][HW_GATE]==1 && hw.n[0][HW_SEEN]==3 && refusals==1);
-    for(int i=0;i<40;i++) frame(1);
-    assert(draws>30 && lastFaces>94 && lastFaces<=2*(HW_QUADS+HW_SLATS) && uploads<=22);
+    for(int i=0;i<60;i++) frame(1);
+    assert(draws>30 && lastFaces>94 && lastFaces<=2*(HW_QUADS+HW_SLATS) && uploads<=49);
     int u=uploads,r=reads; for(int i=0;i<64;i++) frame(1);
     assert(uploads==u && reads-r>=3 && reads-r<=5);         /* cached, checked every 16 frames */
     assert(dev.tone[0]==.5f);
@@ -166,6 +167,7 @@ int main(void) {
     eyeY=-34; frame(1); assert(uploads==u+1 && lastFaces<=2*HW_QUADS); int n=draws;
     eyeY=-41; frame(1); assert(draws==n);                   /* faded out completely */
     eyeY=-3; frame(1); assert(draws==n+1);
+    pass=0; mirrored=1; frame(1); assert(draws==n+1 && hw.n[0][HW_VIEW]==1); pass=1; mirrored=0;
     /* Streamed geometry: details vanish by the next check. */
     vert[16]^=0x40; for(int i=0;i<18;i++) frame(1);
     assert(hw.changed==1); n=draws; vert[17]^=0x40; frame(4); assert(draws<=n+4);
@@ -188,7 +190,7 @@ int main(void) {
     hwRelease(); assert(!objects);
     /* Many placements: bounded work per frame, table never overflows. */
     hwInit(&dev);
-    for(int i=0;i<200;i++) { r=reads; u=uploads; frame(60); assert(reads-r<=2 && uploads-u<=HW_UPLOADS); }
+    for(int i=0;i<700;i++) { r=reads; u=uploads; frame(HW_SLOTS+10); assert(reads-r<=2 && uploads-u<=HW_UPLOADS); }
     assert(hw.n[0][HW_FULL] && hw.meshes==HW_SLOTS);
     /* The mesh being fitted leaves the view: the queue goes on. */
     hwInit(&dev); placeX=0; frame(1); assert(hw.job);
@@ -200,10 +202,20 @@ int main(void) {
     planted=0; noFile=1; hwInit(&dev); for(int i=0;i<200;i++) frame(40);
     assert(hw.meshes && !planted); noFile=0;
     /* Another copy of a house in the same place appears at full size. */
-    hwInit(&dev); for(int i=0;i<40;i++) frame(1);
+    hwInit(&dev); for(int i=0;i<60;i++) frame(1);
     vb.refs=0; Buffer other=vb; dev.vb=&other; for(int i=0;i<4;i++) frame(1);
     { int full=0; for(int i=0;i<HW_SLOTS;i++) if(hw.slot[i].vb==(void*)&other) full=hw.slot[i].k[0]; assert(full==64); }
     dev.vb=&vb;
+    /* A far copy decides nothing: bare until the near copy is known, then the same parts, also long after. */
+    { SwU16 *x=malloc(1255*6); Buffer coarse=ib,fine=ib; coarse.data=x; coarse.size=1255*6;
+      memcpy(x,index_,faces*6); for(UINT i=faces*3;i<1255*3;i++) x[i]=(SwU16)(count-1);
+      hwInit(&dev); dev.ib=&coarse; n=draws; for(int i=0;i<60;i++) frame(1);
+      assert(draws==n && hw.slot[0].coarse && hw.n[0][HW_FARCOPY]);
+      dev.ib=&fine; for(int i=0;i<70;i++) frame(1);
+      n=draws; u=uploads; UINT same=lastFaces;
+      dev.ib=&coarse; for(int i=0;i<900;i++) frame(1);
+      assert(draws==n+900 && uploads==u && lastFaces==same && hw.meshes==1);
+      dev.ib=&ib; free(x); }
     /* The report comes without any window too, and every draw is counted once. */
     hwInit(&dev); texKey=1; counts=0; frameNo+=600; frame(1); assert(counts==HW_SKINS); texKey=0x469065ea; frame(1); assert(counts==HW_SKINS);
     for(int i=0;i<90;i++) { eyeY=i<60?-3:-60; frame(3); }
