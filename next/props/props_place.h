@@ -34,7 +34,7 @@ static int prRay(const PrFace *f, int n, const float *o, const float *d, float m
     for (int i = 0; i < n; i++) { const float *p = f[i].p; int out = 0;
         for (int k = 0; k < 3 && !out; k++) { float a = o[k] < e[k] ? o[k] : e[k], b = o[k] < e[k] ? e[k] : o[k]; out = (p[k] < a && p[3+k] < a && p[6+k] < a) || (p[k] > b && p[3+k] > b && p[6+k] > b); } if (out) continue;
         float u[3], v[3], w[3], q[3], r[3]; for (int k = 0; k < 3; k++) { u[k] = p[3+k] - p[k]; v[k] = p[6+k] - p[k]; w[k] = o[k] - p[k]; } prCross(q, d, v); float D = prDot(u, q); if (ab(D) < 1e-9f) continue; D = 1/D;
-        float a = prDot(w, q)*D; prCross(r, w, u); float b = prDot(d, r)*D, t = prDot(v, r)*D; if (a < -1e-4f || b < -1e-4f || a + b > 1.0002f || t < 0 || t >= *dist) continue; *dist = t; hit = i; }
+        float a = prDot(w, q)*D; prCross(r, w, u); float b = prDot(d, r)*D, t = prDot(v, r)*D; if (a < -1e-4f || b < -1e-4f || a + b > 1.0002f || t < 0 || t > *dist || (t == *dist && (hit < 0 || f[i].flag <= f[hit].flag))) continue; *dist = t; hit = i; }      /* две поверхности в одном месте: решает признак, а не порядок загрузки */
     return hit;
 }
 #define PR_SEED 6.f      /* низ домов сложен из мелких камней, поэтому место задаёт и треугольник стены выше; что внизу, решают лучи с улицы */

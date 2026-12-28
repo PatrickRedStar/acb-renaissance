@@ -154,4 +154,7 @@ static void shadows(void) {      /* пятно лежит на земле с е�
         const float eye[3] = { o.p[0] + 4, o.p[1] - 3, o.p[2] + 1.7f }; V q[12]; CHECK(prShadow(q, &o, eye, 1, .03f) == 6); { float w = 0; for (int k = 0; k < 6; k++) { CHECK((q[k].c >> 24) <= 64); for (int j = 0; j < 6; j++) { float t = (q[k].p[0] - q[j].p[0])/PR_SC; if (t > w) w = t; } } CHECK(w < 2*prSize[o.kind].r + .3f); }
         for (int k = 0; k < 6; k++) { float d[3] = { q[k].p[0]/PR_SC, q[k].p[1]/PR_SC, q[k].p[2]/PR_SC }, l = sqrtf(prDot(d, d)), full, h; full = -eye[2] + o.p[2]; float a = d[2] - (o.g[0]*d[0] + o.g[1]*d[1]), c = full + o.g[0]*(eye[0] - o.p[0]) + o.g[1]*(eye[1] - o.p[1]); h = c/a; CHECK(h > 1 && (h - 1)*l > .028f && (h - 1)*l < .09f); } }
     CHECK(seen_ > 2); }
-int main(void) { setbuf(stdout, 0); meshes(); placement(); mates(); hanging(); shadows(); puts("props OK"); return 0; }
+static void snaps(void) {
+    /* Стена из двух плоскостей в 3 см: место с любой из них попадает в одну точку на передней. Дальше 35 см перед стеной — не она. */
+    street(); wallX(OX + .53f, OY, OY + 64, 6, 7, 0); { PrSlot a = { { OX + .5f, OY + 10, 11 }, { 1, 0, 0 }, 11, 4.8f, 1, 1, 1 }, b = a, c = a; b.x[0] = OX + .53f; c.x[0] = OX + 1; CHECK(prSnap(F, nf, &a, 5) && prSnap(F, nf, &b, 5) && !memcmp(a.x, b.x, 8) && fabsf(a.x[0] - OX - .53f) < .003f && !prSnap(F, nf, &c, 5)); } }
+int main(void) { setbuf(stdout, 0); meshes(); placement(); mates(); hanging(); shadows(); snaps(); puts("props OK"); return 0; }

@@ -76,7 +76,7 @@ enum { PR_MORE = 99 }; static int prSlice, prFrom, prCol; static unsigned long l
 static float prSpan[PR_NEAR_FACES][2];      /* охват вдоль стены для каждого отобранного треугольника */
 static void prReach(const PrFace *f, const PrSlot *s, float *u) { float a[3]; for (int k = 0; k < 3; k++) a[k] = (f->p[3*k+1] - s->x[1])*s->n[0] - (f->p[3*k] - s->x[0])*s->n[1]; u[0] = prMin3(a[0], a[1], a[2]); u[1] = prMax3(a[0], a[1], a[2]); }
 /* Коробка у стены, в которой ищем место: остальное лучам не нужно. */
-static int prPick(const PrFace *f, const PrSlot *s, float z, int hung) { PrWall one = { f, 1, s->x, s->n, { -s->n[1], s->n[0] } }; return hung ? prInBox(&one, -3, 3, -1, 1.3f, z - .3f, z + 7.5f, 0) : prInBox(&one, -1.8f, 1.8f, -1, 3.8f, z - 1, z + 3.6f, 0); }
+static int prPick(const PrFace *f, const PrSlot *s, float z, int hung) { PrWall one = { f, 1, s->x, s->n, { -s->n[1], s->n[0] } }; return hung ? prInBox(&one, -3, 3, -1.4f, 1.7f, z - .6f, z + 7.9f, 0) : prInBox(&one, -1.8f, 1.8f, -1, 3.8f, z - 1, z + 3.6f, 0); }
 /* Треугольники, задевающие коробку: лучи пойдут только по ним. */
 static int prNarrow(const PrWall *q, float s0, float s1, float o0, float o1, float z0, float z1, PrFace *g) { int n = 0; for (int i = 0; i < q->n; i++) if (prSpan[i][1] >= s0 && prSpan[i][0] <= s1) { PrWall one = { q->f + i, 1, q->x, q->w, { q->t[0], q->t[1] } }; if (prInBox(&one, s0, s1, o0, o1, z0, z1, 0)) g[n++] = q->f[i]; } return n; }
 /* Стена сплошная и плоская во всём прямоугольнике. */
@@ -117,10 +117,10 @@ enum { PR_PTS = 170, PR_COLS = 9 };
 typedef struct { int n; float o[PR_PTS], z[PR_PTS], a[PR_PTS]; } PrLine;      /* профиль снизу вверх: вынос, высота, длина пути */
 static float prDepth(const PrWall *q, float s, float z) { float in[3] = { -q->w[0], -q->w[1], 0 }, p[3], d; prOnWall(q, s, .6f, z, p); return prRay(q->f, q->n, p, in, .75f, &d) < 0 ? -9 : .6f - d; }
 static int prAdd(PrLine *l, float o, float z) { if (l->n == PR_PTS) return 0; int i = l->n++; l->o[i] = o; l->z[i] = z; l->a[i] = i ? l->a[i-1] + sq((o - l->o[i-1])*(o - l->o[i-1]) + (z - l->z[i-1])*(z - l->z[i-1])) : 0; return 1; }
-/* Вверх по стене, под выступом наружу, по его лицу и по верху обратно. 0 — стена прервалась или выступ глубже 42 см. */
+/* Вверх по стене, под выступом наружу, по его лицу и по верху обратно. 1 — дошли до z1, 2 — стена прервалась или выступ глубже 42 см, но низ есть, 0 — нет и низа. */
 static int prTrace(const PrWall *q, float s, float z0, float z1, PrLine *l) {
     static PrFace f[PR_NEAR_FACES]; PrWall c = { f, 0, q->x, q->w, { q->t[0], q->t[1] } }; for (int i = 0; i < q->n; i++) if (prSpan[i][0] < s + .01f && prSpan[i][1] > s - .01f) f[c.n++] = q->f[i]; q = &c;      /* лучей десятки, а столбец узкий */
-    l->n = 0; float was = 0; for (int i = 0; ; i++) { float z = z0 + .05f*i; if (z > z1) return l->n > 2; float d = prDepth(q, s, z); if (d < -.08f || d > .42f) return 0;
+    l->n = 0; float was = 0; for (int i = 0; ; i++) { float z = z0 + .05f*i; if (z > z1) return l->n > 2; float d = prDepth(q, s, z); if (d < -.08f || d > .42f) return l->n > 2 ? 2 : 0;
         if (i && ab(d - was) > .02f) { float a = z - .05f, b = z; for (int k = 0; k < 4; k++) { float c = (a + b)*.5f, e = prDepth(q, s, c); if (ab(e - was) < ab(e - d)) a = c; else b = c; } if (!prAdd(l, was, (a + b)*.5f) || !prAdd(l, d, (a + b)*.5f)) return 0; }
         if (!prAdd(l, d, z)) return 0; was = d; } }
 /* Точка на пути a и направление пути (наружу, вверх). Ниже начала — прямо вниз. */
@@ -159,9 +159,13 @@ static void prDrape(PrMesh *m, unsigned r, const PrLine *l, float mid, float zt,
     prNormals(m); prSoot(m);
 }
 
+/* Кладка и облицовка дают одному месту несколько плоскостей. Стена — та, что видна с улицы на высоте груди.
+   Швы кладки лежат на той же сетке, что и места, и луч ровно по шву попадает или нет от округления, поэтому сдвигаемся с сетки на 14 мм. */
+static int prSnap(const PrFace *f, int nf, PrSlot *s, float z) {
+    PrWall q = { f, nf, s->x, s->n, { -s->n[1], s->n[0] } }; float d = prDepth(&q, .0137f, z + 1.5137f); if (ab(d) > .35f) return 0; for (int k = 0; k < 2; k++) s->x[k] = fl((s->x[k] + s->n[k]*d + q.t[k]*.0137f)*512 + .5f)/512.f; return 1; }
 /* Ткань: ближайший снизу выступ, который прямо тянется на всю её ширину, а под ним голая стена. */
 static int prCloth(const PrWall *q, const PrSlot *s, float z, float mid, float W, PrMesh *m, float *at) {
-    static PrLine l; static PrFace g[PR_NEAR_FACES]; PrWall near_ = *q; float top = s->top < z + 6 ? s->top + .3f : z + 6; int i, r = PR_WALL; if (!prTrace(q, mid, z + 1.3f, top - .02f, &l)) { top = s->top - .04f; if (top < z + 2.2f || !prTrace(q, mid, z + 1.3f, top, &l)) return PR_OPEN; }
+    static PrLine l; static PrFace g[PR_NEAR_FACES]; PrWall near_ = *q; int i, r = PR_WALL; if (!prTrace(q, mid, z + 1.3f, z + 6, &l)) return PR_OPEN;
     near_.n = prNarrow(q, mid - W - .6f, mid + W + .6f, -1, 1.3f, z, z + 7, g); near_.f = g; q = &near_;
     for (i = 2; i < l.n; i++) { float zt = l.z[i], in = l.o[i-1] - l.o[i], F = l.o[i-1], zb; if (zt < z + 2.1f || in < .035f || l.z[i] - l.z[i-1] > .002f) continue; int j = i - 1; while (j > 0 && l.o[j] > .03f) { if (l.o[j] > F) F = l.o[j]; j--; } zb = l.z[j]; if (!j || F < .05f || F > .38f || zt - zb > .22f || l.o[j] < -.03f) continue;
         float L = zt - zb + .42f + .40f*((s->h >> 9 & 255)/255.f), dm = prDepth(q, mid, (zt + zb)*.5f); int ok = 1; for (int e = 0; e < 4 && ok; e++) { static const float X[4] = { -.49f, -.25f, .25f, .49f }; float x = mid + X[e]*W/.46f; ok = ab(prDepth(q, x, (zt + zb)*.5f) - dm) < .025f && prDepth(q, x, zt - .015f) > F - .06f && ab(prDepth(q, x, zt + .03f) - l.o[i]) < .03f && ab(prDepth(q, x, zb - .3f)) < .03f; } if (!ok) continue;
@@ -171,19 +175,19 @@ static int prCloth(const PrWall *q, const PrSlot *s, float z, float mid, float W
 /* m — куда строить собственную сетку ткани или плюща, 0 — только проверить место. */
 static int prHangIn(const PrFace *f, int nf, const PrSlot *s, float z, PrSpot *o, PrMesh *m) {
     int kind = prHungKind(s), r = PR_WALL; if (kind < 0) return PR_RARE; float p[3], d, at = 0, shift = 0; PrWall q = { f, nf, s->x, s->n, { -s->n[1], s->n[0] } }; const float *t = q.t;
-    if (kind == PR_IVY) { static PrLine col[PR_COLS]; if (s->bottom > z + 3) return PR_FLOOR; unsigned h = s->h >> 9; int form = 0; at = z;
+    if (kind == PR_IVY) { static PrLine col[PR_COLS]; unsigned h = s->h >> 9; int form = 0; at = z;
         static PrFace g[PR_NEAR_FACES]; int from = prSlice ? prFrom : 0, col0 = prSlice ? prCol : 0;
         for (int i = from; r && i < 18; i++) { if (i > from) { col0 = 0; if (prLate()) { prFrom = i; prCol = 0; return PR_MORE; } } int e = i < 2 ? -1 : 1; float S; if (i < 4) { float out[3] = { t[0]*e, t[1]*e, 0 }, edge = 9; form = (h + i) & 1; prOnWall(&q, 0, .1f, z + 1.2f, p); PrWall a = q; a.f = g; a.n = prNarrow(&q, -1.05f, 1.05f, -.3f, .7f, z + 1.19f, z + 1.21f, g); if (prRay(g, a.n, p, out, 1, &d) >= 0) edge = d; else for (int j = 1; j <= 20 && edge > 8; j++) if (prDepth(&a, e*.05f*j, z + 1.2f) < -.05f) edge = .05f*(j - 1); if (edge > 1) continue; S = prForm[form].s; shift = e*(edge - S - .02f); }      /* угол ближе метра: узкая форма вплотную к нему */
             else { int j = (i - 4) % 7; form = i < 11 ? 2 + (int)(h & 3) : (int)(h & 1); S = prForm[form].s; shift = (j & 1 ? .35f : -.35f)*((j + 1)/2); }
             float H = prForm[form].h; if (prInBox(&q, shift - S - .12f, shift + S + .12f, -1, 1.2f, z, z + H + .1f, PR_FDOOR | PR_FWINDOW)) { r = PR_GLAZED; continue; } if (prInBox(&q, shift - S, shift + S, .43f, 1.2f, z + .12f, z + H + .1f, 0)) { r = PR_VOLUME; continue; }
-            r = PR_OK; for (int c = col0; !r && c < PR_COLS; c++) { if (c > col0 && prLate()) { prFrom = i; prCol = c; return PR_MORE; } if (!prTrace(&q, shift + S*.98f*(2*c/(float)(PR_COLS - 1) - 1), z + .1f, z + H + .1f, &col[c])) r = PR_OPEN; } if (!r && m && prSlice && col0 < PR_COLS) { prFrom = i; prCol = PR_COLS; return PR_MORE; } }      /* сетку строим отдельным кадром */
+            r = PR_OK; for (int c = col0; !r && c < PR_COLS; c++) { if (c > col0 && prLate()) { prFrom = i; prCol = c; return PR_MORE; } if (prTrace(&q, shift + S*.98f*(2*c/(float)(PR_COLS - 1) - 1), z + .1f, z + H + .1f, &col[c]) != 1) r = PR_OPEN; } if (!r && m && prSlice && col0 < PR_COLS) { prFrom = i; prCol = PR_COLS; return PR_MORE; } }      /* сетку строим отдельным кадром */
         if (!r && m) { prIvy(m, form, s->h, col, 0); prShift(m, 0, 0, -z); }
     } else {
         if (kind == PR_LINEN || kind == PR_DRAPE) for (int i = prSlice ? prFrom : 0, from = i; r && i < 10; i++) { if (i > from && prLate()) { prFrom = i; return PR_MORE; } int j = i % 5; shift = (j & 1 ? .4f : -.4f)*((j + 1)/2); r = prCloth(&q, s, z, shift, i < 5 ? .46f : .30f, m, &at); if (!r) { kind = PR_DRAPE; if (m) for (int k = 0; k < m->nv; k++) m->v[k].p[0] -= shift*PR_SC; } }
         if (r && kind == PR_DRAPE) return r;
         const float S = prHung[kind - PR_KINDS].s, U = prHung[kind - PR_KINDS].up, D = prHung[kind - PR_KINDS].down, base = z + 4.05f + .35f*((s->h >> 17 & 255)/255.f);
         /* окно или карниз мешает — ищем рядом. Порядок один и тот же, поэтому место не зависит от камеры. */
-        int from = prSlice && prFrom > 10 ? prFrom - 10 : 0; for (int i = from; r && i < 55; i++) { if (i > from && prLate()) { prFrom = i + 10; return PR_MORE; } static const float up[5] = { 0, .4f, -.2f, .8f, 1.3f }; int j = i % 11; at = base + up[i/11]; shift = (j & 1 ? .35f : -.35f)*((j + 1)/2); if (at - D < z + PR_CLEAR || s->top < at - .6f) continue; r = prBare(&q, shift - S, shift + S, at - D - PR_HOLD, at + U + PR_HOLD, kind == PR_LINEN ? .38f : PR_HOLD, kind == PR_LINEN ? .38f : PR_HOLD, .012f); } }
+        int from = prSlice && prFrom > 10 ? prFrom - 10 : 0; for (int i = from; r && i < 55; i++) { if (i > from && prLate()) { prFrom = i + 10; return PR_MORE; } static const float up[5] = { 0, .4f, -.2f, .8f, 1.3f }; int j = i % 11; at = base + up[i/11]; shift = (j & 1 ? .35f : -.35f)*((j + 1)/2); if (at - D < z + PR_CLEAR) continue; r = prBare(&q, shift - S, shift + S, at - D - PR_HOLD, at + U + PR_HOLD, kind == PR_LINEN ? .38f : PR_HOLD, kind == PR_LINEN ? .38f : PR_HOLD, .012f); } }
     if (r) return r;
     for (int i = kind != PR_IVY; i < 3; i++) { float y = i ? at > z + 1 ? at : z + 1 : z + .25f; prOnWall(&q, shift, i ? .55f*i : .05f, y, p); if (prRay(f, nf, p, prDown, y + .3f - z, &d) < 0) return PR_NODATA; if (ab(y - d - z) > PR_CURB) return PR_VOLUME; }      /* под местом улица, а не балкон */
     prOnWall(&q, shift, 0, at, o->p); o->c = t[0]; o->s = t[1]; o->g[0] = o->g[1] = 0; o->kind = kind; return PR_OK; }

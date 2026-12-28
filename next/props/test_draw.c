@@ -57,7 +57,7 @@ static DWORD GetEnvironmentVariableA(const char *n, char *o, DWORD z) { if (!str
 #define GetProcessHeap() 0
 #define HeapAlloc(h, f, n) malloc(n)
 #define HeapFree(h, f, p) free(p)
-static int frameNo, busy, ltF = -999; static float ltDay; static Obj decl_, *bd = &decl_; static char lastLog[400];
+static int cmF; static float cmW[12]; static int frameNo, busy, ltF = -999; static float ltDay; static Obj decl_, *bd = &decl_; static char lastLog[400];
 static void Log(const char *f, ...) { va_list a; va_start(a, f); vsnprintf(lastLog, sizeof lastLog, f, a); va_end(a); }
 static float sinf_(float x) { return sinf(x); } static float sq(float x) { return sqrtf(x); } static float ab(float x) { return fabsf(x); } static int fl(float x) { return (int)floorf(x); }
 static void unit(DWORD c, float *o) { for (int i = 0; i < 3; i++) o[i] = ((int)(c >> 8*i & 255) - 127)*.00787402f; }
@@ -120,7 +120,7 @@ static HRESULT baseU(Dev *d, int t, UINT n, const void *v, UINT z) {      /* п�
 
 static Dev D = { .lpVtbl = &vtbl }; static Obj ground_, stone_, vs_, dc_;
 typedef struct { short p[4]; DWORD n; } G;
-static struct { Obj *vb, *ib; int key; } M[3];
+static struct { Obj *vb, *ib; int key; } M[32];
 #define WX 640.f
 #define WY (-160.f)
 static float host[12];
@@ -131,7 +131,7 @@ static void bind(int i) {
     D.s.vb = M[i].vb; D.s.ib = M[i].ib; D.s.of = 0; D.s.st = sizeof(G); D.s.dc = &dc_; D.s.vs = &vs_; D.s.ps = &hostPS; D.s.sm[1][D3DSAMP_SRGBTEXTURE] = 1; D.s.tx[0] = &stone_; D.s.tx[1] = i ? &stone_ : &ground_; }
 static int ending = 1;      /* чем кончается кадр: 0 ничем, 1 лужа, 2 последнее рисование прохода */
 static void frame(void) {
-    if (readNow > readMax) readMax = readNow; readNow = 0; frameNo++; for (int i = 0; i < 3; i++) { bind(i); for (int k = 0; k < 3; k++) for (int c = 0; c < 4; c++) D.s.vc[k][c] = host[4*k+c] - (c == 3 ? D.s.pc[12][k] : 0); D.s.vc[3][3] = 100;
+    if (readNow > readMax) readMax = readNow; readNow = 0; frameNo++; cmF = frameNo; cmW[11] = 1; for (int i = 0; i < 3; i++)      /* всё в кадре */ { bind(i); for (int k = 0; k < 3; k++) for (int c = 0; c < 4; c++) D.s.vc[k][c] = host[4*k+c] - (c == 3 ? D.s.pc[12][k] : 0); D.s.vc[3][3] = 100;
         prNote(&D, 0, 0, 4, 0, 2); if (i == 1) { State a = D.s; D.calls = D.draws = D.tris = D.glows = D.shades = 0; prDraw(&D, D3DPT_TRIANGLELIST); CHECK(!busy);
             if (ending) { DWORD zw = D.s.rs[D3DRS_ZWRITEENABLE]; prContact(&D, 0); CHECK(!D.shades); if (ending == 1) prContact(&D, 1); else { D.s.rs[D3DRS_ZWRITEENABLE] = 0; D.s.ps = &otherPS; prContact(&D, 0); CHECK(!D.shades); D.s.ps = &lastPS; prContact(&D, 0); D.s.rs[D3DRS_ZWRITEENABLE] = zw; D.s.ps = &hostPS; } int once = D.shades; prContact(&D, 1); CHECK(D.shades == once && !busy); } if (!D.fail) CHECK(!memcmp(&a, &D.s, sizeof a)); else if (D.calls >= D.fail) CHECK(pr.error); int same_ = memcmp(&a, &D.s, sizeof a) == 0; if (D.fail && pr.error && !same_) CHECK(strstr(lastLog, "restore") && !strstr(lastLog, "restore 0")); } } }
 static void scene(void) {
@@ -142,6 +142,19 @@ static void scene(void) {
     float g[4][3] = { { WX - 1, WY, 5 }, { WX + 14, WY, 5 }, { WX + 14, WY + 40, 5 }, { WX - 1, WY + 40, 5 } }, s[4][3] = { { WX + .5f, WY, 4.8f }, { WX + .5f, WY + 40, 4.8f }, { WX + .5f, WY + 40, 12 }, { WX + .5f, WY, 12 } };
     quadMesh(0, g, 0x00FF7F7F, &ground_); quadMesh(1, s, 0x007F007F, &stone_);
     float top[4][3] = { { WX - 8, WY, 12 }, { WX + .5f, WY, 12 }, { WX + .5f, WY + 40, 12 }, { WX - 8, WY + 40, 12 } }; quadMesh(2, top, 0x00FF7F7F, &stone_); }      /* местная -y = мировая +x */
+/* Одна улица, сетки приходят в разном порядке и с разной задержкой, камера идёт по-разному. Набор и форма висящего одни и те же, показанное на глазах не исчезает и не меняется: поправка ждёт, пока отвернутся. */
+static void order(void) {
+    enum { N = 27, RUNS = 5 }; static struct { PrSpot s; int nv; V v[PR_MAXV]; } K[RUNS][PR_ACTIVE]; static PrSpot was[PR_ACTIVE]; int n[RUNS] = {0}; scene(); int b = 3; env[0] = "0"; env[1] = 0; lamps = 0;
+    { float g[4][3] = { { WX - 1, WY, 5 }, { WX + 14, WY, 5 }, { WX + 14, WY + 40, 5 }, { WX - 1, WY + 40, 5 } }; quadMesh(b++, g, 0x00FF7F7F, &ground_); }
+    for (int i = 0; i < 8; i++) for (int k = 0; k < 3; k++) { float y = WY + 5*i, x = WX + .5f + (k == 1 ? .03f : k == 2 ? .012f*(i % 3) : 0), z = k ? 7.4f + 2.3f*(k - 1) : 4.8f, s[4][3] = { { x, y, z }, { x, y + 5, z }, { x, y + 5, z + (k ? 2.3f : 2.6f) }, { x, y, z + (k ? 2.3f : 2.6f) } }; quadMesh(b++, s, 0x007F007F, &stone_); }      /* кладка в три ряда, ряды чуть выступают */
+    for (int k = 0; k < 2; k++) { float y = WY + 13 + 14*k, s[4][3] = { { WX + .5f, y, 4.8f }, { WX + 3.5f, y, 4.8f }, { WX + 3.5f, y, 12 }, { WX + .5f, y, 12 } }; quadMesh(b++, s, 0x00007F7F, &stone_); }      /* простенки: во внутреннем углу спорят две стены */
+    CHECK(b == 3 + N); for (int r = 0; r < RUNS; r++) { int shown = 0, seen[PR_ACTIVE] = {0}; frameNo += 777*r + 5; for (int f = 0; f < 9000; f++) { readNow = 0; frameNo++; cmF = frameNo; memset(cmW, 0, sizeof cmW); int away = f >= 6500 && f < 6600; cmW[11] = away ? -99 : 1; float w = f < 6000 ? 1 - f/6000.f : 0; D.s.pc[12][0] = WX + 6 + 3*w*(r & 1); D.s.pc[12][1] = WY + 20 + (r & 1 ? -16 : 16)*w*(r > 0); D.s.pc[12][2] = 6.7f;
+            for (int j = 0; j < N; j++) { int i = r & 1 ? N - 1 - j : (j*(3*r + 4) + r) % N; if (f < (i*37*(r + 3) % 11)*60*(r > 0)) continue; bind(3 + i); D.s.tx[1] = i ? &stone_ : &ground_; for (int k = 0; k < 3; k++) for (int c = 0; c < 4; c++) D.s.vc[k][c] = host[4*k+c] - (c == 3 ? D.s.pc[12][k] : 0); D.s.vc[3][3] = 100; prNote(&D, 0, 0, 4, 0, 2); }
+            bind(4); for (int k = 0; k < 3; k++) for (int c = 0; c < 4; c++) D.s.vc[k][c] = host[4*k+c] - (c == 3 ? D.s.pc[12][k] : 0); D.s.vc[3][3] = 100; prDraw(&D, D3DPT_TRIANGLELIST);
+            for (int i = 0; i < PR_ACTIVE; i++) { const PrItem *q = &prItem[i]; float far_ = fabsf(was[i].p[1] - D.s.pc[12][1]); if (seen[i] && far_ < 20 && !away) CHECK(q->used && !q->dead && !memcmp(&q->spot, &was[i], sizeof was[i])); seen[i] = q->used && !q->dead; if (seen[i]) { was[i] = q->spot; shown = 1; } } }
+        CHECK(shown); for (int i = 0; i < PR_ACTIVE; i++) if (prItem[i].used && fabsf(prItem[i].spot.p[1] - WY - 20) < 14) { K[r][n[r]].s = prItem[i].spot; K[r][n[r]].nv = prItem[i].own.nv; if (prItem[i].own.v) memcpy(K[r][n[r]].v, prItem[i].own.v->data, prItem[i].own.nv*sizeof(V)); n[r]++; } prRelease(); }
+    for (int r = 1; r < RUNS; r++) { CHECK(n[r] == n[0]); for (int i = 0; i < n[0]; i++) { int hit = 0; for (int j = 0; j < n[r]; j++) hit |= !memcmp(&K[0][i].s, &K[r][j].s, sizeof(PrSpot)) && K[0][i].nv == K[r][j].nv && !memcmp(K[0][i].v, K[r][j].v, K[0][i].nv*sizeof(V)); CHECK(hit); } }
+    printf("street in %d mesh orders: the same %d hanging items\n", RUNS, n[0]); CHECK(n[0] > 3); lamps = "1"; env[0] = env[1] = 0; scene(); }
 static int refs(void) { return M[0].vb->refs + M[0].ib->refs + M[1].vb->refs + M[1].ib->refs + M[2].vb->refs + M[2].ib->refs + vs_.refs + dc_.refs + stone_.refs + ground_.refs + hostPS.refs + lastPS.refs + otherPS.refs + sunPS.refs + darkPS.refs + darkWall.refs + softPS.refs; }
 /* Файлы на диске: сперва карты сборки (PROPS_MAPS), потом установленные. Чего нет, о том говорим вслух. */
 static void realMaps(void) {
@@ -172,7 +185,7 @@ int main(void) {
     for (int k = 0; k < 2; k++) { int n[2] = {0}; lamps = k ? "1" : 0; env[0] = "0"; env[1] = 0; for (int i = 0; i < 1500; i++) frame(); for (int i = 0; i < PR_ACTIVE; i++) if (prItem[i].used) n[prItem[i].spot.kind == PR_LANTERN]++; CHECK(n[0] && !n[1] == !k); prRelease(); } CHECK(refs() == r0); env[1] = "0";
     /* выключатели независимы */
     env[0] = 0; for (int i = 0; i < 1500; i++) frame(); CHECK(pr.drawn >= 4 && !pr.hungDrawn && D.shades == 1); prRelease();
-    env[0] = "0"; env[1] = 0; for (int i = 0; i < 1500; i++) frame(); CHECK(pr.hungDrawn >= 1 && pr.hungDrawn == pr.drawn && !D.shades); prRelease(); CHECK(refs() == r0); env[0] = 0;
+    env[0] = "0"; env[1] = 0; for (int i = 0; i < 1500; i++) frame(); CHECK(pr.hungDrawn >= 1 && pr.hungDrawn == pr.drawn && !D.shades); prRelease(); CHECK(refs() == r0); env[0] = 0; order(); r0 = refs();
     for (int i = 0; i < 4000; i++) frame();
     printf("mock street: %d active, %d drawn (%d hanging), %d triangles, %d draw calls, %d shadow batch\n", pr.count, pr.drawn, pr.hungDrawn, pr.tris, D.draws + D.shades, D.shades);
     CHECK(pr.count >= 4 && pr.drawn >= 4 && !pr.error && pr.drawn <= PR_ACTIVE && D.draws + D.shades <= PR_CALLS && D.shades == 1 && pr.calls == D.draws + D.shades && pr.tris <= PR_ACTIVE*PR_MAXT);
@@ -199,7 +212,7 @@ int main(void) {
     mainPass = 0; frame(); CHECK(!D.draws); mainPass = 1; coloured = 0; frame(); CHECK(D.draws && pr.drawn); coloured = 1;
     /* уход далеко: всё снято, возвращение: те же места */
     D.s.pc[12][0] = WX + 400; for (int i = 0; i < 5; i++) frame(); CHECK(!pr.count && !D.draws); D.s.pc[12][0] = WX + 6; D.s.pc[12][1] = WY + 20; for (int i = 0; i < 4000; i++) frame();
-    for (int i = 0; i < PR_ACTIVE; i++) if (keep[i].used) { int hit = 0; for (int j = 0; j < PR_ACTIVE; j++) hit |= prItem[j].used && fabsf(prItem[j].spot.p[0] - keep[i].spot.p[0]) + fabsf(prItem[j].spot.p[1] - keep[i].spot.p[1]) < .004f && prItem[j].spot.kind == keep[i].spot.kind; CHECK(hit); }
+    { int gone = 0; for (int i = 0; i < PR_ACTIVE; i++) if (keep[i].used) { int hit = 0; for (int j = 0; j < PR_ACTIVE; j++) hit |= prItem[j].used && fabsf(prItem[j].spot.p[0] - keep[i].spot.p[0]) + fabsf(prItem[j].spot.p[1] - keep[i].spot.p[1]) < .004f && prItem[j].spot.kind == keep[i].spot.kind; CHECK(hit || keep[i].spot.kind < PR_KINDS); gone += !hit; } CHECK(gone < 5); }      /* у уличных запас у стены зависит от того, какая группа встала первой */
     /* отказ каждого по очереди изменяющего вызова */
     int calls; D.fail = 0; frame(); calls = D.calls; CHECK(calls > 90); for (int k = 1; k <= calls; k++) { bind(1); State a = D.s; D.fail = k; frame(); CHECK(pr.error); D.fail = 0; pr.error = 0; D.s = a; frame(); CHECK(pr.drawn && !pr.error); }
     CHECK(refs() == r0 + 2);      /* держим шейдер вершин и шейдер стены */
