@@ -5,10 +5,10 @@
 #define PR_PITCH .95f
 #define PR_BLOCK 8.f
 enum { PR_FGROUND = 1, PR_FDOOR = 2 };
-enum { PR_OK, PR_NODATA, PR_FLOOR, PR_STEP, PR_WALL, PR_OPEN, PR_DOORWAY, PR_NARROW, PR_VOLUME, PR_CORNER, PR_RARE, PR_REASONS };
+enum { PR_OK, PR_NODATA, PR_FLOOR, PR_STEP, PR_WALL, PR_OPEN, PR_DOORWAY, PR_NARROW, PR_VOLUME, PR_CORNER, PR_RARE, PR_GLAZED, PR_REASONS };
 typedef struct { float p[9], n[3]; int flag; } PrFace;      /* n смотрит из стены наружу */
-typedef struct { float x[3], n[3], top, bottom; unsigned h; } PrSlot;      /* точка на стене, нормаль, высоты треугольника */
-typedef struct { float p[3], c, s; int kind; } PrSpot;
+typedef struct { float x[3], n[3], top, bottom; unsigned h, b; int k; } PrSlot;      /* точка на стене, нормаль, высоты треугольника; h — место, b — весь квадрат, k — номер в нём */
+typedef struct { float p[3], c, s, g[2]; int kind; } PrSpot;      /* g: наклон земли под предметом по x и y */
 static float prMin3(float a, float b, float c) { return a < b ? (a < c ? a : c) : b < c ? b : c; }
 static float prMax3(float a, float b, float c) { return a > b ? (a > c ? a : c) : b > c ? b : c; }
 static int prBucket(const float *n) { return (fl(n[0]*3 + .5f) + 4)*16 + fl(n[1]*3 + .5f) + 4; }      /* стены вдоль осей попадают в середину корзины */
@@ -25,7 +25,7 @@ static int prSlots(const PrFace *f, PrSlot *o, int cap) {
         for (int k = fl(a/PR_PITCH); k <= fl(b/PR_PITCH) && m < cap; k++) { float q = (k + .5f)*PR_PITCH; if (q < a || q > b) continue;
             int in = 1; for (int e = -1; e < 2; e += 2) { float x = D*n[0] + t[0]*(q + e*.5f*PR_PITCH), y = D*n[1] + t[1]*(q + e*.5f*PR_PITCH); if (ab(t[0]) > .02f && (x < 0 || x >= PR_BLOCK)) in = 0; if (ab(t[1]) > .02f && (y < 0 || y >= PR_BLOCK)) in = 0; } if (!in) continue;
             PrSlot *z = o + m++; z->x[0] = cx + D*n[0] + t[0]*q; z->x[1] = cy + D*n[1] + t[1]*q; z->x[2] = hi[2]; for (int e = 0; e < 3; e++) z->n[e] = n[e]; z->top = hi[2]; z->bottom = lo[2];
-            z->h = prHash((unsigned)bx*73856093u ^ (unsigned)by*19349663u ^ (unsigned)k*83492791u ^ (unsigned)prBucket(n)*2654435761u); } }
+            z->h = prHash((unsigned)bx*73856093u ^ (unsigned)by*19349663u ^ (unsigned)k*83492791u ^ (unsigned)prBucket(n)*2654435761u); z->k = k; z->b = prHash((unsigned)bx*2246822519u ^ (unsigned)by*3266489917u ^ (unsigned)prBucket(n)*668265263u); } }
     return m;
 }
 /* Ближайшее пересечение луча, -1 — пусто. */
@@ -50,8 +50,8 @@ static int prPlace(const PrFace *f, int nf, const PrSlot *s, PrSpot *o) {
     if (fi < 0) return PR_NODATA; if (s->top - z < .3f) return PR_FLOOR; if (ab(f[fi].n[2]) < .985f) return PR_STEP;
     for (int i = 0; i < nf; i++) if (f[i].flag & PR_FDOOR) { const float *p = f[i].p; int away = 0; for (int k = 0; k < 2; k++) away |= prMax3(p[k], p[3+k], p[6+k]) < c[k] - 1.3f || prMin3(p[k], p[3+k], p[6+k]) > c[k] + 1.3f; if (!away && prMax3(p[2], p[5], p[8]) > z - .1f && prMin3(p[2], p[5], p[8]) < z + 2.2f) return PR_DOORWAY; }
     /* пол ровный под предметом и перед ним, сверху и на его месте пусто */
-    for (int i = 0; i < 14; i++) { float x = c[0], y = c[1], h, tol = .035f; if (i < 9) { if (i) { float a = i*(PR_PI/4); x += r*prCos(a)*.98f; y += r*sinf_(a)*.98f; } } else { static const float F[5][2] = { { .7f, 0 }, { 1.2f, 0 }, { .5f, .6f }, { .5f, -.6f }, { 1.8f, 0 } }; x += n[0]*F[i-9][0] + t[0]*F[i-9][1]; y += n[1]*F[i-9][0] + t[1]*F[i-9][1]; tol = .09f; }
-        if (prColumn(f, nf, x, y, z, &h) < 0) return PR_NODATA; if (ab(h) > tol) return h > .25f ? PR_VOLUME : PR_STEP; }
+    o->g[0] = o->g[1] = 0; for (int i = 0; i < 14; i++) { float x = c[0], y = c[1], h, tol = .035f; if (i < 9) { if (i) { float a = i*(PR_PI/4); x += r*prCos(a)*.98f; y += r*sinf_(a)*.98f; } } else { static const float F[5][2] = { { .7f, 0 }, { 1.2f, 0 }, { .5f, .6f }, { .5f, -.6f }, { 1.8f, 0 } }; x += n[0]*F[i-9][0] + t[0]*F[i-9][1]; y += n[1]*F[i-9][0] + t[1]*F[i-9][1]; tol = .09f; }
+        if (prColumn(f, nf, x, y, z, &h) < 0) return PR_NODATA; if (ab(h) > tol) return h > .25f ? PR_VOLUME : PR_STEP; if (i && i < 9) { float a = i*(PR_PI/4); o->g[0] += h*prCos(a)/(4*.98f*r); o->g[1] += h*sinf_(a)/(4*.98f*r); } }
     int flush = 0; for (int i = 0; i < 9; i++) { static const float H[3] = { .12f, .45f, .80f }; float w = (i%3 - 1)*r, a[3] = { c[0] + t[0]*w, c[1] + t[1]*w, z + H[i/3] }; int k = prRay(f, nf, a, b, g + .5f, &d); if (k < 0) return PR_OPEN; if (f[k].flag & PR_FDOOR) return PR_DOORWAY; d -= g; if (d < -.01f || d > .16f) return PR_WALL; flush += d < .03f; }
     if (flush < 3) return PR_WALL;
     /* бока: либо стена тянется ещё на метр, либо это внутренний угол */
@@ -64,4 +64,12 @@ static int prPlace(const PrFace *f, int nf, const PrSlot *s, PrSpot *o) {
     float turn = kind == PR_CRATE ? (((r2 >> 8 & 255)/255.f) - .5f)*.24f : (r2 >> 8 & 255)*(2*PR_PI/256), cs = prCos(turn), sn = sinf_(turn);
     o->p[0] = c[0]; o->p[1] = c[1]; o->p[2] = z; o->c = t[0]*cs - t[1]*sn; o->s = t[1]*cs + t[0]*sn; return PR_OK;
 }
+/* Пятна тени под предметом и за ним: по 6 вершин, места от глаза. Пятно сдвинуто к глазу на lift вдоль луча: на экране стоит там же, а с землёй не спорит. */
+static int prShadow(V *v, const PrSpot *p, const PrSlot *w, const float *eye, float g, float lift) {
+    static const float base[PR_KINDS] = { .25f, .30f, .15f, .23f, .24f }; float R = base[p->kind] + .34f, H = prSize[p->kind].h, W = prSize[p->kind].r + .14f, t[2] = { -w->n[1], w->n[0] }; int n = 0;
+    for (int e = 0; e < 2; e++) for (int i = 0; i < 6; i++, n++) { static const float Q[6][2] = { { -1, -1 }, { 1, -1 }, { 1, 1 }, { -1, -1 }, { 1, 1 }, { -1, 1 } }; float a = Q[i][0], b = Q[i][1], q[3];
+        if (e) { q[0] = w->x[0] + t[0]*a*W; q[1] = w->x[1] + t[1]*a*W; q[2] = p->p[2] + H*(.48f + .62f*b); } else { q[0] = p->p[0] + a*R; q[1] = p->p[1] + b*R; q[2] = p->p[2] + p->g[0]*a*R + p->g[1]*b*R; }
+        for (int k = 0; k < 3; k++) q[k] -= eye[k]; float l = sq(prDot(q, q)), m = l > 4*lift ? .994f - lift/l : .75f; for (int k = 0; k < 3; k++) v[n].p[k] = q[k]*m*PR_SC;
+        v[n].n = 0xFF7F7Fu; v[n].t = 0x7F7FFFu; v[n].ao = 0xFF0000u; v[n].c = (DWORD)(int)(255*g*(e ? .45f : .92f)) << 24; v[n].uv = (DWORD)(unsigned short)(short)(int)(a*2047.9f) | (DWORD)(unsigned short)(short)(int)(b*2047.9f) << 16; }
+    return n; }
 #endif

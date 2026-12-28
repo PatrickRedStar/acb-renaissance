@@ -21,7 +21,7 @@ static int prVert(PrMesh *m, float x, float y, float z, const float *t, float u,
     V *v = m->v + m->nv; v->p[0] = x*PR_SC; v->p[1] = y*PR_SC; v->p[2] = z*PR_SC;
     v->n = 0; v->t = prPack(t); v->c = c | 0xFF000000u;
     v->uv = (DWORD)(unsigned short)(short)(int)(u*2047.9f) | (DWORD)(unsigned short)(short)(int)(w*2047.9f) << 16;      /* SHORT2N, шейдер умножает на 16 */
-    float a = .45f + z*2.2f; v->ao = (DWORD)(int)(255*(a > 1 ? 1 : a)) << 16;      /* у земли темнее */
+    float a = .45f + z*2.2f; v->ao = (DWORD)(int)(255*(a > 1 ? 1 : a < 0 ? 0 : a)) << 16;      /* у земли темнее */
     return m->nv++;
 }
 static void prTri(PrMesh *m, int a, int b, int c) {

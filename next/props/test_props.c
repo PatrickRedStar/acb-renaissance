@@ -13,15 +13,16 @@ static float ab(float x) { return fabsf(x); }
 static int fl(float x) { return (int)floorf(x); }
 #include "props_mesh.h"
 #include "props_place.h"
+#include "props_hang.h"
 #define CNT(a) (int)(sizeof(a)/sizeof *(a))
 
 static V v[PR_MAXV]; static unsigned short ix[3*PR_MAXT]; static float nn[PR_MAXV][3];
 static void dir(DWORD d, float *o) { for (int k = 0; k < 3; k++) o[k] = ((int)(d >> 8*k & 255) - 127)/127.f; }
 static int same(int a, int b) { return v[a].p[0] == v[b].p[0] && v[a].p[1] == v[b].p[1] && v[a].p[2] == v[b].p[2]; }
 static void meshes(void) {
-    for (int kind = 0; kind < PR_KINDS; kind++) for (int coarse = 0; coarse < 2; coarse++) {
-        PrMesh m = { v, ix, nn, 0, 0, 0 }; prBuild(&m, kind, coarse);
-        CHECK(m.nv <= PR_MAXV && m.nt <= (coarse ? 260 : PR_MAXT) && m.solid > 0 && m.solid <= m.nt);
+    for (int kind = 0; kind < PR_ALL; kind++) for (int coarse = 0; coarse < 2; coarse++) {
+        PrMesh m = { v, ix, nn, 0, 0, 0 }; int hung = kind >= PR_KINDS; if (hung) prBuildHung(&m, kind, coarse); else prBuild(&m, kind, coarse);
+        CHECK(m.nv > 0 && m.nv <= PR_MAXV && m.nt <= (coarse ? 260 : PR_MAXT) && (m.solid > 0 || kind >= PR_IVY) && m.solid <= m.nt);
         float lo[3] = { 9, 9, 9 }, hi[3] = { -9, -9, -9 }, vol = 0, r = 0;
         for (int i = 0; i < m.nv; i++) { float n[3], t[3], q = 0; dir(v[i].n, n); dir(v[i].t, t);
             for (int k = 0; k < 3; k++) { q = v[i].p[k]/PR_SC; CHECK(isfinite(q)); lo[k] = fminf(lo[k], q); hi[k] = fmaxf(hi[k], q); }
@@ -29,17 +30,20 @@ static void meshes(void) {
             r = fmaxf(r, hypotf(v[i].p[0], v[i].p[1])/PR_SC); }
         float side = kind == PR_CRATE ? fmaxf(hi[0], hi[1])*1.12f : r;      /* ящик повёрнут не больше чем на 7° */
         printf("prop %d%s: %d vertices, %d triangles, radius %.3f, height %.3f\n", kind, coarse ? " far" : "", m.nv, m.nt, side, hi[2]);
-        CHECK(fabsf(lo[2]) < .002f && side <= prSize[kind].r + .001f && hi[2] <= prSize[kind].h + .001f && hi[2] > prSize[kind].h*.75f);
+        if (hung) printf("    along %.3f %.3f, out %.3f, up %.3f, down %.3f\n", lo[0], hi[0], -lo[1], hi[2], -lo[2]);
+        if (hung) CHECK(lo[0] >= -prHung[kind - PR_KINDS].s && hi[0] <= prHung[kind - PR_KINDS].s && hi[1] <= .001f && lo[1] >= -prHung[kind - PR_KINDS].o && hi[2] <= prHung[kind - PR_KINDS].up && lo[2] >= -prHung[kind - PR_KINDS].down && lo[2] < (coarse ? -.55f : -.75f)*prHung[kind - PR_KINDS].down);
+        if (kind >= PR_IVY) for (int i = 0; i < m.nv; i++) CHECK(v[i].p[2]/PR_SC > -.5f || v[i].p[1]/PR_SC > -.14f);      /* плющ ниже края плоский: за него не схватиться */
+        if (!hung) CHECK(fabsf(lo[2]) < .002f && side <= prSize[kind].r + .001f && hi[2] <= prSize[kind].h + .001f && hi[2] > prSize[kind].h*.75f);
         for (int t = 0; t < m.nt; t++) { float e[3], f[3], g[3], s = 0; int a = ix[3*t], b = ix[3*t+1], c = ix[3*t+2]; CHECK(a < m.nv && b < m.nv && c < m.nv);
             for (int k = 0; k < 3; k++) { e[k] = (v[b].p[k] - v[a].p[k])/PR_SC; f[k] = (v[c].p[k] - v[a].p[k])/PR_SC; } prCross(g, e, f); CHECK(prUnit(g));
             if (t >= m.solid) continue;
-            for (int k = 0; k < 3; k++) { float n[3]; dir(v[ix[3*t+k]].n, n); s += prDot(n, g); CHECK(prDot(n, g) > .3f); } CHECK(s > 1.8f);
+            for (int k = 0; k < 3; k++) { float n[3]; dir(v[ix[3*t+k]].n, n); s += prDot(n, g); CHECK(prDot(n, g) > (hung ? .05f : .3f)); } CHECK(s > (hung ? 1.3f : 1.8f));      /* прут тоньше сантиметра сглажен весь */
             float h[3]; prCross(h, v[b].p, v[c].p); vol += prDot(v[a].p, h)/(6*PR_SC*PR_SC*PR_SC);
             /* замкнутость: у каждого ребра столько же встречных */
             for (int k = 0; k < 3; k++) { int x = ix[3*t+k], y = ix[3*t+(k+1)%3], bal = 0; for (int u = 0; u < 3*m.solid; u++) { int p = ix[u], q = ix[u - u%3 + (u+1)%3]; bal += same(p, x) && same(q, y); bal -= same(p, y) && same(q, x); } CHECK(!bal); }
             /* развёртка не зеркальна: иначе рельеф вывернут */
             const short *A = (const short *)&v[a].uv, *B = (const short *)&v[b].uv, *C = (const short *)&v[c].uv; float D = (float)(B[0]-A[0])*(C[1]-A[1]) - (float)(C[0]-A[0])*(B[1]-A[1]); CHECK(D < 0); }
-        CHECK(vol > .002f);
+        CHECK(vol > (hung ? kind >= PR_IVY ? -1 : .0004f : .002f));
     }
 }
 
@@ -90,4 +94,34 @@ static void placement(void) {
     int near_ = 0, all = 0; for (int k = 0; k < 40; k++) { nf = 0; float x = OX + k*8 + .5f, q = OY + k*24 + .7f; ground(x - 1, q - 1, x + 12, q + 12, 5); wallX(x, q, q + 12, 4.8f, 11, 0); wallY(q, x, x + 12, 4.8f, 11, 0); int m = fill(0, why); all += m; for (int i = 0; i < m; i++) { near_ += S[i].p[0] < x + 1.2f && S[i].p[1] < q + 1.2f; for (int j = 0; j < i; j++) CHECK(hypotf(S[i].p[0] - S[j].p[0], S[i].p[1] - S[j].p[1]) > .99f*(prSize[S[i].kind].r + prSize[S[j].kind].r)); } }
     printf("40 corners: %d props, %d in the corner itself\n", all, near_); CHECK(near_ >= 10);
 }
-int main(void) { setbuf(stdout, 0); meshes(); placement(); puts("props OK"); return 0; }
+static int whyH[PR_REASONS];
+static int hang(int back, float ceil) {
+    int m = 0; memset(whyH, 0, sizeof whyH);
+    for (int j = 0; j < nf; j++) { const PrFace *f = F + (back ? nf - 1 - j : j); if (f->flag) continue; PrSlot s[100]; int n = prSlots(f, s, 100);
+        for (int i = 0; i < n; i++) { PrSpot o; int r = prHang(F, nf, s + (back ? n - 1 - i : i), ceil, &o), dup = 0; whyH[r]++; if (r) continue; for (int k = 0; k < m; k++) dup |= hypotf(S[k].p[0] - o.p[0], S[k].p[1] - o.p[1]) < .3f && S[k].kind == o.kind; if (!dup) S[m++] = o; CHECK(m < CNT(S)); } }
+    return m; }
+static int count(int n, int kind) { int c = 0; for (int i = 0; i < n; i++) c += S[i].kind == kind; return c; }
+static void high(float top, float len) { nf = 0; ground(OX - 1, OY, OX + 12, OY + len, 5); wallX(OX + .5f, OY, OY + len, 4.8f, top, 0); quad(OX - 9, OY, top, OX + .5f, OY, top, OX + .5f, OY + len, top, UP, 0); }
+static void hanging(void) {
+    int sum[PR_ALL] = {0}; for (int k = 0; k < 60; k++) { nf = 0; float x = OX + 8*k + .5f, y = OY + 64*k; ground(x - 1, y, x + 12, y + 64, 5); wallX(x, y, y + 64, 4.8f, 11, 0); quad(x - 9, y, 11, x, y, 11, x, y + 64, 11, UP, 0); int n = hang(0, 14); for (int i = 0; i < n; i++) { sum[S[i].kind]++; const float down = prHung[S[i].kind - PR_KINDS].down; if (S[i].kind < PR_IVY) CHECK(S[i].p[2] - down >= 5 + 3); else CHECK(fabsf(S[i].p[2] - 11) < .002f); CHECK(fabsf(S[i].p[0] - x) < .002f); } }
+    float per = 60*64.f; printf("60 walls of 64 m: lantern per %.0f m, linen per %.0f m, ivy per %.0f m\n", per/sum[PR_LANTERN], per/sum[PR_LINEN], per/(sum[PR_IVY] + sum[PR_CREEPER]));
+    CHECK(per/sum[PR_LANTERN] > 15 && per/sum[PR_LANTERN] < 26 && per/sum[PR_LINEN] > 40 && sum[PR_IVY] > 60);
+    high(11, 64); int n = hang(0, 14); static PrSpot a[400]; memcpy(a, S, sizeof a); CHECK(n >= 3 && hang(1, 14) == n); for (int i = 0; i < n; i++) { int hit = 0; for (int j = 0; j < n; j++) hit |= !memcmp(&S[j], &a[i], sizeof *a); CHECK(hit); }
+    PrSpot b = a[0]; for (int i = 0; i < n; i++) if (a[i].kind == PR_LANTERN) b = a[i]; CHECK(b.kind == PR_LANTERN); float y = b.p[1], z = b.p[2];
+#define LOST(what) do { int m_ = hang(0, 14); for (int i_ = 0; i_ < m_; i_++) CHECK(S[i_].kind != PR_LANTERN || fabsf(S[i_].p[1] - y) > .3f); CHECK(whyH[what] > 0); } while (0)
+    high(11, 64); wallX(OX + .52f, y + .5f, y + 1.4f, z - 1, z, PR_FWINDOW); LOST(PR_GLAZED);      /* окно рядом */
+    high(11, 64); quad(OX + .5f, y - 2, z - .5f, OX + .7f, y - 2, z - .5f, OX + .7f, y + 2, z - .5f, UP, 0); LOST(PR_VOLUME);      /* карниз: возможный хват не закрываем */
+    high(11, 64); quad(OX + .5f, y - 3, 6.5f, OX + 3, y - 3, 6.5f, OX + 3, y + 3, 6.5f, UP, 0); LOST(PR_VOLUME);      /* балкон или навес под местом */
+    high(7.5f, 64); n = hang(0, 14); CHECK(!count(n, PR_LANTERN) && !count(n, PR_LINEN));      /* стена ниже фонаря */
+    high(11, 64); n = hang(0, 11.2f); CHECK(!count(n, PR_IVY) && !count(n, PR_CREEPER));      /* верх стены не прочитан */
+    high(11, 64); F[0].flag = F[1].flag = 0; CHECK(!hang(0, 14) && whyH[PR_NODATA] > 0);
+    int creep = 0; for (int k = 0; k < 40; k++) { nf = 0; float x = OX + k*8 + .5f, q = OY + k*24 + .7f; ground(x - 12, q - 12, x + 12, q + 12, 5); wallX(x, q - 7, q, 4.8f, 10, 0); quad(x - 8, q - 7, 10, x, q - 7, 10, x, q, 10, UP, 0); quad(x - 8, q, 4.8f, x, q, 4.8f, x, q, 10, PY, 0); int m = hang(0, 14); for (int i = 0; i < m; i++) if (S[i].kind == PR_CREEPER) { creep++; if (fabsf(S[i].p[0] - x) < .01f) CHECK(S[i].p[1] + prHung[PR_CREEPER - PR_KINDS].s <= q + .001f); } }
+    printf("40 outer corners: %d creepers\n", creep); CHECK(creep >= 3);
+}
+static void shadows(void) {      /* пятно лежит на земле с её наклоном и на экране там же, где без сдвига */
+    street(); nf = 0; quad(OX - 1, OY, 5, OX + 12, OY, 5, OX + 12, OY + 64, 5 + 64*.05f, (float[3]){ 0, -.05f, .9987f }, PR_FGROUND); wallX(OX + .5f, OY, OY + 64, 4.8f, 11, 0); int seen_ = 0;
+    PrSlot s[100]; int n = prSlots(F + 2, s, 100); for (int i = 0; i < n; i++) { PrSpot o; if (prPlace(F, nf, s + i, &o)) continue; seen_++; CHECK(fabsf(o.g[1] - .05f) < .004f && fabsf(o.g[0]) < .004f);
+        const float eye[3] = { o.p[0] + 4, o.p[1] - 3, o.p[2] + 1.7f }; V q[12]; CHECK(prShadow(q, &o, s + i, eye, 1, .03f) == 12);
+        for (int k = 0; k < 12; k++) { float d[3] = { q[k].p[0]/PR_SC, q[k].p[1]/PR_SC, q[k].p[2]/PR_SC }, l = sqrtf(prDot(d, d)), full, h, *e = d; if (k < 6) { full = -eye[2] + o.p[2]; float a = d[2] - (o.g[0]*d[0] + o.g[1]*d[1]), c = full + o.g[0]*(eye[0] - o.p[0]) + o.g[1]*(eye[1] - o.p[1]); h = c/a; } else h = (s[i].x[0] - eye[0])/e[0]; CHECK(h > 1 && (h - 1)*l > .028f && (h - 1)*l < .09f); } }
+    CHECK(seen_ > 2); }
+int main(void) { setbuf(stdout, 0); meshes(); placement(); hanging(); shadows(); puts("props OK"); return 0; }
