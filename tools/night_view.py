@@ -51,12 +51,26 @@ def edge_plot(report,distance):
         panels.append(f'</svg><figcaption>Пик по сумме RGB &nbsp; {num(before)} → {num(after)}</figcaption></figure>')
     return ''.join(panels)
 
+def pulse_table(report):
+    rows=[]
+    for mode,name in [('open','Открытый свет'),('fixed','Стена на месте'),
+                      ('moving','Стена в движении')]:
+        values=report['by']['mode'][mode]
+        a,b,delta=values['aba16']
+        if not (a>0 and b>=0 and delta==b-a):
+            raise ValueError('Inconsistent particle measurements')
+        diff=f'{100*delta/a:+.1f}'.replace('.',',').replace('-','−')
+        rows.append(f'<tr><th scope="row">{name}</th><td>{num(a)}</td><td>{num(b)}</td>'
+                    f'<td class="new">{diff} %</td></tr>')
+    return ''.join(rows)
+
 def render(where,bundle):
     bench=latest('bench')
     mesh=latest('mesh-time')
     gaps=latest('gaps')
-    edge=data('edge-light')
-    second=data('edge-holdout')
+    edge=latest('edge-light')
+    second=latest('edge-holdout')
+    points=data('point-motion')
     stream=latest('stream')
     dll='gfx_roma01.dll'
     sha=lambda file:hashlib.sha256(file.read_bytes()).hexdigest()
@@ -65,7 +79,8 @@ def render(where,bundle):
         raise ValueError('Evidence is for different releases')
     if sha(bundle/'dist'/'d3d9.dll')!=gaps['proxy_sha256'] or not gaps['telemetry']['ok']:
         raise ValueError('Proxy check failed')
-    if not (edge['candidate']==h==second['candidate']==stream['module_sha256']
+    if not (points['candidate']==edge['candidate']==h==second['candidate']==stream['module_sha256']
+            and points['math_headers'][1]==sha(ROOT/'next/light/waft_math.h')
             and edge['pixel_sha256']==second['pixel_sha256']
             and (edge['first_angle'],second['first_angle'])==(0,5.625)
             and stream['proxy_sha256']==gaps['proxy_sha256']):
@@ -78,7 +93,7 @@ def render(where,bundle):
         raise ValueError('Pack changed')
     if where.is_relative_to(ROOT) or not (where/'210433.jpg').is_file():
         raise ValueError('Expected the private reference gallery')
-    links=[('rtrim','Сравнить рельеф отделки руин'),('fronton','Повернуть свет на фронтоне'),('meadow','Сравнить геометрию растений'),('materials','Сравнить материалы'),
+    links=[('points','Посмотреть отдельную искру по кадрам'),('rtrim','Сравнить рельеф отделки руин'),('fronton','Повернуть свет на фронтоне'),('meadow','Сравнить геометрию растений'),('materials','Сравнить материалы'),
            ('motion','Найти мерцание по ключу'),
            ('lights','Посмотреть смену огней'),('panels','Проверить глубину дверей'),
            ('eaves','Проверить свес крыши'),('index','Открыть архив y6')]
@@ -103,12 +118,14 @@ def render(where,bundle):
     groups=edge['groups']+second['groups']
     arguments['wins']=sum(g['improved'] for g in groups)
     arguments['count_steps']=len(groups)*32
-    for level in (8,16):
-        counts=[sum(g[f'changes_ge{level}'][i] for g in groups) for i in (0,1)]
-        arguments[f'ge{level}']=' → '.join(map(num,counts))
+    totals=points['totals']
+    arguments['point_frames']=num(totals['frames'])
+    arguments['point_before'],arguments['point_after']=map(num,totals['aba16'][:2])
+    arguments['point_rgb']=f"{100*totals['rgb'][2]/totals['rgb'][0]:+.3f}".replace('.',',')
+    arguments['point_cases']=totals['cases']
     plots=dict(edge=edge_plot(edge,4),far=edge_plot(edge,8),
                phase=edge_plot(second,4),distant=edge_plot(second,8))
-    html=dict(rows=rows,grid=grid,**plots)
+    html=dict(rows=rows,grid=grid,pulses=pulse_table(points),**plots)
     for key,value in dict(arguments,**html).items():
         template=template.replace('@@'+key+'@@',str(value) if key in html else escape(str(value)))
     if '@@' in template:

@@ -1,0 +1,57 @@
+{
+  "footprint": 2.1,
+  "cases": 576,
+  "culled_each": 501,
+  "cull_differences": 0,
+  "max_center_px": 1.6093254e-05,
+  "max_aspect_delta": 1.9593301e-05,
+  "max_vertex_energy_rel": 1.9943213e-05,
+  "haze": {
+    "emitted": 4008,
+    "changed": 0,
+    "partial": 0,
+    "stretched_changed": 0,
+    "area_px2": [
+      16246013.21,
+      16246013.21
+    ],
+    "max_area_ratio": 1,
+    "energy": [
+      159140.057435,
+      159140.057435
+    ],
+    "max_energy_rel": 0
+  },
+  "dust": {
+    "emitted": 13990,
+    "changed": 7335,
+    "partial": 3401,
+    "stretched_changed": 0,
+    "area_px2": [
+      242531.7753,
+      262708.2686
+    ],
+    "max_area_ratio": 1.4399999,
+    "energy": [
+      8101.92267861,
+      8101.92267074
+    ],
+    "max_energy_rel": 2.5113962e-07
+  },
+  "embers": {
+    "emitted": 2813,
+    "changed": 1510,
+    "partial": 1018,
+    "stretched_changed": 1510,
+    "area_px2": [
+      83950.6231,
+      91342.63483
+    ],
+    "max_area_ratio": 1.4399999,
+    "energy": [
+      1449.17734987,
+      1449.17734569
+    ],
+    "max_energy_rel": 2.2802088e-07
+  }
+}

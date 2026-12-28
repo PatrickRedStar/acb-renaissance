@@ -203,6 +203,20 @@ static int wfBuild(const WfView *v,const WfSource *p,float cut,unsigned ms,
             power*=1.16f/(1+k*norm);
         }
         if (!(wfAbs(cx)<1+rx*(xx+wfAbs(xy)) && wfAbs(cy)<1+ry*(yy+wfAbs(xy)) && power>.0005f)) continue;
+        /* POINT_FILTER_BEGIN */
+        /* Widen bright subpixel cores only after culling and streak shaping.
+           Scale both axes equally and divide amplitude by the area ratio.
+           A 1.75 px point at the cutoff still saturates the ember heat
+           term after expansion. Faint dust and the haze are unchanged. */
+        const float footprint=2.10f;
+        if (!mist && radius<footprint && power>.012f) {
+            float amount=wfSmooth((power-.012f)*25.f);
+            float spread=1.f+amount*(footprint/radius-1.f);
+            rx*=spread;
+            ry*=spread;
+            power/=spread*spread;
+        }
+        /* POINT_FILTER_END */
         static const signed char tile[6][2]={{-1,1},{1,1},{-1,-1},{-1,-1},{1,1},{1,-1}};
         for (int j=0;j<6;j++) {
             float s=tile[j][0], t=tile[j][1];
