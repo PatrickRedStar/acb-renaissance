@@ -128,6 +128,13 @@ int main(void) {
     for (int i = 0; i < PR_ACTIVE; i++) if (keep[i].used) { int hit = 0; for (int j = 0; j < PR_ACTIVE; j++) hit |= prItem[j].used && !memcmp(&prItem[j].spot, &keep[i].spot, sizeof(PrSpot)); CHECK(hit); }
     CHECK(pr.count >= n);
     for (int i = 0; i < PR_TEX; i++) CHECK(!pr.t[i]->cut || pr.t[i]->cut == (i == 13 ? 2 : 1)); CHECK(pr.t[13]->cut);      /* по альфе режется только плющ */
+    /* камера отвернулась, а рядом ходят люди: у каждого своя матрица каждый кадр. Прочитанная земля должна пережить этот поток. */
+    { int soil = 0, now = 0, got = pr.got; for (int i = 0; i < PR_MESHES; i++) soil += prRec[i].st == 1 && prRec[i].n && prRec[i].flag & PR_FGROUND; CHECK(soil);
+      for (int i = 0; i < 400; i++) { frameNo++; bind(1); for (int j = 0; j < 300; j++) { D.s.vc[8][3] = WX + 5 + .001f*j; D.s.vc[9][3] = WY + .01f*i; prNote(&D, 0, 0, 4, 0, 2); } } memcpy(D.s.vc[8], host, sizeof host);
+      for (int i = 0; i < PR_MESHES; i++) now += prRec[i].st == 1 && prRec[i].n && prRec[i].flag & PR_FGROUND; CHECK(now == soil && !pr.lost); frame(); CHECK(pr.got == got); }
+    /* полупрозрачная земля годится, полупрозрачная стена нет */
+    for (int k = 0; k < 2; k++) { memset(prRec, 0, sizeof prRec); int skip = pr.skip[PR_XBLEND]; for (int i = 0; i < 60; i++) { frameNo++; bind(k); D.s.rs[D3DRS_ALPHABLENDENABLE] = 1; prNote(&D, 0, 0, 4, 0, 2); D.s.rs[D3DRS_ALPHABLENDENABLE] = 0; } int live = 0; for (int i = 0; i < PR_MESHES; i++) live += prRec[i].st == 1 && prRec[i].n; CHECK(live == !k && pr.skip[PR_XBLEND] == skip + k); }
+    memset(prRec, 0, sizeof prRec); pr.nf = 0; for (int i = 0; i < 300; i++) frame();
     /* ночь: без солнца 60 кадров стекло разгорается, днём гаснет */
     CHECK(pr.night > .9f); for (int i = 0; i < 300; i++) { ltF = frameNo; ltDay = 1.2f; frame(); } CHECK(pr.night < .01f); ltF = -999;
     /* без луж хватает последнего рисования прохода, без обоих тени пропадают молча */
