@@ -90,7 +90,7 @@ class Bundle:
         self.files = pack['files']
         require(isinstance(self.files, dict) and self.files, 'Empty pack')
         for name, row in self.files.items():
-            require(re.fullmatch(r'[0-9a-f]{8}\.tex', name) and isinstance(row, dict) and
+            require(re.fullmatch(r'(w_)?[0-9a-f]{8}\.tex', name) and isinstance(row, dict) and
                     type(row['bytes']) is int and 20 < row['bytes'] <= MAX and
                     all(re.fullmatch('[0-9a-f]{64}', row[k]) for k in ('source', 'result')),
                     'Invalid texture entry')
@@ -111,12 +111,12 @@ class Bundle:
                 'Invalid texture index')
         exactly(self.maps, self.files)
         for name, row in self.files.items():
-            require(name[:8] in keys, 'Unindexed ' + name)
+            require(name.removeprefix('w_')[:8] in keys, 'Unindexed ' + name)
             src, dst = file(hd / name), file(self.maps / name)
             size = row['bytes']
             require(src.stat().st_size == dst.stat().st_size == size, 'Wrong size ' + name)
             w, h, fmt, _, status = layout = catalog.header(src, size)
-            require(status == 'ok' and max(w, h) <= 16384 and fmt in ('DXT1','DXT3','DXT5','A8R8G8B8')
+            require(status == 'ok' and max(w, h) <= 16384 and fmt in (('L8',) if name.startswith('w_') else ('DXT1','DXT3','DXT5','A8R8G8B8'))
                     and catalog.header(dst, size) == layout, 'HD01 layout changed ' + name)
             checked(src, row['source'])
             checked(dst, row['result'])
