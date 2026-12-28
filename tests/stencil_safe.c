@@ -10,6 +10,9 @@ static unsigned op(unsigned o,unsigned v,unsigned ref) {
         case 5:return v?v-1:0;case 6:return ~v&255;case 7:return (v+1)&255;default:return (v-1)&255;}
 }
 int main(void) {
+    int pairs=0;
+    for(unsigned a=0;a<20;a++) for(unsigned b=0;b<20;b++) for(unsigned op=0;op<6;op++) pairs+=swBlendSafe(a,b,op);
+    assert(pairs==3 && swBlendSafe(2,1,1) && swBlendSafe(5,6,1) && swBlendSafe(14,15,1));      /* never additive or multiplied */
     const DWORD keep[9]={0,8,1,1,3,8,1,1,1};
     assert(swStencilPack(keep)==((1u<<6|1u<<9|3u<<12|1u<<18|1u<<21|1u<<24)));
     int accepted=0;

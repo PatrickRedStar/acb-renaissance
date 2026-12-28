@@ -17,4 +17,9 @@ static DWORD swStencilPack(const DWORD s[9]) {
     for(int i=1;i<9;i++) v|=(s[i]&7)<<(3*i);  /* 1..8 share 3 bits, 8 reads as 0 */
     return v;
 }
+/* A mix of the drawn pixel with the picture behind it, weights adding up to one:
+   copy, by alpha, by the constant factor. Numbers are D3DBLEND and D3DBLENDOP. */
+static inline int swBlendSafe(unsigned src,unsigned dst,unsigned op) {
+    return op==1 && ((src==2 && dst==1) || (src==5 && dst==6) || (src==14 && dst==15));
+}
 #endif

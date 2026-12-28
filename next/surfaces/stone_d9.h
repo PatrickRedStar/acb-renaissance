@@ -164,14 +164,13 @@ static int swPass(Dev *d,SwOld *o) {
         return 0;
     }
     if(r[3]) {
-        /* In the game half of the BaseStone and door draws have blending on, with
-           the same program and depth writes. The mesh stands in for the draw
-           pixel by pixel, so plain copy and ordinary transparency stay correct.
-           Other factors are refused and logged as code 25. */
+        /* Half of the BaseStone and door draws in the game: a house fades by a
+           constant factor with the same program and depth writes. The mesh fades
+           with it. Other factors are refused and logged as code 25. */
         DWORD src=0,dst=0,op=0;
         if(IDirect3DDevice9_GetRenderState(d,D3DRS_SRCBLEND,&src) || IDirect3DDevice9_GetRenderState(d,D3DRS_DESTBLEND,&dst) ||
            IDirect3DDevice9_GetRenderState(d,D3DRS_BLENDOP,&op)) return 0;
-        int same=op==D3DBLENDOP_ADD && ((src==D3DBLEND_ONE && dst==D3DBLEND_ZERO) || (src==D3DBLEND_SRCALPHA && dst==D3DBLEND_INVSRCALPHA));
+        int same=swBlendSafe(src,dst,op);
         swDetail(25+same,src|dst<<8,op);
         if(!same) { sw.stats[sw.kind].blend++; return 0; }
     }
