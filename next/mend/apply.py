@@ -25,6 +25,9 @@ static int cloth(Dev *d, INT b,'''),
  ('crownlit.h','if (i >= 0) sh = Cyv[i].sh; k->vs = vs;','if (i >= 0) sh = Cyv[i].sh; if (!ripe(sh)) sh = 0; k->vs = vs;')],
 'effects-3':[('wet.h','if (fr == frameNo) return 0; fr = frameNo; Bdc *q = bushDecl(d); short *a; if (!q || q->p < 0 || IDirect3DVertexBuffer9_Lock(v, o, st, (void **)&a, D3DLOCK_READONLY | D3DLOCK_NOOVERWRITE)) return 0;',
  'if (fr == frameNo) return 0; Bdc *q = bushDecl(d); short *a; if (!q || q->p < 0 || IDirect3DVertexBuffer9_Lock(v, o, st, (void **)&a, D3DLOCK_READONLY | D3DLOCK_NOOVERWRITE)) return 0; fr = frameNo;')],
+'effects-5':[
+ ('hairz.h','IDirect3DDevice9_SetRenderTarget(d, 1, z);','IDirect3DSurface9 *r1 = 0; IDirect3DDevice9_GetRenderTarget(d, 1, &r1); IDirect3DDevice9_SetRenderTarget(d, 1, z);'),
+ ('hairz.h','IDirect3DDevice9_SetRenderTarget(d, 1, 0); IDirect3DDevice9_SetRenderTarget(d, 0, rt);','IDirect3DDevice9_SetRenderTarget(d, 0, rt); IDirect3DDevice9_SetRenderTarget(d, 1, r1); DROP(r1);')],
 }
 
 

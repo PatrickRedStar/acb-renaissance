@@ -23,6 +23,7 @@ CASES={
 'effects-4':('ripe.c',[RIPE,('fire.h','static IDirect3DPixelShader9 *frP[2]','static int fireKey('),'static int fire(Dev *d) { int k = 1;\n',('fire.h','    if (!frN) { frN','    static float t; static DWORD ms;'),'return k; }\n',
     HOLD,('crownlit.h','static struct { IDirect3DVertexShader9 *vs, *sh; } Cyv[8];','\n'),'static IDirect3DVertexShader9 *crownMake(Dev *d, IDirect3DVertexShader9 *vs);\n',('crownlit.h','typedef struct { IDirect3DVertexShader9 *vs; float v[8]','    float W[12], C[4], L[4];'),'return 1; }\n']),
 'effects-3':('track.c',[('wet.h','typedef struct { void *v; UINT o, s; int x, y;','typedef struct { IDirect3DPixelShader9 *ps; int pos; } Wsc;')]),
+'effects-5':('hair.c',[('hairz.h','static void hairZ(','\n}\n'),'}\n']),
 }
 with tempfile.TemporaryDirectory(prefix='mend-') as name:
     base=Path(name)/'base'; shutil.copytree(ROOT/'upstream/gfx',base)
