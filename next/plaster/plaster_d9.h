@@ -1,18 +1,19 @@
 /* Fallen plaster on the device: which layer is plaster, the variant program,
    three textures and per-draw numbers. Everything here falls back to the
-   ordinary wall program. ACB_PLASTER=0 switches the layer off. */
+   ordinary wall program. ACB_PLASTER=0 switches the layer off, ACB_STREAKS=0
+   only the dirt below ledges, and with it everything done to stone walls. */
 #ifndef PLASTER_D9_H
 #define PLASTER_D9_H
 #include "plaster.h"
 #include "plaster_holds.h"
-enum { PL_MESHES=96, PL_PARTS=64 };
+enum { PL_MESHES=128, PL_PARTS=64, PL_IDLE=600 };      /* PL_IDLE frames out of sight and a map is given back */
 typedef struct { IDirect3DVertexBuffer9 *vb; INT b; UINT start,n; float at[3]; } PlPart;      /* vb: identity only, never dereferenced */
 typedef struct {
     PlPart part,part_[PL_PARTS];
     float w[12],axis[2][4];
     PlFrame frame;
     IDirect3DTexture9 *map;
-    int born,seen,change,built,held,parts,blind,unread,told,first;
+    int born,seen,change,built,held,parts,blind,unread,told,first,stone,cards;
 } PlMesh;
 typedef struct { IDirect3DPixelShader9 *ps,*sh; int sl[4]; } PlSlot;
 static struct {
@@ -41,14 +42,18 @@ static void plInit(void) {
     plRelease();
     DWORD n=GetEnvironmentVariableA("ACB_PLASTER",v,8);
     pl.mode=!n || (n==1 && v[0]=='1');
-    Log("PLASTER mode=%d",pl.mode);
+    v[0]=0; n=GetEnvironmentVariableA("ACB_STREAKS",v,8);
+    plStreaks=!n || (n==1 && v[0]=='1');
+    Log("PLASTER mode=%d streaks=%d",pl.mode,plStreaks);
 }
 static int plKey(DWORD k) { return k==0x570fea68u || k==0xf3b755f5u || k==0xe8cd95dau; }
-/* 1 = first layer, 2 = second. Colour maps sit in s2/s3, or in s1 for one layer. */
+/* Stone walls without plaster: BaseStone, OldStone, Marble, BrokenMarble, EmbossStone. */
+static int plStone(DWORD k) { return k==0x8cf6cf8cu || k==0x0ee03349u || k==0x2b8ea71fu || k==0x4ca101b6u || k==0x97e85d8bu; }
+/* 1 = first layer, 2 = second, PL_STONE = a stone wall which only gets streaks. Colour maps sit in s2/s3, or in s1 for one layer. */
 static int plLayer(const DWORD *key,int lay) {
-    if(lay==1) return plKey(key[1]);
+    if(lay==1) return plKey(key[1]) ? 1 : plStreaks && plStone(key[1]) ? PL_STONE : 0;
     if(lay!=4) return 0;
-    return plKey(key[3]) ? 2 : plKey(key[2]) ? 1 : 0;
+    return plKey(key[3]) ? 2 : plKey(key[2]) ? 1 : plStreaks && plStone(key[2]) ? PL_STONE : 0;
 }
 /* One texture per frame. A missing file is asked for once. */
 static int plTextures(Dev *d) {
@@ -83,6 +88,13 @@ static int plTextures(Dev *d) {
     return 0;
 }
 static int plSame(const float *a,const float *b,int n) { for(int i=0;i<n;i++) if(a[i]!=b[i]) return 0; return 1; }
+/* House metres: the two level axes of the house, then world height. */
+static void plFrameOf(const PlMesh *m,const float *w,float *T) {
+    for(int k=0;k<4;k++) {
+        for(int a=0;a<2;a++) { float t=0; for(int i=0;i<3;i++) t+=m->axis[a][i]*w[4*i+k]; T[4*a+k]=t-(k==3?m->axis[a][3]:0); }
+        T[8+k]=w[8+k];
+    }
+}
 /* Reads the bound triangles. own: the plastered mesh, which also sets the frame
    of the house. Otherwise a neighbour which may be a hold. 0 = unreadable. */
 static int plRead(Dev *d,PlMesh *m,const float *w,INT b,UINT mi,UINT nv,UINT s,UINT n,int own) {
@@ -101,11 +113,7 @@ static int plRead(Dev *d,PlMesh *m,const float *w,INT b,UINT mi,UINT nv,UINT s,U
     UINT at=ofs+(UINT)(b+(INT)mi)*st;
     if(IDirect3DDevice9_GetIndices(d,&ib) || !ib || (UINT)(pos+size)>st || st>64 || IDirect3DVertexBuffer9_GetDesc(vb,&vd) || vd.Pool!=D3DPOOL_MANAGED || !vbFits(vb,at,nv*st) ||
        IDirect3DIndexBuffer9_GetDesc(ib,&id) || id.Format!=D3DFMT_INDEX16 || id.Pool!=D3DPOOL_MANAGED || s>id.Size/2 || n*3>id.Size/2-s) goto end;
-    /* House metres: the two level axes of the house, then world height. */
-    for(int k=0;k<4;k++) {
-        for(int a=0;a<2;a++) { float t=0; for(int i=0;i<3;i++) t+=m->axis[a][i]*w[4*i+k]; T[4*a+k]=t-(k==3?m->axis[a][3]:0); }
-        T[8+k]=w[8+k];
-    }
+    plFrameOf(m,w,T);
     if(IDirect3DVertexBuffer9_Lock(vb,at,nv*st,(void**)&v,D3DLOCK_READONLY|D3DLOCK_NOOVERWRITE)) goto end;
     if(IDirect3DIndexBuffer9_Lock(ib,s*2,n*6,(void**)&x,D3DLOCK_READONLY|D3DLOCK_NOOVERWRITE)) { IDirect3DVertexBuffer9_Unlock(vb); goto end; }
     #define PL_POINT(i,o) { float q[3],g=1; if(size==8) { short e[4]; memcpy(e,v+(i)*st+pos,8); g=ab((float)e[3])*3.81481368e-6f; q[0]=e[0]; q[1]=e[1]; q[2]=e[2]; } else memcpy(q,v+(i)*st+pos,12); for(int r=0;r<3;r++) (o)[r]=(T[4*r]*q[0]+T[4*r+1]*q[1]+T[4*r+2]*q[2])*g+T[4*r+3]; }
@@ -133,8 +141,10 @@ static int plBudget(void) {
     if(pl.readFrame!=frameNo) { pl.readFrame=frameNo; pl.reads=0; }
     return pl.reads++<2;
 }
-static PlMesh *plMesh(Dev *d,INT b,UINT mi,UINT nv,UINT s,UINT n,const float *w) {
+static int plCards(PlMesh *m);
+static PlMesh *plMesh(Dev *d,INT b,UINT mi,UINT nv,UINT s,UINT n,const float *w,int stone) {
     IDirect3DVertexBuffer9 *vb=0; UINT ofs=0,st=0; PlMesh *old=pl.near_,*r=0;
+    if(pl.nm) { PlMesh *q=pl.near_+frameNo%pl.nm; if(q->map && frameNo-q->seen>PL_IDLE) { DROP(q->map); q->map=0; q->built=0; } }
     if(IDirect3DDevice9_GetStreamSource(d,0,&vb,&ofs,&st) || !vb) return 0;
     IDirect3DVertexBuffer9_Release(vb);
     for(int i=0;i<pl.nm && !r;i++) {
@@ -148,7 +158,7 @@ static PlMesh *plMesh(Dev *d,INT b,UINT mi,UINT nv,UINT s,UINT n,const float *w)
         r=pl.nm<PL_MESHES ? pl.near_+pl.nm++ : old;
         IDirect3DTexture9 *keep=r->map;
         memset(r,0,sizeof *r); memset(pl.bits[r-pl.near_],0,sizeof *pl.bits); memset(pl.wall[r-pl.near_],0,sizeof *pl.wall);
-        r->map=keep; r->part.vb=vb; r->part.b=b; r->part.start=s; r->part.n=n; memcpy(r->w,w,48);
+        r->map=keep; r->stone=stone; r->part.vb=vb; r->part.b=b; r->part.start=s; r->part.n=n; memcpy(r->w,w,48);
         for(int a=0;a<2;a++) for(int i=0;i<3;i++) { r->axis[a][i]=w[4*i+a]*(1/sq(len)); r->axis[a][3]+=r->axis[a][i]*w[4*i+3]; }
         r->blind=!plRead(d,r,w,b,mi,nv,s,n,1); r->born=r->change=r->first=frameNo;
         if(r->blind) plSay(9,nv,n);
@@ -160,11 +170,11 @@ static PlMesh *plMesh(Dev *d,INT b,UINT mi,UINT nv,UINT s,UINT n,const float *w)
 /* Every opaque draw which is not plaster: part of a house in view, or an object placed on it? */
 static void plNeighbour(Dev *d,const DWORD *key,INT b,UINT mi,UINT nv,UINT s,UINT n) {
     if(!pl.nm || pl.bad || plKey(key[1]) || plKey(key[2]) || plKey(key[3])) return;
-    IDirect3DVertexBuffer9 *vb=0; UINT ofs,st; float w[12]; int skin=-1;
+    IDirect3DVertexBuffer9 *vb=0; UINT ofs,st; float w[12]; int skin=-1,wall=plStone(key[1]) || plStone(key[2]) || plStone(key[3]);
     if(IDirect3DDevice9_GetVertexShaderConstantF(d,8,w,3)) return;
     for(int i=0;i<pl.nm;i++) {
         PlMesh *m=pl.near_+i; int same=w[3]==m->w[3] && w[7]==m->w[7] && plSame(w,m->w,12),k=0;
-        if(m->blind || frameNo-m->seen>60) continue;
+        if(m->blind || frameNo-m->seen>60 || (m->stone && wall)) continue;      /* one stone wall is no ledge of another */
         if(!same) {
             float o[3]; for(int a=0;a<2;a++) o[a]=m->axis[a][0]*w[3]+m->axis[a][1]*w[7]+m->axis[a][2]*w[11]-m->axis[a][3]; o[2]=w[11];
             for(int a=0;a<3;a++) if(!(o[a]>m->frame.lo[a]-.5f && o[a]<m->frame.hi[a]+.5f)) k=1;
@@ -183,23 +193,25 @@ static void plNeighbour(Dev *d,const DWORD *key,INT b,UINT mi,UINT nv,UINT s,UIN
         else m->unread+=same;      /* one odd card must not keep a whole house from falling into ruin */
     }
 }
-/* No holes until the holds of the house are known: some were read and none new for a while. */
+/* No holes until the holds of the house are known: some were read and none new for a while.
+   A house whose windows are all separate objects never shows a part of its own: two seconds are enough. */
 static int plKnown(Dev *d,PlMesh *m) {
-    if((m->blind || !m->held) && !m->told && frameNo-m->first>300 && pl.houses++<120) {
+    if(m->blind && !m->told && frameNo-m->first>300 && pl.houses++<120) {
         m->told=1;
-        Log("PLASTER whole=%d,%d,%d reason=%s faces=%d parts=%d unread=%d",(int)m->w[3],(int)m->w[7],(int)m->w[11],m->blind?"unreadable":"no holds seen",m->part.n,m->parts,m->unread);
+        Log("PLASTER whole=%d,%d,%d reason=%s faces=%d parts=%d unread=%d",(int)m->w[3],(int)m->w[7],(int)m->w[11],m->stone?"unreadable stone":"unreadable",m->part.n,m->parts,m->unread);
     }
-    if(m->blind || !m->held) return 0;
+    if(m->blind || (!m->held && (m->stone || frameNo-m->first<120))) return 0;
     if(m->built>m->change) return 1;
     if(frameNo-m->change<20 || pl.mapFrame==frameNo) return m->built>0;
     pl.mapFrame=frameNo;
+    if(m->unread && !m->cards && (m->cards=plCards(m))<0 && frameNo-m->change<200) { m->cards=0; return m->built>0; }
     static unsigned short out[4*PLH_N*PLH_N]; D3DLOCKED_RECT r;
-    if(!m->map && IDirect3DDevice9_CreateTexture(d,2*PLH_N,2*PLH_N,1,0,D3DFMT_A8L8,D3DPOOL_MANAGED,&m->map,0)) m->map=0;
+    if(!m->map && IDirect3DDevice9_CreateTexture(d,2*PLH_N,2*PLH_N,1,0,D3DFMT_R5G6B5,D3DPOOL_MANAGED,&m->map,0)) m->map=0;
     if(!m->map || IDirect3DTexture9_LockRect(m->map,0,&r,0,0)) { m->blind=1; plSay(11,0,0); return 0; }
-    float house[3]; int more[4]; plHouse(m->w,house);
+    float house[3],wide=m->frame.hi[0]-m->frame.lo[0],deep=m->frame.hi[1]-m->frame.lo[1]; int more[4]; plHouse(m->w,wide>deep?wide:deep,m->frame.hi[2]-m->frame.lo[2],house);
     plHoldMap(pl.bits[m-pl.near_],pl.wall[m-pl.near_],&m->frame,house,out,more);
-    if(pl.houses++<120) Log("PLASTER house=%d,%d,%d size=%d,%d,%d share_milli=%d (below 0: clean on purpose) parts=%d held=%d unread=%d more=%d,%d,%d,%d",(int)m->w[3],(int)m->w[7],(int)m->w[11],
-        (int)(m->frame.hi[0]-m->frame.lo[0]),(int)(m->frame.hi[1]-m->frame.lo[1]),(int)(m->frame.hi[2]-m->frame.lo[2]),(int)(house[0]*1000),m->parts,m->held,m->unread,more[0],more[1],more[2],more[3]);
+    if(pl.houses++<120) Log("PLASTER house=%d,%d,%d stone=%d size=%d,%d,%d share_milli=%d (below 0: clean on purpose) parts=%d held=%d unread=%d cards=%d more=%d,%d,%d,%d",(int)m->w[3],(int)m->w[7],(int)m->w[11],m->stone,
+        (int)(m->frame.hi[0]-m->frame.lo[0]),(int)(m->frame.hi[1]-m->frame.lo[1]),(int)(m->frame.hi[2]-m->frame.lo[2]),(int)(house[0]*1000),m->parts,m->held,m->unread,m->cards,more[0],more[1],more[2],more[3]);
     for(int y=0;y<2*PLH_N;y++) memcpy((BYTE*)r.pBits+y*r.Pitch,out+y*2*PLH_N,4*PLH_N);
     IDirect3DTexture9_UnlockRect(m->map,0);
     if(!m->built) m->born=frameNo;
@@ -217,8 +229,8 @@ static Wsh *plWall(Dev *d,IDirect3DPixelShader9 *ps,int have,const DWORD *key,in
             float w[12],tint[4];
             PlMesh *m;
             if(!IDirect3DDevice9_GetVertexShaderConstantF(d,8,w,3) &&
-               !IDirect3DDevice9_GetPixelShaderConstantF(d,lay==1?128:layer==1?131:132,tint,1) &&
-               (m=plMesh(d,b,mi,nv,s,n,w)) && plKnown(d,m)) {
+               !IDirect3DDevice9_GetPixelShaderConstantF(d,lay==1?128:layer==2?132:131,tint,1) &&
+               (m=plMesh(d,b,mi,nv,s,n,w,layer==PL_STONE)) && plKnown(d,m)) {
                 const float box[4]={m->frame.lo[0],m->frame.hi[0],m->frame.lo[1],m->frame.hi[1]};
                 float f=(float)(frameNo-m->born)*(1.f/40);
                 if(plNumbers(w,m->frame.lo[2],m->frame.hi[2],box,tint,f>1?1:f,pl.c)) { pl.hold=m->map; *on=1; return q; }
@@ -262,7 +274,7 @@ static HRESULT plBind(Dev *d,const Wsh *q,int lay,const DWORD *key,PlOld *o) {
     memset(o,0,sizeof *o);
     if(!sl) { pl.bad=1; plSay(7,0,0); return E_FAIL; }
     memcpy(pl.sl,sl,sizeof pl.sl);
-    int colour=lay==1 ? 1 : plLayer(key,lay)+1,normal=lay==1 ? 0 : plLayer(key,lay)-1;
+    int two=lay==4 && plLayer(key,lay)==2,colour=lay==1 ? 1 : 2+two,normal=two;
     for(int j=0;j<7;j++) if(IDirect3DDevice9_GetSamplerState(d,colour,plState[j],&as[0][j]) || IDirect3DDevice9_GetSamplerState(d,normal,plState[j],&as[1][j])) { pl.bad=1; plSay(8,0,0); return E_FAIL; }
     for(int i=0;i<4;i++) if(IDirect3DDevice9_GetPixelShaderConstantF(d,plConst[i][0],o->c+plConst[i][1],plConst[i][2])) { pl.bad=1; plSay(8,1,0); return E_FAIL; }
     HRESULT h=0;
@@ -280,6 +292,6 @@ static HRESULT plBind(Dev *d,const Wsh *q,int lay,const DWORD *key,PlOld *o) {
     return h;
 }
 static void plDrawn(const DWORD *key,int lay,UINT faces) {
-    if(!pl.drawn++ || pl.drawn%20000==0) Log("PLASTER draw=%d frame=%d key=%x faces=%d meshes=%d",pl.drawn,frameNo,key[lay==1?1:plLayer(key,lay)+1],faces,pl.nm);
+    if(!pl.drawn++ || pl.drawn%20000==0) Log("PLASTER draw=%d frame=%d key=%x faces=%d meshes=%d",pl.drawn,frameNo,key[lay==1?1:plLayer(key,lay)==2?3:2],faces,pl.nm);
 }
 #endif

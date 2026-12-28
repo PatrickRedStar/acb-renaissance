@@ -2,7 +2,8 @@
    the same house, so their footprint on the plastered wall is collected here.
    No D3D calls. Four tiles of 128 x 128: axis x or y of the house, seen from
    its positive or negative side. Red = calm plaster margin,
-   alpha = more holes: below a ledge, and on a front which would stay whole. */
+   green = more holes: below a ledge, and on a front which would stay whole. Blue = where water runs down
+   and leaves dirt, from a hand below a hold to two metres down. */
 #ifndef PLASTER_HOLDS_H
 #define PLASTER_HOLDS_H
 #define PLH_N 128
@@ -45,10 +46,11 @@ static void plHold(PlBits hold,PlBits wall,const PlFrame *f,const float p[3][3])
         }
     }
 }
+static int plStreaks=1;      /* ACB_STREAKS=0 leaves blue empty */
 #define PLH_LEAST .11f     /* of a front falls off on every house that is not a clean one */
-/* out = 256 x 256 A8L8, tile t at column t&1, row t>>1. house = plHouse(). more = what each front got on top. */
+/* out = 256 x 256 R5G6B5, tile t at column t&1, row t>>1. house = plHouse(). more = what each front got on top. */
 static void plHoldMap(PlBits bits,PlBits wall,const PlFrame *f,const float *house,unsigned short *out,int more[4]) {
-    static BYTE row[PLH_N][PLH_N];
+    static BYTE row[PLH_N][PLH_N],margin[PLH_N][PLH_N],holes[PLH_N][PLH_N],wet[PLH_N][PLH_N];
     for(int t=0;t<4;t++) {
         float cx=(f->hi[t>>1]-f->lo[t>>1])/PLH_N,cz=(f->hi[2]-f->lo[2])/PLH_N;
         #define PLH_RAMP(d) ((d)<=PLH_KEEP ? 255.f : (d)>=PLH_KEEP+PLH_SLOPE ? 0.f : 255*(1-((d)-PLH_KEEP)/PLH_SLOPE))
@@ -63,7 +65,7 @@ static void plHoldMap(PlBits bits,PlBits wall,const PlFrame *f,const float *hous
         for(int i=0;i<PLH_N;i++) {
             int last=-1;
             for(int j=PLH_N-1;j>=0;j--) {
-                float v=0,under=0;
+                float v=0,under=0,run=0;
                 for(int k=j<rz?-j:-rz;k<=rz && j+k<PLH_N;k++) {
                     float d=((k<0?-k:k)-1)*cz,r=PLH_RAMP(d); r=r<row[j+k][i]?r:row[j+k][i]; if(r>v) v=r;
                 }
@@ -72,30 +74,33 @@ static void plHoldMap(PlBits bits,PlBits wall,const PlFrame *f,const float *hous
                     v=255*(q*q*q*(1-k)+(1-r*r*r)*k);
                 }
                 if(bits[t][j][i>>3]>>(i&7)&1) last=j;
-                if(last>=0) { float d=(last-j)*cz; under=d<.6f || d>2.2f ? 0 : 255*(1-(d-.6f)*(1/1.6f)); }
-                out[((t>>1)*PLH_N+j)*2*PLH_N+(t&1)*PLH_N+i]=(unsigned short)((int)v|(int)(under*(1-v*(1.f/255))*PLH_UNDER)<<8);
+                if(last>=0) { float d=(last-j)*cz; under=d<.6f || d>2.2f ? 0 : 255*(1-(d-.6f)*(1/1.6f));
+                    run=d<.12f || d>1.95f ? 0 : d<.27f ? (d-.12f)*(1/.15f) : 1-(d-.27f)*(1/1.68f); }
+                margin[j][i]=(BYTE)v; holes[j][i]=(BYTE)(under*(1-v*(1.f/255))*PLH_UNDER); wet[j][i]=(BYTE)(plStreaks ? run*(255-v) : 0);
             }
         }
         more[t]=0;
-        if(house[0]<0) continue;
-        /* How much would open here: the mask without its small detail, over the front. */
+        if(house[0]<0) goto pack;
+        {      /* How much would open here: the mask without its small detail, over the front. */
         int hist[256]={0},n=0,k=256,x,y,all=0;
-        #define PLH_OUT out[((t>>1)*PLH_N+y)*2*PLH_N+(t&1)*PLH_N+x]
         for(y=0;y<PLH_N;y++) for(x=0;x<PLH_N;x++) {
             if(!(wall[t][y][x>>3]>>(x&7)&1)) continue;
             float q=plBroadAt(f->lo[t>>1]+(x+.5f)*cx+house[1+(t>>1)],f->lo[2]+(y+.5f)*cz)
-                    +(PLH_OUT>>8)*(PLH_GAIN/255)-(PLH_OUT&255)*(PLH_STOP/255);
+                    +holes[y][x]*(PLH_GAIN/255)-margin[y][x]*(PLH_STOP/255);
             hist[q<0?0:q>=1?255:(int)(q*256)]++; all++;
         }
-        if(all*cx*cz<4) continue;      /* square metres */
+        if(all*cx*cz<4) goto pack;      /* square metres */
         while(k>1 && n<(int)(PLH_LEAST*all)) n+=hist[--k];
         float add=(1-house[0]-k*(1.f/256))*(255/PLH_GAIN);
         if(add>0) more[t]=(int)add;
         if(add>0) for(y=0;y<PLH_N;y++) for(x=0;x<PLH_N;x++) {
-            int v=PLH_OUT&255,a=(PLH_OUT>>8)+(int)(add*(1-v*(1.f/255)));
-            PLH_OUT=(unsigned short)(v|(a>255?255:a)<<8);
+            int a=holes[y][x]+(int)(add*(1-margin[y][x]*(1.f/255)));
+            holes[y][x]=(BYTE)(a>255?255:a);
         }
-        #undef PLH_OUT
+        }
+pack:
+        for(int j=0;j<PLH_N;j++) for(int i=0;i<PLH_N;i++)
+            out[((t>>1)*PLH_N+j)*2*PLH_N+(t&1)*PLH_N+i]=(unsigned short)((margin[j][i]+4)*31/259<<11|(holes[j][i]+2)*63/257<<5|(wet[j][i]+4)*31/259);
         #undef PLH_RAMP
     }
 }

@@ -14,7 +14,7 @@ typedef struct { WORD Stream,Offset; BYTE Type,Method,Usage,UsageIndex; } D3DVER
 typedef struct { int Pitch; void *pBits; } D3DLOCKED_RECT;
 typedef int D3DSAMPLERSTATETYPE; typedef struct { int Pool; UINT Size; } D3DVERTEXBUFFER_DESC; typedef struct { int Format,Pool; UINT Size; } D3DINDEXBUFFER_DESC;
 enum { D3DSAMP_ADDRESSU,D3DSAMP_ADDRESSV,D3DSAMP_MINFILTER,D3DSAMP_MAGFILTER,D3DSAMP_MIPFILTER,D3DSAMP_SRGBTEXTURE,D3DSAMP_MIPMAPLODBIAS,NS,
-       D3DTADDRESS_WRAP=1,D3DTADDRESS_CLAMP=3,D3DTEXF_NONE=0,D3DFMT_A8L8=51,D3DFMT_INDEX16=101,D3DTEXF_LINEAR=2,D3DFMT_A8R8G8B8=21,D3DPOOL_MANAGED=1,MAXD3DDECLLENGTH=64,D3DDECLUSAGE_POSITION=0,D3DDECLTYPE_FLOAT3=2,D3DDECLTYPE_FLOAT4=3,D3DDECLTYPE_SHORT4=7,
+       D3DTADDRESS_WRAP=1,D3DTADDRESS_CLAMP=3,D3DTEXF_NONE=0,D3DFMT_R5G6B5=23,D3DFMT_INDEX16=101,D3DTEXF_LINEAR=2,D3DFMT_A8R8G8B8=21,D3DPOOL_MANAGED=1,MAXD3DDECLLENGTH=64,D3DDECLUSAGE_POSITION=0,D3DDECLTYPE_FLOAT3=2,D3DDECLTYPE_FLOAT4=3,D3DDECLTYPE_SHORT4=7,
        D3DLOCK_READONLY=16,D3DLOCK_NOOVERWRITE=4096,MAX_PATH=260,E_FAIL=-1 };
 #define INVALID_FILE_ATTRIBUTES 0xFFFFFFFFu
 typedef struct { float vc[16][4],pc[224][4]; Obj *tx[16]; DWORD sm[16][NS]; } State;
@@ -46,11 +46,11 @@ static int IDirect3DIndexBuffer9_GetDesc(Obj *o,D3DINDEXBUFFER_DESC *e) { e->For
 static void IDirect3DIndexBuffer9_Unlock(Obj *o) { (void)o; locks--; }
 static int skinned; static int skinDecl(Dev *d) { (void)d; return skinned; }
 static Obj *mk(int z) { Obj *o=calloc(1,sizeof *o); o->refs=1; o->size=z; o->data=calloc(1,z); return o; }
-static int IDirect3DDevice9_CreateTexture(Dev *d,int w,int h,int l,int u,int f,int p,Obj **t,void *x) { (void)d;(void)u;(void)f;(void)p;(void)x; CHECK(w==256 && h==256 && (f==21 ? l==9 : f==51 && l==1)); *t=mk(256*256*4); return 0; }
+static int IDirect3DDevice9_CreateTexture(Dev *d,int w,int h,int l,int u,int f,int p,Obj **t,void *x) { (void)d;(void)u;(void)f;(void)p;(void)x; CHECK(w==256 && h==256 && (f==21 ? l==9 : f==23 && l==1)); *t=mk(256*256*4); return 0; }
 static int IDirect3DTexture9_LockRect(Obj *t,int l,D3DLOCKED_RECT *r,void *a,int f) { (void)a;(void)f; r->Pitch=(256>>l)*4; r->pBits=t->data; return 0; }
 static int IDirect3DTexture9_UnlockRect(Obj *t,int l) { (void)t;(void)l; return 0; }
 static int program; static int IDirect3DPixelShader9_GetFunction(Obj *p,DWORD *a,UINT *z) { (void)p; const DWORD c[]={0xFFFF0300,0x0200001F,0x90000000,0xA00F0802,0xFFFF}; memcpy(a,c,sizeof c); *z=sizeof c; return program; }
-static const char *env; static DWORD GetEnvironmentVariableA(const char *n,char *o,DWORD z) { CHECK(!strcmp(n,"ACB_PLASTER")); if(!env || strlen(env)>=z) return 0; strcpy(o,env); return (DWORD)strlen(o); }
+static const char *env; static DWORD GetEnvironmentVariableA(const char *n,char *o,DWORD z) { if(!strcmp(n,"ACB_STREAKS")) return 0; CHECK(!strcmp(n,"ACB_PLASTER")); if(!env || strlen(env)>=z) return 0; strcpy(o,env); return (DWORD)strlen(o); }
 static const char dir[]="C:\\"; static int files; static DWORD GetFileAttributesA(const char *p) { return files==2 || (files==1 && strstr(p,"gfx_hd")) ? 0 : INVALID_FILE_ATTRIBUTES; }
 #define GetProcessHeap() 0
 #define HeapAlloc(h,f,n) malloc(n)
@@ -68,6 +68,14 @@ static Wsh plain,holes; static int wanted; static Wsh *wallOf(Dev *d,Obj *ps,int
 #define OP3(...) o[m++]=0;
 #define OP4(...) o[m++]=0;
 #include "../next/plaster/plaster_d9.h"
+/* The parts of the holds layer which the cards read, laid out as in holds_d9.h. */
+#define HOLDS_D9_H
+enum { HO_SLOTS=4 };
+typedef struct { DWORD hash,faces,first,quads,edges; float lo[3],hi[3]; } HoEntry;
+typedef struct { short p[4],uv[2]; } HoPoint;
+typedef struct { void *vb; UINT start,faces; int state; const HoEntry *e; } HoSlot;
+static struct { int on; const HoEntry *entry; const HoPoint *point; DWORD entries; HoSlot slot[HO_SLOTS]; } ho;
+#include "../next/plaster/plaster_cards.h"
 
 static Dev D; static Obj ps,a,b;
 static const DWORD key[4]={0xf24cd70cu,0xf7b6c587u,0x0b0e13b5u,0x570fea68u};
@@ -87,7 +95,7 @@ int main(void) {
     const WORD x[6]={0,1,2,0,2,3}; D.vb=wallV; D.ib=mk(sizeof x); memcpy(D.ib->data,x,sizeof x); D.dc=mk(4);
     plain=(Wsh){&ps,&a,3,0,4,1,0,{7,5,4}}; holes=(Wsh){&ps,&b,19,0,4,1,0,{7,5,4}};
     /* Off by the switch, and off without maps. */
-    env="0"; plInit(); CHECK(!strcmp(lastLog,"PLASTER mode=0") && ask(key,4,&on)==&plain && !on);
+    env="0"; plInit(); CHECK(!strcmp(lastLog,"PLASTER mode=0 streaks=1") && ask(key,4,&on)==&plain && !on);
     env=0; plInit(); files=0; ready(); CHECK(ask(key,4,&on)==&plain && !on && pl.missing);
     plInit(); files=1; ready(); CHECK(!strncmp(asked,"gfx_hd",6)); plInit(); files=2; ready(); CHECK(!strncmp(asked,"gfx_r01",7) && ask(key,4,&on)==&holes && on && wanted==19);
     CHECK(!locks && wallV->refs==1 && ledgeV->refs==1 && D.ib->refs==1 && D.dc->refs==1);
@@ -99,7 +107,8 @@ int main(void) {
     pool=0; ready(); CHECK(ask(key,4,&on)==&plain && pl.near_[0].unread && !pl.near_[0].held); pool=1;
     plRelease(); plInit(); skinned=1; ready(); CHECK(!pl.near_[0].parts && ask(key,4,&on)==&plain); skinned=0;
     /* After five seconds the log names the house and the reason, once. */
-    plRelease(); plInit(); for(int i=0;i<310;i++) { frameNo++; ask(key,4,&on); } CHECK(!strncmp(lastLog,"PLASTER whole=",14) && pl.near_[0].told); lastLog[0]=0; frameNo++; ask(key,4,&on); CHECK(!lastLog[0]);
+    plRelease(); plInit(); for(int i=0;i<310;i++) { frameNo++; ask(key,4,&on); if(i==100) CHECK(!on); } CHECK(on && !strncmp(lastLog,"PLASTER house=",14));      /* no part of its own in two seconds: it opens */
+    plRelease(); plInit(); while(!pl.nm) { frameNo++; ask(key,4,&on); } pl.near_[0].blind=1; for(int i=0;i<310;i++) { frameNo++; ask(key,4,&on); } CHECK(!on && !strncmp(lastLog,"PLASTER whole=",14) && pl.near_[0].told); lastLog[0]=0; frameNo++; ask(key,4,&on); CHECK(!lastLog[0]);
     plRelease(); plInit();
     /* An object standing elsewhere is no part of this house, one on its wall is. */
     ready(); D.s.vc[8][3]+=30; neighbour(); CHECK(pl.near_[0].parts==1); D.s.vc[8][3]-=30; D.s.vc[8][3]+=.2f; frameNo++; neighbour(); CHECK(pl.near_[0].parts==2 && pl.near_[0].held==1); D.s.vc[8][3]-=.2f;
@@ -107,6 +116,21 @@ int main(void) {
     /* A card in an unknown format on the same house is left out and does not stop the plaster. */
     ready(); int parts=pl.near_[0].parts; posType=16; D.vb=ledgeV; frameNo++; plNeighbour(&D,(const DWORD[4]){1,2,3,4},0,0,4,3,1); posType=7; D.vb=wallV;
     CHECK(pl.near_[0].parts==parts+1 && pl.near_[0].unread==1 && !pl.near_[0].blind && ask(key,4,&on)==&holes && on);
+    /* With the list of real edges its own edge is a hold: here one strip two units above the wall's foot, and one of another house which is too large. */
+    { static HoPoint q[8]; HoEntry e[2]={{1,2,0,1,1,{-.4f,0,.5f},{.8f,.1f,.6f}},{2,2,4,1,1,{-40,0,0},{40,0,1}}};
+      for(int i=0;i<4;i++) q[i]=(HoPoint){{(short)(i==1||i==2?8:-4),0,(short)(i<2?4:5),26214},{0,0}};
+      PlMesh *z=pl.near_; memset(pl.bits[0],0,sizeof pl.bits[0]); int set=0;
+      CHECK(!plCards(z)); ho.on=1; ho.entry=e; ho.point=q; ho.entries=2; CHECK(plCards(z)==-1);
+      ho.slot[1]=(HoSlot){z->part.vb,z->part.start,z->part.n,2,e}; CHECK(plCards(z)==1);
+      for(int t=0;t<4;t++) for(int y=0;y<PLH_N;y++) for(int k=0;k<PLH_N/8;k++) set+=pl.bits[0][t][y][k]!=0;
+      CHECK(set>0); memset(&ho,0,sizeof ho); }
+    /* Stone gets the streaks alone, and only next to a real hold. A map out of sight for ten seconds is given back. */
+    { const DWORD stone[4]={0xf56101c5u,2,0x8cf6cf8cu,3}; plRelease(); plInit();
+      for(int i=0;i<200;i++) { frameNo++; ask(stone,4,&on); } CHECK(!on);
+      for(int i=0;i<30;i++) { frameNo++; neighbour(); ask(stone,4,&on); } CHECK(on && wanted==(3|PL_STONE<<3) && pl.near_[0].map);
+      plStreaks=0; CHECK(!plLayer(stone,4)); plStreaks=1;
+      frameNo+=PL_IDLE+1; neighbour(); D.vb=ledgeV; ask(key,4,&on); D.vb=wallV; CHECK(!pl.near_[0].map && !pl.near_[0].built);
+      plRelease(); plInit(); ready(); }
     /* Which layer: second, first, the only one. Other walls stay as they were. */
     const DWORD first[4]={1,2,0xe8cd95dau,0x5ac31a88u},one[4]={1,0xf3b755f5u,0,0},none[4]={1,2,3,4};
     CHECK(ask(first,4,&on)==&holes && on && wanted==11 && ask(one,1,&on)==&holes && on && wanted==11);

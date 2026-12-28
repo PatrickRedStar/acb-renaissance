@@ -14,19 +14,20 @@ redraw=importlib.util.module_from_spec(spec); spec.loader.exec_module(redraw)
 
 
 class Scene:
-    def __init__(s,gfx,game,maps,exe,plaster='570fea68',normal='f7b6c587',tint=(1.55,1.24,.86),on=True):
+    def __init__(s,gfx,game,maps,exe,plaster='570fea68',normal='f7b6c587',tint=(1.55,1.24,.86),on=True,stone=False):
         ps3.build(gfx,exe); s.exe=exe; s.tint=tint; s.box=(-6,12,0,.1)
-        s.v=ps3.variant(exe,(game/'gfx_sh/546f0258.ps').read_bytes(),3|(16 if on else 0))
+        s.v=ps3.variant(exe,(game/'gfx_sh/546f0258.ps').read_bytes(),3|(24 if stone else 16 if on else 0))
         def tex(k):
             for d in (*maps,game/'gfx_r01',game/'gfx_hd'):
                 if (d/(k+'.tex')).exists():
                     a,_=redraw.read(d/(k+'.tex')); a=a.astype(np.float32)/255
                     return ps3.box(np.repeat(a[...,None],4,2) if a.ndim==2 else a)
             raise FileNotFoundError(k)
+        first,under=('8cf6cf8c','f56101c5') if stone else ('0b0e13b5','f24cd70c')      # stone: weight 0 shows the first layer alone
         w=(gfx/'wall_keys.h').read_text()
-        depth=[min(.07,int(re.search(r'0x%s, (\d+)'%k,w).group(1))*1.8e-4) for k in ('0b0e13b5',plaster)]
+        depth=[min(.07,int(re.search(r'0x%s, (\d+)'%k,w).group(1))*1.8e-4) for k in (first,plaster)]
         a,b,c=s.v['walls']; p=s.v['plaster']; one=lambda uv:np.ones(uv.shape,np.float32)
-        s.tex={0:tex('f24cd70c'),1:tex(normal),2:tex('0b0e13b5'),3:tex(plaster),a:tex('w_0b0e13b5'),b:tex('w_'+plaster),c:tex('grit'),
+        s.tex={0:tex(under),1:tex(normal),2:tex(first),3:tex(plaster),a:tex('w_'+first),b:tex('w_'+plaster),c:tex('grit'),
                6:[np.full((1,1,4),.5,np.float32)],12:lambda uv:0*one(uv),14:one,15:one}
         if on: s.tex.update({p[0]:s.tex[2],p[1]:s.tex[0],p[2]:ps3.mask_mips(exe),p[3]:[np.zeros((1,1,4),np.float32)]})
         m=max(depth)
@@ -56,12 +57,12 @@ def main():
     p=argparse.ArgumentParser(); [p.add_argument('--'+n,type=Path,required=n!='maps',action='append' if n=='maps' else None) for n in ('gfx','game','out','maps')]
     a=p.parse_args()
     with tempfile.TemporaryDirectory() as t:
-        s=Scene(a.gfx,a.game,a.maps or [],Path(t)/'x'); rows=[]; HOLD=((-1.5,.7,2.3,2.45),(5,7,1.9,2.05),(-6,12,5.6,5.8))      # x0 x1 z0 z1 beside the house origin
-        s.tex[s.v['plaster'][3]]=ps3.holds(s.exe,(-6,0,0,12,.1,9),[q for x,X,z,Z in HOLD for q in ([(x,-.1,z),(X,-.1,z),(X,-.1,Z)],[(x,-.1,z),(X,-.1,Z),(x,-.1,Z)])])
-        for x0 in (40,90):
-            row=[]
+        rows=[]; HOLD=((-1.5,.7,2.3,2.45),(5,7,1.9,2.05),(-6,12,5.6,5.8))      # x0 x1 z0 z1 beside the house origin
+        for x0,stone in ((40,False),(40,True)):
+            s=Scene(a.gfx,a.game,a.maps or [],Path(t)/'x',stone=stone); row=[]
+            s.tex[s.v['plaster'][3]]=ps3.holds(s.exe,(-6,0,0,12,.1,9),[q for x,X,z,Z in HOLD for q in ([(x,-.1,z),(X,-.1,z),(X,-.1,Z)],[(x,-.1,z),(X,-.1,Z),(x,-.1,Z)])])
             for d in (3,10,25):
-                im,P,hit=s.shot((x0-.45*d,-.9*d,1.7),(x0,0,1.5+.10*d),(512,768),(1,0,0,x0,0,1,0,0,0,0,1,0))
+                im,P,hit=s.shot((x0-.45*d,-.9*d,1.7),(x0,0,1.5+.10*d),(512,768),(1,0,0,x0,0,1,0,0,0,0,1,0),weight=(lambda X,Z:0*X) if stone else None)
                 on=hit&(P[...,0]>x0-6)&(P[...,0]<x0+12)&(P[...,2]>0)&(P[...,2]<9)      # the wall ends, sky and ground are plain
                 for x,X,z,Z in HOLD: im[(P[...,0]>x0+x)&(P[...,0]<x0+X)&(P[...,2]>z)&(P[...,2]<Z),:3]=(.74,.70,.62)
                 row.append(np.where(on[...,None],np.clip(im[...,:3],0,1),np.where((P[...,2]>0)|~hit,.72,.38)[...,None]))

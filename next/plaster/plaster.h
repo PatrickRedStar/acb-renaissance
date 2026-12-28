@@ -11,7 +11,8 @@
 #define PL_DEPTH .030f      /* plaster thickness, metres */
 #define PL_TILE (1.f/3)     /* wall texture repeats per metre, median of the game's plastered buildings */
 #define PL_NOISE 256
-#define PL_REGS 6
+#define PL_REGS 7
+#define PL_STONE 3          /* the third kind of layer: no plaster, only the streaks */
 #define PLH_STOP 1.2f       /* a full margin outweighs every bonus */
 #define PLH_GAIN .60f       /* full alpha of the hold map */
 #define PLH_UNDER (.20f/PLH_GAIN)
@@ -24,6 +25,8 @@ static const float plDef[][5]={      /* c205 and c209 belong to the soft shadow 
     {201, -6, 4.2f, -1.6f, 1.3f},               /* no holes in floors, occlusion ramp */
     {200, 4, -14, -.30f, -.55f},               /* sun gate, shadow slope, shadow, cut edge */
     {196, .246f, .25f, .75f, PLH_STOP},             /* tiles of the hold map, its strength against holes */
+    {195, .55f, .035f, 3.4f, -2.15f},          /* streaks: noise across and down, its strength, threshold */
+    {194, -.36f, -.38f, -.41f, 0},              /* full streak: warm grey-brown */
     {198, .10f, .02f, -.12f, .18f}};            /* plaster tone: hue by the patches, brightness */
 #define PL_NDEF (sizeof plDef/sizeof *plDef)
 
@@ -42,7 +45,7 @@ static int plSource(const DWORD *a,UINT n,int *col,UINT *samplers) {
         }
         for(UINT q=1;q<=l && op!=0x1F;q++) {
             DWORD v=a[i+q],r=v&0x7FF;
-            if((v&0x70001800)==0x20000000 && ((r>=196 && r<=204) || (r>=206 && r<=208) || r==210 || r==211)) return 0;
+            if((v&0x70001800)==0x20000000 && ((r>=194 && r<=204) || (r>=206 && r<=208) || r==210 || r==211)) return 0;
             if(op==0x51 || op==0x30 || op==0x2F) break;      /* numbers follow */
         }
         i+=1+l;
@@ -66,11 +69,11 @@ static UINT plDeclare(DWORD *o,UINT m,const int *sl) {
     return m;
 }
 /* K = first of six free registers. Leaves K.x = brick share, K+3 = brick
-   colour, K+4 = brick normal sample, K+5 = plaster shade and tone. */
-static UINT plMask(DWORD *o,UINT m,DWORD K,const int *in,int us,int col,int sun,const int *sl) {
-    const DWORD Q=K+1,G=K+2,C=K+3,R=K+4,X=K+5,NEG=0x01000000,ABS=0x0B000000,NABS=0x0C000000,SAT=0x00100000,k=0x20000000;
+   colour, K+4 = brick normal sample, K+5 = plaster shade and tone, K+6 = dirt left by running water, for every colour. */
+static UINT plMask(DWORD *o,UINT m,DWORD K,const int *in,int us,int col,int sun,const int *sl,int stone) {
+    const DWORD Q=K+1,G=K+2,C=K+3,R=K+4,X=K+5,Y=K+6,NEG=0x01000000,ABS=0x0B000000,NABS=0x0C000000,SAT=0x00100000,k=0x20000000;
     const DWORD P=0x10000000|in[us],Tn=0x10000000|in[us+1],Bt=0x10000000|in[us+2],Nn=0x10000000|in[us+3],uv=0x10000000|in[0];
-    const DWORD k0=k|208,k1=k|204,k2=k|203,k3=k|202,k4=k|201,k5=k|200,k6=k|198,k7=k|196,hold=k|PL_HOLD,edge=k|PL_EDGE,ax=k|PL_AXIS,ay=ax+1,tint=k|PL_TINT,bs=k|PL_BASE,noise=0xA0E40800|sl[2];
+    const DWORD k0=k|208,k1=k|204,k2=k|203,k3=k|202,k4=k|201,k5=k|200,k6=k|198,k7=k|196,k8=k|195,k9=k|194,hold=k|PL_HOLD,edge=k|PL_EDGE,ax=k|PL_AXIS,ay=ax+1,tint=k|PL_TINT,bs=k|PL_BASE,noise=0xA0E40800|sl[2];
     /* G.xy = metres along and up the wall in the building's own axes. R.z
        picks the axis. C.y = ragged detail there. C.w keeps the slow part of F. */
 #define PL_AT(p) OP3(8,G|mX,SW(p,XYZW),SW(ax,XYZW)) OP3(2,G|mX,SW(G,XX),SW(ax,WW)) \
@@ -78,18 +81,26 @@ static UINT plMask(DWORD *o,UINT m,DWORD K,const int *in,int us,int col,int sun,
     OP4(0x58,G|mX,SW(R,ZZ),SW(G,YY),SW(G,XX)) OP2(1,G|mY,SW(p,ZZ))
 #define PL_F(dst) OP3(5,C|mX|mY,SW(G,XYZW),SW(k0,YY)) OP3(0x42,C|mY,SW(C,XYZW),noise) OP4(4,dst,SW(C,YY),SW(k3,XX),SW(C,WW))
     /* View ray, distance fade, no holes in floors. K.w = overall weight. */
+    if(!stone) {
     OP3(2,Q|mX|mY|mZ,SW(P,XYZW),SW(k|12|NEG,XYZW)) OP3(8,Q|mW,SW(Q,XYZW),SW(Q,XYZW)) OP2(7,Q|mW,SW(Q,WW))
     OP3(5,Q|mX|mY|mZ,SW(Q,XYZW),SW(Q,WW)) OP2(6,G|mW,SW(Q,WW))
     OP4(4,K|mW|SAT,SW(G,WW),SW(k1,XX),SW(k1,YY)) OP3(5,K|mW,SW(K,WW),SW(tint,WW))
-    OP4(4,K|mZ|SAT,SW(Nn|ABS,ZZ),SW(k4,XX),SW(k4,YY)) OP3(5,K|mW,SW(K,WW),SW(K,ZZ))
+    }
+    OP4(4,K|mZ|SAT,SW(Nn|ABS,ZZ),SW(k4,XX),SW(k4,YY)) if(!stone) OP3(5,K|mW,SW(K,WW),SW(K,ZZ))
     OP3(8,C|mX,SW(Nn,XYZW),SW(ax,XYZW)) OP3(8,C|mY,SW(Nn,XYZW),SW(ay,XYZW)) OP4(4,R|mZ,SW(C|ABS,XX),SW(k2,YY),SW(C|NABS,YY))      /* walls at 45 degrees always go by x */
     OP4(0x58,X|mW,SW(R,ZZ),SW(C,XX),SW(C,YY))
     PL_AT(P)
-    /* Hold map: X.x = margin, X.w = zone below less the margin. */
+    /* Hold map: X.x = margin, X.z = dirt, X.w = more holes less the margin. */
     OP4(0x58,G|mZ|mW,SW(R,ZZ),SW(edge,0xD0),SW(edge,0x80)) OP3(2,G|mZ,SW(G,XX),SW(G|NEG,ZZ)) OP2(6,X|mZ,SW(G,WW)) OP3(5,X|mZ,SW(X,ZZ),SW(G,ZZ))
     OP4(0x58,X|mX,SW(X,WW),SW(k7,YY),SW(k7,ZZ)) OP4(4,X|mX,SW(X,ZZ),SW(k7,XX),SW(X,XX))
     OP4(4,X|mY,SW(P,ZZ),SW(hold,XX),SW(hold,YY)) OP4(0x58,X|mZ,SW(R,ZZ),SW(k0,WW),SW(hold,WW)) OP3(2,X|mY,SW(X,YY),SW(X,ZZ))
-    OP3(0x42,X|0xF0000,SW(X,XYZW),0xA0E40800|sl[3]) OP3(5,X|mW,SW(X,WW),SW(hold,ZZ)) OP4(4,X|mW,SW(X,XX),SW(k7|NEG,WW),SW(X,WW))
+    OP3(0x42,X|0xF0000,SW(X,XYZW),0xA0E40800|sl[3])
+    /* Streaks: the zone under a hold, longer where the noise is high, thin threads of it across and long ones down. */
+    OP3(5,C|mX|mY,SW(G,XYZW),SW(k8,XYZW)) OP3(0x42,Y|0xF0000,SW(C,XYZW),noise)
+    OP4(4,Y|mW,SW(Y,YY),SW(k8,ZZ),SW(X,ZZ)) OP3(2,Y|mW|SAT,SW(Y,WW),SW(k8,WW)) OP3(5,Y|mW,SW(Y,WW),SW(X,ZZ))
+    OP3(5,Y|mW,SW(Y,WW),SW(K,ZZ)) OP3(5,Y|mW,SW(Y,WW),SW(tint,WW)) OP4(4,Y|mX|mY|mZ,SW(Y,WW),SW(k9,XYZW),SW(k2,WW))
+    if(stone) return m;
+    OP3(5,X|mW,SW(X,YY),SW(hold,ZZ)) OP4(4,X|mW,SW(X,XX),SW(k7|NEG,WW),SW(X,WW))
     /* Slow part: patches, more of them near the ground and where the game baked occlusion. */
     /* Sheared, so that the next period of the tile lands on other rows of it. */
     OP3(5,C|mX|mY,SW(G,XYZW),SW(k0,XX)) OP4(4,C|mY,SW(C,XX),SW(k3,XX),SW(C,YY)) OP3(0x42,C|mX|mZ,SW(C,XYZW),noise)
@@ -189,9 +200,11 @@ static float plBroadAt(float x,float z) {
 }
 /* Share of the wall that falls off, below zero on a clean house, and where the
    mask starts along both axes. A building keeps its look between LODs and visits. */
-static void plHouse(const float *w,float *h) {
+/* wide, tall = metres of its largest front: from 4 x 4 it is never a clean one, whatever the sun does. */
+static void plHouse(const float *w,float wide,float tall,float *h) {
     int tx=(int)(w[3]*4+4e5f),ty=(int)(w[7]*4+4e5f);
     float seed=plHash((DWORD)tx,(DWORD)ty,77),state=plHash((DWORD)tx,(DWORD)ty,78);
+    if(state<.10f && wide>=4 && tall>=4) state=.10f+9*state;
     h[0]=state<.10f ? -.06f : .15f+.14f*(state-.10f)*(1/.90f);
     h[1]=907*seed; h[2]=787*seed;      /* long enough to reach every row of the sheared tile */
 }
@@ -201,7 +214,7 @@ static int plNumbers(const float *w,float low,float high,const float *box,const 
     float len=w[0]*w[0]+w[4]*w[4]+w[8]*w[8];
     if(!(len>.0625f && len<16)) return 0;
     for(int i=0;i<12;i++) if(!(w[i]>-1e5f && w[i]<1e5f)) return 0;
-    float house[3]; plHouse(w,house);
+    float house[3],wide=box[1]-box[0],deep=box[3]-box[2]; plHouse(w,wide>deep?wide:deep,high-low,house);
     float mean=(layer[0]+layer[1]+layer[2])*(1.f/3);
     static const float warm[3]={.90f,.67f,.56f};      /* the map is half pale stone: terracotta, a step deeper than the plaster. Times .5 + ragged detail, about 1.04 */
     for(int i=0;i<3;i++) {      /* the game tints the sample again: keep the brightness, not the hue */
@@ -209,7 +222,7 @@ static int plNumbers(const float *w,float low,float high,const float *box,const 
         c[i]=(q<.5f ? .5f : q>2 ? 2 : q)*warm[i];
     }
     c[3]=fade;
-    /* One house in ten is nearly clean, the rest lose 15 to 29 % in the middle of a wall, before the margins around holds. */
+    /* One small house in ten is nearly clean, the rest lose 15 to 29 % in the middle of a wall, before the margins around holds. */
     c[4]=-1/3.2f; c[5]=1+low*(1/3.2f); c[6]=.15f; c[7]=house[0]-1-.5f*plDef[3][1];
     if(!(low>-1e5f)) { c[4]=0; c[5]=0; }
     for(int a=0;a<2;a++) {

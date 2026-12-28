@@ -28,9 +28,9 @@ static void put(const void *p,UINT n){assert(fwrite(&n,4,1,stdout)==1 && fwrite(
 int main(int argc,char **argv){
     if(argc==2 && argv[1][0]=='t'){static DWORD t[PL_TEXELS]; plTexture(t); put(t,PL_TEXELS); return 0;}
     if(argv[1][0]=='h'){      /* frame, then triangles: own flag and nine floats. h X Y = house at X Y, with its least share */
-        static DWORD t_[PL_TEXELS]; float w[12]={0},house[3]={-1}; if(argc==4){plTexture(t_); w[3]=strtof(argv[2],0); w[7]=strtof(argv[3],0); plHouse(w,house);}
+        static DWORD t_[PL_TEXELS]; float w[12]={0},house[3]={-1}; if(argc==4){plTexture(t_); w[3]=strtof(argv[2],0); w[7]=strtof(argv[3],0);}
         PlFrame f; float t[10]; static PlBits bits,wall; int more[4]; static unsigned short out[4*PLH_N*PLH_N];
-        assert(fread(&f,4,6,stdin)==6); while(fread(t,4,10,stdin)==10) plHold(bits,t[0]>0?wall:0,&f,(const float(*)[3])(t+1));
+        assert(fread(&f,4,6,stdin)==6); if(argc==4) plHouse(w,f.hi[0]-f.lo[0]>f.hi[1]-f.lo[1]?f.hi[0]-f.lo[0]:f.hi[1]-f.lo[1],f.hi[2]-f.lo[2],house); while(fread(t,4,10,stdin)==10) plHold(bits,t[0]>0?wall:0,&f,(const float(*)[3])(t+1));
         plHoldMap(bits,wall,&f,house,out,more); put(out,sizeof out/4); return 0;
     }
     if(argc==23 && argv[1][0]=='n'){
@@ -96,7 +96,7 @@ def holds(exe,frame,tris,own=0,at=()):
     """Hold map of a house: frame = low and high corner, tris = (n,3,3) in house metres, at = place of the house."""
     t=np.asarray(tris,np.float32).reshape(-1,9); t=np.concatenate([np.broadcast_to(np.float32(own),(len(t),))[:,None],t],1).astype(np.float32)
     a=np.frombuffer(blocks(sp.check_output([exe,'h',*map(str,at)],input=np.float32(frame).tobytes()+t.tobytes(),timeout=60))[0],np.uint16).reshape(256,256)
-    l=(a&255).astype(np.float32)/255; return [np.stack([l,l,l,(a>>8).astype(np.float32)/255],2)]
+    return [np.stack([(a>>11)/31,(a>>5&63)/63,(a&31)/31,np.ones(a.shape)],2).astype(np.float32)]
 
 
 def numbers(exe,world,low,tint,box=(0,0,0,0),high=1e6):
