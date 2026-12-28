@@ -14,6 +14,11 @@ static int cloth(Dev *d, INT b,'''),
 'cloth-nature-6':[      # its own time, not the frame's: that may be spent already, and the straws would never be built
  ('straws.h','{ for (int c = 0; c < STO && t->seen < (int)n; c++, t->seen++) {','{ T0 for (int c = 0; c < STO && t->seen < (int)n && (c < 8 || tsc() - t0_ < MS/2); c++, t->seen++) {'),
  ('straws.h','t->vis[j] = (BYTE)o; }\n        goto out; }','t->vis[j] = (BYTE)o; }\n        T1(ftC) goto out; }')],
+'effects-1':[
+ ('wet.h',('if (nwc == 64) return;','if (nwet == 64) return;'),(SWEPT%dict(n='nwc',max=64,t='Wc',r=''),SWEPT%dict(n='nwet',max=64,t='Wc',r=''))),
+ ('wet.h','IDirect3DPixelShader9_AddRef(ps); Log("лужи: шейдер','KEEP(ps); Log("лужи: шейдер'),
+ ('fire.h','if (nfpc == 128) return 0;',SWEPT%dict(n='nfpc',max=128,t='Fpc',r=' 0')),
+ ('fire.h','IDirect3DPixelShader9_AddRef(ps); Fpc[nfpc].ps = ps;','KEEP(ps); Fpc[nfpc].ps = ps;')],
 }
 
 

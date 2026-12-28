@@ -17,6 +17,8 @@ CASES={
 'cloth-nature-1':('cloth.c',[('blades.c','static int vbFits(','\n'),('cloth.h','static float hrP[3];','#include "cape_ezio.h"'),('cloth.h','/* буфер игры лежит','#ifdef CLREC'),('cloth.h','        cl_target(c, a, s0); IDirect3DVertexBuffer9_Unlock(v0); DWORD t','\0')]),
 'cloth-nature-5':('cloth.c',[('blades.c','static int vbFits(','\n'),('cloth.h','static float hrP[3];','#include "cape_ezio.h"'),('cloth.h','/* буфер игры лежит','#ifdef CLREC'),('cloth.h','        cl_target(c, a, s0); IDirect3DVertexBuffer9_Unlock(v0); DWORD t','\0')]),
 'cloth-nature-6':('straws.c',[('straws.h','#define STO 40','static Stk *sticks('),'static void probe(Stk *t, const BYTE *a, const WORD *x, UINT mi, UINT n) {\n',('straws.h','    if (t->want < 0 && n <= STT && t->seen < (int)n)','    if (t->want) { float sum'),'out: return; }\n']),
+'effects-1':('tables.c',[HOLD,('wet.h','typedef struct { IDirect3DPixelShader9 *ps; int pos; } Wsc;','\n'),'static int water(Dev *d, IDirect3DPixelShader9 *ps, int kind, UINT n) {\n',('wet.h','    Wsc *c = 0; for (int i = 0;','if (!c->pos) return;','return 0;'),'return c->pos; }\n',
+    ('fire.h','static IDirect3DPixelShader9 *frP[2]','static int fireKey('),'static int flame(Dev *d, IDirect3DPixelShader9 *ps) {\n',('fire.h','int k = -1; for (int i = 0; i < nfpc;','\n'),'return k; }\n']),
 }
 with tempfile.TemporaryDirectory(prefix='mend-') as name:
     base=Path(name)/'base'; shutil.copytree(ROOT/'upstream/gfx',base)
