@@ -8,7 +8,7 @@ import subprocess
 
 ROOT=Path(__file__).resolve().parent
 BASE='08622b24d74b565eaf0a37996588808b07af5c4d77c008048b1b1e4dde7178c5'
-FILM='f04d0a2740a23aa5f2061d960faba215ddcc5d928a219fb639aa8f0384c5e8b0'
+FILM='479124ad1ac43181cfa0c4f283fdc3475fac8a0427e2a4a2d081bfc34e83c5d3'
 
 
 def change(source,anchor,replacement):
@@ -36,6 +36,12 @@ def variant(g):
     source=change(source,rows[0],(ROOT/'film.hlsl').read_text())
     source=change(source,'(.1 + .008*j)','(.1 + .008*lerp(j,.5,foreshorten*.8))')
     source=change(source,'tex2Dlod(Cl, float4(saturate(u), 0, 0)).xyz','sceneLight')
+    # A ray that dives behind something and finds nothing took the bright sky: light lines along every outline.
+    source=change(source,', c = s.z > .1',', at = s.z > .1')
+    source=change(source,' && d > .01 + .002*s.z && d < .35 + (t - o)*1.6 ? o +',' && d > .01 + .002*s.z ? o +')
+    source=change(source,'tb = min(tb, c);','tb = min(tb, d < .35 + (t - o)*1.6 ? at : 1e6); behind = min(behind, at);')
+    source=change(source,'tb = 1e6;','tb = 1e6, behind = 1e6;')
+    source=change(source,'float hit = tb < 1e5 ? 1 : 0;',(ROOT/'film_behind.hlsl').read_text()+'    float hit = tb < 1e5 ? 1 : 0;')
     start='float far = dep(saturate(u))'
     source=change(source,start,(ROOT/'film_light.hlsl').read_text()+'\n    '+start)
     binary=subprocess.run(['vkd3d-compiler','-x','hlsl','-b','d3dbc','-p','ps_3_0','-e','main','-o','-'],
