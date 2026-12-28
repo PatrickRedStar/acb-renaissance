@@ -278,7 +278,18 @@ def render(where,bundle):
                     ('55b92664','672b6a85','25beef0d','a4ab8819','a81d52d0','58cfcca4'))
             and all(row['overlap']==row['over']==row['level']==0 for row in road['cases'])):
         raise ValueError('Different paving experiment')
-    links=[('road','Сравнить рельеф мостовой на стенде'),
+    route=latest('road-route')
+    if not (route['control']==sha(ROOT/'docs/road-01.json') and
+            route['vs']=='eccbb5a1' and route['ps']=='11120388' and
+            route['template']==sha(ROOT/'tools/route_view.html') and
+            route['viewer']==sha(where/'route.html') and
+            route['calibration']['fixture']==sha(ROOT/'tests/road_tuning.c') and
+            all(sha(ROOT/k)==v for k,v in route['sources'].items()) and
+            all(route['inputs'].get(k)==v for k,v in road['inputs'].items() if k.endswith(('.tex','.vs'))) and
+            route['comparisons']==396 and not route['installed'] and not route['city_verified']):
+        raise ValueError('Different mixed road adapter')
+    links=[('route','Пролистать цвет и глубину мостовой с WIDE'),
+           ('road','Сравнить рельеф мостовой в первом опыте'),
            ('trim-motion','Сравнить поворот камеры над кладкой'),
            ('moulding','Проверить шесть блоков и профиль каменных поясов'),
            ('zinc','Сравнить блики на сгибах кровли'),
@@ -310,6 +321,9 @@ def render(where,bundle):
                    package=h[:12],lab=tested,seen=batch['observed'],pauses=pauses,
                    chunks=mesh['chunks']['n'],p95=str(round(mesh['chunks']['p95_ms'],3)).replace('.',','))
     template=(ROOT/'tools/night_view.html').read_text()
+    measure=route['scores']['all']['ge8']
+    arguments.update(route_before=num(measure['native']),route_after=num(measure['adapter']),
+                     route_worse=measure['worse'],route_frames=route['comparisons'])
     arguments['road_blend']=num(sum(row['blend'] for row in road['cases']))
     arguments['road_high']=num(sum(row['above9'] for row in road['cases']))
     def samples(mode):
