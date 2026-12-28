@@ -60,7 +60,8 @@ static int IDirect3DTexture9_UnlockRect(IDirect3DTexture9 *t,int level) {
     assert(level==2); t->unlocks++;
     return t->error==6;
 }
-#define IDirect3DVertexShader9_Release(t) ((void)(t))
+static int shaderRefs;      /* taken by swVS, must be back to zero after every draw */
+#define IDirect3DVertexShader9_Release(t) ((void)(*(t)-=1))
 #define IDirect3DVertexDeclaration9_Release(t) ((void)(t))
 #define IDirect3DVertexBuffer9_Release(t) ((void)(t))
 #define IDirect3DIndexBuffer9_Release(t) ((void)(t))
@@ -69,13 +70,17 @@ static int IDirect3DTexture9_UnlockRect(IDirect3DTexture9 *t,int level) {
 #define swTimeClose() ((void)0)
 #define ab fabsf
 #define sq sqrtf
+static int IDirect3DDevice9_GetStreamSource(Dev *d,UINT n,IDirect3DVertexBuffer9 **vb,UINT *ofs,UINT *stride) {
+    static IDirect3DVertexBuffer9 one; (void)d;
+    assert(!n); *vb=&one; *ofs=0; *stride=24; return 0;
+}
 #include "actual.h"
 static int swPass(Dev *d,SwOld *o) {
     assert(d==sw.dev); o->scale=1;
     o->id.world[0]=1;
     return 1;
 }
-static int swVS(Dev *d,SwOld *o) { (void)d;sw.lit[o->colored]=1;return 1; }
+static int swVS(Dev *d,SwOld *o) { (void)d;shaderRefs++;o->vs=&shaderRefs;sw.lit[o->colored]=1;return 1; }
 static int swLayers(Dev *d,SwOld *o) { (void)d;o->uvScale[0]=o->uvScale[1]=1;return 1; }
 static int swSource(Dev*d,SwOld *o,INT base,UINT mi,UINT nv,UINT s,UINT faces,SwInput *in) {
     (void)d; assert(!base && !mi && nv==3 && faces==1);
@@ -105,6 +110,7 @@ static int swSubmit(Dev*d,SwSlot *c,SwOld *o,float w,HRESULT *hr) {
 static int draw(Dev *d,int kind,IDirect3DTexture9 *tex,int pos) {
     HRESULT hr=999; int before=submitted+fallbacks;
     int hit=swDraw(d,tex,0,0,3,pos,1,swMat[kind].key,&hr);
+    assert(!shaderRefs);
     if(!hit){ assert(hr==999); fallbacks++; }
     else assert(!hr);
     assert(before+1==submitted+fallbacks);

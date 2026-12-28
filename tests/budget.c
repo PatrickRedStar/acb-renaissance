@@ -7,8 +7,8 @@
    make a deterministic adversarial submission order, including a nearby
    surface at the end of the list and an occluded challenger. */
 /* Until every slot is taken, a scan inspects SW_PROBES of 167 per frame.
-   The rotation can need two passes, so the near challenger arrives later. */
-enum { SW_FILL=2*167/SW_PROBES, ARRIVE=SW_FILL+4 };
+   The rotation can need three passes, so the near challenger arrives later. */
+enum { SW_FILL=3*167/SW_PROBES, ARRIVE=SW_FILL+4 };
 static void street(int reverse,int blink,float resident,int enabled) {
     SwPlace id[167]={0};
     for(int j=0;j<167;j++) id[j].first=j;
@@ -221,10 +221,57 @@ static void pace(void) {
     }
     assert(p.n[SW_ADMITTED]==601 && p.n[SW_HALF]==601 && p.n[SW_STRONG]==1);
 }
+/* A dense street: 400 walls in submission order that ignores distance, a
+   player walking along it at 6 m/s and turning round half way. The walls he
+   faces nearby must hold a slot, whoever was there first. */
+static void walk(void) {
+    enum { WALLS=400 };
+    static SwPlace id[WALLS]; static SwView v; static SwBudget b;
+    unsigned x=1,late=0,seen=0,inspected=0,most=0;
+    float at[WALLS][2],size[WALLS];
+    memset(&v,0,sizeof v); memset(&b,0,sizeof b); b.enabled=1;
+    for(int i=0;i<WALLS;i++) {
+        x=x*1664525u+1013904223u; at[i][0]=(x>>16)%2000*.06f;
+        x=x*1664525u+1013904223u; at[i][1]=(x>>31 ? 1 : -1)*(3+(x>>16)%900*.01f);
+        size[i]=i%4 ? 4.f : .6f; id[i].first=(unsigned)i;
+    }
+    for(unsigned f=1;f<=900;f++) {
+        float px=20+f*.1f,dir=f<450 ? 1.f : -1.f; unsigned n=0; int held[WALLS]={0};
+        if(f>=450) px=65-(f-450)*.1f;
+        swViewTick(&v,f);
+        for(int i=0;i<WALLS;i++) {
+            float dx=at[i][0]-px,dz=at[i][1],ax=dx-SW_AHEAD*dir;
+            if(dx*dir<-2) continue;                                          /* behind the camera, not drawn */
+            float close=__builtin_sqrtf(dx*dx+dz*dz),ahead=__builtin_sqrtf(ax*ax+dz*dz),r=swRank(close,ahead,size[i]);
+            if(close>=26) continue;
+            if(!swDeserves(&v,r) && !swResident(&b,id+i)) continue;
+            int t=swProbe(&b,id+i,f); n+=t>=0;
+            if(t==SW_SCAN) swConfirm(&b,id+i,r);
+            if(t>=0 && swAdmit(&b,id+i,t,0,r)) held[i]=1;
+        }
+        if(n>most) most=n;
+        inspected+=n;
+        if(f<60 || (f>=450 && f<510)) continue;                              /* a second to settle after the start and the turn */
+        for(int i=0;i<WALLS;i++) {
+            float dx=at[i][0]-px,ax=dx-SW_AHEAD*dir;
+            if(size[i]<4 || dx*dir<1 || ax*ax+at[i][1]*at[i][1]>25) continue;
+            seen++; late+=!held[i];
+        }
+    }
+    printf("walk: near walls ahead without relief %u of %u, inspected per frame %.1f, most %u\n",late,seen,inspected/900.,most);
+    assert(seen>1000 && late*20<seen && most<=SW_ACTIVE+SW_PROBES);
+    /* One mesh of many placements has one box, and a new buffer starts unread. */
+    SwGuess *g=swGuess(&v,id,7);
+    assert(g->hi[0]<g->lo[0]); g->lo[0]=0; g->hi[0]=1;
+    SwPlace other=id[0]; other.world[3]=9;
+    assert(swGuess(&v,&other,7)==g && g->hi[0]==1);
+    assert(swRank(5,1,4)>swRank(5,9,4) && swRank(5,5,4)>swRank(5,5,.5f) && swRank(3,3,4)>swRank(9,9,4));
+}
 /* Distant draws ahead of the visible group in submission order. */
-enum { FAR=97 };
+enum { FAR=97, LAPS=3*(FAR+SW_ACTIVE)/SW_PROBES };      /* three passes fill every slot */
 int main(void) {
     pace();
+    walk();
     SwBudget b={0}; SwPlace a[FAR+SW_ACTIVE]={0};
     for(int k=0;k<SW_KINDS;k++) {
         assert(swClass(swMat[k].normal,swMat[k].key)==k);
@@ -236,7 +283,7 @@ int main(void) {
     }
     /* 97 far-away draws must not permanently hide the last group. */
     unsigned first[FAR+SW_ACTIVE]={0};
-    for(unsigned f=1;f<=30;f++){
+    for(unsigned f=1;f<=LAPS+3;f++){
         unsigned checked=0,drawn=0;
         for(int i=0;i<FAR+SW_ACTIVE;i++){
             int t=swProbe(&b,&a[i],f);
@@ -249,19 +296,19 @@ int main(void) {
             drawn++;
         }
         assert(checked<=SW_PROBES+SW_ACTIVE && drawn<=SW_ACTIVE);
-        if(f>=27) assert(drawn==SW_ACTIVE);
+        if(f>=LAPS) assert(drawn==SW_ACTIVE);
     }
-    for(int i=FAR;i<FAR+SW_ACTIVE;i++) assert(first[i] && first[i]<=27);
+    for(int i=FAR;i<FAR+SW_ACTIVE;i++) assert(first[i] && first[i]<=LAPS);
     /* Reverse submission order. A competing near object has no reserved slot. */
-    for(unsigned f=31;f<=35;f++){
+    for(unsigned f=LAPS+4;f<=LAPS+8;f++){
         assert(swProbe(&b,a,f)==-1);
         for(int i=FAR+SW_ACTIVE-1;i>=FAR;i--){
             int t=swProbe(&b,&a[i],f);
             assert(t>=0 && t<SW_ACTIVE && swAdmit(&b,&a[i],t,i-FAR,1.f));
         }
     }
-    for(unsigned f=36;f<=35+SW_HOLD;f++) assert(swProbe(&b,a,f)==-1);
-    int t=swProbe(&b,a,36+SW_HOLD);
+    for(unsigned f=LAPS+9;f<=LAPS+8+SW_HOLD;f++) assert(swProbe(&b,a,f)==-1);
+    int t=swProbe(&b,a,LAPS+9+SW_HOLD);
     assert(t==SW_ACTIVE && swAdmit(&b,a,t,0,1.f));
     assert(!swAdmit(&b,a,-1,0,1.f));
     SwPlace moved=a[0]; moved.world[3]+=.25f;
@@ -276,5 +323,5 @@ int main(void) {
     cold(1,1,0);
     cold(1,1,1);
     scheduling();
-    puts("PASS admission: 97 distant and 16 near candidates, rotating checks, stable residents, bounds, eviction.");
+    puts("PASS admission: 97 distant and SW_ACTIVE near candidates, rotating checks, stable residents, bounds, eviction.");
 }

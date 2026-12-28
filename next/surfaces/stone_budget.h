@@ -2,9 +2,10 @@
    privilege is a reserved CPU check, NEVER a draw without revalidation. */
 #ifndef STONE_BUDGET_H
 #define STONE_BUDGET_H
-/* 16 meshes at the 34 300-vertex cap are 34.8 MB, doubled by the managed
+#include <string.h>
+/* 24 meshes at the 34 300-vertex cap are 52 MB, doubled by the managed
    pool. SwBuildQueue keeps one bit per slot, so 32 is the hard limit. */
-#define SW_ACTIVE 16
+#define SW_ACTIVE 24
 #define SW_PROBES 8
 #define SW_HOLD 6
 #define SW_SLICE_VERTICES 5200
@@ -140,14 +141,14 @@ typedef struct {
     unsigned key,first,start,nv,faces;
     float world[12];
 } SwPlace;
-#define SW_GAIN .25f
-#define SW_KEEP .15f
+#define SW_GAIN .05f
+#define SW_KEEP .025f
 enum { SW_SCAN=SW_ACTIVE+1, SW_FADE=8, SW_CHALLENGERS=4 };
 typedef struct {
     SwPlace id;
     unsigned seen,born;
     int active,used,cache;
-    float rank; /* 1 at the camera, 0 at the end of the material range */
+    float rank; /* swRank: size on screen, 0 beyond the material range */
 } SwLease;
 typedef struct {
     SwLease slot[SW_ACTIVE];
@@ -161,11 +162,53 @@ typedef struct {
     int enabled,weak,retire,phase,confirmed,checked,reserved;
     float floor;
 } SwBudget;
+/* Size on screen in 0..1. close = metres from the camera to the mesh, ahead =
+   metres to it from a point SW_AHEAD in front of the camera, where the player
+   stands. A wall a player faces beats the same wall beside or behind him.
+   size = longest side of the mesh, metres: small parts give way to walls. */
+#define SW_AHEAD 4.f
+static inline float swRank(float close,float ahead,float size) {
+    float s=size<.5f?.5f:size>4?4:size,d=.5f*(close+ahead);
+    s=2+.75f*s;
+    return close>=0 && ahead>=0 ? s/(s+d) : 0;
+}
+/* Boxes of meshes which were read once. With them every draw can be ranked
+   without reading its vertices, so only the best SW_ACTIVE of the frame are
+   ever inspected. need = their weakest rank in the previous frame. */
+enum { SW_GUESSES=4096, SW_BINS=64 };
+typedef struct { unsigned tag,dead; float lo[3],hi[3]; } SwGuess;
+typedef struct { SwGuess mesh[SW_GUESSES]; unsigned frame,bin[SW_BINS]; float need; } SwView;
+static inline SwGuess *swGuess(SwView *v,const SwPlace *p,unsigned buffer) {
+    unsigned h=2166136261u,k[6]={p->key,p->first,p->start,p->nv,p->faces,buffer};
+    for(int i=0;i<6;i++) h=(h^k[i])*16777619u;
+    h^=h>>15; if(!h) h=1;
+    SwGuess *g=v->mesh+(h&(SW_GUESSES-1));
+    if(g->tag!=h) { memset(g,0,sizeof *g); g->tag=h; g->hi[0]=-1; }      /* hi<lo: not read yet */
+    return g;
+}
+static inline void swViewTick(SwView *v,unsigned frame) {
+    if(v->frame==frame) return;
+    int n=0,i=SW_BINS;
+    while(i>0 && n<SW_ACTIVE) n+=v->bin[--i];
+    v->need=n<SW_ACTIVE || frame!=v->frame+1 ? 0 : i*(1.f/SW_BINS);
+    memset(v->bin,0,sizeof v->bin);
+    v->frame=frame;
+}
+/* Count a visible mesh. 0 = others deserve the budget more. */
+static inline int swDeserves(SwView *v,float rank) {
+    int i=(int)(rank*SW_BINS);
+    v->bin[i<0?0:i>=SW_BINS?SW_BINS-1:i]++;
+    return rank>=v->need;
+}
 static int swSamePlace(const SwPlace *a,const SwPlace *b) {
     if(a->key!=b->key || a->first!=b->first || a->start!=b->start ||
        a->faces!=b->faces || a->nv!=b->nv) return 0;
     for(int i=0;i<12;i++) if(a->world[i]!=b->world[i]) return 0;
     return 1;
+}
+static inline int swResident(const SwBudget *b,const SwPlace *p) {
+    for(int i=0;i<SW_ACTIVE;i++) if(b->slot[i].active && swSamePlace(&b->slot[i].id,p)) return 1;
+    return 0;
 }
 static int swCacheBusy(const SwBudget *b,int slot) {
     for(int i=0;i<SW_ACTIVE;i++)

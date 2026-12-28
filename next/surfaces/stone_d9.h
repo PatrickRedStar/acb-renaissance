@@ -13,7 +13,7 @@
 #define SW_SLOTS SW_ACTIVE
 typedef struct {
     unsigned candidate, gate, render, shader, source, budget, distant, invalid, busy, pending, drawn;
-    unsigned stamp, details;
+    unsigned stamp, details, blend, view;
     SwPace pace;
 } SwStat;
 typedef struct {
@@ -34,6 +34,9 @@ static struct {
     IDirect3DVertexShader9 *vs[4],*orig[4]; /* indexed like swPrograms */
     SwBudget budget;
     SwBuildQueue builds;
+    SwView sight;
+    SwGuess *guess;
+    int learned,learnFrame;
     SwStat stats[SW_KINDS];
     int kind;
     IDirect3DVertexDeclaration9 *decl;
@@ -55,7 +58,7 @@ typedef struct {
     IDirect3DVertexBuffer9 *vb[2];
     IDirect3DIndexBuffer9 *ib;
     UINT ofs[2], stride[2];
-    float scale,eye[4];
+    float scale,eye[4],ahead[3];
     int colored,partial,program;
     float uvScale[2],mix[2];
     SwPlace id;
@@ -78,6 +81,7 @@ static void swReport(SwStat *z) {
     z->stamp=frameNo;
     Log("RELIEF count=%x frame=%d seen=%d gate=%d state=%d vs=%d source=%d budget=%d far=%d invalid=%d full=%d pending=%d drawn=%d",
         swMat[sw.kind].key,frameNo,z->candidate,z->gate,z->render,z->shader,z->source,z->budget,z->distant,z->invalid,z->busy,z->pending,z->drawn);
+    if(z->render) Log("RELIEF refuse=%x blend=%d view=%d other=%d need_milli=%d",swMat[sw.kind].key,z->blend,z->view,z->render-z->blend-z->view,(int)(sw.sight.need*1000));
 }
 static void swPace(int k,int event,float weight) {
     SwPace *p=&sw.stats[k].pace;
@@ -134,6 +138,7 @@ static void swDrop(SwOld *o) {
     if(o->decl) IDirect3DVertexDeclaration9_Release(o->decl);
     for(int i=0;i<2;i++) if(o->vb[i]) IDirect3DVertexBuffer9_Release(o->vb[i]);
     if(o->ib) IDirect3DIndexBuffer9_Release(o->ib);
+    o->vs=0; o->decl=0; o->vb[0]=o->vb[1]=0; o->ib=0;
 }
 /* The game's own variants of the two opaque wall programs: plain, with a
    point light, with a light loop, and the short one without shadows. All
@@ -153,10 +158,22 @@ static int swPass(Dev *d,SwOld *o) {
     DWORD r[9]; BOOL deform=TRUE;
     for(int i=0;i<9;i++) if(IDirect3DDevice9_GetRenderState(d,state[i],&r[i])) return 0;
     if(r[0]!=D3DZB_TRUE || !r[1] || (r[2]!=D3DCMP_LESSEQUAL && r[2]!=D3DCMP_LESS) ||
-       r[3] || r[4] || (r[5]&7)!=7 || (r[6]&0x7fffffff) || (r[7]&0x7fffffff)) {
+       r[4] || (r[5]&7)!=7 || (r[6]&0x7fffffff) || (r[7]&0x7fffffff)) {
         swDetail(1,r[2],r[0]|r[1]<<2|r[3]<<8|r[4]<<9|r[8]<<10);
         swLog(3,(int)(r[0]|r[1]<<2|r[2]<<3|r[3]<<8|r[4]<<9|r[8]<<10),(int)r[5]);
         return 0;
+    }
+    if(r[3]) {
+        /* In the game half of the BaseStone and door draws have blending on, with
+           the same program and depth writes. The mesh stands in for the draw
+           pixel by pixel, so plain copy and ordinary transparency stay correct.
+           Other factors are refused and logged as code 25. */
+        DWORD src=0,dst=0,op=0;
+        if(IDirect3DDevice9_GetRenderState(d,D3DRS_SRCBLEND,&src) || IDirect3DDevice9_GetRenderState(d,D3DRS_DESTBLEND,&dst) ||
+           IDirect3DDevice9_GetRenderState(d,D3DRS_BLENDOP,&op)) return 0;
+        int same=op==D3DBLENDOP_ADD && ((src==D3DBLEND_ONE && dst==D3DBLEND_ZERO) || (src==D3DBLEND_SRCALPHA && dst==D3DBLEND_INVSRCALPHA));
+        swDetail(25+same,src|dst<<8,op);
+        if(!same) { sw.stats[sw.kind].blend++; return 0; }
     }
     if(r[8]) {
         static const D3DRENDERSTATETYPE stencil[]={D3DRS_TWOSIDEDSTENCILMODE,
@@ -169,7 +186,7 @@ static int swPass(Dev *d,SwOld *o) {
         if(!safe) return 0;
     }
     float clipW[4],worldEye[4],w[12];
-    if(IDirect3DDevice9_GetVertexShaderConstantB(d,15,&deform,1) || deform) { swDetail(18,deform,0); return 0; }
+    if(IDirect3DDevice9_GetVertexShaderConstantB(d,15,&deform,1) || deform) { swDetail(18,deform,0); sw.stats[sw.kind].view++; return 0; }
     if(IDirect3DDevice9_GetPixelShaderConstantF(d,12,worldEye,1) ||
        IDirect3DDevice9_GetVertexShaderConstantF(d,3,clipW,1) ||
        IDirect3DDevice9_GetVertexShaderConstantF(d,8,w,3) ||
@@ -179,9 +196,9 @@ static int swPass(Dev *d,SwOld *o) {
         depth+=o->eye[i]*clipW[i];
         float e=w[4*i+3]-worldEye[i];
         for(int j=0;j<3;j++) e+=w[4*i+j]*o->eye[j];
-        if(!(ab(e)<.05f)) { swDetail(19,(DWORD)i,(DWORD)(int)(ab(e)<1e5f?ab(e)*1000:-1)); return 0; }
+        if(!(ab(e)<.05f)) { swDetail(19,(DWORD)i,(DWORD)(int)(ab(e)<1e5f?ab(e)*1000:-1)); sw.stats[sw.kind].view++; return 0; }
     }
-    if(!(ab(depth)<.1f)) { swDetail(20,(DWORD)(int)(ab(depth)<1e5f?ab(depth)*1000:-1),0); return 0; }
+    if(!(ab(depth)<.1f)) { swDetail(20,(DWORD)(int)(ab(depth)<1e5f?ab(depth)*1000:-1),(DWORD)(int)((clipW[0]*clipW[0]+clipW[1]*clipW[1]+clipW[2]*clipW[2])*1000)); sw.stats[sw.kind].view++; return 0; }
     for(int i=0;i<3;i++) for(int j=0;j<=i;j++) {
         float a=0;
         for(int k=0;k<3;k++) a+=w[i*4+k]*w[j*4+k];
@@ -190,6 +207,10 @@ static int swPass(Dev *d,SwOld *o) {
     }
     memcpy(o->id.world,w,sizeof(w));
     o->scale=sq(len);
+    /* The gradient of clip w is the view direction in mesh units. */
+    float g=clipW[0]*clipW[0]+clipW[1]*clipW[1]+clipW[2]*clipW[2];
+    g=g>1e-12f ? SW_AHEAD/(sq(g)*o->scale) : 0;
+    for(int i=0;i<3;i++) o->ahead[i]=o->eye[i]+clipW[i]*g;
     return 1;
 }
 static int swVS(Dev *d, SwOld *o) {
@@ -420,6 +441,37 @@ static int swEqualInput(const SwInput *a,const SwInput *b) {
     for(unsigned j=0;j<a->faces*3;j++) if(a->ix[j]!=b->ix[j]) return 0;
     return 1;
 }
+static float swBoxRank(const SwOld *o,const float *lo,const float *hi,float dist) {
+    SwPlan p; float size=0;
+    memcpy(p.lo,lo,12); memcpy(p.hi,hi,12);
+    for(int i=0;i<3;i++) if(hi[i]-lo[i]>size) size=hi[i]-lo[i];
+    return swRank(dist,sq(swDist2(&p,o->ahead))*o->scale,size*o->scale);
+}
+static void swBox(const SwInput *in,float *lo,float *hi) {
+    for(int j=0;j<3;j++) lo[j]=hi[j]=in->v[0].p[j];
+    for(unsigned i=1;i<in->count;i++) for(int j=0;j<3;j++) {
+        float x=in->v[i].p[j];
+        if(x<lo[j]) lo[j]=x;
+        if(x>hi[j]) hi[j]=x;
+    }
+}
+/* Decide from the remembered box alone. 1 = inspect, 0 = refused and counted,
+   -1 = first sight, the caller reads the box. */
+static int swSight(Dev *d,SwOld *o,const SwMaterial *m,SwStat *z) {
+    IDirect3DVertexBuffer9 *vb=0; UINT a,b;
+    if(IDirect3DDevice9_GetStreamSource(d,0,&vb,&a,&b) || !vb) return 1;
+    IDirect3DVertexBuffer9_Release(vb);
+    swViewTick(&sw.sight,(unsigned)frameNo);
+    SwGuess *g=sw.guess=swGuess(&sw.sight,&o->id,(unsigned)(size_t)vb+a);
+    if(g->dead && (unsigned)frameNo-g->dead<600) { z->invalid++; return 0; }
+    if(g->dead) { g->dead=0; g->hi[0]=g->lo[0]-1; }      /* try such a mesh again every ten seconds */
+    if(g->hi[0]<g->lo[0]) return -1;
+    SwPlan p; memcpy(p.lo,g->lo,12); memcpy(p.hi,g->hi,12);
+    float dist=sq(swDist2(&p,o->eye))*o->scale;
+    if(dist>=m->outer) { z->distant++; return 0; }
+    if(!swDeserves(&sw.sight,swBoxRank(o,g->lo,g->hi,dist)) && !swResident(&sw.budget,&o->id)) { z->budget++; return 0; }
+    return 1;
+}
 static SwSlot *swFind(const SwInput *in,const SwOld *o,DWORD key,float *weight,float *rank,int probe,IDirect3DTexture9 *tex) {
     SwStat *z=sw.stats+sw.kind;
     const SwMaterial *m=swMat+sw.kind;
@@ -447,26 +499,21 @@ static SwSlot *swFind(const SwInput *in,const SwOld *o,DWORD key,float *weight,f
     if(!c) {
         /* All vertices, including unused ones. A conservative bound may
            cost a full plan, but cannot reject intersecting geometry. */
-        for(int j=0;j<3;j++) plan.lo[j]=plan.hi[j]=in->v[0].p[j];
-        for(unsigned i=1;i<in->count;i++) for(int j=0;j<3;j++) {
-            float x=in->v[i].p[j];
-            if(x<plan.lo[j]) plan.lo[j]=x;
-            if(x>plan.hi[j]) plan.hi[j]=x;
-        }
+        swBox(in,plan.lo,plan.hi);
         if(swDist2(&plan,o->eye)*o->scale*o->scale>=m->outer*m->outer) { z->distant++; return 0; }
-        if(!swPlan(in,&plan)) { z->invalid++; swLog(6,0,0); return 0; }
+        if(!swPlan(in,&plan)) { z->invalid++; swLog(6,0,0); if(sw.guess) sw.guess->dead=(unsigned)frameNo; return 0; }
         plan.layered=layered;
         for(int j=0;j<2;j++) { plan.scale[j]=o->uvScale[j]; plan.mix[j]=o->mix[j]; }
         /* The share is linear in W. If no corner shows this layer, no
            interior point does, and a slot would be spent on a flat copy. */
         unsigned open=0;
         while(open<in->count && swCover(&plan,in->v[open].normal[3])<=0) open++;
-        if(open==in->count) { z->invalid++; swDetail(23,in->count,in->faces); return 0; }
+        if(open==in->count) { z->invalid++; swDetail(23,in->count,in->faces); if(sw.guess) sw.guess->dead=(unsigned)frameNo; return 0; }
     }
     float dist=sq(swDist2(c?&c->plan:&plan,o->eye))*o->scale;
     swLog(7,(int)(dist*100),(int)(o->scale*100));
     *weight=swEase((m->outer-dist)/m->ramp);
-    *rank=swUnit(1-dist/m->outer);
+    *rank=swBoxRank(o,c?c->plan.lo:plan.lo,c?c->plan.hi:plan.hi,dist);
     if(*weight<=0) { z->distant++; return 0; }
     if(sw.mode==1) { z->pending++; return 0; }
     /* A weak challenger cannot pass swConfirm. Do not fetch it. */
@@ -599,6 +646,18 @@ static int swDraw(Dev *d,IDirect3DTexture9 *tex,INT b,UINT mi,UINT nv,UINT s,UIN
         }
     }
     o.id.key=key; o.id.first=(unsigned)b+mi; o.id.start=s; o.id.nv=nv; o.id.faces=faces;
+    sw.guess=0;
+    int look=sw.budget.enabled ? swSight(d,&o,swMat+k,z) : 1;
+    if(!look) goto end;
+    if(look<0) {
+        if(sw.learnFrame!=frameNo) { sw.learnFrame=frameNo; sw.learned=0; }
+        if(sw.learned>=SW_PROBES || !swVS(d,&o) || !swLayers(d,&o)) { z->pending++; goto end; }
+        sw.learned++;
+        if(!swSource(d,&o,b,mi,nv,s,faces,&input)) { z->source++; sw.guess->dead=(unsigned)frameNo; goto end; }
+        swBox(&input,sw.guess->lo,sw.guess->hi);
+        if(swSight(d,&o,swMat+k,z)<=0) goto end;
+        swDrop(&o);      /* the checks below take their own references */
+    }
     int probe=swProbe(&sw.budget,&o.id,frameNo);
     if(probe<0) { z->budget++; goto end; }
     if(!swVS(d,&o)) { z->shader++; swLog(5,sw.error,0); goto end; }
