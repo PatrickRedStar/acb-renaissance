@@ -12,15 +12,18 @@
 #define PL_TILE (1.f/3)     /* wall texture repeats per metre, median of the game's plastered buildings */
 #define PL_NOISE 256
 #define PL_REGS 6
+#define PLH_STOP 1.2f       /* a full margin outweighs every bonus */
+#define PLH_GAIN .60f       /* full alpha of the hold map */
+#define PLH_UNDER (.20f/PLH_GAIN)
 enum { PL_TINT=206, PL_BASE=207, PL_AXIS=210, PL_EDGE=199, PL_HOLD=197 };      /* c206, c207, c210, c211, c199, c197 per draw */
 static const float plDef[][5]={      /* c205 and c209 belong to the soft shadow */
     {208, 1/17.f, 1/1.9f, 16, .5f},             /* broad and detail scale, band slope, half */
     {204, -1/25.f, 60/25.f, PL_DEPTH, .2f},     /* fade 35..60 m, depth, steepest view */
-    {203, 7, .64f, PL_TILE, 1},                 /* contact shade slope and floor, brick scale, one */
+    {203, 4, .50f, PL_TILE, 1},                 /* contact shade slope and floor, brick scale, one */
     {202, .32f, .32f, .18f, .004f},             /* detail (also the shear), light band, occlusion and corner bonus, thinnest edge */
     {201, -6, 4.2f, -1.6f, 1.3f},               /* no holes in floors, occlusion ramp */
     {200, 4, -14, -.30f, -.55f},               /* sun gate, shadow slope, shadow, cut edge */
-    {196, .246f, .25f, .75f, 1.2f},             /* tiles of the hold map, its strength against holes */
+    {196, .246f, .25f, .75f, PLH_STOP},             /* tiles of the hold map, its strength against holes */
     {198, .10f, .02f, -.12f, .18f}};            /* plaster tone: hue by the patches, brightness */
 #define PL_NDEF (sizeof plDef/sizeof *plDef)
 
@@ -109,7 +112,8 @@ static UINT plMask(DWORD *o,UINT m,DWORD K,const int *in,int us,int col,int sun,
     OP4(4,Q|mX|mY|mZ,SW(Q,XYZW),SW(G,WW),SW(P,XYZW))
     PL_AT(Q) PL_F(G|mW)
     /* K.y = contact shade under the edge, G.w = brick actually visible. */
-    OP4(4,K|mY|SAT,SW(G,WW),SW(k2,XX),SW(k2,YY)) OP4(4,G|mW|SAT,SW(G,WW),SW(G,ZZ),SW(k0,WW)) OP3(5,G|mW,SW(G,WW),SW(K,XX))
+    /* The ragged detail also sets the tone of the bricks, patch by patch. */
+    OP4(4,K|mY|SAT,SW(G,WW),SW(k2,XX),SW(k2,YY)) OP3(2,C|mY,SW(C,YY),SW(k0,WW)) OP3(5,K|mY,SW(K,YY),SW(C,YY)) OP4(4,G|mW|SAT,SW(G,WW),SW(G,ZZ),SW(k0,WW)) OP3(5,G|mW,SW(G,WW),SW(K,XX))
     if(sun) {      /* c52 points to the sun: does the ray from the brick leave through the hole */
         const DWORD L=k|52;
         OP3(8,Q|mW,SW(L,XYZW),SW(Nn,XYZW)) OP3(5,R|mW|SAT,SW(Q,WW),SW(k5,XX)) OP3(11,Q|mW,SW(Q,WW),SW(k1,WW)) OP2(6,Q|mW,SW(Q,WW)) OP3(5,Q|mW,SW(Q,WW),SW(k1,ZZ))
@@ -149,6 +153,7 @@ static float plValue(int x,int y,int n,DWORD s) {
 /* R = broad patches with a flat histogram, so a threshold is a share of the
    wall. G = ragged detail. B = plaster brightness at 3.4 m and 1 m. out is A8R8G8B8, the whole mip chain, 87381 texels. */
 #define PL_TEXELS 87381
+static BYTE plBroad[64*64];      /* R of the third level, for plHoldMap */
 static void plTexture(DWORD *out) {
     static unsigned short raw[PL_NOISE*PL_NOISE];
     static DWORD hist[4097];
@@ -173,7 +178,22 @@ static void plTexture(DWORD *out) {
             b[y*(n/2)+x]=v;
         }
         a=b;
+        if(n==128) for(int i=0;i<64*64;i++) plBroad[i]=(BYTE)(b[i]>>16);
     }
+}
+/* The broad patches at a point of the wall, as the program samples them. */
+static float plBroadAt(float x,float z) {
+    x*=plDef[0][1]; z=z*plDef[0][1]+x*plDef[3][1];
+    int i=(int)(x*64+65536),j=(int)(z*64+65536);
+    return plBroad[(j&63)*64+(i&63)]*(1.f/255);
+}
+/* Share of the wall that falls off, below zero on a clean house, and where the
+   mask starts along both axes. A building keeps its look between LODs and visits. */
+static void plHouse(const float *w,float *h) {
+    int tx=(int)(w[3]*4+4e5f),ty=(int)(w[7]*4+4e5f);
+    float seed=plHash((DWORD)tx,(DWORD)ty,77),state=plHash((DWORD)tx,(DWORD)ty,78);
+    h[0]=state<.10f ? -.06f : .15f+.14f*(state-.10f)*(1/.90f);
+    h[1]=907*seed; h[2]=787*seed;      /* long enough to reach every row of the sheared tile */
 }
 /* c206, c207, c210, c211, c199, c197. w = the three rows of the world matrix, low =
    lowest world point of the mesh, box = its x and y range in house metres, high = highest world point, layer = the game's tint. */
@@ -181,27 +201,25 @@ static int plNumbers(const float *w,float low,float high,const float *box,const 
     float len=w[0]*w[0]+w[4]*w[4]+w[8]*w[8];
     if(!(len>.0625f && len<16)) return 0;
     for(int i=0;i<12;i++) if(!(w[i]>-1e5f && w[i]<1e5f)) return 0;
-    int tx=(int)(w[3]*4+4e5f),ty=(int)(w[7]*4+4e5f);      /* a building keeps its look between LODs and visits */
-    float seed=plHash((DWORD)tx,(DWORD)ty,77),state=plHash((DWORD)tx,(DWORD)ty,78);
+    float house[3]; plHouse(w,house);
     float mean=(layer[0]+layer[1]+layer[2])*(1.f/3);
-    static const float warm[3]={.92f,.69f,.58f};      /* the map is half pale stone: terracotta, a step deeper than the plaster */
+    static const float warm[3]={.90f,.67f,.56f};      /* the map is half pale stone: terracotta, a step deeper than the plaster. Times .5 + ragged detail, about 1.04 */
     for(int i=0;i<3;i++) {      /* the game tints the sample again: keep the brightness, not the hue */
         float q=layer[i]>.01f && mean>.01f ? mean/layer[i] : 1;
         c[i]=(q<.5f ? .5f : q>2 ? 2 : q)*warm[i];
     }
     c[3]=fade;
-    /* A quarter of the houses are nearly clean, the rest lose 15 to 29 % in the middle of a wall, before the margins around holds. */
-    float share=state<.25f ? -.06f : .15f+.14f*(state-.25f)*(1/.75f);
-    c[4]=-1/3.2f; c[5]=1+low*(1/3.2f); c[6]=.15f; c[7]=share-1-.5f*plDef[3][1];
+    /* One house in ten is nearly clean, the rest lose 15 to 29 % in the middle of a wall, before the margins around holds. */
+    c[4]=-1/3.2f; c[5]=1+low*(1/3.2f); c[6]=.15f; c[7]=house[0]-1-.5f*plDef[3][1];
     if(!(low>-1e5f)) { c[4]=0; c[5]=0; }
     for(int a=0;a<2;a++) {
         float *q=c+8+4*a,s=0,unit=1/sq(len);
         for(int i=0;i<3;i++) { q[i]=w[4*i+a]*unit; s+=q[i]*w[4*i+3]; }
-        c[20+a]=0; q[3]=(a?787:907)*seed-s;      /* long enough to reach every row of the sheared tile */
+        c[20+a]=0; q[3]=house[1+a]-s;
         c[16+a]=q[3]+s+.5f*(box[2*a]+box[2*a+1]);
         c[18+a]=box[2*a+1]>box[2*a] ? .5f*(box[2*a+1]-box[2*a]) : 1e6f;
     }
-    c[20]=high>low+.1f ? .492f/(high-low) : 0; c[21]=.004f-low*c[20]; c[22]=.20f; c[23]=0;
+    c[20]=high>low+.1f ? .492f/(high-low) : 0; c[21]=.004f-low*c[20]; c[22]=PLH_GAIN; c[23]=0;
     return 1;
 }
 #endif

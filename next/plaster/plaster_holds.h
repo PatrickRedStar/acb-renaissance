@@ -1,12 +1,13 @@
 /* Where a climber can hold on. Ledges, frames and rustication are other draws of
    the same house, so their footprint on the plastered wall is collected here.
    No D3D calls. Four tiles of 128 x 128: axis x or y of the house, seen from
-   its positive or negative side. Red = calm plaster margin, alpha = zone below. */
+   its positive or negative side. Red = calm plaster margin,
+   alpha = more holes: below a ledge, and on a front which would stay whole. */
 #ifndef PLASTER_HOLDS_H
 #define PLASTER_HOLDS_H
 #define PLH_N 128
-#define PLH_KEEP .28f      /* full margin, metres */
-#define PLH_SLOPE .55f     /* then a slope, long enough for a ragged edge: a straight one looks like a ledge */
+#define PLH_KEEP .09f      /* full margin, metres */
+#define PLH_SLOPE .22f     /* then a slope, long enough for a ragged edge: a straight one looks like a ledge */
 typedef struct { float lo[3],hi[3]; } PlFrame;      /* house metres: along x, along y, height */
 typedef BYTE PlBits[4][PLH_N][PLH_N/8];
 static float plMin3(const float *a) { float m=a[0]<a[1]?a[0]:a[1]; return m<a[2]?m:a[2]; }
@@ -41,8 +42,9 @@ static void plHold(PlBits bits,const PlFrame *f,const float p[3][3],int own) {
         }
     }
 }
-/* out = 256 x 256 A8L8, tile t at column t&1, row t>>1. */
-static void plHoldMap(PlBits bits,const PlFrame *f,unsigned short *out) {
+#define PLH_LEAST .11f     /* of a front falls off on every house that is not a clean one */
+/* out = 256 x 256 A8L8, tile t at column t&1, row t>>1. house = plHouse(). */
+static void plHoldMap(PlBits bits,const PlFrame *f,const float *house,unsigned short *out) {
     static BYTE row[PLH_N][PLH_N];
     for(int t=0;t<4;t++) {
         float cx=(f->hi[t>>1]-f->lo[t>>1])/PLH_N,cz=(f->hi[2]-f->lo[2])/PLH_N;
@@ -62,15 +64,31 @@ static void plHoldMap(PlBits bits,const PlFrame *f,unsigned short *out) {
                 for(int k=j<rz?-j:-rz;k<=rz && j+k<PLH_N;k++) {
                     float d=((k<0?-k:k)-1)*cz,r=PLH_RAMP(d); r=r<row[j+k][i]?r:row[j+k][i]; if(r>v) v=r;
                 }
-                if(v>0 && v<255) {      /* the slope wanders by about 30 cm, the full margin and the far end stay */
+                if(v>0 && v<255) {      /* the slope wanders by about 10 cm, the full margin and the far end stay */
                     float q=v*(1.f/255),r=1-q,k=plValue(2*i,2*j,23,40+t); k=k*k*(3-2*k);
                     v=255*(q*q*q*(1-k)+(1-r*r*r)*k);
                 }
                 if(bits[t][j][i>>3]>>(i&7)&1) last=j;
                 if(last>=0) { float d=(last-j)*cz; under=d<.6f || d>2.2f ? 0 : 255*(1-(d-.6f)*(1/1.6f)); }
-                out[((t>>1)*PLH_N+j)*2*PLH_N+(t&1)*PLH_N+i]=(unsigned short)((int)v|(int)under<<8);
+                out[((t>>1)*PLH_N+j)*2*PLH_N+(t&1)*PLH_N+i]=(unsigned short)((int)v|(int)(under*(1-v*(1.f/255))*PLH_UNDER)<<8);
             }
         }
+        if(house[0]<0) continue;
+        /* How much would open here: the mask without its small detail, over the front. */
+        int hist[256]={0},n=0,k=256,x,y;
+        #define PLH_OUT out[((t>>1)*PLH_N+y)*2*PLH_N+(t&1)*PLH_N+x]
+        for(y=0;y<PLH_N;y++) for(x=0;x<PLH_N;x++) {
+            float q=plBroadAt(f->lo[t>>1]+(x+.5f)*cx+house[1+(t>>1)],f->lo[2]+(y+.5f)*cz)
+                    +(PLH_OUT>>8)*(PLH_GAIN/255)-(PLH_OUT&255)*(PLH_STOP/255);
+            hist[q<0?0:q>=1?255:(int)(q*256)]++;
+        }
+        while(k>1 && n<(int)(PLH_LEAST*PLH_N*PLH_N)) n+=hist[--k];
+        float more=(1-house[0]-k*(1.f/256))*(255/PLH_GAIN);
+        if(more>0) for(y=0;y<PLH_N;y++) for(x=0;x<PLH_N;x++) {
+            int v=PLH_OUT&255,a=(PLH_OUT>>8)+(int)(more*(1-v*(1.f/255)));
+            PLH_OUT=(unsigned short)(v|(a>255?255:a)<<8);
+        }
+        #undef PLH_OUT
         #undef PLH_RAMP
     }
 }

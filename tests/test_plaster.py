@@ -77,20 +77,24 @@ def main():
         r=np.random.default_rng(5); places=r.uniform(-400,400,(48,2)); m=[w.mask(p) for p in places]; share=np.array([q.mean() for q in m])
         base=np.mean([q[-15:].mean() for q in m]); mid=np.mean([q[20:60].mean() for q in m])
         print('area mean %.3f, houses under 3%%: %.2f, largest %.3f, base %.3f, middle %.3f'%(share.mean(),(share<.03).mean(),share.max(),base,mid))
-        assert .10<=share.mean()<=.22 and .1<(share<.03).mean()<.45 and share.max()<.45 and base>1.5*mid
+        assert .10<=share.mean()<=.22 and .1<(share<.03).mean()<.45 and share.max()<.45 and base>1.35*mid
         assert w.mask(places[0],ao=.3).mean()>w.mask(places[0]).mean()
         x=np.mean([w.mask(p,box=(0,20,-9,9)) for p in places[:24]],0).mean(0)-np.mean(m[:24],0).mean(0); print('corner bonus %.3f, middle %.3f'%(x[:10].mean(),x[30:170].mean())); assert x[:10].mean()>.04 and x[-10:].mean()>.04 and not x[30:170].any()
-        # A frame and a ledge on the wall: whole, evenly toned plaster within 25 cm, more loss below, all else as before.
+        # A frame and a ledge on the wall: whole, evenly toned plaster within 9 cm, more loss below, all else as before.
         def bar(x0,x1,z0,z1,y=-.2): return [[(x0,y,z0),(x1,y,z0),(x1,y,z1)],[(x0,y,z0),(x1,y,z1),(x0,y,z1)]]
         size=(0,20,0,6); held=ps3.holds(exe,(0,0,0,20,6,9),bar(4,5.2,3,5)+bar(9,19,6,6.15)); q=dict(box=size); c=(np.arange(200)+.5)*.1; z=9-(np.arange(90)+.5)*.1
         d=np.minimum.reduce([np.hypot(np.maximum(np.maximum(x0-c,c-x1),0)[None],np.maximum(np.maximum(z0-z,z-z1),0)[:,None]) for x0,x1,z0,z1 in ((4,5.2,3,5),(9,19,6,6.15))])
         a=np.array([w.mask(p,**q) for p in places[:24]]); b=np.array([w.mask(p,tex={w.p[3]:held},**q) for p in places[:24]])
-        under=(np.abs(c-14)<4.5)[None]&(np.abs(z-4.7)<.5)[:,None]; print('brick within 25 cm of a hold: %d, before %d. below %.3f, before %.3f'%(b[:,d<.25].sum(),a[:,d<.25].sum(),b[:,under].mean(),a[:,under].mean()))
+        under=(np.abs(c-14)<4.5)[None]&(np.abs(z-4.7)<.5)[:,None]; print('brick within 9 cm of a hold: %d, before %d. below %.3f, before %.3f'%(b[:,d<.09].sum(),a[:,d<.09].sum(),b[:,under].mean(),a[:,under].mean()))
         # The upper edge of the holes below the ledge must wander, not run along it.
         top=np.array([[z[np.argmax(q[:,i]&(z<6))] for i in np.where((c>9.6)&(c<18.4))[0] if (q[:,i]&(z<6)).any()] for q in b],dtype=object); top=np.concatenate([np.array(t_,float) for t_ in top if len(t_)]); near=top[top>4.6]; print('upper edge of holes below the ledge: spread %.2f m'%near.std()); assert near.std()>.10
-        assert a[:,d<.25].any() and not b[:,d<.25].any() and b[:,under].mean()>a[:,under].mean()+.05 and (a==b)[:,:,(c>6.4)&(c<7.8)].all()
-        g=np.stack(np.meshgrid(c,z),2); g=np.stack([g[...,0],0*g[...,0],g[...,1]],2); q=dict(cam=(10,-22,4.5),box=size); same_tone=np.array_equal(w.shade('holes',g,tex={w.p[3]:held},**q)[d<.2],w.shade('plain',g,**q)[d<.2]); assert same_tone
+        assert a[:,d<.09].any() and not b[:,d<.09].any() and b[:,(d>.35)&(d<.6)].mean()>.6*a[:,(d>.35)&(d<.6)].mean() and b[:,under].mean()>a[:,under].mean()+.05 and (a==b)[:,:,(c>6.4)&(c<7.8)].all()
+        g=np.stack(np.meshgrid(c,z),2); g=np.stack([g[...,0],0*g[...,0],g[...,1]],2); q=dict(cam=(10,-22,4.5),box=size); same_tone=np.array_equal(w.shade('holes',g,tex={w.p[3]:held},**q)[d<.09],w.shade('plain',g,**q)[d<.09]); assert same_tone
         assert not (ps3.holds(exe,(0,0,0,20,6,9),bar(4,5.2,3,5))[0][:,:128]>0).any() and (ps3.holds(exe,(0,0,0,20,6,9),[[(0,0,4),(20,0,4),(20,.3,4)]],1)[0][...,0]>.9).any()      # one side only, own ledge tops count
+        # A front crowded with windows still loses plaster on every house but the clean ones, away from the frames.
+        tris=sum((bar(x,x+1.2,z,z+1.8) for x in (1.5,5.5,9.5,13.5,17.3) for z in (1,5)),[]); d2=np.minimum.reduce([np.hypot(np.maximum(np.maximum(x-c,c-x-1.2),0)[None],np.maximum(np.maximum(z0-z,z-z0-1.8),0)[:,None]) for x in (1.5,5.5,9.5,13.5,17.3) for z0 in (1,5)])
+        crowd=np.array([w.mask(p,tex={w.p[3]:ps3.holds(exe,(0,0,0,20,6,9),tris,at=p)},box=size) for p in places[:24]]); part=crowd.mean((1,2)); print('front with ten windows: brick %.3f, least of the open houses %.3f, whole %d of 24'%(part.mean(),part[part>.03].min(),(part<.03).sum()))
+        assert not crowd[:,d2<.09].any() and part[part>.03].min()>.06 and (part<.03).mean()<.3
         # The same wall drawn as a stone relief mesh: 35 mm of blocks, parallax handed over as in swSubmit. Same holes.
         ro=np.stack([g[...,0],-.035*((np.floor(g[...,0]/.5)+np.floor(g[...,2]/.3))%2),g[...,2]],2); q=dict(cam=(10,-12,4.5),box=size,tex={3:flat(0,1,0,1),w.p[0]:flat(1,0,0,1)}); u=w.shade('holes',g,**q); v=w.shade('holes',ro,relief=1,**q)
         moved=((u[...,0]>u[...,1])!=(v[...,0]>v[...,1])).mean(); print('holes changed by the relief mesh: %.4f of the wall, brick %.3f'%(moved,(v[...,0]>v[...,1]).mean())); assert moved<.02 and (v[...,0]>v[...,1]).mean()>.03

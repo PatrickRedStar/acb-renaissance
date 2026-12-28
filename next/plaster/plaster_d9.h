@@ -190,7 +190,8 @@ static int plKnown(Dev *d,PlMesh *m) {
     static unsigned short out[4*PLH_N*PLH_N]; D3DLOCKED_RECT r;
     if(!m->map && IDirect3DDevice9_CreateTexture(d,2*PLH_N,2*PLH_N,1,0,D3DFMT_A8L8,D3DPOOL_MANAGED,&m->map,0)) m->map=0;
     if(!m->map || IDirect3DTexture9_LockRect(m->map,0,&r,0,0)) { m->blind=1; plSay(11,0,0); return 0; }
-    plHoldMap(pl.bits[m-pl.near_],&m->frame,out);
+    float house[3]; plHouse(m->w,house);
+    plHoldMap(pl.bits[m-pl.near_],&m->frame,house,out);
     for(int y=0;y<2*PLH_N;y++) memcpy((BYTE*)r.pBits+y*r.Pitch,out+y*2*PLH_N,4*PLH_N);
     IDirect3DTexture9_UnlockRect(m->map,0);
     if(!m->built) m->born=frameNo;
