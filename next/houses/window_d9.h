@@ -5,7 +5,6 @@
 #define HOUSE_WINDOW_D9_H
 #include "window.h"
 #define HW_SLOTS 160            /* near and far copies, houses without windows too */
-#define HW_KEEP 300             /* frames a house out of view keeps its place, at least */
 #define HW_BIRTH 45.f           /* frames new parts take to unfold */
 #define HW_FAR 40.f             /* metres: nothing from here */
 #define HW_RAMP 12.f            /* full size from HW_FAR-HW_RAMP */
@@ -28,6 +27,7 @@ typedef struct {
 static struct {
     Dev *dev;
     int on,error,frame,reads,checks,uploads,job,logged,stamp,told,boxes;
+    unsigned over,overs;        /* draws without a place in this frame and in the last one */
     IDirect3DVertexDeclaration9 *decl;
     IDirect3DIndexBuffer9 *ib;
     IDirect3DTexture9 *cloth[2];    /* normal map and picture of the plants */
@@ -206,6 +206,9 @@ static HwSlot *hwNear(const HwSlot *c) {
     }
     return 0;
 }
+/* The place of a known house, a free one, or the one longest out of view. With more
+   houses in view than places, one draw a frame, drawn by lot, takes the place of a
+   mesh without parts: in the end only such meshes are left out. */
 static HwSlot *hwFind(const SwOld *o) {
     HwSlot *c=0;
     for(int i=0;i<HW_SLOTS;i++) {
@@ -213,9 +216,17 @@ static HwSlot *hwFind(const SwOld *o) {
         if(!s->state) { if(!c || c->state) c=s; continue; }
         if(s->vb==(void*)o->vb[0] && s->ib==(void*)o->ib && s->ofs==o->ofs[0] &&
            s->stride==o->stride[0] && swSamePlace(&s->id,&o->id)) return s;
-        if(hw.frame-s->seen>HW_KEEP && (!c || (c->state && s->seen<c->seen))) c=s;
+        if(hw.frame-s->seen>1 && (!c || (c->state && s->seen<c->seen))) c=s;
     }
-    if(!c) return 0;
+    if(!c) {
+        unsigned lot=hwMix((unsigned)hw.frame*4096u+hw.over++);
+        if(hw.job || hw.reads || lot%(hw.overs?hw.overs:1)) return 0;
+        for(int i=0;i<HW_SLOTS;i++) {
+            HwSlot *s=hw.slot+i;
+            if(s->state==2 && !s->n && (!c || s->checked<c->checked) && !(s->coarse && hwNear(s))) c=s;
+        }
+        if(!c) return 0;
+    }
     hwFree(c);
     c->id=o->id; c->vb=o->vb[0]; c->ib=o->ib; c->ofs=o->ofs[0]; c->stride=o->stride[0];
     c->scale=o->scale;
@@ -408,7 +419,7 @@ static void hwDraw(Dev *d,INT b,UINT mi,UINT nv,UINT s,UINT n) {
     if(IDirect3DDevice9_GetPixelShader(d,&ps) || !ps) { count[HW_GATE]++; return; }
     IDirect3DPixelShader9_Release(ps);
     if(!(samples(ps)&2)) { count[HW_GATE]++; return; }     /* stage 1 may hold a texture of an earlier draw */
-    if(hw.frame!=frameNo) { hw.frame=frameNo; hw.reads=hw.checks=hw.uploads=0; }
+    if(hw.frame!=frameNo) { hw.frame=frameNo; hw.overs=hw.over; hw.over=0; hw.reads=hw.checks=hw.uploads=0; }
     HwQuiet quiet;
     SwOld o={0};
     UINT freq=0;

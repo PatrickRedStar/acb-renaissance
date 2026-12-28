@@ -118,10 +118,11 @@ static Object decl,ps,tex,nor; static Buffer vb,ib;
 static Dev dev;
 static BYTE vert[64*28]; static SwU16 index_[96];
 static UINT count,faces,panes=2,start; static INT baseVertex;
+static float away;
 static void frame(int n) {
     frameNo++;
     for(int i=0;i<n;i++) {
-        placeX=(float)i;
+        placeX=away+(float)i;
         Dev before=dev;
         hwDraw(&dev,baseVertex,0,4,start,panes);
         assert(!memcmp(&before,&dev,sizeof dev));
@@ -199,6 +200,14 @@ int main(void) {
     hwInit(&dev);
     for(int i=0;i<700;i++) { r=reads; u=uploads; frame(HW_SLOTS+10); assert(reads-r<=2 && uploads-u<=HW_UPLOADS); }
     assert(hw.n[0][HW_FULL] && hw.meshes==HW_SLOTS);
+    /* Another street with the table full: the houses left behind make room at once. */
+    away=1000; n=draws; for(int i=0;i<20;i++) frame(1);
+    assert(draws>n); away=0;
+    /* More houses in view than places, most without any window: every one with windows still gets its parts. */
+    hwInit(&dev);
+    for(int i=0;i<2500;i++) { r=reads; frameNo++; for(int j=0;j<HW_SLOTS+40;j++) { placeX=(float)j; hwDraw(&dev,0,0,4,j<HW_SLOTS+20?6:0,2); } assert(reads-r<=2); }
+    n=draws; for(int j=0;j<HW_SLOTS+40;j++) { placeX=(float)j; hwDraw(&dev,0,0,4,j<HW_SLOTS+20?6:0,2); }
+    assert(draws==n+20);
     /* The mesh being fitted leaves the view: the queue goes on. */
     hwInit(&dev); placeX=0; frame(1); assert(hw.job);
     for(int i=0;i<12;i++) { frameNo++; placeX=5; hwDraw(&dev,0,0,4,0,panes); }
