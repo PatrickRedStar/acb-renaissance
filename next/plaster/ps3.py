@@ -29,9 +29,9 @@ int main(int argc,char **argv){
     if(argc==2 && argv[1][0]=='t'){static DWORD t[PL_TEXELS]; plTexture(t); put(t,PL_TEXELS); return 0;}
     if(argv[1][0]=='h'){      /* frame, then triangles: own flag and nine floats. h X Y = house at X Y, with its least share */
         static DWORD t_[PL_TEXELS]; float w[12]={0},house[3]={-1}; if(argc==4){plTexture(t_); w[3]=strtof(argv[2],0); w[7]=strtof(argv[3],0); plHouse(w,house);}
-        PlFrame f; float t[10]; static PlBits bits; static unsigned short out[4*PLH_N*PLH_N];
-        assert(fread(&f,4,6,stdin)==6); while(fread(t,4,10,stdin)==10) plHold(bits,&f,(const float(*)[3])(t+1),t[0]>0);
-        plHoldMap(bits,&f,house,out); put(out,sizeof out/4); return 0;
+        PlFrame f; float t[10]; static PlBits bits,wall; int more[4]; static unsigned short out[4*PLH_N*PLH_N];
+        assert(fread(&f,4,6,stdin)==6); while(fread(t,4,10,stdin)==10) plHold(bits,t[0]>0?wall:0,&f,(const float(*)[3])(t+1));
+        plHoldMap(bits,wall,&f,house,out,more); put(out,sizeof out/4); return 0;
     }
     if(argc==23 && argv[1][0]=='n'){
         float v[21],c[24]={0};

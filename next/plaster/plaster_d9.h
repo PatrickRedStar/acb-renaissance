@@ -12,7 +12,7 @@ typedef struct {
     float w[12],axis[2][4];
     PlFrame frame;
     IDirect3DTexture9 *map;
-    int born,seen,change,built,held,parts,blind;
+    int born,seen,change,built,held,parts,blind,unread,told,first;
 } PlMesh;
 typedef struct { IDirect3DPixelShader9 *ps,*sh; int sl[4]; } PlSlot;
 static struct {
@@ -21,14 +21,15 @@ static struct {
     unsigned said;
     IDirect3DTexture9 *tex[3];      /* brick colour, brick normal, mask */
     PlMesh near_[PL_MESHES];
-    PlBits bits[PL_MESHES];
-    int nm,readFrame,reads;
+    PlBits bits[PL_MESHES],wall[PL_MESHES];
+    int nm,houses,readFrame,reads;
     float c[24];
     IDirect3DTexture9 *hold;
 } pl;
 /* Codes, each logged once: 1 brick map missing, 2 mask texture, 3 program not supported,
    4 world matrix, 5 restore, 6 bind, 7 samplers, 8 state. 5 to 8 turn the layer off.
-   9 unreadable mesh, 10 too many parts, 11 hold map: that house stays whole. */
+   9 unreadable plaster mesh, 11 hold map: that house stays whole. 10 more parts than fit,
+   12 a part of a house in an unknown format (a = vertices, faces, b = type of position): left out. */
 static void plSay(int id,int a,int b) {
     if(pl.said>>id&1) return;
     pl.said|=1u<<id;
@@ -87,17 +88,18 @@ static int plSame(const float *a,const float *b,int n) { for(int i=0;i<n;i++) if
 static int plRead(Dev *d,PlMesh *m,const float *w,INT b,UINT mi,UINT nv,UINT s,UINT n,int own) {
     IDirect3DVertexBuffer9 *vb=0; IDirect3DIndexBuffer9 *ib=0; IDirect3DVertexDeclaration9 *dc=0;
     D3DVERTEXELEMENT9 el[MAXD3DDECLLENGTH+1]; D3DVERTEXBUFFER_DESC vd; D3DINDEXBUFFER_DESC id;
-    UINT ne=MAXD3DDECLLENGTH+1,ofs=0,st=0; int pos=-1,ok=0; BYTE *v=0; WORD *x=0; float T[12];
+    UINT ne=MAXD3DDECLLENGTH+1,ofs=0,st=0; int pos=-1,type=-1,ok=0; BYTE *v=0; WORD *x=0; float T[12];
     if(nv<3 || nv>20000 || !n || n>8000 || b<-(INT)mi) return 0;
     if(IDirect3DDevice9_GetVertexDeclaration(d,&dc) || !dc) return 0;
     if(!IDirect3DVertexDeclaration9_GetDeclaration(dc,el,&ne) && ne<=MAXD3DDECLLENGTH+1)
         for(UINT i=0;i<ne && el[i].Stream!=0xff;i++)
-            if(!el[i].Stream && el[i].Usage==D3DDECLUSAGE_POSITION && !el[i].UsageIndex && el[i].Type==D3DDECLTYPE_SHORT4) pos=el[i].Offset;
+            if(!el[i].Stream && el[i].Usage==D3DDECLUSAGE_POSITION && !el[i].UsageIndex) { pos=el[i].Offset; type=el[i].Type; }
     IDirect3DVertexDeclaration9_Release(dc);
-    if(pos<0) return 0;
+    int size=type==D3DDECLTYPE_SHORT4?8:type==D3DDECLTYPE_FLOAT3?12:type==D3DDECLTYPE_FLOAT4?16:0;
+    if(pos<0 || !size) { if(!own) plSay(12,(int)(nv<<16|n),type); return 0; }
     if(IDirect3DDevice9_GetStreamSource(d,0,&vb,&ofs,&st) || !vb) return 0;
     UINT at=ofs+(UINT)(b+(INT)mi)*st;
-    if(IDirect3DDevice9_GetIndices(d,&ib) || !ib || (UINT)pos+8>st || st>64 || IDirect3DVertexBuffer9_GetDesc(vb,&vd) || vd.Pool!=D3DPOOL_MANAGED || !vbFits(vb,at,nv*st) ||
+    if(IDirect3DDevice9_GetIndices(d,&ib) || !ib || (UINT)(pos+size)>st || st>64 || IDirect3DVertexBuffer9_GetDesc(vb,&vd) || vd.Pool!=D3DPOOL_MANAGED || !vbFits(vb,at,nv*st) ||
        IDirect3DIndexBuffer9_GetDesc(ib,&id) || id.Format!=D3DFMT_INDEX16 || id.Pool!=D3DPOOL_MANAGED || s>id.Size/2 || n*3>id.Size/2-s) goto end;
     /* House metres: the two level axes of the house, then world height. */
     for(int k=0;k<4;k++) {
@@ -106,7 +108,7 @@ static int plRead(Dev *d,PlMesh *m,const float *w,INT b,UINT mi,UINT nv,UINT s,U
     }
     if(IDirect3DVertexBuffer9_Lock(vb,at,nv*st,(void**)&v,D3DLOCK_READONLY|D3DLOCK_NOOVERWRITE)) goto end;
     if(IDirect3DIndexBuffer9_Lock(ib,s*2,n*6,(void**)&x,D3DLOCK_READONLY|D3DLOCK_NOOVERWRITE)) { IDirect3DVertexBuffer9_Unlock(vb); goto end; }
-    #define PL_POINT(i,o) { short q[4]; memcpy(q,v+(i)*st+pos,8); float g=ab((float)q[3])*3.81481368e-6f; for(int r=0;r<3;r++) (o)[r]=(T[4*r]*q[0]+T[4*r+1]*q[1]+T[4*r+2]*q[2])*g+T[4*r+3]; }
+    #define PL_POINT(i,o) { float q[3],g=1; if(size==8) { short e[4]; memcpy(e,v+(i)*st+pos,8); g=ab((float)e[3])*3.81481368e-6f; q[0]=e[0]; q[1]=e[1]; q[2]=e[2]; } else memcpy(q,v+(i)*st+pos,12); for(int r=0;r<3;r++) (o)[r]=(T[4*r]*q[0]+T[4*r+1]*q[1]+T[4*r+2]*q[2])*g+T[4*r+3]; }
     if(v && x) {
         ok=1;
         if(own) for(UINT i=0;i<nv;i++) {
@@ -117,7 +119,7 @@ static int plRead(Dev *d,PlMesh *m,const float *w,INT b,UINT mi,UINT nv,UINT s,U
         for(UINT i=0;i<n && ok;i++) {
             float o[3][3];
             for(int k=0;k<3;k++) { UINT j=x[3*i+k]; if(j<mi || j>=mi+nv) { ok=0; break; } PL_POINT(j-mi,o[k]) }
-            if(ok) plHold(pl.bits[m-pl.near_],&m->frame,(const float(*)[3])o,own);
+            if(ok) plHold(pl.bits[m-pl.near_],own?pl.wall[m-pl.near_]:0,&m->frame,(const float(*)[3])o);
         }
     }
     #undef PL_POINT
@@ -145,10 +147,10 @@ static PlMesh *plMesh(Dev *d,INT b,UINT mi,UINT nv,UINT s,UINT n,const float *w)
         if(!(len>.0625f && len<16)) { plSay(4,(int)(w[0]*1000),(int)(w[4]*1000)); return 0; }
         r=pl.nm<PL_MESHES ? pl.near_+pl.nm++ : old;
         IDirect3DTexture9 *keep=r->map;
-        memset(r,0,sizeof *r); memset(pl.bits[r-pl.near_],0,sizeof *pl.bits);
+        memset(r,0,sizeof *r); memset(pl.bits[r-pl.near_],0,sizeof *pl.bits); memset(pl.wall[r-pl.near_],0,sizeof *pl.wall);
         r->map=keep; r->part.vb=vb; r->part.b=b; r->part.start=s; r->part.n=n; memcpy(r->w,w,48);
         for(int a=0;a<2;a++) for(int i=0;i<3;i++) { r->axis[a][i]=w[4*i+a]*(1/sq(len)); r->axis[a][3]+=r->axis[a][i]*w[4*i+3]; }
-        r->blind=!plRead(d,r,w,b,mi,nv,s,n,1); r->born=r->change=frameNo;
+        r->blind=!plRead(d,r,w,b,mi,nv,s,n,1); r->born=r->change=r->first=frameNo;
         if(r->blind) plSay(9,nv,n);
     }
     /* A wall which was out of sight grows its patches again from zero. */
@@ -173,16 +175,20 @@ static void plNeighbour(Dev *d,const DWORD *key,INT b,UINT mi,UINT nv,UINT s,UIN
         if(k<m->parts) continue;
         if(skin<0) skin=skinDecl(d);
         if(skin) return;
-        if(k==PL_PARTS) { m->blind=1; plSay(10,k,0); continue; }
+        if(k==PL_PARTS) { plSay(10,k,0); continue; }
         if(!plBudget()) return;
         PlPart *q=m->part_+m->parts++;
         q->vb=vb; q->b=b; q->start=s; q->n=n; q->at[0]=w[3]; q->at[1]=w[7]; q->at[2]=w[11];
         if(plRead(d,m,w,b,mi,nv,s,n,0)) { m->change=frameNo; m->held+=same; }
-        else if(same) { m->blind=1; plSay(9,nv,n); }
+        else m->unread+=same;      /* one odd card must not keep a whole house from falling into ruin */
     }
 }
 /* No holes until the holds of the house are known: some were read and none new for a while. */
 static int plKnown(Dev *d,PlMesh *m) {
+    if((m->blind || !m->held) && !m->told && frameNo-m->first>300 && pl.houses++<120) {
+        m->told=1;
+        Log("PLASTER whole=%d,%d,%d reason=%s faces=%d parts=%d unread=%d",(int)m->w[3],(int)m->w[7],(int)m->w[11],m->blind?"unreadable":"no holds seen",m->part.n,m->parts,m->unread);
+    }
     if(m->blind || !m->held) return 0;
     if(m->built>m->change) return 1;
     if(frameNo-m->change<20 || pl.mapFrame==frameNo) return m->built>0;
@@ -190,8 +196,10 @@ static int plKnown(Dev *d,PlMesh *m) {
     static unsigned short out[4*PLH_N*PLH_N]; D3DLOCKED_RECT r;
     if(!m->map && IDirect3DDevice9_CreateTexture(d,2*PLH_N,2*PLH_N,1,0,D3DFMT_A8L8,D3DPOOL_MANAGED,&m->map,0)) m->map=0;
     if(!m->map || IDirect3DTexture9_LockRect(m->map,0,&r,0,0)) { m->blind=1; plSay(11,0,0); return 0; }
-    float house[3]; plHouse(m->w,house);
-    plHoldMap(pl.bits[m-pl.near_],&m->frame,house,out);
+    float house[3]; int more[4]; plHouse(m->w,house);
+    plHoldMap(pl.bits[m-pl.near_],pl.wall[m-pl.near_],&m->frame,house,out,more);
+    if(pl.houses++<120) Log("PLASTER house=%d,%d,%d size=%d,%d,%d share_milli=%d (below 0: clean on purpose) parts=%d held=%d unread=%d more=%d,%d,%d,%d",(int)m->w[3],(int)m->w[7],(int)m->w[11],
+        (int)(m->frame.hi[0]-m->frame.lo[0]),(int)(m->frame.hi[1]-m->frame.lo[1]),(int)(m->frame.hi[2]-m->frame.lo[2]),(int)(house[0]*1000),m->parts,m->held,m->unread,more[0],more[1],more[2],more[3]);
     for(int y=0;y<2*PLH_N;y++) memcpy((BYTE*)r.pBits+y*r.Pitch,out+y*2*PLH_N,4*PLH_N);
     IDirect3DTexture9_UnlockRect(m->map,0);
     if(!m->built) m->born=frameNo;

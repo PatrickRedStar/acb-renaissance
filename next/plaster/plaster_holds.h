@@ -13,17 +13,20 @@ typedef BYTE PlBits[4][PLH_N][PLH_N/8];
 static float plMin3(const float *a) { float m=a[0]<a[1]?a[0]:a[1]; return m<a[2]?m:a[2]; }
 static float plMax3(const float *a) { float m=a[0]>a[1]?a[0]:a[1]; return m>a[2]?m:a[2]; }
 static int plCell(float v,float lo,float hi) { v=(v-lo)/(hi-lo)*PLH_N; return v<0?-1:v>=PLH_N?PLH_N:(int)v; }
-/* One triangle, p in house metres. own = part of the plastered mesh itself:
-   only its level faces, the tops of ledges and walls, can be held. */
-static void plHold(PlBits bits,const PlFrame *f,const float p[3][3],int own) {
+/* One triangle, p in house metres. wall = set for the plastered mesh itself:
+   only its level faces, the tops of ledges and walls, can be held. Its
+   upright faces are where plaster can fall off, they go to wall. */
+static void plHold(PlBits hold,PlBits wall,const PlFrame *f,const float p[3][3]) {
     float a[3],b[3],n[3];
     for(int i=0;i<3;i++) { a[i]=p[1][i]-p[0][i]; b[i]=p[2][i]-p[0][i]; }
     n[0]=a[1]*b[2]-a[2]*b[1]; n[1]=a[2]*b[0]-a[0]*b[2]; n[2]=a[0]*b[1]-a[1]*b[0];
     float l=sq(n[0]*n[0]+n[1]*n[1]+n[2]*n[2]);
-    if(!(l>1e-7f) || (own && ab(n[2])<.7f*l)) return;
+    if(!(l>1e-7f)) return;
     for(int t=0;t<4;t++) {
         int u=t>>1,o=!u; float side=(t&1)?-n[o]:n[o];
-        if(!own && side<.25f*l) continue;
+        int level=wall && ab(n[2])>=.7f*l;
+        if(!level && side<(wall?.7f:.25f)*l) continue;
+        BYTE (*bits)[PLH_N/8]=wall && !level ? wall[t] : hold[t];
         float x[3]={p[0][u],p[1][u],p[2][u]},z[3]={p[0][2],p[1][2],p[2][2]};
         int x0=plCell(plMin3(x),f->lo[u],f->hi[u]),x1=plCell(plMax3(x),f->lo[u],f->hi[u]);
         int z0=plCell(plMin3(z),f->lo[2],f->hi[2]),z1=plCell(plMax3(z),f->lo[2],f->hi[2]);
@@ -38,13 +41,13 @@ static void plHold(PlBits bits,const PlFrame *f,const float p[3][3],int own) {
                 int m=(k+1)%3; float ex=(x[m]-x[k])*s,ez=(z[m]-z[k])*s;
                 if(ex*(r-z[k])-ez*(q-x[k])+.5f*(ab(ex)*cz+ab(ez)*cx)<0) in=0;
             }
-            if(in) bits[t][j][i>>3]|=(BYTE)(1<<(i&7));
+            if(in) bits[j][i>>3]|=(BYTE)(1<<(i&7));
         }
     }
 }
 #define PLH_LEAST .11f     /* of a front falls off on every house that is not a clean one */
-/* out = 256 x 256 A8L8, tile t at column t&1, row t>>1. house = plHouse(). */
-static void plHoldMap(PlBits bits,const PlFrame *f,const float *house,unsigned short *out) {
+/* out = 256 x 256 A8L8, tile t at column t&1, row t>>1. house = plHouse(). more = what each front got on top. */
+static void plHoldMap(PlBits bits,PlBits wall,const PlFrame *f,const float *house,unsigned short *out,int more[4]) {
     static BYTE row[PLH_N][PLH_N];
     for(int t=0;t<4;t++) {
         float cx=(f->hi[t>>1]-f->lo[t>>1])/PLH_N,cz=(f->hi[2]-f->lo[2])/PLH_N;
@@ -73,19 +76,23 @@ static void plHoldMap(PlBits bits,const PlFrame *f,const float *house,unsigned s
                 out[((t>>1)*PLH_N+j)*2*PLH_N+(t&1)*PLH_N+i]=(unsigned short)((int)v|(int)(under*(1-v*(1.f/255))*PLH_UNDER)<<8);
             }
         }
+        more[t]=0;
         if(house[0]<0) continue;
         /* How much would open here: the mask without its small detail, over the front. */
-        int hist[256]={0},n=0,k=256,x,y;
+        int hist[256]={0},n=0,k=256,x,y,all=0;
         #define PLH_OUT out[((t>>1)*PLH_N+y)*2*PLH_N+(t&1)*PLH_N+x]
         for(y=0;y<PLH_N;y++) for(x=0;x<PLH_N;x++) {
+            if(!(wall[t][y][x>>3]>>(x&7)&1)) continue;
             float q=plBroadAt(f->lo[t>>1]+(x+.5f)*cx+house[1+(t>>1)],f->lo[2]+(y+.5f)*cz)
                     +(PLH_OUT>>8)*(PLH_GAIN/255)-(PLH_OUT&255)*(PLH_STOP/255);
-            hist[q<0?0:q>=1?255:(int)(q*256)]++;
+            hist[q<0?0:q>=1?255:(int)(q*256)]++; all++;
         }
-        while(k>1 && n<(int)(PLH_LEAST*PLH_N*PLH_N)) n+=hist[--k];
-        float more=(1-house[0]-k*(1.f/256))*(255/PLH_GAIN);
-        if(more>0) for(y=0;y<PLH_N;y++) for(x=0;x<PLH_N;x++) {
-            int v=PLH_OUT&255,a=(PLH_OUT>>8)+(int)(more*(1-v*(1.f/255)));
+        if(all*cx*cz<4) continue;      /* square metres */
+        while(k>1 && n<(int)(PLH_LEAST*all)) n+=hist[--k];
+        float add=(1-house[0]-k*(1.f/256))*(255/PLH_GAIN);
+        if(add>0) more[t]=(int)add;
+        if(add>0) for(y=0;y<PLH_N;y++) for(x=0;x<PLH_N;x++) {
+            int v=PLH_OUT&255,a=(PLH_OUT>>8)+(int)(add*(1-v*(1.f/255)));
             PLH_OUT=(unsigned short)(v|(a>255?255:a)<<8);
         }
         #undef PLH_OUT

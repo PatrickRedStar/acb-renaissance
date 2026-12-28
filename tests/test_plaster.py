@@ -93,7 +93,7 @@ def main():
         assert not (ps3.holds(exe,(0,0,0,20,6,9),bar(4,5.2,3,5))[0][:,:128]>0).any() and (ps3.holds(exe,(0,0,0,20,6,9),[[(0,0,4),(20,0,4),(20,.3,4)]],1)[0][...,0]>.9).any()      # one side only, own ledge tops count
         # A front crowded with windows still loses plaster on every house but the clean ones, away from the frames.
         tris=sum((bar(x,x+1.2,z,z+1.8) for x in (1.5,5.5,9.5,13.5,17.3) for z in (1,5)),[]); d2=np.minimum.reduce([np.hypot(np.maximum(np.maximum(x-c,c-x-1.2),0)[None],np.maximum(np.maximum(z0-z,z-z0-1.8),0)[:,None]) for x in (1.5,5.5,9.5,13.5,17.3) for z0 in (1,5)])
-        crowd=np.array([w.mask(p,tex={w.p[3]:ps3.holds(exe,(0,0,0,20,6,9),tris,at=p)},box=size) for p in places[:24]]); part=crowd.mean((1,2)); print('front with ten windows: brick %.3f, least of the open houses %.3f, whole %d of 24'%(part.mean(),part[part>.03].min(),(part<.03).sum()))
+        crowd=np.array([w.mask(p,tex={w.p[3]:ps3.holds(exe,(0,0,0,20,6,9),tris+bar(0,20,0,9,0),[0]*len(tris)+[1,1],p)},box=size) for p in places[:24]]); part=crowd.mean((1,2)); print('front with ten windows: brick %.3f, least of the open houses %.3f, whole %d of 24'%(part.mean(),part[part>.03].min(),(part<.03).sum()))
         assert not crowd[:,d2<.09].any() and part[part>.03].min()>.06 and (part<.03).mean()<.3
         # The same wall drawn as a stone relief mesh: 35 mm of blocks, parallax handed over as in swSubmit. Same holes.
         ro=np.stack([g[...,0],-.035*((np.floor(g[...,0]/.5)+np.floor(g[...,2]/.3))%2),g[...,2]],2); q=dict(cam=(10,-12,4.5),box=size,tex={3:flat(0,1,0,1),w.p[0]:flat(1,0,0,1)}); u=w.shade('holes',g,**q); v=w.shade('holes',ro,relief=1,**q)

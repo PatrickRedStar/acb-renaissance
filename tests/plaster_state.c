@@ -14,7 +14,7 @@ typedef struct { WORD Stream,Offset; BYTE Type,Method,Usage,UsageIndex; } D3DVER
 typedef struct { int Pitch; void *pBits; } D3DLOCKED_RECT;
 typedef int D3DSAMPLERSTATETYPE; typedef struct { int Pool; UINT Size; } D3DVERTEXBUFFER_DESC; typedef struct { int Format,Pool; UINT Size; } D3DINDEXBUFFER_DESC;
 enum { D3DSAMP_ADDRESSU,D3DSAMP_ADDRESSV,D3DSAMP_MINFILTER,D3DSAMP_MAGFILTER,D3DSAMP_MIPFILTER,D3DSAMP_SRGBTEXTURE,D3DSAMP_MIPMAPLODBIAS,NS,
-       D3DTADDRESS_WRAP=1,D3DTADDRESS_CLAMP=3,D3DTEXF_NONE=0,D3DFMT_A8L8=51,D3DFMT_INDEX16=101,D3DTEXF_LINEAR=2,D3DFMT_A8R8G8B8=21,D3DPOOL_MANAGED=1,MAXD3DDECLLENGTH=64,D3DDECLUSAGE_POSITION=0,D3DDECLTYPE_SHORT4=7,
+       D3DTADDRESS_WRAP=1,D3DTADDRESS_CLAMP=3,D3DTEXF_NONE=0,D3DFMT_A8L8=51,D3DFMT_INDEX16=101,D3DTEXF_LINEAR=2,D3DFMT_A8R8G8B8=21,D3DPOOL_MANAGED=1,MAXD3DDECLLENGTH=64,D3DDECLUSAGE_POSITION=0,D3DDECLTYPE_FLOAT3=2,D3DDECLTYPE_FLOAT4=3,D3DDECLTYPE_SHORT4=7,
        D3DLOCK_READONLY=16,D3DLOCK_NOOVERWRITE=4096,MAX_PATH=260,E_FAIL=-1 };
 #define INVALID_FILE_ATTRIBUTES 0xFFFFFFFFu
 typedef struct { float vc[16][4],pc[224][4]; Obj *tx[16]; DWORD sm[16][NS]; } State;
@@ -35,7 +35,7 @@ static int IDirect3DDevice9_SetPixelShaderConstantF(Dev *d,int r,const float *v,
 static int IDirect3DDevice9_GetVertexShaderConstantF(Dev *d,int r,float *v,int n) { memcpy(v,d->s.vc[r],16*n); return 0; }
 static int IDirect3DDevice9_GetVertexDeclaration(Dev *d,Obj **v) { *v=ref(d->dc); return 0; }
 static int IDirect3DDevice9_GetStreamSource(Dev *d,int i,Obj **v,UINT *o,UINT *s) { (void)i; *v=ref(d->vb); *o=0; *s=12; return 0; }
-static int IDirect3DVertexDeclaration9_GetDeclaration(Obj *o,D3DVERTEXELEMENT9 *e,UINT *n) { (void)o; const D3DVERTEXELEMENT9 k[2]={{0,0,7,0,0,0},{0xFF,0,17,0,0,0}}; memcpy(e,k,sizeof k); *n=2; return 0; }
+static BYTE posType=7; static int IDirect3DVertexDeclaration9_GetDeclaration(Obj *o,D3DVERTEXELEMENT9 *e,UINT *n) { (void)o; const D3DVERTEXELEMENT9 k[2]={{0,0,posType,0,0,0},{0xFF,0,17,0,0,0}}; memcpy(e,k,sizeof k); *n=2; return 0; }
 static int locks; static int lockV(Obj *o,UINT at,UINT n,void **p) { CHECK(at+n<=(UINT)o->size); locks++; *p=o->data+at; return 0; }
 #define IDirect3DVertexBuffer9_Lock(o,a,n,p,f) lockV(o,a,n,p)
 static void IDirect3DVertexBuffer9_Unlock(Obj *o) { (void)o; locks--; }
@@ -94,13 +94,19 @@ int main(void) {
     /* House metres are free of the placement: x -0.4..0.8, height 7.3..7.9 in the world. The ledge was read once and marked. */
     PlMesh *m=pl.near_; CHECK(pl.nm==1 && m->parts==1 && m->held==1 && fabsf(m->frame.lo[2]-7.3f)<.01f && fabsf(m->frame.lo[0]+.4f)<.01f && fabsf(m->frame.hi[0]-.8f)<.01f);
     int marks=0; for(int t=0;t<4;t++) for(int y=0;y<PLH_N;y++) for(int k=0;k<PLH_N/8;k++) marks+=pl.bits[0][t][y][k]!=0; CHECK(marks>0 && m->map && m->built);
-    /* A house without a known hold, or with an unreadable one, stays whole. So does one behind a lost buffer. */
+    /* A house without a known hold, or with none that can be read, stays whole. So does one behind a lost buffer. */
     plRelease(); plInit(); for(int i=0;i<60;i++) { frameNo++; CHECK(ask(key,4,&on)==&plain && !on); }
-    pool=0; ready(); CHECK(ask(key,4,&on)==&plain && pl.near_[0].blind); pool=1;
+    pool=0; ready(); CHECK(ask(key,4,&on)==&plain && pl.near_[0].unread && !pl.near_[0].held); pool=1;
     plRelease(); plInit(); skinned=1; ready(); CHECK(!pl.near_[0].parts && ask(key,4,&on)==&plain); skinned=0;
+    /* After five seconds the log names the house and the reason, once. */
+    plRelease(); plInit(); for(int i=0;i<310;i++) { frameNo++; ask(key,4,&on); } CHECK(!strncmp(lastLog,"PLASTER whole=",14) && pl.near_[0].told); lastLog[0]=0; frameNo++; ask(key,4,&on); CHECK(!lastLog[0]);
+    plRelease(); plInit();
     /* An object standing elsewhere is no part of this house, one on its wall is. */
     ready(); D.s.vc[8][3]+=30; neighbour(); CHECK(pl.near_[0].parts==1); D.s.vc[8][3]-=30; D.s.vc[8][3]+=.2f; frameNo++; neighbour(); CHECK(pl.near_[0].parts==2 && pl.near_[0].held==1); D.s.vc[8][3]-=.2f;
     D.s.vc[8][3]=50; ready(); CHECK(ask(key,4,&on)==&holes && on);
+    /* A card in an unknown format on the same house is left out and does not stop the plaster. */
+    ready(); int parts=pl.near_[0].parts; posType=16; D.vb=ledgeV; frameNo++; plNeighbour(&D,(const DWORD[4]){1,2,3,4},0,0,4,3,1); posType=7; D.vb=wallV;
+    CHECK(pl.near_[0].parts==parts+1 && pl.near_[0].unread==1 && !pl.near_[0].blind && ask(key,4,&on)==&holes && on);
     /* Which layer: second, first, the only one. Other walls stay as they were. */
     const DWORD first[4]={1,2,0xe8cd95dau,0x5ac31a88u},one[4]={1,0xf3b755f5u,0,0},none[4]={1,2,3,4};
     CHECK(ask(first,4,&on)==&holes && on && wanted==11 && ask(one,1,&on)==&holes && on && wanted==11);
