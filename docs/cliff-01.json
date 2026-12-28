@@ -1,0 +1,877 @@
+{
+  "schema": 1,
+  "lab_only": true,
+  "release_pairs_added": 0,
+  "material": "cd433d35",
+  "reference": "fe54b8cd645589d3c71d5be5c258f3a541933841ee7176d4bed0c6d37777ba2d",
+  "solver": "a0384af76b7f2e2773b8e0ea26b16cb65b7363b304097d742e96eb39492b6f51",
+  "levels": [
+    {
+      "mip": 4,
+      "source_changes": 235,
+      "reverted": 120,
+      "seams": 0
+    },
+    {
+      "mip": 3,
+      "source_changes": 1974,
+      "reverted": 707,
+      "seams": 0
+    },
+    {
+      "mip": 2,
+      "source_changes": 11365,
+      "reverted": 2745,
+      "seams": 0
+    },
+    {
+      "mip": 1,
+      "source_changes": 53743,
+      "reverted": 5235,
+      "seams": 13
+    }
+  ],
+  "files": {
+    "cd433d35.tex": "4ed9284ea36546b5e972f9c7e71cdcfce443706e05058c6be1f1d1ccc15ff84a",
+    "8f3acbf7.tex": "5b35a555ff7c2dc8c38db7ea3a39a7974263089a0690bf4349892f9d979b8f14"
+  },
+  "changed_texels": 4216106,
+  "normal_identical": true,
+  "mip_zero_identical": true,
+  "summary": {
+    "near": {
+      "base": [
+        1050,
+        158792,
+        35
+      ],
+      "initial": [
+        1041,
+        153520,
+        35
+      ],
+      "filtered": [
+        1041,
+        153520,
+        35
+      ]
+    },
+    "mid": {
+      "base": [
+        2229,
+        336011,
+        36
+      ],
+      "initial": [
+        2188,
+        319635,
+        36
+      ],
+      "filtered": [
+        2213,
+        322255,
+        36
+      ]
+    },
+    "mip": {
+      "base": [
+        1742,
+        376755,
+        27
+      ],
+      "initial": [
+        1765,
+        369709,
+        27
+      ],
+      "filtered": [
+        1713,
+        371577,
+        27
+      ]
+    },
+    "all": {
+      "base": [
+        5021,
+        871558,
+        36
+      ],
+      "initial": [
+        4994,
+        842864,
+        36
+      ],
+      "filtered": [
+        4967,
+        847352,
+        36
+      ]
+    }
+  },
+  "lights": {
+    "main": {
+      "proof": {
+        "schema": 1,
+        "probes": 3072,
+        "rows": 9,
+        "inputs": "1c529a4bbebf7e40ae6e3a4d9f34b836b8ec7acb6b8589c33ce33a9115323d4d",
+        "shots": "7e8b799da9ccb55b3304082785322ddcf38f0d12c0afcf4ad85b8172563cfe80",
+        "motion": "fe4fe1706bc27c4cf15137d100845a8941dd5e678b4dc6922ab65f1705ad8197"
+      },
+      "program": "6e6d9b4d92a50ac6d5852f5e01e23efa6bc0480350f4d82f9e03c3602c28ee42"
+    },
+    "high": {
+      "proof": {
+        "schema": 1,
+        "probes": 3072,
+        "rows": 9,
+        "inputs": "81fa149c6bbb06ff7c26cde7f3884707a7fb467470eedbff60368cb70c6ec711",
+        "shots": "b37371f5e8798c767fc8b34857c905f617aa25e307e798ce16bfe9ad30b9c7e9",
+        "motion": "dc6dea171ebb374249274583e0803b5c4037b44a645b1a7da3f1f9ec317d9c38"
+      },
+      "program": "1a6ec52ec48186bf09dc3faa24369c9430d1f34e264b44bf1ac258f19e48f2f7"
+    },
+    "reverse": {
+      "proof": {
+        "schema": 1,
+        "probes": 3072,
+        "rows": 9,
+        "inputs": "ae6b92bc13259b85115ebfe99217a1acf9178f288d01fc8899fc69104ede7f5f",
+        "shots": "a13728b93c54f75b1c6f80957ba7e9b62bcaad819a37e4137b4ba32e11d0af81",
+        "motion": "05a4e3e77afded5c4ec77d9647e79c0e6dd513c930a1a7f37c48ab77f1669275"
+      },
+      "program": "0b36c84217ee77d284b2b3e7682fce81170ceb23d27cf5875f78cec4387be3d5"
+    }
+  },
+  "sweeps": [
+    {
+      "light": "main",
+      "view": "motion",
+      "path": "near",
+      "base": [
+        217,
+        19283,
+        26
+      ],
+      "initial": [
+        214,
+        18078,
+        26
+      ],
+      "filtered": [
+        214,
+        18078,
+        26
+      ],
+      "color": [
+        214,
+        18490,
+        26
+      ],
+      "added": 1,
+      "removed": 4
+    },
+    {
+      "light": "main",
+      "view": "motion",
+      "path": "mid",
+      "base": [
+        238,
+        27896,
+        32
+      ],
+      "initial": [
+        234,
+        26230,
+        32
+      ],
+      "filtered": [
+        234,
+        26301,
+        32
+      ],
+      "color": [
+        234,
+        26471,
+        32
+      ],
+      "added": 1,
+      "removed": 5
+    },
+    {
+      "light": "main",
+      "view": "motion",
+      "path": "mip",
+      "base": [
+        175,
+        53308,
+        23
+      ],
+      "initial": [
+        170,
+        54032,
+        23
+      ],
+      "filtered": [
+        170,
+        53961,
+        23
+      ],
+      "color": [
+        171,
+        52377,
+        23
+      ],
+      "added": 1,
+      "removed": 6
+    },
+    {
+      "light": "main",
+      "view": "cross",
+      "path": "near",
+      "base": [
+        173,
+        25612,
+        21
+      ],
+      "initial": [
+        172,
+        25071,
+        21
+      ],
+      "filtered": [
+        172,
+        25071,
+        21
+      ],
+      "color": [
+        172,
+        25130,
+        21
+      ],
+      "added": 0,
+      "removed": 1
+    },
+    {
+      "light": "main",
+      "view": "cross",
+      "path": "mid",
+      "base": [
+        304,
+        45366,
+        36
+      ],
+      "initial": [
+        301,
+        43102,
+        36
+      ],
+      "filtered": [
+        304,
+        43549,
+        36
+      ],
+      "color": [
+        300,
+        43776,
+        36
+      ],
+      "added": 3,
+      "removed": 3
+    },
+    {
+      "light": "main",
+      "view": "cross",
+      "path": "mip",
+      "base": [
+        45,
+        35394,
+        14
+      ],
+      "initial": [
+        37,
+        34047,
+        14
+      ],
+      "filtered": [
+        54,
+        34928,
+        14
+      ],
+      "color": [
+        55,
+        35645,
+        14
+      ],
+      "added": 10,
+      "removed": 1
+    },
+    {
+      "light": "main",
+      "view": "test",
+      "path": "near",
+      "base": [
+        4,
+        8009,
+        13
+      ],
+      "initial": [
+        4,
+        7994,
+        13
+      ],
+      "filtered": [
+        4,
+        7994,
+        13
+      ],
+      "color": [
+        4,
+        7952,
+        13
+      ],
+      "added": 0,
+      "removed": 0
+    },
+    {
+      "light": "main",
+      "view": "test",
+      "path": "mid",
+      "base": [
+        171,
+        28958,
+        21
+      ],
+      "initial": [
+        164,
+        27489,
+        21
+      ],
+      "filtered": [
+        167,
+        27778,
+        21
+      ],
+      "color": [
+        167,
+        27923,
+        21
+      ],
+      "added": 2,
+      "removed": 6
+    },
+    {
+      "light": "main",
+      "view": "test",
+      "path": "mip",
+      "base": [
+        585,
+        46577,
+        18
+      ],
+      "initial": [
+        655,
+        47063,
+        18
+      ],
+      "filtered": [
+        572,
+        46054,
+        18
+      ],
+      "color": [
+        585,
+        46121,
+        18
+      ],
+      "added": 0,
+      "removed": 13
+    },
+    {
+      "light": "high",
+      "view": "motion",
+      "path": "near",
+      "base": [
+        278,
+        24967,
+        35
+      ],
+      "initial": [
+        275,
+        23360,
+        35
+      ],
+      "filtered": [
+        275,
+        23360,
+        35
+      ],
+      "color": [
+        277,
+        23130,
+        35
+      ],
+      "added": 5,
+      "removed": 8
+    },
+    {
+      "light": "high",
+      "view": "motion",
+      "path": "mid",
+      "base": [
+        256,
+        35825,
+        30
+      ],
+      "initial": [
+        251,
+        33568,
+        30
+      ],
+      "filtered": [
+        252,
+        33650,
+        30
+      ],
+      "color": [
+        254,
+        33683,
+        30
+      ],
+      "added": 3,
+      "removed": 7
+    },
+    {
+      "light": "high",
+      "view": "motion",
+      "path": "mip",
+      "base": [
+        222,
+        44341,
+        23
+      ],
+      "initial": [
+        216,
+        40915,
+        23
+      ],
+      "filtered": [
+        215,
+        41068,
+        23
+      ],
+      "color": [
+        215,
+        40725,
+        23
+      ],
+      "added": 4,
+      "removed": 11
+    },
+    {
+      "light": "high",
+      "view": "cross",
+      "path": "near",
+      "base": [
+        239,
+        32043,
+        20
+      ],
+      "initial": [
+        237,
+        31217,
+        20
+      ],
+      "filtered": [
+        237,
+        31217,
+        20
+      ],
+      "color": [
+        236,
+        31199,
+        20
+      ],
+      "added": 1,
+      "removed": 3
+    },
+    {
+      "light": "high",
+      "view": "cross",
+      "path": "mid",
+      "base": [
+        494,
+        65612,
+        34
+      ],
+      "initial": [
+        479,
+        62739,
+        34
+      ],
+      "filtered": [
+        491,
+        63425,
+        34
+      ],
+      "color": [
+        485,
+        63332,
+        34
+      ],
+      "added": 7,
+      "removed": 10
+    },
+    {
+      "light": "high",
+      "view": "cross",
+      "path": "mip",
+      "base": [
+        28,
+        34612,
+        12
+      ],
+      "initial": [
+        28,
+        33182,
+        12
+      ],
+      "filtered": [
+        28,
+        33975,
+        12
+      ],
+      "color": [
+        28,
+        34251,
+        12
+      ],
+      "added": 0,
+      "removed": 0
+    },
+    {
+      "light": "high",
+      "view": "test",
+      "path": "near",
+      "base": [
+        16,
+        12102,
+        16
+      ],
+      "initial": [
+        16,
+        12078,
+        16
+      ],
+      "filtered": [
+        16,
+        12078,
+        16
+      ],
+      "color": [
+        16,
+        12042,
+        16
+      ],
+      "added": 0,
+      "removed": 0
+    },
+    {
+      "light": "high",
+      "view": "test",
+      "path": "mid",
+      "base": [
+        363,
+        43637,
+        29
+      ],
+      "initial": [
+        359,
+        41794,
+        29
+      ],
+      "filtered": [
+        363,
+        42223,
+        29
+      ],
+      "color": [
+        360,
+        42349,
+        29
+      ],
+      "added": 3,
+      "removed": 3
+    },
+    {
+      "light": "high",
+      "view": "test",
+      "path": "mip",
+      "base": [
+        98,
+        38001,
+        14
+      ],
+      "initial": [
+        97,
+        37786,
+        14
+      ],
+      "filtered": [
+        97,
+        37860,
+        14
+      ],
+      "color": [
+        97,
+        37911,
+        14
+      ],
+      "added": 0,
+      "removed": 1
+    },
+    {
+      "light": "reverse",
+      "view": "motion",
+      "path": "near",
+      "base": [
+        37,
+        10998,
+        22
+      ],
+      "initial": [
+        37,
+        10473,
+        22
+      ],
+      "filtered": [
+        37,
+        10473,
+        22
+      ],
+      "color": [
+        39,
+        10779,
+        22
+      ],
+      "added": 1,
+      "removed": 1
+    },
+    {
+      "light": "reverse",
+      "view": "motion",
+      "path": "mid",
+      "base": [
+        36,
+        18648,
+        17
+      ],
+      "initial": [
+        34,
+        17347,
+        17
+      ],
+      "filtered": [
+        35,
+        17408,
+        17
+      ],
+      "color": [
+        35,
+        17702,
+        17
+      ],
+      "added": 0,
+      "removed": 1
+    },
+    {
+      "light": "reverse",
+      "view": "motion",
+      "path": "mip",
+      "base": [
+        94,
+        48472,
+        27
+      ],
+      "initial": [
+        96,
+        47561,
+        27
+      ],
+      "filtered": [
+        96,
+        47686,
+        27
+      ],
+      "color": [
+        94,
+        46330,
+        27
+      ],
+      "added": 2,
+      "removed": 0
+    },
+    {
+      "light": "reverse",
+      "view": "cross",
+      "path": "near",
+      "base": [
+        72,
+        14788,
+        19
+      ],
+      "initial": [
+        72,
+        14340,
+        19
+      ],
+      "filtered": [
+        72,
+        14340,
+        19
+      ],
+      "color": [
+        72,
+        14423,
+        19
+      ],
+      "added": 0,
+      "removed": 0
+    },
+    {
+      "light": "reverse",
+      "view": "cross",
+      "path": "mid",
+      "base": [
+        187,
+        41802,
+        22
+      ],
+      "initial": [
+        187,
+        40016,
+        22
+      ],
+      "filtered": [
+        187,
+        40369,
+        22
+      ],
+      "color": [
+        187,
+        40599,
+        22
+      ],
+      "added": 2,
+      "removed": 2
+    },
+    {
+      "light": "reverse",
+      "view": "cross",
+      "path": "mip",
+      "base": [
+        64,
+        28424,
+        13
+      ],
+      "initial": [
+        64,
+        27652,
+        13
+      ],
+      "filtered": [
+        57,
+        27707,
+        13
+      ],
+      "color": [
+        61,
+        28493,
+        13
+      ],
+      "added": 0,
+      "removed": 7
+    },
+    {
+      "light": "reverse",
+      "view": "test",
+      "path": "near",
+      "base": [
+        14,
+        10990,
+        12
+      ],
+      "initial": [
+        14,
+        10909,
+        12
+      ],
+      "filtered": [
+        14,
+        10909,
+        12
+      ],
+      "color": [
+        14,
+        10943,
+        12
+      ],
+      "added": 0,
+      "removed": 0
+    },
+    {
+      "light": "reverse",
+      "view": "test",
+      "path": "mid",
+      "base": [
+        180,
+        28267,
+        33
+      ],
+      "initial": [
+        179,
+        27350,
+        33
+      ],
+      "filtered": [
+        180,
+        27552,
+        33
+      ],
+      "color": [
+        179,
+        27779,
+        33
+      ],
+      "added": 1,
+      "removed": 1
+    },
+    {
+      "light": "reverse",
+      "view": "test",
+      "path": "mip",
+      "base": [
+        431,
+        47626,
+        18
+      ],
+      "initial": [
+        402,
+        47471,
+        18
+      ],
+      "filtered": [
+        424,
+        48338,
+        18
+      ],
+      "color": [
+        431,
+        48343,
+        18
+      ],
+      "added": 1,
+      "removed": 8
+    }
+  ]
+}

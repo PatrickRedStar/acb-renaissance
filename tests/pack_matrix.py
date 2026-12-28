@@ -134,6 +134,18 @@ if __name__=='__main__':
     if sys.argv[1:2] == ['light']:
         from mix_light import main as light_main
         light_main(sys.argv[2:])
+    elif sys.argv[1:2] == ['atlas-mix']:
+        from atlas_mix import main as atlas_mix_main
+        atlas_mix_main(sys.argv[2:])
+    elif sys.argv[1:2] == ['chart']:
+        from cliff_sweep import main as chart_main
+        chart_main(sys.argv[2:])
+    elif sys.argv[1:2] == ['cliff']:
+        from cliff_lab import main as cliff_main
+        cliff_main(sys.argv[2:])
+    elif sys.argv[1:2] == ['metal']:
+        from metal_lab import main as metal_main
+        metal_main(sys.argv[2:])
     elif sys.argv[1:2] == ['mix']:
         from mix_matrix import main as mix_main
         mix_main(sys.argv[2:])

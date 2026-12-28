@@ -42,6 +42,10 @@ python3 -B tests/test_material_queue.py
 python3 -B tests/test_architecture_queue.py
 python3 -B tests/test_material_batch.py
 python3 -B tests/test_atlas.py
+python3 -B tests/test_atlas_mix.py
+python3 -B tests/test_metal.py
+clang++ -std=c++17 -Wall -Wextra -Werror -fsanitize=address,undefined -fno-sanitize-recover=all -O1 tests/cliff.cpp -o "$T/cliff"
+"$T/cliff"
 clang++ -std=c++17 -Wall -Wextra -Werror -fsanitize=address,undefined -fno-sanitize-recover=all -O1 tests/atlas.cpp -o "$T/atlas"
 "$T/atlas"
 python3 -B tests/test_contour_batch.py

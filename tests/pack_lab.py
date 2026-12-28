@@ -58,7 +58,7 @@ def require(condition, message):
         raise ValueError(message)
 
 
-def shader(folder, stage, source):
+def shader(folder, stage, source, *, dual=False):
     code = subprocess.run(['vkd3d-compiler', '-x', 'hlsl', '-p', stage + '_3_0',
                            '-b', 'd3dbc', '-o', '-'], cwd=folder, input=source.encode(),
                           stdout=subprocess.PIPE, check=True).stdout
@@ -68,7 +68,12 @@ def shader(folder, stage, source):
     if stage == 'ps':
         asm = subprocess.run(['vkd3d-compiler', '-x', 'd3dbc', '-b', 'd3d-asm', '-o', '-'],
                              cwd=folder, input=code, stdout=subprocess.PIPE, check=True).stdout
-        require(asm.count(b'texldl ') == 2, 'Expected two explicit mip samples')
+        if dual:
+            samples = re.findall(rb'^texld .*?, s(\d+)$', asm, re.M)
+            require(sorted(samples) == [b'0', b'0', b'1'] and asm.count(b'texld') == 3,
+                    'Expected two projected normal samples and one color with implicit LOD')
+        else:
+            require(asm.count(b'texldl ') == 2, 'Expected two explicit mip samples')
     return 'static const DWORD %s_code[] = {%s};\n' % (
         stage, ','.join('0x%08x' % word for word in words))
 
@@ -141,7 +146,11 @@ def lighting(direction):
     return defines, PS.replace(pattern, 'float3('+text+')')
 
 
-def prepare(base, overlay, out, pairs, inventory, *, mix=False, direction=None):
+METAL_FILES = ('pack_gpu.c', 'pack_lab.py', 'motion_metric.h', 'metal_motion.h', 'metal.hlsl')
+
+
+def prepare(base, overlay, out, pairs, inventory, *, mix=False, direction=None, metal=False):
+    require(not metal or (not mix and pairs == ['e8a3f3e4:efd0a900']), 'Wrong metal fixture')
     require(not out.exists() and not out.is_symlink(), 'Choose a new private lab directory')
     require(all(p.is_dir() and not p.is_symlink() for p in (base, overlay)), 'Invalid inputs')
     base, overlay, out = base.resolve(), overlay.resolve(), out.resolve()
@@ -175,13 +184,18 @@ def prepare(base, overlay, out, pairs, inventory, *, mix=False, direction=None):
         (folder / 'overlay_layer.h').write_bytes(loader)
         sun, pixel = lighting(direction)
         shaders = sun + shader(folder, 'vs', VS) + shader(folder, 'ps', pixel)
+        if metal:
+            code = shader(folder, 'ps', (HERE/'metal.hlsl').read_text(), dual=True)
+            shaders += code.replace('ps_code', 'metal_code')
         (folder / 'fixture.h').write_text('#define SIDE %d\n' % SIDE + shaders
             + 'static const Pair cases[] = {\n' + '\n'.join(init) + '\n};\n')
         (folder / 'gfx_auto.txt').write_text('gfx_roma01.dll\n')
         for script in ('run.sh', 'launch.sh'):
             shutil.copyfile(HERE / script, folder / script)
         env = dict(os.environ, TMPDIR=str(folder), TMP=str(folder), TEMP=str(folder))
-        flags = ['-DMATERIAL_MIX', '-Wl,--no-insert-timestamp'] if mix else []
+        flags = []
+        if mix or metal:
+            flags = ['-DMATERIAL_MIX' if mix else '-DMATERIAL_METAL', '-Wl,--no-insert-timestamp']
         subprocess.run(['i686-w64-mingw32-gcc', '-std=c11', '-O2', '-Wall', '-Wextra', '-Werror', *flags,
                         '-static-libgcc', '-I.', str(HERE / 'pack_gpu.c'), '-o', 'pack.exe',
                         '-ld3d9', '-luser32', '-lm'], cwd=folder, env=env, check=True)
@@ -193,6 +207,9 @@ def prepare(base, overlay, out, pairs, inventory, *, mix=False, direction=None):
         if mix:
             manifest['mix'] = {name:digest((HERE/name).read_bytes())
                                for name in ('pack_gpu.c','motion_metric.h','mix_motion.h','pack_lab.py')}
+            manifest['fixture_sha256'] = digest((folder/'fixture.h').read_bytes())
+        if metal:
+            manifest['metal'] = {name:digest((HERE/name).read_bytes()) for name in METAL_FILES}
             manifest['fixture_sha256'] = digest((folder/'fixture.h').read_bytes())
         (folder / 'inputs.json').write_text(json.dumps(manifest, indent=2) + '\n')
         # Publish no links to the originals. The isolated launcher only sees this copy.

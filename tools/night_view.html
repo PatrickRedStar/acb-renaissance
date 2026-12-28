@@ -35,6 +35,9 @@ footer{padding-top:12px;border-top:1px solid #5b6157}
 summary{cursor:pointer;color:#ecd1a3;padding:10px 0}
 details{border-top:1px solid #444d42}
 @media(max-width:580px){body{padding-top:18px}.metric div{flex-basis:142px}.metric div:first-child{flex-basis:100%}section{gap:12px}td{font-size:.9rem}}
+.tilegrid{display:grid;grid-template-columns:repeat(8,1fr);gap:2px;font:clamp(10px,1vw,13px)/1.4 ui-monospace,monospace;text-align:center}
+.tilegrid span{background:#242b28;padding:8px 0}.tilegrid .new{background:#1d3732}.tilegrid .old{background:#462e20}
+.edge.cliffs{grid-template-columns:repeat(auto-fit,minmax(min(345px,100%),1fr))}
 </style></head>
 <body>
 <header><b>BROTHERHOOD &nbsp; / &nbsp; ROME 01</b><time>@@stamp@@</time></header>
@@ -67,6 +70,12 @@ details{border-top:1px solid #444d42}
 <article><table><thead><tr><th>Тест</th><th>До</th><th>После</th><th>Разница</th></tr></thead><tbody>@@pulses@@</tbody></table>
 <p>Использованы одни и те же моменты при 30, 60 и 144 кадрах/с. Все возвраты на 16 уровней пришлись на близкие источники. В городе результат пока не проверен.</p></article>
 </section>
+<h2>Как меняется поверхность при удалении камеры</h2>
+<p>Проверил всю скалу при четырёх направлениях света. На стенде число коротких возвратов яркости снизилось с <strong>@@whole_before@@ до @@whole_after@@</strong>. На @@whole_worse@@ из 128 участков стало хуже. Дополнительный фильтр помог на отдельных фрагментах, но дал @@whole_extra@@ возвратов на всей карте. Оставил первую обработку в лаборатории.</p>
+<details><summary>Посмотреть, где стало лучше и хуже</summary>
+<p>Каждая ячейка охватывает 512 × 512 текселей. Зелёный показывает снижение числа возвратов, оранжевый — рост. Сравнение первой обработки с исходной картой. Изменяется уровень детализации при неподвижных координатах. Это проверка материала без игровой сцены.</p>
+<div class="edge cliffs">@@cliffgrid@@</div></details>
+<p>На металлической крыше свет зависит сразу от двух участков карты рельефа. При разных смещениях и поворотах число возвратов выросло в @@metal_worse@@ из @@metal_tests@@ сравнений. Для проверки в городе нужны значения смещений из самой игры.</p>
 <h2>Свет у края стены</h2>
 <p>На стенде край стены заслоняет источник с 32 направлений. Чем ниже линия, тем меньше самый резкий скачок яркости частиц за шаг. <span class="old">Раньше</span> четыре пробы глубины оставались на месте. <span class="new">Теперь</span> они распределены по каждой частице. На горизонтальной оси угол. Три линии сетки снизу вверх соответствуют 0, 2 000 и 4 000 единицам суммы RGB.</p>
 <details open><summary>Ближний свет</summary><div class="edge">@@edge@@</div></details>

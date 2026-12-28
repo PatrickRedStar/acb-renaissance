@@ -268,6 +268,8 @@ static void preview(DWORD key) {
 enum { MSIDE=256, MAREA=MSIDE*MSIDE, MEASURED=3*MAREA };
 #ifdef MATERIAL_MIX
 #include "mix_motion.h"
+#elif defined(MATERIAL_METAL)
+#include "metal_motion.h"
 #else
 static void run_motion(Pair pair, Map maps[2][2], FILE *report,int cross) {
     static const char *names[]={"near","mid","mip"};
@@ -388,6 +390,9 @@ static void exercise(Pair pair, FILE *log, FILE *motion,FILE *cross) {
 #ifdef MATERIAL_MIX
     (void)motion; (void)cross;
     run_mix(pair,maps);
+#elif defined(MATERIAL_METAL)
+    (void)motion; (void)cross;
+    run_metal(pair,maps);
 #else
     run_motion(pair,maps,motion,0);
     run_motion(pair,maps,cross,1);

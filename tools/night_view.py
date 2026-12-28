@@ -126,6 +126,37 @@ def staging_view(stream):
             f'<div class="edge loads">{"".join(cells)}</div></details>')
 
 
+def chart_grid(chart):
+    groups=chart['lights']
+    labels=dict(main='Боковой свет',high='Верхний свет',reverse='Встречный свет',oblique='Косой свет')
+    if set(groups)!=set(labels) or chart['chart']!=[4096,2048]:
+        raise ValueError('Different cliff grid')
+    pieces=[]
+    totals=[0,0,0]
+    for name,title in labels.items():
+        rows=groups[name]['count_grid']
+        if len(rows)!=32 or any(len(r)!=3 or any(type(n)!=int or not 0<=n<=7*512**2 for n in r) for r in rows):
+            raise ValueError('Missing cliff tiles')
+        for k,key in enumerate(('base','initial','filtered')):
+            value=sum(r[k] for r in rows)
+            if value!=groups[name]['summary'][key][0]:
+                raise ValueError('Cliff tile counts do not match')
+            totals[k]+=value
+        cells=[]
+        for i,(base,trial,_) in enumerate(rows):
+            d=trial-base
+            tag='new' if d<0 else 'old' if d>0 else ''
+            hint=f'Ряд {1+i//8}, столбец {1+i%8}. Было {num(base)}, стало {num(trial)}'
+            label=f'{d:+d}'.replace('-', '−') if d else '0'
+            cells.append(f'<span class="{tag}" title="{hint}" aria-label="{hint}">{label}</span>')
+        change=sum(r[1]-r[0] for r in rows)
+        pieces.append(f'<figure><h3>{title}<b>{num(change).replace("-", "−")}</b></h3>'
+                      f'<div class="tilegrid">{"".join(cells)}</div></figure>')
+    if totals!=[chart['combined'][key][0] for key in ('base','initial','filtered')]:
+        raise ValueError('Cliff total mismatch')
+    return ''.join(pieces)
+
+
 def render(where,bundle):
     bench=latest('bench')
     mesh=latest('mesh-time')
@@ -190,6 +221,15 @@ def render(where,bundle):
             and all(atlas['atlas'][k]==sha(ROOT/'tools'/k) for k in ('atlas_rules.py','atlas_surface.cpp'))
             and data('atlas-rebuild')['identical_files']==atlas['files']):
         raise ValueError('Different atlas comparison or rebuild')
+    chart,cliff,metal,mixed=map(latest,('cliff-sweep','cliff','metal','atlas-mix'))
+    if not (all(r['lab_only'] and r['release_pairs_added']==0 for r in (chart,cliff,metal,mixed))
+            and chart['reference']==sha(ROOT/'docs/cliff-01.json')
+            and chart['fixture']==sha(ROOT/'tests/cliff_sweep.h')
+            and cliff['solver']==sha(ROOT/'tools/cliff_lod.cpp')
+            and cliff['reference']==sha(ROOT/'docs/atlas-mix-01.json')
+            and metal['reference']==mixed['reference'] and not any(metal['tail']['changed'])
+            and not metal['archive']['live_constants'] and len(metal['sweeps'])==48):
+        raise ValueError('Different atlas motion studies')
     links=[('atlas','Сравнить материалы под тремя углами света'),
            ('film','Сравнить отражения при движении камеры'),
            ('courses','Сравнить ряды черепицы при скользящем свете'),
@@ -252,7 +292,13 @@ def render(where,bundle):
     arguments['point_before'],arguments['point_after']=map(num,totals['aba16'][:2])
     arguments['point_rgb']=f"{100*totals['rgb'][2]/totals['rgb'][0]:+.3f}".replace('.',',')
     arguments['point_cases']=totals['cases']
-    plots=dict(edge=edge_plot(edge,4),far=edge_plot(edge,8),
+    counts=chart['combined']
+    arguments.update(whole_before=num(counts['base'][0]),whole_after=num(counts['initial'][0]),
+                     whole_extra=num(counts['filtered'][0]),whole_worse=sum(
+                         r[1]>r[0] for g in chart['lights'].values() for r in g['count_grid']),
+                     metal_worse=sum(r['stats'][3][0]>r['stats'][0][0] for r in metal['sweeps']),
+                     metal_tests=metal['active']['rows'])
+    plots=dict(cliffgrid=chart_grid(chart),edge=edge_plot(edge,4),far=edge_plot(edge,8),
                phase=edge_plot(second,4),distant=edge_plot(second,8))
     html=dict(rows=rows,grid=grid,pulses=pulse_table(points),tones=tone_rows(bundle),
               newtones=tone_rows(bundle,'coarse'),load_chart=staging_view(stream),**plots)
