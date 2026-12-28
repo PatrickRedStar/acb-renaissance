@@ -60,6 +60,8 @@ def build(out,layers,version=DEFAULT,sweep=False):
     if 'pools' in layers:
         trial['additional'].update({name:hd[name] for name in (
             '09300ea9.tex','f0b2b110.tex','aea32aa1.tex','2024434d.tex')})
+    if 'houses' in layers:
+        trial['additional'].update({name:hd[name] for name in ('1bb4e1c3.tex','b702a80c.tex')})
     if 'props' in layers:
         table=(ROOT/'next/props/props_d9.h').read_text().split('prTex[PR_TEX] = {',1)[1].split('}',1)[0]
         trial['additional'].update({k+'.tex':hd[k+'.tex'] for k in re.findall('0x([0-9a-f]{8})u',table)})

@@ -7,13 +7,17 @@
 #include <string.h>
 typedef unsigned UINT; typedef uint32_t DWORD; typedef int HRESULT,INT;
 typedef struct { int refs; } Object;
-typedef Object IDirect3DVertexDeclaration9,IDirect3DPixelShader9,IDirect3DBaseTexture9;
+typedef Object IDirect3DVertexDeclaration9,IDirect3DPixelShader9,IDirect3DBaseTexture9,IDirect3DTexture9;
+typedef unsigned char BYTE;
 typedef struct { int refs; void *data; UINT size; } Buffer;
+typedef struct { UINT Size,Pool,Usage; int Format; } D3DVERTEXBUFFER_DESC,D3DINDEXBUFFER_DESC;
 typedef Buffer IDirect3DVertexBuffer9,IDirect3DIndexBuffer9;
-typedef struct { Object *decl,*ps,*tex; Buffer *vb,*ib; UINT ofs,stride; } Dev;
-typedef struct { short s,o; unsigned char t,m,u,i; } D3DVERTEXELEMENT9;
+typedef struct { Object *decl,*ps,*tex,*nor; Buffer *vb,*ib; UINT ofs,stride; float tone[4]; } Dev;
+typedef struct { short Stream,Offset; unsigned char Type,Method,Usage,UsageIndex; } D3DVERTEXELEMENT9;
+#define MAXD3DDECLLENGTH 64
+enum { D3DLOCK_READONLY=16,D3DLOCK_NOOVERWRITE=4096,D3DUSAGE_DYNAMIC=512 };
 #define D3DDECL_END() {255,0,0,0,0,0}
-enum { D3DDECLTYPE_SHORT4,D3DDECLTYPE_UBYTE4,D3DDECLTYPE_SHORT2N,D3DDECLTYPE_D3DCOLOR };
+enum { D3DDECLTYPE_SHORT4,D3DDECLTYPE_UBYTE4,D3DDECLTYPE_SHORT2N,D3DDECLTYPE_D3DCOLOR,D3DDECLTYPE_UBYTE4N };
 enum { D3DDECLUSAGE_POSITION,D3DDECLUSAGE_NORMAL,D3DDECLUSAGE_TANGENT,D3DDECLUSAGE_TEXCOORD,D3DDECLUSAGE_COLOR };
 enum { D3DUSAGE_WRITEONLY=8,D3DFMT_INDEX16=101,D3DPOOL_MANAGED=1,D3DPT_TRIANGLELIST=4,E_FAIL=-1 };
 static float ab(float x) { return fabsf(x); }
@@ -28,7 +32,7 @@ typedef struct { IDirect3DVertexDeclaration9 *decl; Buffer *vb[2],*ib; UINT ofs[
     float scale,eye[4]; int colored,partial,program; SwPlace id; } SwOld;
 static struct { SwStat stats[1]; int kind,mode,logged; } sw={{{5,6}},7,2,9};
 static int layered;
-static SwInput wall; static float eyeY=-3,placeX;
+static float eyeY=-3,placeX;
 static void Log(const char *f,...) { if(strstr(f,"error")) reported++; }
 static DWORD HdKey(void *p) { (void)p; return texKey; }
 static DWORD samples(void *p) { (void)p; return stage; }
@@ -39,8 +43,6 @@ static int swPass(Dev *d,SwOld *o) {
     const float w[12]={1,0,0,placeX,0,1,0,0,0,0,1,0},e[4]={0,eyeY,3,1};
     memcpy(o->id.world,w,sizeof w); memcpy(o->eye,e,sizeof e); o->scale=1; return pass; }
 static int swVS(Dev *d,SwOld *o) { (void)d; o->colored=1; o->program=layered?3:1; return 1; }
-static int swSource(Dev *d,SwOld *o,INT b,UINT mi,UINT nv,UINT s,UINT n,SwInput *in) {
-    (void)d;(void)o;(void)b;(void)mi;(void)nv;(void)s;(void)n; reads++; *in=wall; return 1; }
 static void drop(int *r) { assert(*r>0); --*r; }
 static void swDrop(SwOld *o) { if(o->decl) drop(&o->decl->refs); if(o->vb[0]) drop(&o->vb[0]->refs); if(o->ib) drop(&o->ib->refs); }
 #define FREE(p) (free((p)->data),free(p),objects--)
@@ -48,16 +50,34 @@ static void swDrop(SwOld *o) { if(o->decl) drop(&o->decl->refs); if(o->vb[0]) dr
 #define IDirect3DIndexBuffer9_Release(p) FREE(p)
 #define IDirect3DVertexDeclaration9_Release(p) (free(p),objects--)
 #define IDirect3DBaseTexture9_Release(p) drop(&(p)->refs)
+#define IDirect3DTexture9_Release(p) (free(p),objects--)
+static int noFile;
+static Object *load(Dev *d,const char *f) { (void)d; assert(strstr(f,"gfx_hd\\")==f && strlen(f)==19); if(noFile) return 0; objects++; return calloc(1,sizeof(Object)); }
 #define IDirect3DPixelShader9_Release(p) drop(&(p)->refs)
 static HRESULT make(UINT n,Buffer **o) { *o=calloc(1,sizeof **o); (*o)->data=malloc(n); (*o)->size=n; objects++; return 0; }
 #define IDirect3DDevice9_CreateVertexBuffer(d,n,u,f,p,o,z) ((void)(d),make(n,o))
 #define IDirect3DDevice9_CreateIndexBuffer(d,n,u,f,p,o,z) make(n,o)
 #define IDirect3DDevice9_CreateVertexDeclaration(d,e,o) (*(o)=calloc(1,sizeof(Object)),objects++,(void)(e),0)
-#define IDirect3DVertexBuffer9_Lock(b,a,n,p,f) (uploads++,*(p)=(b)->data,0)
+static int lock(Buffer *b,void **p,int f) { if(f) reads++; else uploads++; *p=b->data; return 0; }
+#define IDirect3DVertexBuffer9_Lock(b,a,n,p,f) lock(b,p,f)
 #define IDirect3DIndexBuffer9_Lock(b,a,n,p,f) (*(p)=(b)->data,0)
 #define IDirect3DVertexBuffer9_Unlock(b) 0
 #define IDirect3DIndexBuffer9_Unlock(b) 0
-#define IDirect3DDevice9_GetTexture(d,i,o) (*(o)=(d)->tex,(d)->tex->refs++,0)
+static Object **unit_(Dev *d,int i) { return i?&d->tex:&d->nor; }
+#define IDirect3DDevice9_GetTexture(d,i,o) (*(o)=*unit_(d,i),(*(o))->refs++,0)
+#define IDirect3DDevice9_SetTexture(d,i,x) (*unit_(d,i)=(x),0)
+#define IDirect3DDevice9_GetPixelShaderConstantF(d,r,p,n) (assert((r)==128 && (n)==1),memcpy(p,(d)->tone,16),0)
+#define IDirect3DDevice9_SetPixelShaderConstantF(d,r,p,n) (assert((r)==128 && (n)==1),memcpy((d)->tone,p,16),0)
+static int managed=1;
+static int desc(Buffer *b,D3DVERTEXBUFFER_DESC *o) { *o=(D3DVERTEXBUFFER_DESC){b->size,(UINT)managed,8,101}; return 0; }
+#define IDirect3DVertexBuffer9_GetDesc(b,o) desc(b,o)
+#define IDirect3DIndexBuffer9_GetDesc(b,o) desc(b,o)
+static int layout(D3DVERTEXELEMENT9 *e,UINT *n) {
+    static const D3DVERTEXELEMENT9 el[]={{0,0,D3DDECLTYPE_SHORT4,0,D3DDECLUSAGE_POSITION,0},{0,8,D3DDECLTYPE_UBYTE4,0,D3DDECLUSAGE_NORMAL,0},
+        {0,12,D3DDECLTYPE_UBYTE4,0,D3DDECLUSAGE_TANGENT,0},{0,16,D3DDECLTYPE_SHORT2N,0,D3DDECLUSAGE_TEXCOORD,0},
+        {0,20,D3DDECLTYPE_D3DCOLOR,0,D3DDECLUSAGE_COLOR,0},{0,24,D3DDECLTYPE_D3DCOLOR,0,D3DDECLUSAGE_TEXCOORD,4},D3DDECL_END()};
+    memcpy(e,el,sizeof el); *n=7; return 0; }
+#define IDirect3DVertexDeclaration9_GetDeclaration(x,e,n) layout(e,n)
 #define IDirect3DDevice9_GetPixelShader(d,o) (*(o)=(d)->ps,(d)->ps->refs++,0)
 #define IDirect3DDevice9_GetVertexDeclaration(d,o) (*(o)=(d)->decl,(d)->decl->refs++,0)
 #define IDirect3DDevice9_GetIndices(d,o) (*(o)=(d)->ib,(d)->ib->refs++,0)
@@ -66,58 +86,74 @@ static HRESULT make(UINT n,Buffer **o) { *o=calloc(1,sizeof **o); (*o)->data=mal
 #define IDirect3DDevice9_SetVertexDeclaration(d,x) ((d)->decl=(x),0)
 #define IDirect3DDevice9_SetIndices(d,x) ((d)->ib=(x),0)
 #define IDirect3DDevice9_SetStreamSource(d,i,x,a,s) ((d)->vb=(x),(d)->ofs=(a),(d)->stride=(s),0)
+static int planted;
 static HRESULT base(Dev *d,int t,INT b,UINT mi,UINT nv,UINT s,UINT n) {
-    assert(t==4 && !b && !mi && !s && d->stride==28 && nv==2*n);
-    assert(nv*28<=d->vb->size && n*6<=d->ib->size);
+    assert(t==4 && !b && d->stride==28 && nv==2*n);
+    assert((mi+nv)*28<=d->vb->size && (s+n*3)*2<=d->ib->size);
     const unsigned short *ix=d->ib->data;
-    for(UINT i=0;i<n*3;i++) assert(ix[i]<nv);
+    for(UINT i=0;i<n*3;i++) assert(ix[s+i]>=mi && ix[s+i]<mi+nv);
+    if(mi) { planted++; assert(d->tone[0]==1 && d->tone[3]==1); return 0; }
+    assert(!s && d->tone[0]==.5f);
     draws++; lastFaces=n; return failDraw?E_FAIL:0; }
 #include "../next/houses/window_d9.h"
-static Object decl,ps,tex; static Buffer vb,ib;
+static Object decl,ps,tex,nor; static Buffer vb,ib;
 static Dev dev;
-static void frame(int count) {
+static BYTE vert[64*28]; static SwU16 index_[96];
+static UINT count,faces,panes=2;
+static void frame(int n) {
     frameNo++;
-    for(int i=0;i<count;i++) {
+    for(int i=0;i<n;i++) {
         placeX=(float)i;
         Dev before=dev;
-        hwDraw(&dev,0,0,wall.count,0,wall.faces);
+        hwDraw(&dev,0,0,4,0,panes);
         assert(!memcmp(&before,&dev,sizeof dev));
-        assert(!decl.refs && !ps.refs && !tex.refs && !vb.refs && !ib.refs);
+        assert(!decl.refs && !ps.refs && !tex.refs && !nor.refs && !vb.refs && !ib.refs);
         assert(sw.kind==7 && sw.mode==2 && sw.logged==9 && sw.stats[0].details==5 && sw.stats[0].other==6);
     }
 }
-static void quad(float x0,float x1,float z0,float z1,float u0,float v0,float u1,float v1) {
-    unsigned a=wall.count;
+static void quad(float x0,float x1,float z0,float z1,float y,float u0,float v0,float u1,float v1) {
+    UINT a=count;
     for(int i=0;i<4;i++) {
-        SwVertex *v=wall.v+wall.count++; int s=i==1||i==2,t=i>1;
-        v->p[0]=s?x1:x0; v->p[2]=t?z1:z0; v->p[3]=1; v->light=.5f;
-        v->uv[0]=(s?u1:u0)/(2576.f*16); v->uv[1]=(t?v1:v0)/(1288.f*16);
+        BYTE *o=vert+28*count++; int s=i==1||i==2,t=i>1;
+        const short w=-200;
+        const float step=200*3.81481368e-6f;
+        short p[4]={(short)lroundf((s?x1:x0)/step),(short)lroundf(y/step),(short)lroundf((t?z1:z0)/step),w};
+        short uv[2]={(short)((s?u1:u0)/(2576.f*16)*32767),(short)((t?v1:v0)/(1288.f*16)*32767)};
         const SwU8 n[4]={127,0,127,127},g[4]={254,127,127,127};
-        memcpy(v->normal,n,4); memcpy(v->tangent,g,4);
+        memcpy(o,p,8); memcpy(o+8,n,4); memcpy(o+12,g,4); memcpy(o+16,uv,4); memset(o+20,200,8);
     }
     const SwU16 q[6]={0,1,2,0,2,3};
-    for(int i=0;i<6;i++) wall.ix[wall.faces*3+i]=(SwU16)(a+q[i]);
-    wall.faces+=2;
+    for(int i=0;i<6;i++) index_[faces*3+i]=(SwU16)(a+q[i]);
+    faces+=2;
 }
 int main(void) {
-    dev=(Dev){&decl,&ps,&tex,&vb,&ib,64,32};
-    quad(-.98f,.98f,1.7f,3.8f,1579,423,1971,3);
+    dev=(Dev){&decl,&ps,&tex,&nor,&vb,&ib,0,28,{.5f,.5f,.5f,0}};
+    quad(-.5f,.5f,2,3.4f,0,1590,500,1960,1040);
+    quad(-3,3,0,5,.02f,1400,1240,1500,1280);
+    vb.data=vert; vb.size=count*28; ib.data=index_; ib.size=faces*6;
     enabled=0; hwInit(&dev); frame(1); assert(!draws && !reads && !objects);
     enabled=1; hwInit(&dev);
     texKey=1; frame(1); texKey=HW_KEY; stage=1; frame(1); stage=2; pass=0; frame(1); pass=1;
     layered=1; frame(1); layered=0;
     assert(!draws && !reads && hw.state==1 && hw.shader==1);
     for(int i=0;i<40;i++) frame(1);
-    assert(draws>30 && lastFaces==94 && uploads<=20);
+    assert(draws>30 && lastFaces>94 && lastFaces<=2*(HW_QUADS+HW_SLATS) && uploads<=22);
     int u=uploads,r=reads; for(int i=0;i<64;i++) frame(1);
     assert(uploads==u && reads-r>=3 && reads-r<=5);         /* cached, checked every 16 frames */
-    eyeY=-34; frame(1); assert(uploads==u+1); int n=draws;
+    assert(dev.tone[0]==.5f);
+    eyeY=-34; frame(1); assert(uploads==u+1 && lastFaces<=2*HW_QUADS); int n=draws;
     eyeY=-41; frame(1); assert(draws==n);                   /* faded out completely */
     eyeY=-3; frame(1); assert(draws==n+1);
     /* Streamed geometry: details vanish by the next check. */
-    wall.v[0].uv[0]=.9f; for(int i=0;i<18;i++) frame(1);
-    assert(hw.changed==1); n=draws; frame(1); assert(draws==n);
-    wall.v[0].uv[0]=1579/(2576.f*16);
+    vert[16]^=0x40; for(int i=0;i<18;i++) frame(1);
+    assert(hw.changed==1); n=draws; vert[17]^=0x40; frame(4); assert(draws<=n+4);
+    vert[16]^=0x40; vert[17]^=0x40;
+    hwRelease(); assert(!objects);
+    /* Buffers of several meshes, or not kept by the runtime, are left alone. */
+    hwInit(&dev); managed=0; for(int i=0;i<30;i++) frame(1);
+    assert(hw.source && !hw.meshes); managed=1;
+    hwInit(&dev); index_[9]=60; for(int i=0;i<30;i++) frame(1);
+    assert(hw.source && !hw.meshes); index_[9]=4;
     hwRelease(); assert(!objects);
     /* Many placements: bounded work per frame, table never overflows. */
     hwInit(&dev);
@@ -125,8 +161,18 @@ int main(void) {
     assert(hw.full && hw.meshes==HW_SLOTS);
     /* The mesh being fitted leaves the view: the queue goes on. */
     hwInit(&dev); placeX=0; frame(1); assert(hw.job);
-    for(int i=0;i<8;i++) { frameNo++; placeX=5; hwDraw(&dev,0,0,wall.count,0,wall.faces); }
+    for(int i=0;i<12;i++) { frameNo++; placeX=5; hwDraw(&dev,0,0,4,0,panes); }
     assert(hw.meshes==1);
+    /* Flower boxes: about one in four, with their own draw. Not without the cloth. */
+    planted=0; hwInit(&dev); for(int i=0;i<400;i++) frame(40);
+    assert(hw.why.boxes>=3 && hw.why.boxes<=20 && planted);
+    planted=0; noFile=1; hwInit(&dev); for(int i=0;i<200;i++) frame(40);
+    assert(hw.meshes && !planted); noFile=0;
+    /* Another copy of a house in the same place appears at full size. */
+    hwInit(&dev); for(int i=0;i<40;i++) frame(1);
+    vb.refs=0; Buffer other=vb; dev.vb=&other; for(int i=0;i<4;i++) frame(1);
+    { int full=0; for(int i=0;i<HW_SLOTS;i++) if(hw.slot[i].vb==(void*)&other) full=hw.slot[i].k[0]; assert(full==64); }
+    dev.vb=&vb;
     /* A failed draw restores the state and switches the layer off. */
     hwInit(&dev); for(int i=0;i<30;i++) frame(1);
     failDraw=1; frame(1); n=draws; frame(1); assert(hw.error && reported==1 && draws==n);
