@@ -25,8 +25,9 @@ static DWORD texKey=0x469065ea,stage=2;
 #include "../next/surfaces/stone_budget.h"
 typedef struct { unsigned details; int other; } SwStat;
 typedef struct { IDirect3DVertexDeclaration9 *decl; Buffer *vb[2],*ib; UINT ofs[2],stride[2];
-    float scale,eye[4]; int colored,partial; SwPlace id; } SwOld;
+    float scale,eye[4]; int colored,partial,program; SwPlace id; } SwOld;
 static struct { SwStat stats[1]; int kind,mode,logged; } sw={{{5,6}},7,2,9};
+static int layered;
 static SwInput wall; static float eyeY=-3,placeX;
 static void Log(const char *f,...) { if(strstr(f,"error")) reported++; }
 static DWORD HdKey(void *p) { (void)p; return texKey; }
@@ -37,7 +38,7 @@ static int swPass(Dev *d,SwOld *o) {
     (void)d; assert(sw.kind==0 && sw.mode==1 && sw.stats[0].details==~0u);
     const float w[12]={1,0,0,placeX,0,1,0,0,0,0,1,0},e[4]={0,eyeY,3,1};
     memcpy(o->id.world,w,sizeof w); memcpy(o->eye,e,sizeof e); o->scale=1; return pass; }
-static int swVS(Dev *d,SwOld *o) { (void)d; o->colored=1; return 1; }
+static int swVS(Dev *d,SwOld *o) { (void)d; o->colored=1; o->program=layered?3:1; return 1; }
 static int swSource(Dev *d,SwOld *o,INT b,UINT mi,UINT nv,UINT s,UINT n,SwInput *in) {
     (void)d;(void)o;(void)b;(void)mi;(void)nv;(void)s;(void)n; reads++; *in=wall; return 1; }
 static void drop(int *r) { assert(*r>0); --*r; }
@@ -104,7 +105,8 @@ int main(void) {
     enabled=0; hwInit(&dev); frame(1); assert(!draws && !reads && !objects);
     enabled=1; hwInit(&dev);
     texKey=1; frame(1); texKey=HW_KEY; stage=1; frame(1); stage=2; pass=0; frame(1); pass=1;
-    assert(!draws && !reads && hw.state==1);
+    layered=1; frame(1); layered=0;
+    assert(!draws && !reads && hw.state==1 && hw.shader==1);
     for(int i=0;i<40;i++) frame(1);
     assert(draws>30 && lastFaces==94 && uploads<=20);
     int u=uploads,r=reads; for(int i=0;i<64;i++) frame(1);

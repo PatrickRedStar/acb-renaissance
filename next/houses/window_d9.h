@@ -213,7 +213,8 @@ static void hwDraw(Dev *d,INT b,UINT mi,UINT nv,UINT s,UINT n) {
     hwQuiet(&quiet);
     if(n>SW_MAXF || nv>SW_LIMIT) { hw.big++; goto end; }
     if(!swPass(d,&o)) { hw.state++; goto end; }
-    if(!swVS(d,&o)) { hw.shader++; goto end; }
+    /* The two-layer programs of the surfaces layer scale UV and read blend weights. */
+    if(!swVS(d,&o) || o.program>1) { hw.shader++; goto end; }
     if(IDirect3DDevice9_GetVertexDeclaration(d,&o.decl) || !o.decl || IDirect3DDevice9_GetIndices(d,&o.ib) || !o.ib ||
        IDirect3DDevice9_GetStreamSource(d,0,&o.vb[0],&o.ofs[0],&o.stride[0]) || !o.vb[0] ||
        IDirect3DDevice9_GetStreamSourceFreq(d,0,&freq) || freq!=1) { hw.source++; goto end; }
