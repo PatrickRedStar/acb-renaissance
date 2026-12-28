@@ -608,7 +608,11 @@ static void local_depth(IDirect3DPixelShader9 *flat) {
     OK(IDirect3DDevice9_SetPixelShader(d,flat));
     int low=depth_cut(cut*.2f,1);
     int mid=depth_cut(cut,1);
+#ifdef ROOF_TEST
+    int high=depth_cut(.046f,1); /* tiles rise 45 mm, nothing may pass that */
+#else
     int high=depth_cut(.040f,1);
+#endif
     OK(IDirect3DDevice9_SetPixelShaderConstantF(d,0,save,1));
     OK(IDirect3DDevice9_SetPixelShader(d,ps));
     OK(IDirect3DDevice9_SetRenderState(d,D3DRS_ZWRITEENABLE,write));

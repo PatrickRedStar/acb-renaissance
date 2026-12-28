@@ -12,6 +12,7 @@
 #define SW_NV (SW_FACES*SW_VPF)
 #define SW_NI (SW_FACES*SW_IPF)
 #define SW_SIDE 256
+#define SW_TILE_LIP .035f   /* metres, see SwPlan.lip */
 typedef unsigned char SwU8;
 typedef unsigned short SwU16;
 /* Filter only the private elevation field. Periodic [1 2 1] in both
@@ -83,6 +84,9 @@ typedef struct {
        second-layer share mix[0]*W+mix[1], W being the normal's fourth byte. */
     float scale[2],mix[2];
     int layered;
+    /* Length in model units which bounds the tile lip: a face of at least
+       four of it, a shift of 16/35. 0 follows the relief height. */
+    float lip;
     float lo[3], hi[3];
     int div,vpf,ipf,vertices,indices;
 } SwPlan;
@@ -117,6 +121,7 @@ static int swPlan(const SwInput *in, SwPlan *p) {
     static struct SwEdge { unsigned key; int id; } edges[8192];
     p->courses=p->panels=p->trim=p->cornice=p->layered=0;
     p->scale[0]=p->scale[1]=1; p->mix[0]=p->mix[1]=0;
+    p->lip=0;
     p->grad=0;
     p->tilts=0;
     p->overhang=0;
@@ -234,7 +239,7 @@ static float swCourse(float h,float v) {
    Guard against atlas pieces, diagonal cuts, thin slivers and folds.
    The initial tessellation stays inside the face. The separate projection
    below also requires a position-only test for adjacent faces. */
-static int swLipEdge(const SwInput *in,const SwPlan *p,int f,float amp) {
+static int swLipEdge(const SwInput *in,const SwPlan *p,int f,float reach) {
     if((!p->courses && !p->cornice) || !p->border[f] || p->div<8) return -1;
     const SwU16 *t=in->ix+3*f;
     int match=-1;
@@ -262,8 +267,8 @@ static int swLipEdge(const SwInput *in,const SwPlan *p,int f,float amp) {
             float x=c->p[l]-b->p[l],y=a->p[l]-b->p[l];
             length+=x*x; altitude+=y*y; project+=x*y;
         }
-        if(length<16*amp*amp || project<-.05f*length || project>1.05f*length ||
-           altitude*length-project*project<16*amp*amp*length) continue;
+        if(length<16*reach*reach || project<-.05f*length || project>1.05f*length ||
+           altitude*length-project*project<16*reach*reach*length) continue;
         if(match>=0) return -1;
         match=q;
     }
@@ -343,7 +348,7 @@ static float swShape(const SwPlan *p,float h,float v) {
    row can project beyond it. Use the orthogonal projection in model space
    so mirroring UVs or rotating the object cannot reverse the return. */
 static int swEavesVector(const SwInput *in,const SwPlan *p,int f,int edge,
-                         float amp,float *dir,float *inset) {
+                         float reach,float *dir,float *inset) {
     if(!p->overhang || edge<0 || !(p->exposed[f]&(1<<edge)))return 0;
     const SwU16 *t=in->ix+3*f;
     const SwVertex *a=&in->v[t[edge]],*b=&in->v[t[(edge+1)%3]],*c=&in->v[t[(edge+2)%3]];
@@ -352,9 +357,9 @@ static int swEavesVector(const SwInput *in,const SwPlan *p,int f,int edge,
         along[k]=c->p[k]-b->p[k];side[k]=b->p[k]-a->p[k];
         ll+=along[k]*along[k];proj+=side[k]*along[k];
     }
-    if(!(ll>=16.f*amp*amp && ll>1.e-12f))return 0;
+    if(!(ll>=16.f*reach*reach && ll>1.e-12f))return 0;
     for(int k=0;k<3;k++){dir[k]=side[k]-along[k]*(proj/ll);hh+=dir[k]*dir[k];}
-    if(!(hh>=16.f*amp*amp && hh>1.e-12f))return 0;
+    if(!(hh>=16.f*reach*reach && hh>1.e-12f))return 0;
     /* A hard corner or split with normals running along the surface
        could fold across itself. Keep just the existing relief there. */
     for(int i=0;i<3;i++){
@@ -377,7 +382,7 @@ static int swEavesVector(const SwInput *in,const SwPlan *p,int f,int edge,
     hh=__builtin_sqrtf(hh);
 #endif
     *inset=hh*(.125f/p->div);
-    if(!(*inset<.26f*amp))return 0;
+    if(!(*inset<.26f*reach))return 0;
     for(int k=0;k<3;k++)dir[k]/=hh;
     return 1;
 }
@@ -389,9 +394,10 @@ static int swFace(const SwInput *in,const SwPlan *p,const SwU8 *map,
     const SwVertex *a=in->v+ix[0],*b=in->v+ix[1],*c=in->v+ix[2];
     float inv=1.f/p->div;
     int row=f*p->vpf, border=p->border[f], pinned=p->pinned[f];
-    int edge=swLipEdge(in,p,f,amp),raised=0;
+    float reach=p->lip>0 ? p->lip : amp;
+    int edge=swLipEdge(in,p,f,reach),raised=0;
     float outward[3]={0},inset=0;
-    int project=swEavesVector(in,p,f,edge,amp,outward,&inset);
+    int project=swEavesVector(in,p,f,edge,reach,outward,&inset);
     if(p->cornice && !project) edge=-1;
     for(int y=0;y<=p->div;y++) {
         int len=p->div-y;
@@ -471,14 +477,14 @@ static int swFace(const SwInput *in,const SwPlan *p,const SwU8 *map,
                 float l=bary[(edge+1)%3],r=bary[(edge+2)%3];
                 float edgeFade=swEase(((l<r?l:r)-1.4f)*.48f);
                 float target=p->cornice ? amp*.94f*edgeFade*support :
-                                          amp*(16.f/35.f)*edgeFade*swEase((rise-.12f)*2.f);
+                                          reach*(16.f/35.f)*edgeFade*swEase((rise-.12f)*2.f);
                 float component=0;
                 for(int u=0;u<3;u++)component+=out->delta[u]*outward[u];
                 float extra=target-component;
                 if(extra>0){
                     for(int u=0;u<3;u++)out->delta[u]+=outward[u]*extra;
                     float anchor=p->cornice ? inset*(8.f*bary[edge]) : inset;
-                    if(target>anchor+.001f*amp)(*p->overhang)++;
+                    if(target>anchor+.001f*reach)(*p->overhang)++;
                 }
             }
 #undef SW_BLEND

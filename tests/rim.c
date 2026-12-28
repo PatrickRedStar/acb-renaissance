@@ -5,6 +5,7 @@
 #include <time.h>
 #include "../next/surfaces/stone_mesh.h"
 #include "../next/surfaces/stone_rim.h"
+#include "../next/surfaces/stone_budget.h"
 
 static SwInput src;
 static SwPlan plan;
@@ -109,6 +110,57 @@ static void grid(int nx,int ny,int split) {
     if(nx==12 && ny==9) assert(rims==12);
     printf("%u triangles, split=%d, open=%d, roof candidates=%d\n",src.faces,split,open,rims);
 }
+/* The lip of a roof row by row height. Faces keep it at the present tile
+   height exactly where the 35 mm relief had it, and no lip vertex rises
+   above the tile behind it. metre: model units per metre. */
+static void tiles(void) {
+    static SwVertex v[2][SW_NV];
+    static SwU16 ix[SW_NI];
+    static SwU8 map[SW_SIDE*SW_SIDE];
+    const float rows[]={.130f,.139f,.141f,.150f,1.5f/9,.179f,.181f,.250f};
+    for(int y=0;y<256;y++) for(int x=0;x<256;x++)
+        map[y*256+x]=y==1 && x>=128 && x%32>=2 ? 221 : (y%16<2 || (x+16*((y/16)&1))%32<2) ? 18 : 172+(x+y)%66;
+    for(unsigned r=0;r<sizeof rows/sizeof *rows;r++) for(float metre=.5f;metre<=2;metre*=2) {
+        int lips[2]; unsigned over[2]={0};
+        reset();
+        for(int y=0;y<=9;y++) for(int x=0;x<=12;x++)
+            vertex(3.5f*x/12*metre,-rows[r]*y*metre,0,x/(16.f*12),y*.4375f/(16.f*9));
+        for(int y=0;y<9;y++) for(int x=0;x<12;x++) {
+            unsigned a=(unsigned)(y*13+x),b=a+13,quad[6]={a,a+1,b,b,a+1,b+1};
+            for(int i=0;i<6;i++) src.ix[src.faces*3+i]=(SwU16)quad[i];
+            src.faces+=2;
+        }
+        for(int now=0;now<2;now++) {
+            float amp=(now ? swMat[0].height : .035f)*metre;
+            assert(swPlan(&src,&plan));
+            swRimBoundaries(&src,plan.exposed);
+            plan.courses=SW_CLAY_PROFILE; plan.overhang=over+now;
+            if(now) plan.lip=SW_TILE_LIP*metre;
+            lips[now]=0;
+            for(unsigned f=0;f<src.faces;f++) {
+                SwVertex *o=v[now]+f*plan.vpf;
+                int n=swFace(&src,&plan,map,(int)f,amp,o,ix+f*plan.ipf);
+                float lip=0,tile=0;
+                for(int i=0;i<plan.vpf;i++) {
+                    float h=o[i].delta[2];
+                    assert(o[i].delta[1]<=.016001f*metre);
+                    if(o[i].p[1]>-.25f*rows[r]*metre/plan.div) { if(h>lip) lip=h; } else if(h>tile) tile=h;
+                }
+                assert(!n || lip<=tile);
+                lips[now]+=n;
+            }
+            for(int i=0;now && i<plan.indices;i+=3) {
+                double a[3][3],e[3],g[3],area=0;
+                for(int j=0;j<3;j++) for(int k=0;k<3;k++) a[j][k]=(double)v[1][ix[i+j]].p[k]+v[1][ix[i+j]].delta[k];
+                for(int k=0;k<3;k++) { e[k]=a[1][k]-a[0][k]; g[k]=a[2][k]-a[0][k]; }
+                for(int k=0;k<3;k++) { double q=e[(k+1)%3]*g[(k+2)%3]-e[(k+2)%3]*g[(k+1)%3]; area+=q*q; }
+                assert(area>1.e-13*metre*metre*metre*metre);
+            }
+        }
+        assert(lips[0]==lips[1] && over[0]==over[1] && (rows[r]<.14f ? !lips[1] : lips[1]==144 && over[1]>0));
+        if(metre==1) printf("tile row %.0f mm: lip vertices %d, overhang %u\n",1000*rows[r],lips[1],over[1]);
+    }
+}
 static void bounds(void) {
     /* Too many collocated boxes. Never mistake a budget exit for an open edge. */
     reset();
@@ -130,13 +182,14 @@ static void bounds(void) {
     swRimBoundaries(&src,NULL);
 }
 int main(void) {
-    (void)swFace; (void)swDist2;
+    (void)swDist2; (void)swBuildCount; (void)swClass; (void)swCacheBusy; (void)swGain; (void)swProbe; (void)swConfirm; (void)swAdmit;
     joints();
     grid(12,9,0);
     SwU8 ref[SW_MAXF];
     memcpy(ref,bits,sizeof ref);
     grid(12,9,1);
     assert(!memcmp(ref,bits,sizeof ref));
+    tiles();
     grid(24,16,0);
     clock_t start=clock();
     for(int i=0;i<20;i++) swRimBoundaries(&src,bits);

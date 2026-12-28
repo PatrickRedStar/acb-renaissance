@@ -494,6 +494,8 @@ static SwSlot *swFind(const SwInput *in,const SwOld *o,DWORD key,float *weight,f
         c->plan.courses=sw.courses && !layered && m->form==SW_TILES;
         if(c->plan.courses && key==0xfc1f7b74u && sw.clayReady)
             c->plan.courses=SW_CLAY_PROFILE;
+        /* Higher tiles must not cost short faces their lip, see docs/roof.md. */
+        if(c->plan.courses) c->plan.lip=SW_TILE_LIP/c->scale;
         c->plan.cornice=lip;
         c->plan.panels=swPanelMode(m,sw.doorSteps);
         c->plan.trim=m->form==SW_CASTLE ? 3 : m->form==SW_ORNAMENT ? 2 : m->form==SW_TRIM;

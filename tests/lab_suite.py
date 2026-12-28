@@ -15,7 +15,8 @@ FILES=tuple(n+'.exe' for n in FIXTURES)+('wide.ps','soft.ps','test.ps','test.vs'
     '3ca97557.vs','4d76bef0.vs','6ee815b7.vs','90aab900.ps','gfx_hd/grit.tex')+tuple(
     'gfx_hd/w_'+key+'.tex' for key in ('0ee03349','fc1f7b74','8cf6cf8c','4ca101b6','a9ad9535','f1349b86',
                                             '9f798707','8e294ee9','0567e7f1','b1ac1478',
-                                            '3d35fdda','56fe7441','8737c7d1','99ec77c0','0c66edee','5df42f6c','c28cbda0'))
+                                            '3d35fdda','56fe7441','8737c7d1','99ec77c0','0c66edee','5df42f6c','c28cbda0',
+                                            '2b8ea71f','97e85d8b')) # the last two have no fixture
 
 def require(ok,reason):
     if not ok: raise ValueError(reason)
@@ -138,7 +139,7 @@ def check_chunks(lab,name):
     keys=[int(Path(f).stem[2:],16) for f in FILES if f.startswith('gfx_hd/w_')]
     aliases={'cornicec':'cornice','decoc':'deco','frontonc':'fronton','rtrimc':'rtrim'}
     primary=[f for f in FIXTURES[:-3] if f not in aliases]
-    require(len(keys)==len(primary),'Missing material key')
+    require(len(keys)>=len(primary),'Missing material key')
     key=keys[primary.index(aliases.get(name,name))]
     for i in range(1,h[4]+1):
         r=struct.unpack_from('<16I',data,(i+1)*64)

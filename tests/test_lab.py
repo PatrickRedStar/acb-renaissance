@@ -24,7 +24,7 @@ SHADERS = {"3ca97557.vs": 417, "4d76bef0.vs": 420, "90aab900.ps": 1145, "6ee815b
 MAPS = ("w_fc1f7b74.tex", "w_0ee03349.tex", "w_8cf6cf8c.tex", "w_4ca101b6.tex", "w_a9ad9535.tex", "w_f1349b86.tex",
         "w_9f798707.tex", "w_8e294ee9.tex", "w_0567e7f1.tex", "w_b1ac1478.tex",
         "w_3d35fdda.tex", "w_56fe7441.tex", "w_8737c7d1.tex", "w_99ec77c0.tex", "w_0c66edee.tex",
-        "w_5df42f6c.tex", "w_c28cbda0.tex", "grit.tex")
+        "w_5df42f6c.tex", "w_c28cbda0.tex", "w_2b8ea71f.tex", "w_97e85d8b.tex", "grit.tex")
 PROGRAMS = (("stone.exe", []), ("roof.exe", ["-DROOF_TEST=1"]),
             ("basestone.exe", ["-DBASESTONE_TEST=1"]), ("marble.exe", ["-DMARBLE_TEST=1"]),
             ("eaves.exe", ["-DEAVES_TEST=1"]), ("door.exe", ["-DDOOR_TEST=1"]),

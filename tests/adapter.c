@@ -141,6 +141,7 @@ int stone_bad_height(Dev *d, IDirect3DTexture9 *bad, int frame, UINT nv) {
 }
 #endif
 int stone_test(Dev *d, IDirect3DTexture9 *height, int frame, UINT nv, HRESULT *result) {
+    (void)swPixel; /* used by walls.h only */
     frameNo=frame;
     if(frame==1) {
         int kind=swClass(TARGET_NORMAL,TARGET_KEY);
