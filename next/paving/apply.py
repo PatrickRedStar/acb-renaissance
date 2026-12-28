@@ -21,7 +21,7 @@ def apply(g):
     }''')):
         if s.count(old)!=1:raise ValueError('Unexpected integration point '+old[:48])
         s=s.replace(old,new)
-    for name in ('paving_shader.h','paving_d9.h'):
+    for name in ('paving_shader.h','paving_d9.h','rp_observe.h'):
         if (g/name).exists():raise ValueError('Already patched')
         shutil.copyfile(ROOT/name,g/name)
     p.write_text(s)

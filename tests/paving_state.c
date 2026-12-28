@@ -139,6 +139,13 @@ static HRESULT IDirect3DDevice9_CreatePixelShader(Dev *d, const DWORD *p, Object
     return E_FAIL;
 }
 
+#define RP_OBSERVE_H
+static unsigned sampled;
+static void rpObserve(Dev *d,int k,INT b,UINT mi,UINT nv,UINT s,UINT n){
+    assert(d->ps==&d->variant && d->tex==&d->height && k>=1 && k<=3);
+    assert(b==-2 && mi==2 && nv==64 && s==9 && n==28);
+    ++sampled;
+}
 #include "../next/paving/paving_d9.h"
 
 static int cases;
@@ -227,6 +234,19 @@ static void fatal(enum Fault lost, unsigned index, int during_setup) {
 }
 int main(void) {
     Dev d;
+    setup(&d,"2",0);
+    submit(&d,0,1,0);
+    assert(sampled==1);
+    submit(&d,1,1,0);
+    frameNo+=14;
+    submit(&d,2,1,0);
+    assert(sampled==1);
+    ++frameNo;
+    submit(&d,0,1,0);
+    assert(sampled==1);
+    submit(&d,1,1,0);
+    assert(sampled==2);
+    finish(&d);
     for (unsigned family = 0; family < 3; ++family) {
         setup(&d, "", family == 1);
         if (family == 2) d.render[D3DRS_ZFUNC] = D3DCMP_LESS;

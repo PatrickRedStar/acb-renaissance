@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="ru"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Черепица · профиль ряда</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#efe9df;background:#151b20;font:16px/1.53 system-ui,sans-serif}
+main{width:min(1360px,94%);margin:0 auto;padding:32px 0 52px}
+header,.pair,.stats,.options,.head,.legend{display:flex;align-items:center;gap:18px;justify-content:space-between}
+header,.head,.stats,output{font-variant-numeric:tabular-nums}header{font-size:.77rem;letter-spacing:.13em;color:#e8bc83}
+h1{font:normal clamp(38px,5vw,68px)/1.07 Georgia,serif;margin:30px 0 10px}p{color:#c1c6c7;max-width:84ch}
+a{color:inherit;text-underline-offset:5px}h2{font-size:1.04rem;font-weight:540;margin:0}
+.options{margin:25px 0;gap:4%;border-block:1px solid #414a4d;padding:16px 0;flex-wrap:wrap}
+label{flex:1;min-width:176px}input{display:block;width:100%;margin:12px 0 6px;accent-color:#e8bc83}
+output{float:right;color:#e8bc83}figure{margin:0;flex:1;min-width:0}
+small,footer,figcaption{color:#acb9bb;font-size:.86rem}.head{margin-bottom:10px}
+canvas{display:block;width:100%;height:auto}.image{position:relative;cursor:crosshair;touch-action:pan-y}
+i{height:100%;position:absolute;top:0;width:1px;background:#ffe7abcf;pointer-events:none;box-shadow:0 0 2px #221912}
+.legend{gap:20px;justify-content:flex-start;font-size:.91rem;flex-wrap:wrap}
+.old{color:#a7c8e7}.new{color:#ffb06f}.profile{margin:21px 0 24px;padding-top:16px;border-top:1px solid #414a4d}
+#plot{height:196px;margin-top:8px}#gap{font-size:.9rem;color:#c1c6c7}
+.stats{align-items:flex-start;margin:22px 0 8px;padding:20px 0;border-block:1px solid #414a4d;flex-wrap:wrap}
+.stats strong{display:block;color:#e8bc83;font-size:1.55rem;font-weight:520}
+footer{max-width:115ch;margin-top:18px}
+@media(max-width:770px){.pair{display:block}.pair figure+figure{margin-top:20px}.options{row-gap:12px}.head{flex-wrap:wrap;gap:6px}header{letter-spacing:.05em}.stats{gap:12px}.stats strong{font-size:1.2rem}}
+</style></head>
+<body><main>
+<header><span id="build"></span><a href="progress.html">Все изменения ↗</a></header>
+<h1>Как ложится черепица</h1>
+<p>У ряда стал заметнее переход от выпуклой кромки к ложу следующей плитки. Подвигай свет и нажми на любой желобок. Внизу видно, как изменилась сама сетка.</p>
+<div class="options">
+<label>Ряд <output id="rowVal"></output><input type="range" min="1" max="4" value="2" id="row"></label>
+<label>Разрез <output id="cutVal"></output><input type="range" min="1" max="128" value="71" id="cut"></label>
+<label>Высота света <output id="sunVal"></output><input type="range" min="4" max="65" value="11" id="sun"></label>
+</div>
+<label style="display:inline-flex;gap:8px;margin-bottom:16px;align-items:center"><input type="checkbox" id="colour" style="width:auto;margin:0" checked> Цвет из локального комплекта</label>
+<section class="pair">
+<figure><div class="head"><h2 class="old">До</h2><small id="oldSha"></small></div>
+<div class="image"><canvas width="820" height="257" id="prev" aria-label="Прежняя форма, вид сверху"></canvas><i id="oldMark"></i></div></figure>
+<figure><div class="head"><h2 class="new">Новый профиль</h2><small id="newSha"></small></div>
+<div class="image"><canvas width="820" height="257" id="next" aria-label="Новая форма, вид сверху"></canvas><i id="newMark"></i></div></figure>
+</section>
+<section class="profile"><div class="head"><div class="legend"><span class="old">━ До</span><span class="new">━ После</span></div>
+<div id="gap"></div></div>
+<canvas id="plot" width="1180" height="196" aria-label="Высота в миллиметрах по длине ската"></canvas>
+<small>Выбранная линия сверху вниз вдоль ската. Высота увеличена для сравнения. Пунктир отмечает границу рядов.</small></section>
+<div class="stats">
+<div>Перепад от кромки до ложа<strong id="contrast"></strong><small>Среднее по 512 разрезам</small></div>
+<div>Изменения более 5 мм<strong id="changed"></strong><small>На внутренних участках</small></div>
+<div>Скачки видимой точки свыше 10 мм<strong id="jumps"></strong><small>Повороты от 66° до 74° с двух сторон</small></div>
+</div>
+<footer>Локальная модель на основе карты высот крыши. Вид сверху охватывает 3,50 × 1,10 м. Условный цвет глины и прямой свет с тенью вдоль разреза помогают различить форму. В игре материал, освещение, расстояние и положение крыши будут другими. Скачок здесь означает смену точки пересечения луча с сеткой. Мерцание пикселей и плавность игры этот тест не измеряет.</footer>
+</main>
+<script>
+'use strict';
+const {info,fields,bc1}=@@DATA@@;
+const el=id=>document.getElementById(id);
+const label=(id,value)=>{el(id).textContent=value};
+const fmt=(n,d=0)=>n.toLocaleString('ru-RU',{minimumFractionDigits:d,maximumFractionDigits:d});
+const width=128, height=257, dx=1500/1.75*.005, dy=3500/128;
+function decode(data){
+  const b=atob(data), rgb=new Uint8ClampedArray(1024*1024*3);
+  if(b.length!==524288)throw Error('Размер BC1');
+  const unpack=k=>[(k>>11)*255/31,((k>>5)&63)*255/63,(k&31)*255/31];
+  for(let i=0;i<b.length;i+=8){
+    const a=b.charCodeAt(i)+256*b.charCodeAt(i+1),d=b.charCodeAt(i+2)+256*b.charCodeAt(i+3);
+    const p=unpack(a),q=unpack(d),x=((i>>3)&255)*4,y=(i>>11)*4;
+    for(let j=0;j<16;j++){
+      const k=(b.charCodeAt(i+4+(j>>2))>>((j&3)*2))&3;
+      const index=3*((y+(j>>2))*1024+x+(j&3));
+      for(let c=0;c<3;c++){
+        const m=p[c],n=q[c];
+        rgb[index+c]=k===0?m:k===1?n:a>d?(k===2?2*m+n:m+2*n)/3:k===2?(m+n)/2:0;
+      }
+    }
+  }
+  return rgb;
+}
+const rgb=decode(bc1);
+const surfaces=fields.map(s=>{
+  const raw=atob(s);
+  if(raw.length!==width*height*4*2)throw Error('Размер сечения');
+  return Float32Array.from({length:raw.length/2},(_,i)=>(raw.charCodeAt(2*i)+256*raw.charCodeAt(2*i+1))*.01);
+});
+label('build','ROME 01 · '+info.candidate.slice(0,12));
+label('oldSha',info.control.slice(0,12));
+label('newSha',info.candidate.slice(0,12));
+const {before,after,over5}=info.main;
+label('contrast',fmt(before.contrast_mm,2)+' → '+fmt(after.contrast_mm,2)+' мм');
+label('changed',fmt(over5)+' из '+fmt(info.samples));
+label('jumps',fmt(before.totals.over10)+' → '+fmt(after.totals.over10));
+function paint(canvas,surface,row,angle){
+  const c=canvas.getContext('2d'), w=canvas.width, img=c.createImageData(w,height);
+  const a=angle*Math.PI/180, ca=Math.cos(a), sa=Math.sin(a), fall=dx*Math.tan(a);
+  const sample=(x,j)=>surface[(row*width+x)*height+j],colour=el('colour').checked;
+  for(let px=0;px<w;px++){
+    const u=Math.max(0,Math.min(width-1,(px+.5)*width/w-.431)), l=Math.floor(u), r=Math.min(l+1,width-1);
+    const texX=Math.floor((px+.5)*1024/w);
+    const line=j=>sample(l,j)*(r-u)+sample(r,j)*(1+u-r);
+    let horizon=-Infinity;
+    for(let j=0;j<height;j++){
+      const lo=Math.max(0,j-1), hi=Math.min(height-1,j+1), h=line(j);
+      const sx=(line(hi)-line(lo))/((hi-lo)*dx);
+      const left=Math.max(0,l-1), right=Math.min(width-1,r+1);
+      const sy=(sample(right,j)-sample(left,j))/((right-left)*dy);
+      const ndl=Math.max(0,(sa+ca*sx)/Math.hypot(sx,sy,1));
+      const vis=Math.min(1,Math.max(0,1+(h-horizon)/1.3));
+      const v=.23+.08*h/35+vis*1.35*ndl;
+      const i=4*(j*w+px);
+      if(colour){
+        const texY=Math.floor(256*(row+1+(j-128)*.005))&1023;
+        const t=3*(texY*1024+texX), light=.78+1.24*v;
+        for(let k=0;k<3;k++)img.data[i+k]=rgb[t+k]*light;
+      }else{
+        img.data[i]=216*v;img.data[i+1]=111*v+8;img.data[i+2]=67*v+12;
+      }
+      img.data[i+3]=255;
+      horizon=Math.max(h,horizon)-fall;
+    }
+  }
+  c.putImageData(img,0,0);
+}
+function profile(){
+  const cut=+el('cut').value-1, row=+el('row').value-1;
+  label('cutVal',fmt((cut+.431)*dy/1000,2)+' м');
+  for(const id of ['oldMark','newMark'])el(id).style.left=(cut+.431)/width*100+'%';
+  const base=(row*width+cut)*height;
+  const canvas=el('plot'), w=canvas.width=Math.max(270,Math.round(canvas.clientWidth));
+  const c=canvas.getContext('2d'), x=j=>39+(w-49)*j/256, y=z=>165-z*4.3;
+  c.font='12px system-ui';c.fillStyle='#b8c2c6';c.lineWidth=1;
+  for(let tick=0;tick<=35;tick+=10){
+    c.fillText(tick+' мм',0,y(tick)+3);c.strokeStyle='#364046';
+    c.beginPath();c.moveTo(x(0),y(tick));c.lineTo(x(256),y(tick));c.stroke();
+  }
+  c.setLineDash([3,5]);c.strokeStyle='#c8ad83';c.beginPath();c.moveTo(x(128),0);c.lineTo(x(128),169);c.stroke();c.setLineDash([]);
+  c.fillText('−55 см',x(0),188);c.fillText('0',x(128)-3,188);c.fillText('+55 см',x(256)-43,188);
+  let largest=0;
+  surfaces.forEach((v,k)=>{
+    c.strokeStyle=k?'#ffb06f':'#a7c8e7';c.lineWidth=2;c.beginPath();
+    for(let j=0;j<height;j++){
+      const h=v[base+j];largest=Math.max(largest,Math.abs(h-surfaces[0][base+j]));
+      if(j===0)c.moveTo(x(j),y(h));else c.lineTo(x(j),y(h));
+    }
+    c.stroke();
+  });
+  label('gap','Наибольшее изменение в разрезе  '+fmt(largest,2)+' мм');
+}
+function render(){
+  const row=+el('row').value-1, sun=+el('sun').value;
+  label('rowVal',(row+1)+' / 4');label('sunVal',sun+'°');
+  ['prev','next'].forEach((id,i)=>paint(el(id),surfaces[i],row,sun));profile();
+}
+for(const id of ['prev','next'])el(id).addEventListener('pointerdown',e=>{
+  const r=e.target.getBoundingClientRect();
+  el('cut').value=1+Math.min(width-1,Math.max(0,Math.floor((e.clientX-r.left)*width/r.width)));profile();
+});
+el('row').addEventListener('input',render);el('sun').addEventListener('input',render);
+el('colour').addEventListener('change',render);
+el('cut').addEventListener('input',profile);window.addEventListener('resize',profile);render();
+</script></body></html>

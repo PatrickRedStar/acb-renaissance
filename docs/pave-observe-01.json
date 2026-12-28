@@ -1,0 +1,123 @@
+{
+  "schema": 1,
+  "scene": "D3D9 state only, synthetic buffers",
+  "vs": "eccbb5a1",
+  "checks": [
+    {
+      "frame": 1,
+      "family": 1,
+      "flags": 0,
+      "issues": [],
+      "span": 7,
+      "full": 7
+    },
+    {
+      "frame": 2,
+      "family": 2,
+      "flags": 0,
+      "issues": [],
+      "span": 5,
+      "full": 5
+    },
+    {
+      "frame": 3,
+      "family": 3,
+      "flags": 0,
+      "issues": [],
+      "span": 7,
+      "full": 0
+    },
+    {
+      "frame": 4,
+      "family": 1,
+      "flags": 2,
+      "issues": [
+        "morph"
+      ],
+      "span": 7,
+      "full": 7
+    },
+    {
+      "frame": 5,
+      "family": 1,
+      "flags": 1,
+      "issues": [
+        "vertex_shader"
+      ],
+      "span": 7,
+      "full": 7
+    },
+    {
+      "frame": 6,
+      "family": 1,
+      "flags": 4,
+      "issues": [
+        "declaration"
+      ],
+      "span": 7,
+      "full": 7
+    },
+    {
+      "frame": 7,
+      "family": 1,
+      "flags": 48,
+      "issues": [
+        "stream0",
+        "stream1"
+      ],
+      "span": 4,
+      "full": 4
+    },
+    {
+      "frame": 8,
+      "family": 1,
+      "flags": 64,
+      "issues": [
+        "index_buffer"
+      ],
+      "span": 3,
+      "full": 3
+    },
+    {
+      "frame": 9,
+      "family": 1,
+      "flags": 64,
+      "issues": [
+        "index_buffer"
+      ],
+      "span": 7,
+      "full": 7
+    },
+    {
+      "frame": 10,
+      "family": 1,
+      "flags": 16,
+      "issues": [
+        "stream0"
+      ],
+      "span": 7,
+      "full": 7
+    },
+    {
+      "frame": 11,
+      "family": 1,
+      "flags": 384,
+      "issues": [
+        "uv_scale",
+        "blend_constants"
+      ],
+      "span": 7,
+      "full": 7
+    },
+    {
+      "frame": 12,
+      "family": 1,
+      "flags": 0,
+      "issues": [],
+      "span": 7,
+      "full": 7
+    }
+  ],
+  "observer": "b8becd429ff1ac2f93713be7661996d45c07652b2ed76abf625141c2048b03fa",
+  "fixture": "7e03a983de8767f101cc552907d3ac7f41753922c3b4be4ecfa6b43528a12891"
+}

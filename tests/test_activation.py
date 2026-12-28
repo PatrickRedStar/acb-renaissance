@@ -3,6 +3,33 @@ import sys,unittest
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'tools'))
 from activation import report, PROFILE_KEYS
 class Activation(unittest.TestCase):
+    head='PAVEMESH family=1 frame=1 nv=4 faces=2 vs=eccbb5a1 bytes=1832 b15=0 fail=0 decl=700,508,50c,910,10400,414 uv=12500,-5000 mix=20000,7500,31250,-1250\n'
+    tail='PAVEBUF family=1 frame=1 v0=96,64,6,0,1,24,1 v1=16,64,6,0,1,4,1 ib=12,65,7,0,1 span=7 full=7\n'
+    def test_pave_mesh(self):
+        x=report([self.head,self.tail])['paving_mesh']
+        self.assertEqual((x['records'],x['matched']),(1,1))
+        r=x['last'][0]
+        self.assertEqual(r['layout']['ao4'],dict(stream=1,type=4,offset=0))
+        self.assertEqual(r['buffers']['ib']['format'],101)
+        self.assertEqual(r['uv'],[1.25,-.5])
+        self.assertEqual(r['mix'],[2,.75,3.125,-.125])
+        self.assertNotIn('paving_mesh',report([self.head,self.tail,'module gfx_y9.dll: init\n']))
+    def test_pave_bad_pair(self):
+        for rows in ([self.tail],[self.head,'module gfx_roma01.dll: init\n',self.tail],
+                     [self.head,self.tail.replace('frame=1','frame=2')],
+                     [self.head.replace('vs=eccbb5a1','vs=0'),self.tail],
+                     [self.head,self.tail.replace('span=7','span=3')],
+                     [self.head.replace('fail=0','fail=0 fail=8'),self.tail],
+                     [self.head.replace('910','oops'),self.tail]):
+            r=report(rows)
+            self.assertEqual(r['bad_rows'],1)
+            self.assertNotIn('paving_mesh',r)
+        self.assertNotIn('paving_mesh',report([self.head,self.tail.rstrip()]))
+    def test_pave_bounded_samples(self):
+        r=report([self.head.replace('fail=0','fail=180'),self.tail]*13)
+        self.assertEqual(r['paving_mesh']['matched'],0)
+        self.assertEqual(len(r['paving_mesh']['last']),9)
+        self.assertEqual(r['paving_mesh']['last'][0]['issues'],['uv_scale','blend_constants'])
     def test_profile_order_matches_dll(self):
         import re
         h=(Path(__file__).resolve().parents[1]/'next/surfaces/stone_budget.h').read_text()

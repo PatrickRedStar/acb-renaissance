@@ -161,11 +161,21 @@ def render(where,bundle):
     if where.is_relative_to(ROOT) or not (where/'210433.jpg').is_file():
         raise ValueError('Expected the private reference gallery')
     stones=latest('pebble')
-    if not (stones['candidate']==h and stones['after']==sha(ROOT/'next/dressing/dressing.h')
+    stone_reference=data('bench-16')
+    if not (stones['candidate']==stone_reference['candidate']
+            and bench['fixtures']['dressing']==stone_reference['fixtures']['dressing']
+            and stones['after']==sha(ROOT/'next/dressing/dressing.h')
             and stones['fixture']==sha(ROOT/'tests/pebble_gpu.c')
-            and f'ROME 01 · {h[:12]}' in (where/'pebble.html').read_text()):
+            and f"ROME 01 · {stones['candidate'][:12]}" in (where/'pebble.html').read_text()):
         raise ValueError('Different ground geometry in pebble report')
-    links=[('pebble','Повернуть камень и сравнить силуэты'),
+    roof=latest('courses')
+    if not (roof['candidate']==h and roof['mesh_sha256']==sha(ROOT/'next/surfaces/stone_mesh.h')
+            and roof['colour_sha256']==sha(bundle/'gfx_r01/fc1f7b74.tex')
+            and roof['candidate_depth']==bench['fixtures']['roof']['local_depth']
+            and json.dumps(roof,allow_nan=False) in (where/'courses.html').read_text()):
+        raise ValueError('Different roof geometry in course report')
+    links=[('courses','Сравнить ряды черепицы при скользящем свете'),
+           ('pebble','Повернуть камень и сравнить силуэты'),
            ('coarse','Сравнить восемь фактур под двумя углами света'),
            ('cornice','Рассмотреть выступ карниза в разрезе'),
            ('mix','Проверить мерцание двери и карниза'),('points','Посмотреть отдельную искру по кадрам'),('rtrim','Сравнить рельеф отделки руин'),('fronton','Повернуть свет на фронтоне'),('meadow','Сравнить геометрию растений'),('materials','Сравнить материалы'),
@@ -189,6 +199,9 @@ def render(where,bundle):
                    chunks=mesh['chunks']['n'],p95=str(round(mesh['chunks']['p95_ms'],3)).replace('.',','))
     template=(ROOT/'tools/night_view.html').read_text()
     arguments['remaining']=data('coarse-review')['three_views']
+    arguments.update(course_before=f"{roof['main']['before']['contrast_mm']:.2f}".replace('.',','),
+                     course_after=f"{roof['main']['after']['contrast_mm']:.2f}".replace('.',','),
+                     course_changed=num(roof['main']['over5']),course_samples=num(roof['samples']))
     first,second_sweep=stones['primary'],stones['holdout']
     arguments.update(rock_views_changed=sum(row['close_changed'] for group in (first,second_sweep)
                                     for row in group.values()),rock_views=stones['trajectories'],

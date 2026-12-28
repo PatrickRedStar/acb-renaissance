@@ -121,6 +121,7 @@ int main(int argc,char **argv) {
     CHECK(argc==3);
     int synthetic=!strcmp(argv[1],"--synthetic");
     heightmap(synthetic?NULL:argv[1]);
+    if(!synthetic)swPrepareMap(0xfc1f7b74u,map);
     specimen();
     double max=build();
     FILE *out=fopen(argv[2],"wx");

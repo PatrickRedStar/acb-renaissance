@@ -97,7 +97,7 @@ def prepare(work, game, lab):
     for name in ("waft.h", "waft_code.h", "waft_math.h", "post_state.h"):
         if sha(g / name) != sha(ROOT / "next/light" / name):
             raise ValueError("Atmosphere sources changed. Rebuild next first.")
-    for layer, headers in (("paving", ("paving_d9.h", "paving_shader.h")), ("pools", ("pools.h",))):
+    for layer, headers in (("paving", ("paving_d9.h", "paving_shader.h", "rp_observe.h")), ("pools", ("pools.h",))):
         for name in headers:
             if layer in info["layers"] and sha(g / name) != sha(ROOT / "next" / layer / name):
                 raise ValueError(f"{layer} sources changed. Rebuild next first.")

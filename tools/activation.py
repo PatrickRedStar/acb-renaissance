@@ -103,15 +103,75 @@ def dressing(out,parts,values):
             evidence.setdefault('first_stone_draw',evidence['latest'])
     out['effects']['DRESS']=row
 
+MESH_FLAGS=('vertex_shader','morph','declaration','mesh_budget','stream0',
+            'stream1','index_buffer','uv_scale','blend_constants')
+
+def ground_sample(mesh,buffers):
+    """Parse only adjacent lines from one observation. Never infer index contents."""
+    def fields(parts,keys):
+        data=dict(item.split('=',1) for item in parts[1:])
+        if set(data)!=set(keys.split()) or len(parts)!=len(data)+1:raise ValueError()
+        return data
+    def nums(text,pattern):
+        raw=text.split(',')
+        if len(raw)!=len(pattern):raise ValueError()
+        result=[]
+        for token,kind in zip(raw,pattern):
+            regex={'x':r'[0-9A-Fa-f]{1,8}','d':r'[0-9]{1,10}','s':r'-?[0-9]{1,9}'}[kind]
+            if not re.fullmatch(regex,token):raise ValueError()
+            n=int(token,16 if kind=='x' else 10)
+            if n>0xffffffff:raise ValueError()
+            result.append(n)
+        return result
+    m=fields(mesh,'family frame nv faces vs bytes b15 fail decl uv mix')
+    b=fields(buffers,'family frame v0 v1 ib span full')
+    family,frame,nv,faces,size,vs,morph,fail=[nums(m[key],kind)[0] for key,kind in
+        zip('family frame nv faces bytes vs b15 fail'.split(),'dddddxsx')]
+    if (m['family']!=b['family'] or m['frame']!=b['frame'] or family not in (1,2,3) or
+            morph not in (-1,0,1) or fail>=512):raise ValueError()
+    span,full=(nums(b[k],'x')[0] for k in ('span','full'))
+    if span>7 or full&~span:raise ValueError()
+    decl=nums(m['decl'],'xxxxxx')
+    if not fail and (vs!=0xeccbb5a1 or size!=1832 or morph or not 3<=nv<=2048 or
+                     not 1<=faces<=768 or span&5!=5 or not all(decl)):raise ValueError()
+    row=dict(family=family,frame=frame,vertices=nv,faces=faces,vs=f'{vs:08x}',bytes=size,
+             morph=morph,flags=fail,issues=[k for i,k in enumerate(MESH_FLAGS) if fail&(1<<i)],
+             span=span,full=full,layout={},buffers={})
+    for key,value in zip(('position','normal','tangent','uv0','ao4','color'),decl):
+        row['layout'][key]=dict(stream=value>>16,type=value>>8&255,offset=value&255) if value else None
+    for key in ('v0','v1','ib'):
+        seq=nums(b[key],'dxxxx' if key=='ib' else 'dxxxxdx')
+        row['buffers'][key]=dict(zip(('bytes','format','type','usage','pool','stride','frequency'),seq))
+    for key,pattern in (('uv','ss'),('mix','ssss')):
+        row[key]=[None if v==-99999999 else v/10000 for v in nums(m[key],pattern)]
+    return row
+
 def report(lines):
     out=fresh()
+    pending=None
     for line in lines:
+        prev,pending=pending,None
         if len(line)>2048:continue
         mod=re.search(r'(?:модуль|module)\s+(gfx_[a-z0-9]+\.dll)\s*:',line,re.I)
         if mod:
             out=fresh()
             out['module']=mod[1]
         parts=line.strip().split()
+        if parts and parts[0] in ('PAVEMESH','PAVEBUF'):
+            if not line.endswith('\n'):continue
+            if parts[0]=='PAVEMESH':
+                pending=parts
+            else:
+                try:
+                    if not prev:raise ValueError()
+                    row=ground_sample(prev,parts)
+                    ground=out.setdefault('paving_mesh',dict(records=0,matched=0,last=[]))
+                    ground['records']+=1
+                    ground['matched']+=int(row['flags']==0)
+                    ground['last']=(ground['last']+[row])[-9:]
+                except (ValueError,KeyError):
+                    out['bad_rows']+=1
+            continue
         if not parts or parts[0] not in ('STONE','RELIEF','ATMOS','DRESS','PAVE','POOL','WAFT','POST'):continue
         if not line.endswith('\n'):continue # a live writer may be halfway through
         try:

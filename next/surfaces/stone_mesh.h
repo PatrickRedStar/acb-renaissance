@@ -14,16 +14,15 @@
 #define SW_SIDE 256
 typedef unsigned char SwU8;
 typedef unsigned short SwU16;
-/* The broken edges of Trim 02 are sharper than the triangles can track.
-   Filter the private elevation field once, keeping the HD shading intact.
-   Periodic [1 2 1] in both axes. Preserve the first row for the wrap and
-   round only after both passes. Four rows need 2 KiB, no heap or lock. */
+/* Filter only the private elevation field. Periodic [1 2 1] in both
+   axes, four rows of scratch, no per-vertex kernel or extra texture. */
 static inline void swTrimRow(SwU16 *dst,const SwU8 *src) {
     for (int x=0;x<SW_SIDE;x++)
         dst[x]=src[(x+SW_SIDE-1)%SW_SIDE]+2*src[x]+src[(x+1)%SW_SIDE];
 }
 static inline void swPrepareMap(unsigned key,SwU8 *map) {
-    if (key!=0xc28cbda0u) return;
+    int tile=key==0xfc1f7b74u;
+    if (!tile && key!=0xc28cbda0u) return;
     SwU16 first[SW_SIDE], row[3][SW_SIDE];
     swTrimRow(first,map);
     swTrimRow(row[2],map+(SW_SIDE-1)*SW_SIDE);
@@ -31,8 +30,32 @@ static inline void swPrepareMap(unsigned key,SwU8 *map) {
         SwU16 *a=y==1?first:row[(y+2)%3], *b=y?row[y%3]:first;
         SwU16 *c=y+1==SW_SIDE?first:row[(y+1)%3];
         if (y+1<SW_SIDE) swTrimRow(c,map+(y+1)*SW_SIDE);
-        for (int x=0;x<SW_SIDE;x++)
-            map[y*SW_SIDE+x]=(SwU8)((a[x]+2*b[x]+c[x]+8)>>4);
+        if(!tile){
+            for(int x=0;x<SW_SIDE;x++)
+                map[y*SW_SIDE+x]=(SwU8)((a[x]+2*b[x]+c[x]+8)>>4);
+            continue;
+        }
+        /* Four 64-texel courses in the roof height field. Round the
+           leading shoulder toward level 220 and recess the seat under
+           the next tile. Keep the four samples either side of a joint
+           and any deep valleys unchanged. Tilt reads this same field. */
+        int t=y&63;
+        if(t<=3 || t>=60)continue;
+        int nose=10-__builtin_abs(t-12),tail=27-__builtin_abs(t-33);
+        int lift=nose>0 ? (18*nose*(20-nose)+50)/100 : 0;
+        int tuck=tail>0 ? (24*tail*(54-tail)+364)/729 : 0;
+        int ramp=t<32?t-3:60-t;
+        if(ramp>4)ramp=4;
+        for(int x=0;x<SW_SIDE;x++){
+            int mean=(a[x]+2*b[x]+c[x]+8)>>4;
+            int k=y*SW_SIDE+x,h=map[k];
+            int weight=h<96?0:h>160?256:(h-96)*4;
+            int room=mean>=156 ? 220-mean : 64;
+            int adjust=mean+(lift*room+32)/64-tuck-h;
+            int beta=weight*ramp;
+            int result=h+(adjust*beta+(adjust<0?-512:512))/1024;
+            map[k]=(SwU8)(result<0 ? 0 : result>255 ? 255 : result);
+        }
     }
 }
 typedef struct {

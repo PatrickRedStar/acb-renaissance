@@ -150,8 +150,36 @@ static void check_trim_filter(void) {
     swPrepareMap(0xc28cbda0u,map);
     for (int i=0;i<S*S;i++) CHECK(map[i]==255);
 }
+static void check_tile_filter(void) {
+    /* A constant clay strip gets a rounded front and a recessed seat.
+       The mask must not change the shadow channel or the joint. */
+    memset(map,180,sizeof map);
+    for(int y=0;y<S;y++){
+        map[y*S+5]=96;
+        map[y*S+6]=0;
+        map[y*S+7]=41;
+    }
+    swPrepareMap(0xfc1f7b74u,map);
+    for(int y=0;y<S;y++){
+        CHECK(map[y*S+5]==96 && map[y*S+6]==0 && map[y*S+7]==41);
+        if(y>=64)CHECK(!memcmp(map+y*S,map+(y-64)*S,S));
+        if((y&63)<4 || (y&63)>59)CHECK(map[y*S+4]==180 && map[y*S+8]==180);
+        if((y&63)==12)CHECK(map[y*S]>180);
+        if((y&63)==33)CHECK(map[y*S]==156);
+    }
+    /* A cyclic one-column shift must be independent of row boundaries. */
+    static SwU8 a[S*S];
+    for(int i=0;i<S*S;i++)a[i]=(SwU8)(i*151u+i/713);
+    for(int y=0;y<S;y++)for(int x=0;x<S;x++)
+        map[y*S+x]=a[y*S+(x+1)%S];
+    swPrepareMap(0xfc1f7b74u,a);
+    swPrepareMap(0xfc1f7b74u,map);
+    for(int y=0;y<S;y++)for(int x=0;x<S;x++)
+        CHECK(map[y*S+x]==a[y*S+(x+1)%S]);
+}
 int main(void) {
     check_trim_filter();
+    check_tile_filter();
     for(int wall=0;wall<=1;wall++) for(int r=0;r<4;r++)
     for(int swap=0;swap<=1;swap++) for(int fu=-1;fu<=1;fu+=2)
     for(int fv=-1;fv<=1;fv+=2){

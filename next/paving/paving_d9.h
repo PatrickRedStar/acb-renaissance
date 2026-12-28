@@ -1,11 +1,12 @@
 /* WIDE mixed-ground draw only. The foliage draw inherits texture slots
    but is made separately, after unbinding the added height texture. */
 #include "paving_shader.h"
+#include "rp_observe.h"
 static IDirect3DTexture9 *wallMap(Dev *,DWORD);
 static struct {
     IDirect3DPixelShader9 *source,*variant;
     int mode,bad,seen[4],shown[4];
-    unsigned skipped[4];
+    unsigned skipped[4],observed,lastSample;
 } rp;
 static void rpRelease(void) {
     DROP(rp.variant); UNKEEP(rp.source);
@@ -106,6 +107,18 @@ static int rpDraw(Dev *d,const DWORD *key,IDirect3DPixelShader9 *original,
         return rpSkip(k,RP_SET);
     }
     *result=base(d,t,b,mi,nv,s,n);
+    /* Sample the actual ground pass before the engine binds foliage.
+       One read-only sample per material family and draw size. A later
+       small draw can still qualify after an oversized first draw. */
+    if(SUCCEEDED(*result) && rp.observed!=511u) {
+        unsigned kind=n>768 || nv>2048 ? 2 : n>128 ? 1 : 0;
+        unsigned bit=1u<<(3u*(k-1)+kind);
+        if(!(rp.observed&bit) && (!rp.observed || (unsigned)frameNo-rp.lastSample>=15)) {
+            rpObserve(d,k,b,mi,nv,s,n);
+            rp.observed|=bit;
+            rp.lastSample=(unsigned)frameNo;
+        }
+    }
     HRESULT back=IDirect3DDevice9_SetPixelShader(d,original);
     int restored=rpRestore(d,&old);
     if(back && restored) Log("PAVE failed=restore");

@@ -1,0 +1,333 @@
+{
+  "candidate": "fa04712d8fb5342b8dbb34bf7983aeaf7197e39826e012498a087074657d89b5",
+  "fixtures": {
+    "stone": {
+      "local_depth": {
+        "low": 92304,
+        "mid": 75228,
+        "high": 0,
+        "cut_um": 10000
+      },
+      "adapter_draws": 63,
+      "wall_mesh": 33,
+      "parallax": 15,
+      "warmup": 32,
+      "tilt_pixels": 103613
+    },
+    "roof": {
+      "local_depth": {
+        "low": 87935,
+        "mid": 67187,
+        "high": 0,
+        "cut_um": 10000
+      },
+      "rim_pixels": 2808,
+      "adapter_draws": 63,
+      "wall_mesh": 33,
+      "parallax": 15,
+      "warmup": 32,
+      "tilt_pixels": 102358
+    },
+    "basestone": {
+      "local_depth": {
+        "low": 82284,
+        "mid": 62487,
+        "high": 0,
+        "cut_um": 6000
+      },
+      "adapter_draws": 64,
+      "wall_mesh": 34,
+      "parallax": 14,
+      "warmup": 32,
+      "tilt_pixels": 103067
+    },
+    "marble": {
+      "local_depth": {
+        "low": 100724,
+        "mid": 91009,
+        "high": 0,
+        "cut_um": 3000
+      },
+      "adapter_draws": 63,
+      "wall_mesh": 33,
+      "parallax": 15,
+      "warmup": 32,
+      "tilt_pixels": 89300
+    },
+    "eaves": {
+      "local_depth": {
+        "low": 57673,
+        "mid": 30723,
+        "high": 0,
+        "cut_um": 7000
+      },
+      "adapter_draws": 64,
+      "wall_mesh": 34,
+      "parallax": 14,
+      "warmup": 32,
+      "tilt_pixels": 102957
+    },
+    "door": {
+      "local_depth": {
+        "low": 65552,
+        "mid": 23070,
+        "high": 0,
+        "cut_um": 9000
+      },
+      "old_above_cut": 78663,
+      "stepped_above_cut": 73844,
+      "adapter_draws": 66,
+      "wall_mesh": 36,
+      "parallax": 12,
+      "warmup": 32,
+      "tilt_pixels": 88890
+    },
+    "trim2": {
+      "local_depth": {
+        "low": 55922,
+        "mid": 35265,
+        "high": 0,
+        "cut_um": 10000
+      },
+      "adapter_draws": 61,
+      "wall_mesh": 31,
+      "parallax": 17,
+      "warmup": 32,
+      "tilt_pixels": 84299
+    },
+    "trim1": {
+      "local_depth": {
+        "low": 34120,
+        "mid": 15489,
+        "high": 0,
+        "cut_um": 8000
+      },
+      "adapter_draws": 63,
+      "wall_mesh": 33,
+      "parallax": 15,
+      "warmup": 32,
+      "tilt_pixels": 83697
+    },
+    "door2": {
+      "local_depth": {
+        "low": 55688,
+        "mid": 8248,
+        "high": 0,
+        "cut_um": 8000
+      },
+      "old_above_cut": 75310,
+      "stepped_above_cut": 71002,
+      "adapter_draws": 65,
+      "wall_mesh": 35,
+      "parallax": 13,
+      "warmup": 32,
+      "tilt_pixels": 82422
+    },
+    "ornament": {
+      "local_depth": {
+        "low": 49893,
+        "mid": 26924,
+        "high": 0,
+        "cut_um": 6000
+      },
+      "adapter_draws": 62,
+      "wall_mesh": 32,
+      "parallax": 16,
+      "warmup": 32,
+      "tilt_pixels": 91357
+    },
+    "castle": {
+      "local_depth": {
+        "low": 41413,
+        "mid": 14364,
+        "high": 0,
+        "cut_um": 12000
+      },
+      "adapter_draws": 63,
+      "wall_mesh": 33,
+      "parallax": 15,
+      "warmup": 32,
+      "tilt_pixels": 76824
+    },
+    "wooddoor": {
+      "local_depth": {
+        "low": 61446,
+        "mid": 24174,
+        "high": 0,
+        "cut_um": 9000
+      },
+      "adapter_draws": 63,
+      "wall_mesh": 33,
+      "parallax": 15,
+      "warmup": 32,
+      "tilt_pixels": 80941
+    },
+    "rdoor": {
+      "local_depth": {
+        "low": 82211,
+        "mid": 50007,
+        "high": 0,
+        "cut_um": 8500
+      },
+      "adapter_draws": 63,
+      "wall_mesh": 33,
+      "parallax": 15,
+      "warmup": 32,
+      "tilt_pixels": 78641
+    },
+    "cornice": {
+      "local_depth": {
+        "low": 40414,
+        "mid": 9735,
+        "high": 0,
+        "cut_um": 3000
+      },
+      "cornice_lip": {
+        "before": 0,
+        "pixels": 629,
+        "columns": 62,
+        "peak": 17,
+        "vertices": 26,
+        "partial_cold": 0,
+        "partial_warm": 0,
+        "cull_none": 0,
+        "cull_cw": 0
+      },
+      "adapter_draws": 64,
+      "wall_mesh": 34,
+      "parallax": 14,
+      "warmup": 32,
+      "tilt_pixels": 90049
+    },
+    "cornicec": {
+      "local_depth": {
+        "low": 40414,
+        "mid": 9735,
+        "high": 0,
+        "cut_um": 3000
+      },
+      "cornice_lip": {
+        "before": 0,
+        "pixels": 629,
+        "columns": 62,
+        "peak": 17,
+        "vertices": 26,
+        "partial_cold": 0,
+        "partial_warm": 0,
+        "cull_none": 0,
+        "cull_cw": 0
+      },
+      "adapter_draws": 64,
+      "wall_mesh": 34,
+      "parallax": 14,
+      "warmup": 32,
+      "tilt_pixels": 90049
+    },
+    "deco": {
+      "local_depth": {
+        "low": 50321,
+        "mid": 10462,
+        "high": 0,
+        "cut_um": 2000
+      },
+      "adapter_draws": 61,
+      "wall_mesh": 31,
+      "parallax": 17,
+      "warmup": 32,
+      "tilt_pixels": 62503
+    },
+    "decoc": {
+      "local_depth": {
+        "low": 50321,
+        "mid": 10462,
+        "high": 0,
+        "cut_um": 2000
+      },
+      "adapter_draws": 61,
+      "wall_mesh": 31,
+      "parallax": 17,
+      "warmup": 32,
+      "tilt_pixels": 62503
+    },
+    "fronton": {
+      "local_depth": {
+        "low": 65423,
+        "mid": 18598,
+        "high": 0,
+        "cut_um": 1000
+      },
+      "adapter_draws": 65,
+      "wall_mesh": 35,
+      "parallax": 13,
+      "warmup": 32,
+      "tilt_pixels": 65991
+    },
+    "frontonc": {
+      "local_depth": {
+        "low": 65423,
+        "mid": 18598,
+        "high": 0,
+        "cut_um": 1000
+      },
+      "adapter_draws": 65,
+      "wall_mesh": 35,
+      "parallax": 13,
+      "warmup": 32,
+      "tilt_pixels": 65991
+    },
+    "rtrim": {
+      "local_depth": {
+        "low": 59342,
+        "mid": 13075,
+        "high": 0,
+        "cut_um": 1000
+      },
+      "map_isolation": {
+        "rejected": 2,
+        "reports": 1,
+        "resumed": 2,
+        "raised": 70964,
+        "reinit": true
+      },
+      "adapter_draws": 64,
+      "wall_mesh": 34,
+      "parallax": 14,
+      "warmup": 32,
+      "tilt_pixels": 82722
+    },
+    "rtrimc": {
+      "local_depth": {
+        "low": 59316,
+        "mid": 13027,
+        "high": 0,
+        "cut_um": 1000
+      },
+      "adapter_draws": 64,
+      "wall_mesh": 34,
+      "parallax": 14,
+      "warmup": 32,
+      "tilt_pixels": 79748
+    },
+    "atmos": {
+      "scenes": 7
+    },
+    "paving": {
+      "created": 2,
+      "pixel_cases": 4
+    },
+    "dressing": {
+      "flower": {
+        "near": 6643,
+        "half": 2966
+      },
+      "stone": {
+        "near": 5725,
+        "half": 1728
+      },
+      "herb": {
+        "near": 19254,
+        "half": 7913
+      }
+    }
+  }
+}
