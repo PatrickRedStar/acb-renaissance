@@ -45,7 +45,7 @@ static const float prDown[3] = { 0, 0, -1 };
 static int prColumn(const PrFace *f, int n, float x, float y, float z, float *h) { float o[3] = { x, y, z + 1.9f }, d; int i = prRay(f, n, o, prDown, 2.5f, &d); *h = 1.9f - d; return i; }
 static int prAbove(const float *a, const float *b) { return a[0]*.8312f + a[1]*.5560f > b[0]*.8312f + b[1]*.5560f; }
 /* Людные куски стены и тихие: в людном квадрате 8 м занято почти каждое место, поэтому предметы стоят кучками, а не цепью. */
-static int prSeldom(const PrSlot *s) { return (s->h & 255) >= ((s->b >> 3 & 255) < 160 ? 256u : 110u); }
+static int prSeldom(const PrSlot *s) { return (s->h & 255) >= ((s->b >> 3 & 255) < 160 ? 256u : 180u); }
 static int prKind(const PrSlot *s, int i) { static const unsigned char K[16] = { PR_BARREL, PR_BARREL, PR_BARREL, PR_CRATE, PR_CRATE, PR_CRATE, PR_PLANT, PR_PLANT, PR_SACK, PR_SACK, PR_ROPE, PR_BASKET, PR_BASKET, PR_JUG, PR_JUG, PR_BOARDS }; unsigned r = prHash(s->h ^ 0x51u); int k = K[r & 15]; if (!i) return k; return (i == 1) == (r >> 4 & 1) ? PR_JUG : PR_BASKET; }      /* 0 — что положено месту, дальше узкие замены */
 /* Предмет стоит, только если каждый луч нашёл то, что нужно. Нет данных — нет предмета. */
 static int prPlace(const PrFace *f, int nf, const PrSlot *s, int kind, PrSpot *o) {

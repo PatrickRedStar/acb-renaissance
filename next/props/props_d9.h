@@ -16,7 +16,7 @@ enum { PR_WLATE, PR_WSETTLE, PR_WCROWD, PR_WNONE, PR_WHIGH, PR_WKINDS };      /*
 #define PR_FAR 40.f       /* к этому расстоянию предмет ушёл в землю */
 #define PR_LOD 12.f
 #define PR_UP 9.f         /* выше камеры на столько читаем стены */
-#define PR_BUDGET (MS*2/5)     /* поиск мест за кадр, тактов: 0,4 мс */
+#define PR_BUDGET (MS*3/10)     /* поиск мест за кадр, тактов: 0,3 мс */
 #define PR_SETTLE 45      /* кадров без новых сеток рядом, прежде чем решать */
 typedef struct { DWORD id; int seen, born, read, st, at, n, clipped, flag; float cam[3], lo[3], hi[3]; } PrRec;      /* st: 0 ждёт, 1 прочитана, 2 не годится */
 typedef struct { IDirect3DVertexBuffer9 *v; IDirect3DIndexBuffer9 *i; int nv, nt, solid; } PrGpu;
@@ -141,7 +141,7 @@ static int prPut(Dev *d, const PrMesh *mesh, PrSpot spot) {
 /* Шаг начатой проверки. */
 static void prWork(Dev *d) {
     static PrSpot spot, main; static PrMesh mesh; int r = 0, hung = prJob.hung;
-    if (prJob.on == 3) { int want = 1 + (int)(prJob.slot.h >> 11 & 3); if (want == 4) want = 2; while (prJob.rec < PR_MATES && prJob.face < want && pr.count < PR_ACTIVE) { if (!prMate(prClose, prJob.n, &prJob.slot, &main, prJob.rec++, &spot)) prJob.face += prPut(d, 0, spot); if (prLate()) return; } prJob.on = 0; return; }
+    if (prJob.on == 3) { int want = 2 + (int)(prJob.slot.h >> 11 & 3); if (want == 5) want = 3; while (prJob.rec < PR_MATES && prJob.face < want && pr.count < PR_ACTIVE) { if (!prMate(prClose, prJob.n, &prJob.slot, &main, prJob.rec++, &spot)) prJob.face += prPut(d, 0, spot); if (prLate()) return; } prJob.on = 0; return; }
     if (prJob.on == 1) { r = prGather(); if (!r) { prJob.on = 2; pr.evals++; if (prLate()) return; } }
     if (!r) { mesh = (PrMesh){ prV, prI, prN, 0, 0, 0 }; r = hung ? prHangIn(prClose, prJob.n, &prJob.slot, prJob.foot, &spot, &mesh) : prStreetIn(prClose, prJob.n, &prJob.slot, &spot); }
     if (r == PR_MORE) return; prJob.on = 0;
