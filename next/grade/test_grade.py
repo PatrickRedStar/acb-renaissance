@@ -1,4 +1,4 @@
-"""Execute the compiled colour pass on the CPU: off means identical, day only deepens."""
+"""Execute the compiled colour pass on the CPU: off means identical, day lifts shade and keeps edges."""
 import subprocess, sys, tempfile, unittest
 from pathlib import Path
 import numpy as np
@@ -29,31 +29,37 @@ class Grade(unittest.TestCase):
     def setUp(self):
         self.rgb=np.random.default_rng(7).random((20000,3),np.float32)
         self.grey=np.repeat(np.linspace(0,1,1025,dtype=np.float32)[:,None],3,1)
-    def test_neutral_states_match_the_original(self):
-        for args in (dict(force=0),dict(force=.65,mean=.085),dict(force=.65,mean=0),dict(force=.65,far=3000)):
-            f=args.pop('force'); base=dict(G=(.5,.89,.9),**args)
-            d=abs(grade(OLD,self.rgb,0,**base)-grade(NEW,self.rgb,f,**base)).max()
-            self.assertLess(d,.25/255,args)
-    def test_unready_measurement(self):
-        self.assertLess(abs(grade(OLD,self.rgb,0,mean=-1)-grade(NEW,self.rgb,.65,mean=-1)).max(),.25/255)
-    def test_curve(self):
-        v=np.sqrt(luma(grade(NEW,self.grey,.65))); x=np.sqrt(luma(self.grey)); d=v-x
-        self.assertTrue((np.diff(v)>-1e-6).all())
-        self.assertLess(d[(x>.1)&(x<.45)].max(),-.002)
-        self.assertGreater(d[(x>.6)&(x<.8)].min(),.01)
-        self.assertLess(abs(d).max(),.064)
-        self.assertLess(abs(d[[0,-1]]).max(),.001)
+    def test_off_matches_the_original(self):
+        for args in (dict(),dict(far=3000),dict(mean=-1),dict(mean=.03,far=300)):
+            base=dict(G=(.5,.89,.9),**args)
+            self.assertLess(abs(grade(OLD,self.rgb,0,**base)-grade(NEW,self.rgb,0,**base)).max(),.25/255,args)
+        sky=dict(G=(.5,.89,.9),far=3000)
+        self.assertLess(abs(grade(OLD,self.rgb,0,**sky)-grade(NEW,self.rgb,.65,**sky)).max(),.25/255)
+    def test_shade_lift(self):
+        x=np.sqrt(luma(self.grey)); shade=(x>.1)&(x<.3); last=0
+        for mean in (.2,.1,.04):
+            v=np.sqrt(luma(grade(NEW,self.grey,.65,mean=mean))); d=v-x
+            self.assertTrue((np.diff(v)>-1e-6).all())
+            # Every step inside shade gets larger, so a hold never sinks into a dark wall.
+            self.assertGreater((np.diff(v)/np.diff(x))[shade[1:]].min(),1)
+            self.assertGreater(d[shade].min(),last); last=d[shade].min()
+            self.assertLess(d.max(),.12); self.assertLess(abs(d[[0,-1]]).max(),.005)
     def test_tint_and_range(self):
-        out=grade(NEW,self.grey,.65); g=self.grey[:,0]
-        shade,sun=out[(g>.1)&(g<.25)],out[(g>.8)&(g<.92)]
-        self.assertTrue((shade[:,2]>shade[:,0]).all() and (sun[:,0]>sun[:,2]).all())
-        lit=np.array([[.97,.82,.6]],np.float32); a,b=grade(NEW,lit,0),grade(NEW,lit,.65)
-        self.assertLess(b[0,2]/b[0,0],a[0,2]/a[0,0]+.01)
-        out=grade(NEW,self.rgb,1,G=(.5,.89,.9))
-        self.assertTrue(np.isfinite(out).all() and out.min()>=0 and out.max()<=1)
+        out=grade(NEW,self.grey,.65); g=self.grey[:,0]; q=(g>.1)&(g<.92)
+        self.assertTrue((out[q,0]>out[q,2]).all())
+        chroma=lambda c:c.max()-c.min()
+        for c,calm in (((.75,.42,.2),1),((.35,.45,.12),1),((.6,.1,.1),0)):
+            c=np.array([c],np.float32); a,b=[t[0]/np.sqrt(luma(t))[0] for t in (grade(NEW,c,0),grade(NEW,c,.65))]
+            (self.assertLess if calm else self.assertGreater)(chroma(b),chroma(a)*(1 if calm else .97))
+        for far in (0,30,800):
+            out=grade(NEW,self.rgb,1,G=(.5,.89,.9),far=far)
+            self.assertTrue(np.isfinite(out).all() and out.min()>=0 and out.max()<=1)
+    def test_haze_grows_with_distance(self):
+        dark=np.full((1,3),.2,np.float32); v=[float(luma(grade(NEW,dark,.65,far=f))[0]) for f in (2,20,60,200,800)]
+        self.assertTrue((np.diff(v)>0).all()); self.assertLess(v[1]-v[0],.004); self.assertLess(v[-1]-v[0],.06)
     def test_cost(self):
         (a,ta),(b,tb)=count(OLD),count(NEW)
-        self.assertLessEqual(b-a,45); self.assertEqual(ta,tb)
+        self.assertLessEqual(b-a,60); self.assertEqual(ta,tb)
     def test_measurement(self):
         old,new=programs(AO,'GrMb')
         def one(code,cell,past):
