@@ -5,7 +5,7 @@ if __name__=='__main__':
     sys.path.insert(0,str(Path(__file__).resolve().parent))
 from build import ROOT, FLAGS, plugin, sha
 from baseline import BASES, DEFAULT, prepare
-LAYERS=('flame','redraw','surfaces','dressing','light','paving','pools','houses','props','grade','plaster','banktext','holds','shade')
+LAYERS=('flame','redraw','surfaces','dressing','light','paving','pools','houses','props','grade','plaster','banktext','holds','shadow','shade')
 
 def surface_files(source):
     """Use the same normal, colour and height set as swClass in the module."""
@@ -36,6 +36,8 @@ def build(out,layers,version=DEFAULT,sweep=False):
         raise ValueError('Props require the surfaces layer, add --without props')
     if 'plaster' in layers and 'surfaces' not in layers:
         raise ValueError('Plaster requires the surfaces layer, add --without plaster')
+    if 'shadow' in layers and not {'props','houses'}<=set(layers):
+        raise ValueError('Shadows require the props and houses layers, add --without shadow')
     if 'holds' in layers and 'houses' not in layers:
         raise ValueError('Holds require the houses layer, add --without holds')
     g,m=prepare(out,version)
