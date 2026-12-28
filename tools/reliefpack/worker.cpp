@@ -172,13 +172,32 @@ struct Prefilter {
 // immutable level so a block never depends on its predecessor's BC fit.
 // The artistic residual is integrated separately from the original tone.
 struct ToneFilter {
+    enum Mode { Off, Local, Firm, Parent, Blend, Pyramid, Slope, Curve };
     struct Tap { float y,tone; };
     std::vector<Tap> taps;
-    int width;
+    std::vector<float> coarse,distant;
+    int width,filter;
     float integration=0,contrast=0,limit=0;
+    // The encoder visits levels from fine to coarse, so the two reference
+    // levels still contain the original BC endpoints and indices.
+    static std::vector<float> luminance(const Texture& input,const Level& dim,int scale){
+        const auto& ref=input.match(std::max(dim.w,dim.h)/scale);
+        check(ref.w*scale==dim.w && ref.h*scale==dim.h &&
+              ref.w%4==0 && ref.h%4==0,"Invalid reference level");
+        std::vector<float> values(ref.w*ref.h);
+        const Byte* src=input.bytes.data()+ref.offset;
+        for(int y=0;y<ref.h;y+=4)for(int x=0;x<ref.w;x+=4,src+=input.step){
+            Pixel p[16];decode(src,input.bc3,p);
+            for(int j=0;j<16;++j)
+                values[(y+j/4)*ref.w+x+j%4]=255.f*luma(p[j]);
+        }
+        return values;
+    }
     ToneFilter(const Texture& input,const Level& dim,const Surface& surface,int active):
-        width(dim.w){
+        width(dim.w),filter(active){
         if(!active)return;
+        if(filter>=Parent)coarse=luminance(input,dim,2);
+        if(filter==Slope||filter==Curve)distant=luminance(input,dim,4);
         bool full=dim.w==input.levels.front().w;
         integration=active==2?(full?.62f:.80f):(full?.42f:.68f);
         contrast=active==2?(full?.26f:.52f):(full?.18f:.34f);
@@ -203,6 +222,32 @@ struct ToneFilter {
             float same=1.f-smooth((std::abs(dy)-12.f)/26.f);
             tone+=same*(taps[j].tone-taps[i].tone);
             light+=same*dy;
+        }
+        if(!coarse.empty()){
+            // Map fine texel centres to the coarser lattice. Each is a
+            // quarter texel off-centre. apply() excludes the outer BC block.
+            int k=(y/2)*(width/2)+x/2;
+            int u=(x&1)?1:-1,v=(y&1)?width/2:-width/2;
+            float low=(9*coarse[k]+3*(coarse[k+u]+coarse[k+v])+coarse[k+u+v])*.0625f;
+            float diff=low-taps[i].y;
+            if(!distant.empty()){
+                // Use the second coarser level to distinguish a reversal
+                // from a sustained gradient. Do not flatten a monotone edge.
+                int s=(y/4)*(width/4)+x/4;
+                int a=(x&2)?1:-1,b=(y&2)?width/4:-width/4;
+                float fu=std::abs(float(x&3)-1.5f)*.25f,fv=std::abs(float(y&3)-1.5f)*.25f;
+                float far=(1-fv)*((1-fu)*distant[s]+fu*distant[s+a])
+                          +fv*((1-fu)*distant[s+b]+fu*distant[s+b+a]);
+                float reverse=smooth((diff*(low-far)-5.f)/150.f);
+                float strength=filter==Slope?.28f:.56f;
+                d.tone+=weight*(.125f*tone+reverse*std::clamp(strength*diff,-5.f,5.f));
+            }else{
+                float gate=1.f-smooth((std::abs(diff)-12.f)/26.f);
+                float gain=filter==Parent?.26f:.48f;
+                float corr=std::clamp(gain*diff,-4.f,4.f);
+                d.tone+=weight*.125f*tone+(filter==Pyramid?1.f:weight)*gate*corr;
+            }
+            return;
         }
         float exposure=std::clamp(.25f*contrast*light,-limit,limit);
         d.tone+=weight*(.25f*integration*tone+exposure);
@@ -308,8 +353,14 @@ int main(int argc,char** argv){
         std::string mode=argc>=7?argv[6]:"";
         bool panels=mode=="--panel-mips",strong=mode=="--strong-mips";
         std::string tone=argc==8?argv[7]:mode;
-        int variant=1;
-        if(tone.rfind("--firm-tone-",0)==0){variant=2;tone.erase(2,5);}
+        int variant=ToneFilter::Local;
+        if(tone.rfind("--firm-tone-",0)==0){variant=ToneFilter::Firm;tone.erase(2,5);}
+        else if(tone=="--parent-tone-near")variant=ToneFilter::Parent;
+        else if(tone=="--blend-tone-near")variant=ToneFilter::Blend;
+        else if(tone=="--pyramid-tone-all")variant=ToneFilter::Pyramid;
+        else if(tone=="--slope-tone-near")variant=ToneFilter::Slope;
+        else if(tone=="--curve-tone-near")variant=ToneFilter::Curve;
+        if(variant>=ToneFilter::Parent)tone=variant==ToneFilter::Pyramid?"--tone-all":"--tone-near";
         bool near=tone=="--tone-near"||tone=="--tone-all";
         bool far=tone=="--tone-mips"||tone=="--tone-all";
         check(argc==6||(argc==7&&(strong||panels||near||far))||

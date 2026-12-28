@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="ru"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Рим · Восемь материалов под двумя углами света</title>
+<style>
+*{box-sizing:border-box}
+body{margin:auto;padding:clamp(16px,4vw,48px);max-width:1220px;background:#151816;color:#f2ecdc;font:16px/1.5 system-ui}
+header,.pair,.leg{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+header{padding-bottom:18px;border-bottom:1px solid #444d42;font-size:.81rem;letter-spacing:.08em}
+header,a{color:#e2c99e}
+h1,h2{font:normal clamp(31px,4vw,50px)/1.1 Georgia;margin:30px 0 16px}
+h2{font-size:23px;margin-top:22px}
+p,small,figcaption,label{color:#c3cabf}
+main{display:grid;grid-template-columns:minmax(0,512px) minmax(340px,1fr);gap:clamp(24px,4vw,60px);margin-top:24px}
+figure{margin:0;min-width:0}
+#frame{position:relative;overflow:hidden;width:100%;aspect-ratio:1;background:#0c0d0d;--cut:50%}
+#frame img{display:block;position:absolute;inset:0 auto auto -100%;width:200%;height:100%;max-width:none}
+#frame #left{clip-path:inset(0 calc((100% - var(--cut)) / 2) 0 50%)}
+#frame .baseline#left{left:0;clip-path:inset(0 calc(100% - var(--cut) / 2) 0 0)}
+.line{position:absolute;background:#fff9e8;width:1px;left:var(--cut);height:100%;top:0;box-shadow:0 0 3px #000}
+input[type=range]{width:100%;margin:16px 0 4px;accent-color:#7cdbc4}
+.leg{font-weight:600;font-size:.91rem;margin:3px 0 16px;color:#dfb784}
+.leg span+span,.gain{color:#7cdbc4}
+.loss{color:#ffb798}
+input[type=checkbox]{accent-color:#7cdbc4}
+select{background:#242b27;color:#f5eede;border:1px solid #647266;border-radius:4px;padding:10px;font:inherit;width:100%;display:block}
+label{font-size:.92rem}
+.pair label{flex:1 1 152px;min-width:0;max-width:100%}
+label select{margin-top:5px}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+th,td{text-align:right;border-bottom:1px solid #444d42;padding:10px 0}
+th{font-size:.84rem;color:#c3cabf}th:first-child,td:first-child{text-align:left}
+#effect{font-size:1.04rem}figcaption,p{max-width:70ch}figcaption{font-size:.9rem}
+@media(max-width:810px){main{grid-template-columns:1fr}figure{max-width:512px}h1{margin-top:21px}}
+</style></head>
+<body><header><a href="progress.html">← Общий отчёт</a><span>РИМ · СТЕНД D3D9</span></header>
+<h1>Как меняется фактура при другом свете</h1>
+<p>Выбери материал и сдвинь разделитель. По обе стороны показан один и тот же участок при одном направлении света. Цифры ниже получены при движении по трём траекториям.</p>
+<main><figure>
+<div id="frame"><img id="right" alt="Новая обработка"><img id="left" alt="Для сравнения"><div class="line"></div></div>
+<input type="range" id="cut" min="0" max="100" value="50" aria-label="Граница сравнения">
+<div class="leg"><span id="label">Предыдущая</span><span>Новая</span></div>
+<figcaption id="caption"></figcaption>
+</figure><article>
+<div class="pair"><label>Материал<select id="key"></select></label>
+<label>Свет<select id="angle"><option value="reverse">Сбоку</option><option value="high">Сверху</option></select></label></div>
+<p><label><input id="base" type="checkbox"> Слева показать исходную y9</label></p>
+<h2>Короткие перепады яркости</h2>
+<table><thead><tr><th>Режим</th><th>y9</th><th>До</th><th>После</th></tr></thead><tbody id="grid"></tbody></table>
+<p id="effect" aria-live="polite"></p>
+<p>Считаем, сколько раз яркость пикселя резко изменилась и вернулась за три кадра. Меньшее число лучше. Итог относится к выбранному освещению.</p>
+<p>На стенде видна плоская поверхность. По архиву пока нельзя подтвердить, где именно эти восемь пар карт встречаются в городе.</p>
+<a id="full" href="materials.html">Смотреть в галерее всех материалов →</a>
+</article></main>
+<script type="application/json" id="data">@@DATA@@</script>
+<script>
+const $=s=>document.getElementById(s),rows=JSON.parse($('data').textContent),fmt=n=>n.toLocaleString('ru-RU');
+for(const row of rows)$('key').add(new Option(row.name,row.key));
+function draw(){
+ const row=rows.find(x=>x.key===$('key').value),v=row[$('angle').value],base=$('base').checked;
+ $('left').src=v.old;$('right').src=v.new;$('left').classList.toggle('baseline',base);
+ $('label').textContent=base?'Исходная y9':'Предыдущая';
+ $('caption').textContent=row.key+' · Цвет и нормали · '+row.grid;
+ $('full').href='materials.html#'+row.key;
+ const total=[0,0,0],grid=$('grid');grid.replaceChildren();
+ for(const a of v.counts)a.forEach((value,i)=>total[i]+=value);
+ [...v.counts,total].forEach((a,i)=>{
+  const tr=grid.insertRow();tr.insertCell().textContent=['Вблизи','Средний план','Смена уровня','Всего'][i];
+  a.forEach(value=>tr.insertCell().textContent=fmt(value));
+  tr.lastChild.className=a[2]<a[1]?'gain':a[2]>a[1]?'loss':'';
+ });
+ const d=total[2]-total[base?0:1];
+ $('effect').textContent=(d===0?'Столько же перепадов':'На '+fmt(Math.abs(d))+(d<0?' меньше':' больше'))+' по сравнению с '+(base?'y9.':'предыдущим комплектом.');
+ $('effect').className=d<0?'gain':d>0?'loss':'';
+}
+$('cut').oninput=()=>{$('frame').style.setProperty('--cut',$('cut').value+'%')};
+for(const key of ['key','angle','base'])$(key).onchange=draw;
+$('key').value=rows.find(x=>x.key===location.hash.slice(1))?.key||'6f72f242';
+draw();
+</script></body></html>

@@ -22,13 +22,13 @@ def delta(path):
     if path['repeat_changed'] or a<=0:
         raise ValueError('Unstable motion fixture')
     return f'{100*(b-a)/a:+.1f} %'.replace('-', '−').replace('.', ',')
-def tone_rows(bundle):
-    maps=data('tone-01')['items']
+def tone_rows(bundle, group='tone'):
+    maps=data(group+'-01')['items']
     actual=json.loads((bundle/'pack.json').read_text())['files']
-    report=data('tone-light')
+    report=data(group+'-light')
     if set(report['keys'])!={i['diffuse'] for i in maps}:
         raise ValueError('Different lighting cohort')
-    kinds={'stone':'Камень','metal':'Металл','ground':'Покрытие','marble':'Мрамор','masonry':'Кладка'}
+    kinds={'stone':'Камень','metal':'Металл','ground':'Покрытие','marble':'Мрамор','masonry':'Кладка','wood':'Дерево'}
     rows=[]
     for item in maps:
         key=item['diffuse']
@@ -153,14 +153,15 @@ def render(where,bundle):
             and stream['proxy_sha256']==gaps['proxy_sha256']):
         raise ValueError('Light or upload test for another release')
     batch=data('material-checks')['batch']
-    motion=data('motion-tone')
-    cross=data('motion-tone-cross')
+    motion=data('motion-coarse')
+    cross=data('motion-coarse-cross')
     if not (batch==json.loads((bundle/'materials.json').read_text())['summary']
             and motion['pairs']==cross['pairs']==batch['pairs']):
         raise ValueError('Pack changed')
     if where.is_relative_to(ROOT) or not (where/'210433.jpg').is_file():
         raise ValueError('Expected the private reference gallery')
-    links=[('cornice','Рассмотреть выступ карниза в разрезе'),
+    links=[('coarse','Сравнить восемь фактур под двумя углами света'),
+           ('cornice','Рассмотреть выступ карниза в разрезе'),
            ('mix','Проверить мерцание двери и карниза'),('points','Посмотреть отдельную искру по кадрам'),('rtrim','Сравнить рельеф отделки руин'),('fronton','Повернуть свет на фронтоне'),('meadow','Сравнить геометрию растений'),('materials','Сравнить материалы'),
            ('motion','Найти мерцание по ключу'),
            ('lights','Посмотреть смену огней'),('panels','Проверить глубину дверей'),
@@ -181,7 +182,10 @@ def render(where,bundle):
                    package=h[:12],lab=tested,seen=batch['observed'],pauses=pauses,
                    chunks=mesh['chunks']['n'],p95=str(round(mesh['chunks']['p95_ms'],3)).replace('.',','))
     template=(ROOT/'tools/night_view.html').read_text()
-    arguments['remaining']=data('tone-review')['three_views']
+    arguments['remaining']=data('coarse-review')['three_views']
+    changes=data('coarse-light')['combined']['total']
+    arguments.update(prev_count=num(changes['previous'][0]),next_count=num(changes['next'][0]),
+                     worse=changes['trials_vs_previous']['count']['worse'],trials=changes['trials'])
     profile=next(r for r in lip['views'] if r['degrees']==0)
     arguments.update(rim_height=f"{profile['peak_mm']:.2f}".replace('.',','),
                      rim_changed=profile['over_10um'],rim_tested=profile['sections'])
@@ -201,7 +205,7 @@ def render(where,bundle):
     plots=dict(edge=edge_plot(edge,4),far=edge_plot(edge,8),
                phase=edge_plot(second,4),distant=edge_plot(second,8))
     html=dict(rows=rows,grid=grid,pulses=pulse_table(points),tones=tone_rows(bundle),
-              load_chart=staging_view(stream),**plots)
+              newtones=tone_rows(bundle,'coarse'),load_chart=staging_view(stream),**plots)
     for key,value in dict(arguments,**html).items():
         template=template.replace('@@'+key+'@@',str(value) if key in html else escape(str(value)))
     if '@@' in template:

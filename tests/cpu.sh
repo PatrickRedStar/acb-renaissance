@@ -57,6 +57,8 @@ python3 -B tests/test_tone_study.py
 python3 -IB tests/profile_evidence.py --self-test
 python3 -B tests/test_mix_view.py
 python3 -B tests/test_panel_mips.py
+clang++ -std=c++17 -Wall -Wextra -Werror -fsanitize=address,undefined -fno-sanitize-recover=all -O1 tests/parent_filter.cpp -o "$T/parent-filter"
+"$T/parent-filter" "$T/coarse.tex"
 python3 -B tests/test_motion_summary.py
 python3 -B tests/test_mip_retention.py
 python3 -B tests/test_select_mips.py

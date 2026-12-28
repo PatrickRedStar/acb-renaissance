@@ -22,7 +22,8 @@ QUEUE=runpy.run_path(str(ROOT/'tools/material_queue.py'))
 MIP_TOKEN=runpy.run_path(str(ROOT/'tools/select_mips.py'))['token']
 # One treatment per signed input pair. Unseen sources retain their original policy.
 TONE_FILTERS=json.loads((SRC/'tone_selection.json').read_text())
-if not all(re.fullmatch('[a-f0-9]{64}',sig) and re.fullmatch('(firm-)?tone-(near|mips|all)',mode)
+if not all(re.fullmatch('[a-f0-9]{64}',sig) and
+           re.fullmatch(r'(?:firm-)?tone-(?:near|mips|all)|(?:parent|blend|slope|curve)-tone-near|pyramid-tone-all',mode)
            for sig,mode in TONE_FILTERS.items()):
     raise ValueError('Invalid tone policy')
 # Signatures of the two contour pairs with a repeated mid-distance

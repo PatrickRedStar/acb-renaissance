@@ -63,6 +63,12 @@ class Calibration(unittest.TestCase):
     def test_policy_matches_evidence(self):
         root=Path(__file__).resolve().parents[1]
         rows=json.loads((root/'docs/tone-01.json').read_text())['items']
+        extra=json.loads((root/'docs/coarse-01.json').read_text())['items']
+        self.assertEqual(len(rows),15)
+        self.assertEqual(len(extra),8)
+        self.assertEqual(len({r['diffuse'] for r in rows+extra}),23)
+        self.assertTrue(all(max(r['total']['vs_previous'])<=0 for r in extra))
+        rows+=extra
         policy=json.loads((root/'tools/reliefpack/tone_selection.json').read_text())
         self.assertEqual(len(policy),len(rows))
         self.assertEqual(policy,{r['signature']:r['mode'] for r in rows})
