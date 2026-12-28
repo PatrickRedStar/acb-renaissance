@@ -198,6 +198,9 @@ int main(void) {
     /* The atlas keeps arched windows upside down. */
     reset(1,0); quad(-.5f,.5f,2,3.4f,0,1590,1040,1960,500); glazed(); solid(-3,3,0,5,-.02f);
     assert(find()==1 && win->leaf[0]>.4f); check(1,1,1,0); cases++;
+    /* The round window of the plain atlas is a fan: a slice as thin as a frame strip is glass there. */
+    reset(1,0); in.skin=1; quad(-.3f,.3f,2,3.2f,0,1535,728,1570,1084); glazed(); solid(-3,3,0,5,-.02f);
+    assert(find()==1 && win->leaf[0]>.2f); in.skin=0; cases++;
     /* Refusals: half a pane, leaning wall, rim of the glass borrowed by a frame, loose casement. */
     reset(1,0); pane(-.5f,.5f,2,3.4f,0); in.faces--; glazed(); assert(!find() && why.ragged);
     reset(1,0); pane(-.5f,.5f,2,3.4f,0); glazed(); for(unsigned i=0;i<in.count;i++) in.v[i].p[1]+=.3f*in.v[i].p[2];

@@ -49,7 +49,7 @@ static int hwSpan(const SwU16 *ix,unsigned total,unsigned first,unsigned n,unsig
     return *count<=HW_VERTS;
 }
 
-/* Glass in atlas pixels of a 2576x1288 view. open: may get shutters. */
+/* Glass in atlas pixels of a 2576x1288 view. open: may get shutters, 2 for a round top built as a fan. */
 typedef struct { float u0,v0,u1,v1; int open; } HwZone;
 #define HW_U(x) ((x)*(1.f/2576))
 #define HW_V(y) ((y)*(1.f/1288))
@@ -75,7 +75,7 @@ static const HwZone hwPlain[]={
     HW_MID( 980,   6,1190, 354,1),                                  /* wide lattice, one half */
     HW_MID(1176,   2,1376, 546,0),                                  /* closed boards */
     HW_MID(1392, 168,1560, 428,1), HW_MID(1408,  26,1696,  90,1),
-    HW_MID(1216, 568,1294, 860,1),                                  /* below an arch, one half */
+    HW_MID(1216, 568,1300, 932,2),                                  /* round arch, one half */
     HW_MID(1724, 112,1862, 524,1), HW_MID(1898, 112,2038, 503,1),
     HW_MID( 850, 850, 975, 960,1), HW_MID(1066, 832,1172, 986,1)
 };
@@ -157,12 +157,14 @@ static int hwBasis(const HwMesh *m,unsigned f,float scale,const float *up,float 
     for(int k=0;k<3;k++) n[k]=g[k]**winding;
     float lu=sq(hwDot(tu,tu)),lv=sq(hwDot(tv,tv));
     /* A straight picture on a vertical wall. The atlas keeps arched windows upside down. */
-    if(ab(hwDot(n,up))>.03f || ab(hwDot(tv,up))<.995f*lv || ab(hwDot(tu,up))>.05f*lu) return 0;
+    float level=ab(hwDot(tu,up)),plumb=ab(hwDot(tv,up));
+    if(ab(hwDot(n,up))>.03f || plumb<.97f*lv || level>.2f*lu) return 0;
     *tangent=hwDot(t,tu)>0?1:-1;
     hwCross(n,t,g);
     *binormal=hwDot(g,tv)*v[0]->p[3]>0?1:-1;
-    /* On the seam of two mirrored halves the vertices disagree: glass, but no teacher. */
-    return v[0]->p[3]==v[1]->p[3] && v[0]->p[3]==v[2]->p[3] ? 1 : 2;
+    /* On the seam of two mirrored halves the vertices disagree, in the fan of an arch the
+       picture leans a little: glass, but no teacher. */
+    return plumb>=.995f*lv && level<=.05f*lu && v[0]->p[3]==v[1]->p[3] && v[0]->p[3]==v[2]->p[3] ? 1 : 2;
 }
 static void hwAxes(const float *n,const float *up,float *r) { hwCross(up,n,r); hwNorm(r); }
 static int hwZoneOf(const HwMesh *m,unsigned f) {
@@ -174,17 +176,18 @@ static int hwZoneOf(const HwMesh *m,unsigned f) {
         int s=swFloor(c*(1.f/3));
         for(int j=0;j<3;j++) q[j][k]-=s;
     }
-    /* Frames borrow thin strips from the rim of the glass, no pane is that thin. */
+    /* Frames borrow thin strips from the rim of the glass, only a fan has panes that thin. */
+    int thin=0;
     for(int k=0;k<2;k++) {
         float lo=q[0][k],hi=lo;
         for(int j=1;j<3;j++) { if(q[j][k]<lo) lo=q[j][k]; if(q[j][k]>hi) hi=q[j][k]; }
-        if(hi-lo<(k?36.f/1024:36.f/2048)) return -1;
+        thin|=hi-lo<(k?36.f/1024:36.f/2048);
     }
     for(int z=0;z<hwSkin[m->skin].zones;z++) {
         const HwZone *g=hwSkin[m->skin].zone+z;
         int in=1;
         for(int j=0;j<3;j++) in&=q[j][0]>=g->u0 && q[j][0]<=g->u1 && q[j][1]>=g->v0 && q[j][1]<=g->v1;
-        if(in) return z;
+        if(in) return thin && g->open<2?-1:z;
     }
     return -1;
 }
@@ -267,7 +270,8 @@ static unsigned hwWindows(const HwMesh *m,float scale,const float *up,const HwGl
         HwWindow w={0};
         w.w=a->x1-a->x0; w.h=a->y1-a->y0;
         float fill=a->area/(w.w*w.h);
-        if(!(fill>.94f && fill<1.06f && a->sure)) { why->ragged++; continue; }
+        /* A round top takes up to a tenth off the rectangle. */
+        if(!(fill>.88f && fill<1.06f && a->sure)) { why->ragged++; continue; }
         /* Glass left directly above or below: only a part of a window. */
         int part=0;
         for(unsigned j=0;j<n;j++) if(j!=i && hwDot(a->n,g[j].n)>.99f && ab(a->d-g[j].d)<.15f &&

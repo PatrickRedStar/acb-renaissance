@@ -25,7 +25,7 @@ typedef struct {
 } HwSlot;
 static struct {
     Dev *dev;
-    int on,error,frame,reads,checks,uploads,job,logged,stamp,told;
+    int on,error,frame,reads,checks,uploads,job,logged,stamp,told,boxes;
     IDirect3DVertexDeclaration9 *decl;
     IDirect3DIndexBuffer9 *ib;
     IDirect3DTexture9 *cloth[2];    /* normal map and picture of the plants */
@@ -245,6 +245,8 @@ static void hwStep(Dev *d,HwSlot *c,int skin,const SwOld *o,INT b,UINT mi,UINT n
             if(!o->colored || hw.noCloth) w.seed=0;
             c->w[c->next++]=w;
             hw.windows++; hw.leaves+=w.leaf[0]>0?2:0;
+            if(w.seed && hw.boxes<16) { hw.boxes++; Log("HOUSE box place=%d %d %d facing=%d %d",(int)place[0],(int)place[1],(int)place[2],
+                (int)(hwDot(o->id.world,w.n)/c->scale*100),(int)(hwDot(o->id.world+4,w.n)/c->scale*100)); }
         } else c->w[c->next]=c->w[--c->n];
     }
     if(c->next<c->n) return;
