@@ -9,6 +9,7 @@
 #include "stone_time.h"
 #include "stone_budget.h"
 #include "stone_vs.h"
+#include "stone_stencil.h"
 #define SW_SLOTS SW_ACTIVE
 typedef struct {
     unsigned candidate, gate, render, shader, source, budget, distant, invalid, busy, pending, drawn;
@@ -144,14 +145,24 @@ static int swPass(Dev *d,SwOld *o) {
     DWORD r[9]; BOOL deform=TRUE;
     for(int i=0;i<9;i++) if(IDirect3DDevice9_GetRenderState(d,state[i],&r[i])) return 0;
     if(r[0]!=D3DZB_TRUE || !r[1] || (r[2]!=D3DCMP_LESSEQUAL && r[2]!=D3DCMP_LESS) ||
-       r[3] || r[4] || (r[5]&7)!=7 || (r[6]&0x7fffffff) || (r[7]&0x7fffffff) || r[8]) {
+       r[3] || r[4] || (r[5]&7)!=7 || (r[6]&0x7fffffff) || (r[7]&0x7fffffff)) {
         swDetail(1,r[2],r[0]|r[1]<<2|r[3]<<8|r[4]<<9|r[8]<<10);
         swLog(3,(int)(r[0]|r[1]<<2|r[2]<<3|r[3]<<8|r[4]<<9|r[8]<<10),(int)r[5]);
         return 0;
     }
+    if(r[8]) {
+        static const D3DRENDERSTATETYPE stencil[]={D3DRS_TWOSIDEDSTENCILMODE,
+            D3DRS_STENCILFUNC,D3DRS_STENCILFAIL,D3DRS_STENCILZFAIL,D3DRS_STENCILPASS,
+            D3DRS_CCW_STENCILFUNC,D3DRS_CCW_STENCILFAIL,D3DRS_CCW_STENCILZFAIL,D3DRS_CCW_STENCILPASS};
+        DWORD q[9];
+        for(int i=0;i<9;i++) if(IDirect3DDevice9_GetRenderState(d,stencil[i],&q[i])) return 0;
+        int safe=swStencilSafe(q);
+        swDetail(16+safe,swStencilPack(q),r[8]);
+        if(!safe) return 0;
+    }
     float clipW[4],worldEye[4],w[12];
-    if(IDirect3DDevice9_GetVertexShaderConstantB(d,15,&deform,1) || deform ||
-       IDirect3DDevice9_GetPixelShaderConstantF(d,12,worldEye,1) ||
+    if(IDirect3DDevice9_GetVertexShaderConstantB(d,15,&deform,1) || deform) { swDetail(18,deform,0); return 0; }
+    if(IDirect3DDevice9_GetPixelShaderConstantF(d,12,worldEye,1) ||
        IDirect3DDevice9_GetVertexShaderConstantF(d,3,clipW,1) ||
        IDirect3DDevice9_GetVertexShaderConstantF(d,8,w,3) ||
        IDirect3DDevice9_GetVertexShaderConstantF(d,12,o->eye,1)) return 0;
@@ -160,14 +171,14 @@ static int swPass(Dev *d,SwOld *o) {
         depth+=o->eye[i]*clipW[i];
         float e=w[4*i+3]-worldEye[i];
         for(int j=0;j<3;j++) e+=w[4*i+j]*o->eye[j];
-        if(!(ab(e)<.05f)) return 0;
+        if(!(ab(e)<.05f)) { swDetail(19,(DWORD)i,(DWORD)(int)(ab(e)<1e5f?ab(e)*1000:-1)); return 0; }
     }
-    if(!(ab(depth)<.1f)) return 0;
+    if(!(ab(depth)<.1f)) { swDetail(20,(DWORD)(int)(ab(depth)<1e5f?ab(depth)*1000:-1),0); return 0; }
     for(int i=0;i<3;i++) for(int j=0;j<=i;j++) {
         float a=0;
         for(int k=0;k<3;k++) a+=w[i*4+k]*w[j*4+k];
         if(!i) len=a;
-        if(!(len>=.0625f && len<=16 && ab(a-(i==j?len:0))<.002f*len)) return 0;
+        if(!(len>=.0625f && len<=16 && ab(a-(i==j?len:0))<.002f*len)) { swDetail(21,(DWORD)(i*3+j),(DWORD)(int)(ab(a)<1e5f?ab(a)*1000:-1)); return 0; }
     }
     memcpy(o->id.world,w,sizeof(w));
     o->scale=sq(len);

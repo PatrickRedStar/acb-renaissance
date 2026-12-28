@@ -6,7 +6,7 @@ def edit(s,a,b):
     if s.count(a)!=1:raise ValueError('Unknown integration point: '+a[:50])
     return s.replace(a,b)
 def apply(g):
-    for name in ['stone_mesh.h','stone_moulding.h','stone_clay.h','stone_budget.h','stone_d9.h','stone_tilt.h','stone_vs.h','stone_rim.h','stone_time.h','material_time.h','material_load.h']:
+    for name in ['stone_mesh.h','stone_moulding.h','stone_clay.h','stone_budget.h','stone_d9.h','stone_tilt.h','stone_vs.h','stone_stencil.h','stone_rim.h','stone_time.h','material_time.h','material_load.h']:
         if (g/name).exists():raise ValueError('Already patched')
         shutil.copyfile(HERE/name,g/name)
     f=g/'walls.h'
