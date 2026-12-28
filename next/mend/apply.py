@@ -23,6 +23,8 @@ static int cloth(Dev *d, INT b,'''),
 'effects-4':[
  ('fire.h','    static float t; static DWORD ms;','    if (!ripe(frP[0]) | !ripe(frP[1]) | !ripe(frS) | !ripe(frV)) return 0;      /* | and not ||: all four start to wait now */\n    static float t; static DWORD ms;'),
  ('crownlit.h','if (i >= 0) sh = Cyv[i].sh; k->vs = vs;','if (i >= 0) sh = Cyv[i].sh; if (!ripe(sh)) sh = 0; k->vs = vs;')],
+'effects-3':[('wet.h','if (fr == frameNo) return 0; fr = frameNo; Bdc *q = bushDecl(d); short *a; if (!q || q->p < 0 || IDirect3DVertexBuffer9_Lock(v, o, st, (void **)&a, D3DLOCK_READONLY | D3DLOCK_NOOVERWRITE)) return 0;',
+ 'if (fr == frameNo) return 0; Bdc *q = bushDecl(d); short *a; if (!q || q->p < 0 || IDirect3DVertexBuffer9_Lock(v, o, st, (void **)&a, D3DLOCK_READONLY | D3DLOCK_NOOVERWRITE)) return 0; fr = frameNo;')],
 }
 
 
