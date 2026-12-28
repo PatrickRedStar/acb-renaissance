@@ -44,6 +44,17 @@ static void natRelease(void) {
 static void checkSwap(Dev *d) {
 '''),
  ('blades.c','    filmRelease();\n','    filmRelease(); natRelease();\n')],
+'grass-rocks':[      # the game draws rocks before the ground, when no blade is drawn yet in that frame: they were never noted
+ ('blades.c','static void coverNote(Dev *d,','static int bladesWas; static int inMain(Dev *d);      /* blades of the whole last frame */\nstatic void coverNote(Dev *d,'),
+ ('blades.c','blades = made = 0;','bladesWas = blades; blades = made = 0;'),
+ ('blades.c','nv > 20000 || !blades) return;','nv > 20000 || !bladesWas) return;'),
+ # scenery has these two strides only: people and the shadow pass would push the rocks out of the table
+ ('blades.c','if (!vb) return; IDirect3DVertexBuffer9_Release(vb); IDirect3DPixelShader9 *ps = 0;','if (!vb) return; IDirect3DVertexBuffer9_Release(vb); if ((st != 24 && st != 20) || !inMain(d)) return; IDirect3DPixelShader9 *ps = 0;'),
+ # the sides of a rock are steeper than 60 degrees; walls stay out
+ ('blades.c','nz*nz < .25f*(nx*nx','nz*nz < .1f*(nx*nx'),
+ # an object read again after 14 m takes its old place, or twice the objects would fill the table twice as fast
+ ('blades.c','int first = e->st == 0; float ox','int first = e->st == 0, held = e->at, had = e->n; float ox'),
+ ('blades.c','e->n = ntc - e->at; if (e->n) regrow','e->n = ntc - e->at; if (e->n <= had) { memcpy(Tc + held, Tc + e->at, e->n*sizeof *Tc); ntc = e->at; e->at = held; } if (e->n) regrow')],
 }
 
 

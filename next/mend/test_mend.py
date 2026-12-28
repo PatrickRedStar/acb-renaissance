@@ -26,6 +26,7 @@ CASES={
 'effects-5':('hair.c',[('hairz.h','static void hairZ(','\n}\n'),'}\n']),
 'cloth-nature-3':('swap.c',[('blades.c','typedef struct { void *vb; UINT at, s, n; DWORD sum; int chk, cnt, no;','static IDirect3DIndexBuffer9 *buix'),('straws.h','#define STT 1536','static void nrm3('),('straws_g.h','typedef struct { Bsh b; float c[3]','\n'),('pots_game.h','typedef struct { void *a, *b, *ib;',' static int potOff;'),
     'typedef struct { int ready; } Cloth; enum { NCK = 3 };\n',('cloth.h','typedef struct { void *v; UINT o, st; IDirect3DVertexBuffer9 *b; } Cs1;','static IDirect3DVertexBuffer9 *clothUv('),('blades.c','/* A hot swap leaves this module behind','static void checkSwap(')]),
+'grass-rocks':('rocks.c',[('blades.c','typedef struct { void *vb; UINT s, n; INT b; int nv;','static Patch Pt[NP];'),'static Patch Pt[NP]; static Cell Ce[NC]; static const float CS[3] = { 4, 8, 16 };\n',('blades.c','#define NCV 8192','static DWORD mix4('),'static void present(void) {\n',('blades.c','need = 0; ','\n'),'}\n']),
 }
 with tempfile.TemporaryDirectory(prefix='mend-') as name:
     base=Path(name)/'base'; shutil.copytree(ROOT/'upstream/gfx',base)
