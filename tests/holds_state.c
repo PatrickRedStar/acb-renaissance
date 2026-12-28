@@ -133,6 +133,17 @@ int main(void) {
     /* A crowded street: many other submeshes of the listed shape come first in every frame. */
     hoInit(&dev); n=draws; for(int j=0;j<300;j++) { frameNo++; for(int i=1;i<=400;i++) hoDraw(&dev,bv+5*i,mi,4,3,2); frameNo--; frame(1); if(j==210) n=draws; }
     assert(!ho.n.full && draws==n+89 && weight==1);
+    /* 140 known submeshes use up both reads of every frame for their checks. A new one, drawn last, must not wait for them,
+       and with 118 of them, the most seen in play, every one is still checked. */
+    for(int i=0;i<=140;i++) memcpy(vert+4*(mi+400+4*i),vert+4*mi,32);
+    for(int many=118;many<=140;many+=22) {
+        hoInit(&dev);
+        for(int j=0;j<400;j++) { frameNo++; for(int i=0;i<many;i++) hoDraw(&dev,bv+400+4*i,mi,4,3,2); if(j>=390) { n=draws; hoDraw(&dev,bv+400+4*many,mi,4,3,2); } }
+        assert(draws==n+1);
+        for(int j=0;j<200;j++) { frameNo++; for(int i=0;i<=many;i++) hoDraw(&dev,bv+400+4*i,mi,4,3,2); }
+        int late=0; for(int i=0;i<HO_SLOTS;i++) late+=ho.slot[i].state==2 && ho.frame-ho.slot[i].checked>HO_CHECK+5;
+        assert(many>120 || !late);
+    }
     managed=0; hoInit(&dev); n=draws; frame(3); assert(draws==n && ho.n.unread==1); managed=1;
     ix[8]=6; hoInit(&dev); frame(3); assert(draws==n); ix[8]=5;                 /* index outside the declared vertices */
     dev.c2[0]=.5f; hoInit(&dev); frame(1); assert(draws==n && ho.n.state==1); dev.c2[0]=0;      /* oblique clip plane */

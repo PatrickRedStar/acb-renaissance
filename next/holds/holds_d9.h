@@ -30,7 +30,7 @@ typedef struct {
 } HoSlot;
 static struct {
     Dev *dev;
-    int on,error,frame,reads,named,drawn;
+    int on,error,frame,reads,owed,named,drawn;
     DWORD stamp,round;
     BYTE *file;
     const HoEntry *entry; const HoPoint *point;
@@ -250,7 +250,9 @@ static void hoDraw(Dev *d,INT b,UINT mi,UINT nv,UINT s,UINT n) {
     if(!c) goto end;
     c->seen=ho.frame;
     /* A mesh that cannot be read waits like the others, or it would take every read from new houses. */
-    if(c->state<3 && (!c->checked || ho.frame-c->checked>=HO_CHECK) && ho.reads<HO_READS) {
+    /* Right after a frame in which a new mesh found no read left, the known ones leave one read free. */
+    int due=c->state<3 && (!c->checked || ho.frame-c->checked>=HO_CHECK),room=c->state==1 || ho.owed<ho.frame-1 ? HO_READS : 1;
+    if(due && ho.reads<room) {
         DWORD hash=0;
         ho.reads++; c->checked=ho.frame; c->pos=hoPosition(o.decl);
         int read=c->pos>=0 && hoHash(&o,c,mi,&hash);
@@ -262,7 +264,7 @@ static void hoDraw(Dev *d,INT b,UINT mi,UINT nv,UINT s,UINT n) {
             c->e=e; c->state=e?2:3; c->born=ho.frame;
             if(e && !hoMesh(d,c)) { ho.error=1; Log("HOLDS error mesh"); goto end; }
         }
-    }
+    } else if(due && c->state==1 && !c->checked) ho.owed=ho.frame;
     /* The game may put another mesh into a refused buffer. */
     if(c->state==3 && ho.frame-c->checked>=600) hoFree(c);
     if(c->state==3) ho.n.foreign++;
