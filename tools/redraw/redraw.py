@@ -58,32 +58,34 @@ def encode(tool, path, mode, levels):
     path.write_bytes(subprocess.run([str(tool), mode, str(w), str(h), str(len(levels))], input=raw, stdout=subprocess.PIPE, check=True).stdout)
 
 
-def make(paint, old, colour, normal, out, tool, depth=5., tone=.6, layout=.75):
+def make(paint, old, colour, normal, out, tool, depth=5., tone=.6, layout=.75, atlas=False):
     was, cformat = read(old/(colour+'.tex')); norm, nformat = read(old/(normal+'.tex'))
     high, _ = read(old/('w_'+colour+'.tex'))
     h, w = was.shape[:2]
-    c = seamless(fit(np.asarray(Image.open(paint).convert('RGB')).astype(float), w, h))
+    c = fit(np.asarray(Image.open(paint).convert('RGB')).astype(float), w, h)
+    if not atlas: c = seamless(c)
     # Drop broad blotches which would show the repeat, then meet part of the old mean:
     # the engine tints these maps, so an absolute colour jump would be multiplied twice.
-    for i in range(3):
+    for i in range(0 if atlas else 3):
         broad = blur(c[..., i], w/7); c[..., i] += (c[..., i].mean()-broad)*.75
     mean, target = c.mean((0, 1)), was[..., :3].reshape(-1, 3).mean(0)
     c *= (mean*tone+target*(1-tone))/mean*(target.mean()/(mean*tone+target*(1-tone)).mean())
     # Height: big shapes from the existing map, everything finer from the new painting.
-    lum = c@np.array([.3, .59, .11]); broad = blur(lum, w/64)
+    lum = c@np.array([.3, .59, .11]); side = max(w, h); broad = blur(lum, side/64)
     # The finest octave of a painting is noise: as relief it reads as worms, so it stays in colour only.
-    fine = np.tanh((blur(lum, 2.4*w/2048)-broad)/(2.5*(lum-broad).std()+1e-6))
+    fine = np.tanh((blur(lum, 2.4*side/2048)-broad)/60)   # fixed scale: calm plaster stays calm
     base = fit(high[..., None].astype(float), w, h)[..., 0]; base = (base-base.mean())/(3*base.std()+1e-6)
     z = np.clip(layout*base+(1-layout)*fine, -1, 1)
     # Slopes: old broad direction plus the slopes of the new detail.
     x, y = (norm[..., 3], norm[..., 1]) if nformat == 'DXT5' else (norm[..., 0], norm[..., 1])
     x, y = fit(x[..., None], w, h)[..., 0]/127.5-1, fit(y[..., None], w, h)[..., 0]/127.5-1
     bias = x.mean(), y.mean()
-    f = fine*depth*w/2048
+    f = fine*depth*side/2048
     # Signs shared by the shipped maps, see WSV in walls.h. Flat plaster is too weak to measure.
     sx, sy = 1, -1
-    x = blur(x, 1.5)*1.25-bias[0]*.25+sx*(np.roll(f, 1, 1)-np.roll(f, -1, 1))/2
-    y = blur(y, 1.5)*1.25-bias[1]*.25+sy*(np.roll(f, 1, 0)-np.roll(f, -1, 0))/2
+    keep = min(1, layout/.5)   # a poor old relief must not show through the new one
+    x = bias[0]+(blur(x, 1.5)-bias[0])*1.25*keep+sx*(np.roll(f, 1, 1)-np.roll(f, -1, 1))/2
+    y = bias[1]+(blur(y, 1.5)-bias[1])*1.25*keep+sy*(np.roll(f, 1, 0)-np.roll(f, -1, 0))/2
     k = np.maximum(1, np.hypot(x, y)/.92); x, y = x/k, y/k
     if not np.isfinite([c.sum(), x.sum(), y.sum(), z.sum()]).all(): raise ValueError('Not finite')
     alpha = was[..., 3:].astype(float)
@@ -105,5 +107,7 @@ if __name__ == '__main__':
     for n in ('paint', 'old', 'out', 'tool'): p.add_argument('--'+n, required=True, type=Path)
     for n in ('colour', 'normal'): p.add_argument('--'+n, required=True)
     p.add_argument('--depth', type=float, default=5); p.add_argument('--tone', type=float, default=.6)
+    p.add_argument('--layout', type=float, default=.75, help='share of the old height map; low for flat plaster')
+    p.add_argument('--atlas', action='store_true', help='not a tile: keep borders and broad colour as painted')
     a = p.parse_args(); a.out.mkdir(parents=True, exist_ok=True)
-    print(a.colour, make(a.paint, a.old, a.colour, a.normal, a.out, a.tool, a.depth, a.tone))
+    print(a.colour, make(a.paint, a.old, a.colour, a.normal, a.out, a.tool, a.depth, a.tone, a.layout, a.atlas))
