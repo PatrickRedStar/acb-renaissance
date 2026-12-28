@@ -20,6 +20,8 @@ CASES={
 'effects-1':('tables.c',[HOLD,('wet.h','typedef struct { IDirect3DPixelShader9 *ps; int pos; } Wsc;','\n'),'static int water(Dev *d, IDirect3DPixelShader9 *ps, int kind, UINT n) {\n',('wet.h','    Wsc *c = 0; for (int i = 0;','if (!c->pos) return;','return 0;'),'return c->pos; }\n',
     ('fire.h','static IDirect3DPixelShader9 *frP[2]','static int fireKey('),'static int flame(Dev *d, IDirect3DPixelShader9 *ps) {\n',('fire.h','int k = -1; for (int i = 0; i < nfpc;','\n'),'return k; }\n']),
 'effects-2':('gate.c',['static int gate(void) {\n',('wet.h','    if (wtBad || wtOff ||',' IDirect3DPixelShader9 *ps = 0;','return 0;'),'return 1; }\n']),
+'effects-4':('ripe.c',[RIPE,('fire.h','static IDirect3DPixelShader9 *frP[2]','static int fireKey('),'static int fire(Dev *d) { int k = 1;\n',('fire.h','    if (!frN) { frN','    static float t; static DWORD ms;'),'return k; }\n',
+    HOLD,('crownlit.h','static struct { IDirect3DVertexShader9 *vs, *sh; } Cyv[8];','\n'),'static IDirect3DVertexShader9 *crownMake(Dev *d, IDirect3DVertexShader9 *vs);\n',('crownlit.h','typedef struct { IDirect3DVertexShader9 *vs; float v[8]','    float W[12], C[4], L[4];'),'return 1; }\n']),
 }
 with tempfile.TemporaryDirectory(prefix='mend-') as name:
     base=Path(name)/'base'; shutil.copytree(ROOT/'upstream/gfx',base)

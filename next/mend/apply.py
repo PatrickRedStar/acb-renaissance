@@ -20,6 +20,9 @@ static int cloth(Dev *d, INT b,'''),
  ('fire.h','if (nfpc == 128) return 0;',SWEPT%dict(n='nfpc',max=128,t='Fpc',r=' 0')),
  ('fire.h','IDirect3DPixelShader9_AddRef(ps); Fpc[nfpc].ps = ps;','KEEP(ps); Fpc[nfpc].ps = ps;')],
 'effects-2':[('wet.h','aoDone < frameNo - 2 || frameNo - eagleFr < 3) return;','aoDone < frameNo - 2 || aoZf < frameNo - 2 || frameNo - eagleFr < 3) return;')],
+'effects-4':[
+ ('fire.h','    static float t; static DWORD ms;','    if (!ripe(frP[0]) | !ripe(frP[1]) | !ripe(frS) | !ripe(frV)) return 0;      /* | and not ||: all four start to wait now */\n    static float t; static DWORD ms;'),
+ ('crownlit.h','if (i >= 0) sh = Cyv[i].sh; k->vs = vs;','if (i >= 0) sh = Cyv[i].sh; if (!ripe(sh)) sh = 0; k->vs = vs;')],
 }
 
 
