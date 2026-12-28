@@ -56,19 +56,24 @@ static void plHoldMap(PlBits bits,PlBits wall,const PlFrame *f,const float *hous
         float cx=(f->hi[t>>1]-f->lo[t>>1])/PLH_N,cz=(f->hi[2]-f->lo[2])/PLH_N;
         #define PLH_RAMP(d) ((d)<=PLH_KEEP ? 255.f : (d)>=PLH_KEEP+PLH_SLOPE ? 0.f : 255*(1-((d)-PLH_KEEP)/PLH_SLOPE))
         int rx=(int)((PLH_KEEP+PLH_SLOPE)/cx)+1,rz=(int)((PLH_KEEP+PLH_SLOPE)/cz)+1;
-        for(int j=0;j<PLH_N;j++) for(int i=0;i<PLH_N;i++) {
-            float v=0;
-            for(int k=i<rx?-i:-rx;k<=rx && i+k<PLH_N;k++) if(bits[t][j][(i+k)>>3]>>((i+k)&7)&1) {
-                float d=((k<0?-k:k)-1)*cx,r=PLH_RAMP(d); if(r>v) v=r;
-            }
-            row[j][i]=(BYTE)v;
+        /* The ramp only falls with distance: walk outward, the nearest hold decides. A small mesh has many cells in reach. */
+        for(int j=0;j<PLH_N;j++) {
+            const BYTE *b=bits[t][j]; int any=0;
+            memset(row[j],0,PLH_N);
+            for(int i=0;i<PLH_N/8;i++) any|=b[i];
+            for(int i=0;any && i<PLH_N;i++) for(int k=0;k<=rx;k++)
+                if((i>=k && b[(i-k)>>3]>>((i-k)&7)&1) || (i+k<PLH_N && b[(i+k)>>3]>>((i+k)&7)&1)) { row[j][i]=(BYTE)PLH_RAMP((k-1)*cx); break; }
         }
         for(int i=0;i<PLH_N;i++) {
-            int last=-1;
+            int last=-1,any=0;
+            for(int j=0;j<PLH_N;j++) any|=row[j][i];
             for(int j=PLH_N-1;j>=0;j--) {
                 float v=0,under=0,run=0;
-                for(int k=j<rz?-j:-rz;k<=rz && j+k<PLH_N;k++) {
-                    float d=((k<0?-k:k)-1)*cz,r=PLH_RAMP(d); r=r<row[j+k][i]?r:row[j+k][i]; if(r>v) v=r;
+                for(int k=0;any && k<=rz;k++) {
+                    float r=PLH_RAMP((k-1)*cz); int q=j>=k?row[j-k][i]:0;
+                    if(r<=v) break;
+                    if(j+k<PLH_N && row[j+k][i]>q) q=row[j+k][i];
+                    if(q>v) v=q<r?q:r;
                 }
                 if(v>0 && v<255) {      /* the slope wanders by about 10 cm, the full margin and the far end stay */
                     float q=v*(1.f/255),r=1-q,k=plValue(2*i,2*j,23,40+t); k=k*k*(3-2*k);

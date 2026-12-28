@@ -6,6 +6,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <time.h>
 #define CHECK(v) do { if(!(v)) { fprintf(stderr,"line %d: %s\n",__LINE__,#v); exit(1); } } while(0)
 typedef uint32_t DWORD,UINT; typedef int32_t INT,HRESULT; typedef uint8_t BYTE; typedef uint16_t WORD;
 typedef struct { int refs,size; BYTE *data; } Obj;
@@ -85,8 +86,35 @@ static Obj *wallV,*ledgeV;
 static void neighbour(void) { D.vb=ledgeV; plNeighbour(&D,ledge,0,0,4,0,2); D.vb=wallV; }
 static void ready(void) { int on; for(int i=0;i<30;i++) { frameNo++; neighbour(); ask(key,4,&on); } }
 
+/* The margin (red) by the plain rule: the best of every hold in reach, first along the row, then up and down. */
+static float ramp(float d) { return d<=PLH_KEEP ? 255.f : d>=PLH_KEEP+PLH_SLOPE ? 0.f : 255*(1-(d-PLH_KEEP)/PLH_SLOPE); }
+static void holdMap(void) {
+    static PlBits bits,wall; static unsigned short out[4*PLH_N*PLH_N]; static BYTE row[PLH_N][PLH_N];
+    const float size[3][3]={{20,6,9},{3,3,4},{.3f,.3f,1}}; double ms[3]; const float house[3]={.2f,3,5}; int more[4];
+    for(int c=0;c<3;c++) {
+        PlFrame f={{0,0,0},{size[c][0],size[c][1],size[c][2]}}; DWORD z=977*c+5; memset(bits,0,sizeof bits);
+        for(int i=0;i<PLH_N;i++) bits[0][40][i>>3]|=(BYTE)(1<<(i&7));
+        for(int k=0;k<40;k++) { z=z*1664525u+1013904223u; int i=z>>20&127; bits[z>>8&3][z>>12&127][i>>3]|=(BYTE)(1<<(i&7)); }
+        ms[c]=1e9; for(int k=0;k<5;k++) { clock_t a=clock(); plHoldMap(bits,wall,&f,house,out,more); double t=(double)(clock()-a)*1e3/CLOCKS_PER_SEC; if(t<ms[c]) ms[c]=t; }
+        for(int t=0;t<4;t++) {
+            float cx=(f.hi[t>>1]-f.lo[t>>1])/PLH_N,cz=(f.hi[2]-f.lo[2])/PLH_N;
+            for(int j=0;j<PLH_N;j++) for(int i=0;i<PLH_N;i++) {
+                float v=0; for(int k=0;k<PLH_N;k++) if(bits[t][j][k>>3]>>(k&7)&1) v=fmaxf(v,ramp((abs(k-i)-1)*cx));
+                row[j][i]=(BYTE)v;
+            }
+            for(int j=0;j<PLH_N;j++) for(int i=0;i<PLH_N;i++) {
+                float v=0; for(int k=0;k<PLH_N;k++) v=fmaxf(v,fminf(ramp((abs(k-j)-1)*cz),row[k][i]));
+                if(v>0 && v<255) { float q=v*(1.f/255),r=1-q,k=plValue(2*i,2*j,23,40+t); k=k*k*(3-2*k); v=255*(q*q*q*(1-k)+(1-r*r*r)*k); }
+                CHECK(out[((t>>1)*PLH_N+j)*2*PLH_N+(t&1)*PLH_N+i]>>11==((BYTE)v+4)*31/259);
+            }
+        }
+    }
+    printf("hold map: %.2f ms for 20 m, %.2f for 3 m, %.2f for 0.3 m\n",ms[0],ms[1],ms[2]);
+    CHECK(ms[2]<4*ms[0]);      /* a small mesh has 60 times the cells in reach, it took 7.5 times as long */
+}
+
 int main(void) {
-    int on; PlOld o;
+    int on; PlOld o; holdMap();
     for(int i=0;i<16;i++) { D.s.tx[i]=i&1?&a:0; for(int j=0;j<NS;j++) D.s.sm[i][j]=100*i+j; }
     for(int i=0;i<224;i++) for(int j=0;j<4;j++) D.s.pc[i][j]=1+i*.01f+j;
     const float W[12]={0,-1,0,50, 1,0,0,60, 0,0,1,7}; memcpy(D.s.vc[8],W,sizeof W);
