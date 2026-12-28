@@ -11,6 +11,9 @@ static int cloth(Dev *d, INT b,'''),
 static int clothTwo(IDirect3DVertexDeclaration9 *dc) { D3DVERTEXELEMENT9 e[MAXD3DDECLLENGTH + 1]; UINT ne = MAXD3DDECLLENGTH + 1; if (IDirect3DVertexDeclaration9_GetDeclaration(dc, e, &ne)) return 1; for (UINT i = 0; i < ne && e[i].Stream != 0xFF; i++) if (e[i].Stream == 1) return 1; return 0; }
 static int cloth(Dev *d, INT b,'''),
  ('cloth.h','if (v1 && s1 && !(u = clothUv(','if (v1 && s1 && clothTwo(dc) && !(u = clothUv(')],
+'cloth-nature-6':[      # its own time, not the frame's: that may be spent already, and the straws would never be built
+ ('straws.h','{ for (int c = 0; c < STO && t->seen < (int)n; c++, t->seen++) {','{ T0 for (int c = 0; c < STO && t->seen < (int)n && (c < 8 || tsc() - t0_ < MS/2); c++, t->seen++) {'),
+ ('straws.h','t->vis[j] = (BYTE)o; }\n        goto out; }','t->vis[j] = (BYTE)o; }\n        T1(ftC) goto out; }')],
 }
 
 

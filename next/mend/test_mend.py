@@ -16,6 +16,7 @@ RIPE=('blades.c','static struct { void *sh; int fr; } Rp[2048];','static IDirect
 CASES={
 'cloth-nature-1':('cloth.c',[('blades.c','static int vbFits(','\n'),('cloth.h','static float hrP[3];','#include "cape_ezio.h"'),('cloth.h','/* буфер игры лежит','#ifdef CLREC'),('cloth.h','        cl_target(c, a, s0); IDirect3DVertexBuffer9_Unlock(v0); DWORD t','\0')]),
 'cloth-nature-5':('cloth.c',[('blades.c','static int vbFits(','\n'),('cloth.h','static float hrP[3];','#include "cape_ezio.h"'),('cloth.h','/* буфер игры лежит','#ifdef CLREC'),('cloth.h','        cl_target(c, a, s0); IDirect3DVertexBuffer9_Unlock(v0); DWORD t','\0')]),
+'cloth-nature-6':('straws.c',[('straws.h','#define STO 40','static Stk *sticks('),'static void probe(Stk *t, const BYTE *a, const WORD *x, UINT mi, UINT n) {\n',('straws.h','    if (t->want < 0 && n <= STT && t->seen < (int)n)','    if (t->want) { float sum'),'out: return; }\n']),
 }
 with tempfile.TemporaryDirectory(prefix='mend-') as name:
     base=Path(name)/'base'; shutil.copytree(ROOT/'upstream/gfx',base)
