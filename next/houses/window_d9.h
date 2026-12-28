@@ -314,22 +314,27 @@ static void hwSubmit(Dev *d,HwSlot *c,const SwOld *o) {
     HRESULT r=IDirect3DDevice9_SetVertexDeclaration(d,hw.decl);
     if(!r) r=IDirect3DDevice9_SetStreamSource(d,0,c->mesh,0,sizeof(HwVertex));
     if(!r) r=IDirect3DDevice9_SetIndices(d,hw.ib);
-    if(!r) r=base(d,D3DPT_TRIANGLELIST,0,0,c->quads*4,0,c->quads*2);
-    if(!r && c->plants) {
-        /* The plants' cloth is not toned by the atlas: c128 is that tone. */
-        static const float one[4]={1,1,1,1};
-        float tone[4];
-        IDirect3DBaseTexture9 *t[2]={0};
-        r=IDirect3DDevice9_GetPixelShaderConstantF(d,128,tone,1);
-        for(int i=0;i<2;i++) r|=IDirect3DDevice9_GetTexture(d,i,t+i);
-        if(!r) {
-            for(int i=0;i<2;i++) r|=IDirect3DDevice9_SetTexture(d,i,(IDirect3DBaseTexture9*)hw.cloth[i]);
-            r|=IDirect3DDevice9_SetPixelShaderConstantF(d,128,one,1);
-            if(!r) r=base(d,D3DPT_TRIANGLELIST,0,c->quads*4,c->plants*4,c->quads*6,c->plants*2);
-            for(int i=0;i<2;i++) r|=IDirect3DDevice9_SetTexture(d,i,t[i]);
-            r|=IDirect3DDevice9_SetPixelShaderConstantF(d,128,tone,1);
+    /* The game's program is one for glass: where the picture's alpha says window it adds the
+       lamp behind the pane (c133) and the sky in it (c134), both without shade. The plants'
+       cloth has alpha 1 and some louvres have a part of it, so none of that for the parts.
+       The colour factor c128 stays: about .5, the program doubles. */
+    static const float none[8]={0};
+    float glass[8];
+    if(!r) r=IDirect3DDevice9_GetPixelShaderConstantF(d,133,glass,2);
+    if(!r) {
+        r=IDirect3DDevice9_SetPixelShaderConstantF(d,133,none,2);
+        if(!r) r=base(d,D3DPT_TRIANGLELIST,0,0,c->quads*4,0,c->quads*2);
+        if(!r && c->plants) {
+            IDirect3DBaseTexture9 *t[2]={0};
+            for(int i=0;i<2;i++) r|=IDirect3DDevice9_GetTexture(d,i,t+i);
+            if(!r) {
+                for(int i=0;i<2;i++) r|=IDirect3DDevice9_SetTexture(d,i,(IDirect3DBaseTexture9*)hw.cloth[i]);
+                if(!r) r=base(d,D3DPT_TRIANGLELIST,0,c->quads*4,c->plants*4,c->quads*6,c->plants*2);
+                for(int i=0;i<2;i++) r|=IDirect3DDevice9_SetTexture(d,i,t[i]);
+            }
+            for(int i=0;i<2;i++) if(t[i]) IDirect3DBaseTexture9_Release(t[i]);
         }
-        for(int i=0;i<2;i++) if(t[i]) IDirect3DBaseTexture9_Release(t[i]);
+        r|=IDirect3DDevice9_SetPixelShaderConstantF(d,133,glass,2);
     }
     HRESULT q=IDirect3DDevice9_SetIndices(d,o->ib);
     q|=IDirect3DDevice9_SetStreamSource(d,0,o->vb[0],o->ofs[0],o->stride[0]);
@@ -380,8 +385,8 @@ static void hwReport(void) {
     const HwWhy *y=&hw.why;
     Log("HOUSE fit error=%d span=%d pooled=%d changed=%d meshes=%d windows=%d leaves=%d",
         hw.error,hw.span,hw.pooled,hw.changed,hw.meshes,hw.windows,hw.leaves);
-    Log("HOUSE why glass=%d slanted=%d ragged=%d size=%d crowded=%d part=%d arch=%d group=%d twin=%d barred=%d noleaf=%d noseat=%d boxes=%d hung=%d",
-        y->glass,y->slanted,y->ragged,y->size,y->crowded,y->part,y->arch,y->group,y->twin,y->barred,y->noleaf,y->noseat,y->boxes,y->hung);
+    Log("HOUSE why glass=%d slanted=%d ragged=%d size=%d crowded=%d part=%d arch=%d group=%d twin=%d barred=%d noleaf=%d noseat=%d boxes=%d",
+        y->glass,y->slanted,y->ragged,y->size,y->crowded,y->part,y->arch,y->group,y->twin,y->barred,y->noleaf,y->noseat,y->boxes);
 }
 /* Call after a successful game draw, with its state still bound. */
 static void hwDraw(Dev *d,INT b,UINT mi,UINT nv,UINT s,UINT n) {

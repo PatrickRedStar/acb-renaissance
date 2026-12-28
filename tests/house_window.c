@@ -129,28 +129,9 @@ int main(void) {
         smooth(0); smooth(1);
         cases++;
     }
-    /* Bare wall below a high window: some whole metres hang a box there, clear of every edge; its earth is no level top. */
-    for(int ledge=0;ledge<2;ledge++) {
-        int hung=0;
-        reset(1,0); pane(-.5f,.5f,4,5.4f,0); glazed(); solid(-3,3,0,7,-.02f);
-        if(ledge) solid(-1,1,3.3f,3.4f,.05f);
-        for(int k=0;k<16;k++) {
-            find();
-            if(win->hung) {
-                HwOut o; unsigned plants,q=emit(1,1,1,&o,&plants);
-                hung++;
-                assert(plants>40 && win->top<-.25f && win->top>-1.2f);
-                for(unsigned f=0;f<q;f++) {
-                    HwVertex *v=out+4*f;
-                    float z=v->p[2]*o.step,x0=1e9f,x1=-1e9f;
-                    for(int i=0;i<4;i++) { float x=v[i].p[0]*o.step; if(x<x0) x0=x; if(x>x1) x1=x; }
-                    assert(z>4 || x1-x0<.15f || v->normal[2]<127+.7f*127);
-                }
-            }
-            for(unsigned i=0;i<in.count;i++) in.v[i].p[0]+=1;
-        }
-        assert(ledge?!hung:hung>4 && hung<16);
-    }
+    /* A window on bare wall, without a sill, never gets a box. */
+    reset(1,0); pane(-.5f,.5f,4,5.4f,0); glazed(); solid(-3,3,0,7,-.02f);
+    for(int k=0;k<16;k++) { assert(find()==1 && !win->seed); for(unsigned i=0;i<in.count;i++) in.v[i].p[0]+=1; }
     cases++;
     /* The plain atlas: two lights behind a stone mullion get one pair of board shutters. */
     reset(1,0); in.skin=1;
@@ -171,6 +152,21 @@ int main(void) {
     assert(win->seed && fabsf(win->top+.05f)<.01f && win->back+win->depth<=.25f-HW_EDGE+.001f && win->depth>=HW_BOX_MIN);
     { HwOut o; unsigned plants,q=emit(1,1,1,&o,&plants);
       assert(plants>40);
+      /* Leaves and petals of every kind in the light of the wall, and with the cloth's .6 not brighter than wood, .27. */
+      HwWindow keep=*win; memset(win->tone[2].color,255,4);
+      for(unsigned k=0;k<48;k++) {
+          HwOut e; unsigned r,b; win->seed=k<<11|k<<4|1; b=emit(1,1,1,&e,&r);
+          for(unsigned i=b*4;i<e.quads*4;i++) {
+              const SwU8 *c=out[i].color;         /* blue, green, red */
+              assert(out[i].light[0]==(int)(win->tone[2].light*255+.5f) && (.21f*c[2]+.72f*c[1]+.07f*c[0])*.6f/255<=.27f);
+          }
+      }
+      *win=keep; emit(1,1,1,&o,&plants);
+      { static HwVertex lit[HW_VERTS]; memcpy(lit,out,o.quads*4*sizeof*out);      /* a wall half as bright: so are the plants */
+        for(int j=0;j<3;j++) win->tone[2].color[j]/=2;
+        HwOut e; unsigned r; assert(emit(1,1,1,&e,&r)==q && r==plants);
+        for(unsigned i=q*4;i<o.quads*4;i++) for(int j=0;j<3;j++) assert(abs(out[i].color[j]*2-lit[i].color[j])<=2);
+        memcpy(out,lit,o.quads*4*sizeof*out); }
       for(unsigned i=0;i<o.quads*4;i++) {
           float x=fabsf(out[i].p[0]*o.step-win->o[0]),z=out[i].p[2]*o.step,h=-out[i].p[1]*o.step;
           if(x>.505f) assert(z>=2-.004f && z<=3.4f+.004f);

@@ -12,7 +12,7 @@ typedef unsigned char BYTE;
 typedef struct { int refs; void *data; UINT size; } Buffer;
 typedef struct { UINT Size,Pool,Usage; int Format; } D3DVERTEXBUFFER_DESC,D3DINDEXBUFFER_DESC;
 typedef Buffer IDirect3DVertexBuffer9,IDirect3DIndexBuffer9;
-typedef struct { Object *decl,*ps,*tex,*nor; Buffer *vb,*ib; UINT ofs,stride; float tone[4]; } Dev;
+typedef struct { Object *decl,*ps,*tex,*nor; Buffer *vb,*ib; UINT ofs,stride; float tone[4],glass[8]; } Dev;
 typedef struct { short Stream,Offset; unsigned char Type,Method,Usage,UsageIndex; } D3DVERTEXELEMENT9;
 #define MAXD3DDECLLENGTH 64
 enum { D3DLOCK_READONLY=16,D3DLOCK_NOOVERWRITE=4096,D3DUSAGE_DYNAMIC=512 };
@@ -78,8 +78,9 @@ static int lock(Buffer *b,UINT a,UINT n,void **p,int f) { if(f) reads++; else up
 static Object **unit_(Dev *d,int i) { return i?&d->tex:&d->nor; }
 #define IDirect3DDevice9_GetTexture(d,i,o) (*(o)=*unit_(d,i),(*(o))->refs++,0)
 #define IDirect3DDevice9_SetTexture(d,i,x) (*unit_(d,i)=(x),0)
-#define IDirect3DDevice9_GetPixelShaderConstantF(d,r,p,n) (assert((r)==128 && (n)==1),memcpy(p,(d)->tone,16),0)
-#define IDirect3DDevice9_SetPixelShaderConstantF(d,r,p,n) (assert((r)==128 && (n)==1),memcpy((d)->tone,p,16),0)
+/* c133 lamp behind the pane, c134 sky in it: the only constants the layer may touch. */
+#define IDirect3DDevice9_GetPixelShaderConstantF(d,r,p,n) (assert((r)==133 && (n)==2),memcpy(p,(d)->glass,32),0)
+#define IDirect3DDevice9_SetPixelShaderConstantF(d,r,p,n) (assert((r)==133 && (n)==2),memcpy((d)->glass,p,32),0)
 static int managed=1;
 static int desc(Buffer *b,D3DVERTEXBUFFER_DESC *o) { *o=(D3DVERTEXBUFFER_DESC){b->size,(UINT)managed,8,101}; return 0; }
 #define IDirect3DVertexBuffer9_GetDesc(b,o) desc(b,o)
@@ -105,8 +106,10 @@ static HRESULT base(Dev *d,int t,INT b,UINT mi,UINT nv,UINT s,UINT n) {
     assert((mi+nv)*28<=d->vb->size && (s+n*3)*2<=d->ib->size);
     const unsigned short *ix=d->ib->data;
     for(UINT i=0;i<n*3;i++) assert(ix[s+i]>=mi && ix[s+i]<mi+nv);
-    if(mi) { planted++; assert(d->tone[0]==1 && d->tone[3]==1); return 0; }
-    assert(!s && d->tone[0]==.5f && state[D3DRS_ALPHABLENDENABLE]==faded && state[D3DRS_STENCILENABLE]==faded);
+    for(int i=0;i<8;i++) assert(d->glass[i]==0);      /* no part glows like a pane */
+    assert(d->tone[0]==.5f);
+    if(mi) { planted++; return 0; }
+    assert(!s && state[D3DRS_ALPHABLENDENABLE]==faded && state[D3DRS_STENCILENABLE]==faded);
     draws++; lastFaces=n; return failDraw?E_FAIL:0; }
 #include "../next/houses/window_d9.h"
 static Object decl,ps,tex,nor; static Buffer vb,ib;
@@ -140,7 +143,7 @@ static void quad(float x0,float x1,float z0,float z1,float y,float u0,float v0,f
     faces+=2;
 }
 int main(void) {
-    dev=(Dev){&decl,&ps,&tex,&nor,&vb,&ib,0,28,{.5f,.5f,.5f,0}};
+    dev=(Dev){&decl,&ps,&tex,&nor,&vb,&ib,0,28,{.5f,.5f,.5f,0},{3,3,3,3,2,2,2,2}};
     quad(-.5f,.5f,2,3.4f,0,1590,500,1960,1040);
     quad(-3,3,0,5,.02f,1400,1240,1500,1280);
     quad(-.7f,.7f,1.8f,1.95f,-.25f,1400,1240,1500,1280);
