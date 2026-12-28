@@ -60,4 +60,12 @@ static int ground(int retry) {
     d.vb=v+7; p=patchOf(&d,0,0,4,0,2); CHECK(p && p->v && heap==2);      /* and comes back */
     return 0;
 }
-int main(int c,char **a) { return c!=2 ? 2 : a[1][0]=='h' ? hair() : a[1][0]=='g' ? ground(0) : a[1][0]=='r' ? ground(1) : 2; }
+static int lone(void *p) { (void)p; return 1; }
+static int shaders(void) {
+    struct { void *sh,*key; } L[1]={{(void*)0x12340,(void*)0x50}}; int n=1; frameNo=50;
+    CHECK(!ripe(L[0].sh)); frameNo+=30; CHECK(ripe(L[0].sh));
+    SWEEP(L,n,key) CHECK(!n);
+    frameNo+=100; CHECK(!ripe((void*)0x12340)); frameNo+=29; CHECK(!ripe((void*)0x12340)); frameNo++; CHECK(ripe((void*)0x12340));
+    return 0;
+}
+int main(int c,char **a) { return c!=2 ? 2 : a[1][0]=='h' ? hair() : a[1][0]=='g' ? ground(0) : a[1][0]=='r' ? ground(1) : shaders(); }

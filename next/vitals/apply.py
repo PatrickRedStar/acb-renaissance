@@ -29,6 +29,13 @@ static Patch *patchOf(Dev *d, INT b, UINT mi, UINT nv, UINT s, UINT n) {
     patchOld();
 '''),
 )
+SHADERS=(
+ ('if (Rp[h].sh == sh) return frameNo - Rp[h].fr >= RIPE;','if (Rp[h].sh == sh) { if (Rp[h].fr < 0) { Rp[h].fr = frameNo; return RIPE <= 0; } return frameNo - Rp[h].fr >= RIPE; }'),
+ ('Rp[h].fr = frameNo; return RIPE <= 0; } } return 1; }\n','Rp[h].fr = frameNo; return RIPE <= 0; } } return 1; }\n'
+  '/* A released shader: the next one at this address is new and waits its half second. */\n'
+  'static void unripe(void *sh) { UINT h = ((DWORD)sh >> 4)*2654435761u >> 21; for (int i = 0; sh && i < 16 && Rp[h].sh; i++, h = (h + 1) & 2047) if (Rp[h].sh == sh) { Rp[h].fr = -1; return; } }\n'),
+ ('if (lone(T[i_].key)) { DROP(T[i_].sh);','if (lone(T[i_].key)) { unripe(T[i_].sh); DROP(T[i_].sh);'),
+)
 def tables(g,edits):
     f=g/'blades.c'; s=f.read_text()
     for a,b in edits:
@@ -43,7 +50,7 @@ def puddles(g):
     f.write_text(s)
 def apply(g):
     puddles(g)
-    for edits in (HAIR,GROUND): tables(g,edits)
+    for edits in (HAIR,GROUND,SHADERS): tables(g,edits)
     for name,a,b in EDITS:
         f=g/name; s=f.read_text()
         if s.count(a)!=1: raise ValueError('Unknown integration point: '+a[:50])
