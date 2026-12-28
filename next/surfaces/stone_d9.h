@@ -62,7 +62,7 @@ typedef struct {
     IDirect3DVertexBuffer9 *vb[2];
     IDirect3DIndexBuffer9 *ib;
     UINT ofs[2], stride[2];
-    float scale,eye[4],ahead[3];
+    float scale,eye[4],ahead[3],near_;
     int colored,partial,program;
     float uvScale[2],mix[2];
     SwPlace id;
@@ -204,9 +204,10 @@ static int swPass(Dev *d,SwOld *o) {
         swDetail(16+safe,swStencilPack(q),r[8]);
         if(!safe) return 0;
     }
-    float clipW[4],worldEye[4],w[12];
+    float clipZ[4],clipW[4],worldEye[4],w[12];
     if(IDirect3DDevice9_GetVertexShaderConstantB(d,15,&deform,1) || deform) { swDetail(18,deform,0); sw.stats[sw.kind].view++; return 0; }
     if(IDirect3DDevice9_GetPixelShaderConstantF(d,12,worldEye,1) ||
+       IDirect3DDevice9_GetVertexShaderConstantF(d,2,clipZ,1) ||
        IDirect3DDevice9_GetVertexShaderConstantF(d,3,clipW,1) ||
        IDirect3DDevice9_GetVertexShaderConstantF(d,8,w,3) ||
        IDirect3DDevice9_GetVertexShaderConstantF(d,12,o->eye,1)) return 0;
@@ -230,6 +231,7 @@ static int swPass(Dev *d,SwOld *o) {
     float g=clipW[0]*clipW[0]+clipW[1]*clipW[1]+clipW[2]*clipW[2];
     g=g>1e-12f ? SW_AHEAD/(sq(g)*o->scale) : 0;
     for(int i=0;i<3;i++) o->ahead[i]=o->eye[i]+clipW[i]*g;
+    o->near_=swNear(clipZ,clipW);
     return 1;
 }
 /* Which of the four programs, 4 = none of them. Holds, houses and relief ask for
@@ -630,7 +632,7 @@ bad:
     swLog(11,c->done,0); swFreeSlot(c); sw.error=1; return 0;
 }
 static int swSubmit(Dev *d,SwSlot *c,SwOld *o,float weight,HRESULT *result) {
-    float pv[4],pp[4],blend[4]={weight,weight*SW_SLOPE,0,0};
+    float pv[4],pp[4],blend[4]={weight,weight*SW_SLOPE,o->near_*(1-SW_DEPTH),SW_GRAZE*c->amplitude/c->scale};
     if(IDirect3DDevice9_GetVertexShaderConstantF(d,255,pv,1) ||
        IDirect3DDevice9_GetPixelShaderConstantF(d,220,pp,1)) return 0;
     /* Hand most of the parallax offset to the real mesh in close-ups.

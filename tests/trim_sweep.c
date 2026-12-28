@@ -50,7 +50,7 @@ static IDirect3DVertexShader9 *program(int color){
     unsigned h=2166136261u;
     for(unsigned i=0;i<4*n;i++) h=(h^((BYTE*)original)[i])*16777619u;
     REQUIRE(h==(color?0x4d76bef0u:0x3ca97557u));
-    REQUIRE(swVertexProgram(adapted,SW_PROGRAM_WORDS,original,n,color,1)==n+63);
+    REQUIRE(swVertexProgram(adapted,SW_PROGRAM_WORDS,original,n,color,1)==n+124);
     IDirect3DVertexShader9 *shader=NULL;
     OK(IDirect3DDevice9_CreateVertexShader(d,adapted,&shader));
     return shader;

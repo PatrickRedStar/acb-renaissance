@@ -2,11 +2,18 @@
    bytecode is stored here. The result is built when the device needs it. */
 #ifndef STONE_VS_H
 #define STONE_VS_H
-#define SW_PROGRAM_WORDS 512
+#define SW_PROGRAM_WORDS 576
 /* Uncoloured and coloured, first for one layer, then for two. The two-layer
    programs pass both fourth components on as blend weights. */
 static const struct { unsigned words,hash; } swPrograms[4]={
     {417,0x3ca97557u},{420,0x4d76bef0u},{455,0xf46bd9c9u},{458,0xeccbb5a1u}};
+#define SW_DEPTH .05f   /* share of the rise left in the depth buffer */
+#define SW_GRAZE 8.f    /* longest way back along the view ray, in relief heights */
+/* z = A*w - near for every vertex: the near plane, 0 if the rows are not such a projection. */
+static inline float swNear(const float *z,const float *w) {
+    float l=w[0]*w[0]+w[1]*w[1]+w[2]*w[2],a=(z[0]*w[0]+z[1]*w[1]+z[2]*w[2])/(l>1e-12f?l:1),n=a*w[3]-z[3];
+    return l>1e-12f && a>=.9f && a<=1.1f && n>1e-4f && n<2 ? n : 0;
+}
 static unsigned swVertexProgram(DWORD *dst,unsigned capacity,const DWORD *src,
                                 unsigned count,int color,int tilt) {
     int layered=count==455u+3u*color;
@@ -38,8 +45,31 @@ static unsigned swVertexProgram(DWORD *dst,unsigned capacity,const DWORD *src,
         0x03000005,0x80070003,0x80d20001,0x80c90002,           /* B' = N' x T' */
         0x04000004,0x80070003,0x80c90001,0x80d20002,0x81e40003
     };
-    unsigned extra=tilt ? (unsigned)(sizeof(basis)/sizeof(*basis)) : 0;
-    if(capacity<count+extra+3) return 0;
+    /* The game hangs panels, glass and frames a few millimetres in front of a wall, the relief rises centimetres.
+       Each vertex keeps its place on the screen but takes the depth at which its view ray meets the flat wall:
+       1/w changes by the factor d.n/e.n. The normal, not the rise, gives the plane, a lip also reaches along the wall.
+       c255.z is the near plane times the share taken back, the rest keeps the order of the relief itself. c255.w
+       bounds the way along the ray at grazing angles. The constants of the unpacking are in c4 or c5. */
+    const DWORD depth[]={
+        0x03000002,0x80070005,0x80e40000,0x91e40000,         /* r5 = d = rise */
+        0x03000002,0x80070006,0xa0e4000c,0x91e40000,         /* r6 = e = eye - flat vertex */
+        0x03000002,0x80070007,src[pos+10],normal,            /* r7 = n, any length */
+        0x03000008,0x80080005,0x80e40005,0x80e40007,
+        0x03000008,0x80080006,0x80e40006,0x80e40007,
+        0x0300000b,0x80080006,0x8bff0006,src[pos+2],
+        0x02000006,0x80080006,0x80ff0006,
+        0x03000005,0x80080005,0x80ff0005,0x80ff0006,         /* d.n/e.n */
+        0x03000008,0x80080006,0x80e40006,0x80e40006,
+        0x02000007,0x80080006,0x80ff0006,
+        0x02000006,0x80080006,0x80ff0006,
+        0x03000002,0x80080006,0x80ff0006,0xa0ff00ff,
+        0x02000006,0x80080006,0x80ff0006,
+        0x03000005,0x80080006,0x80ff0006,0xa0ff00ff,         /* limit/(|e|+limit), always below one */
+        0x0300000a,0x80080005,0x80ff0005,0x80ff0006,
+        0x04000004,0x80040004,0x80ff0005,0xa0aa00ff,0x80aa0004
+    };
+    unsigned extra=tilt ? (unsigned)(sizeof(basis)/sizeof(*basis)) : 0,push=sizeof(depth)/sizeof(*depth);
+    if(capacity<count+extra+push+3) return 0;
     for(unsigned j=0;j<decl;j++) dst[j]=src[j];
     /* Use the three words saved by the decoded position for TEXCOORD6.
        The input's w still carries the original tangent handedness. */
@@ -50,6 +80,8 @@ static unsigned swVertexProgram(DWORD *dst,unsigned capacity,const DWORD *src,
     for(unsigned j=pos+8;j<at;j++) dst[j]=src[j];
     for(unsigned j=0;j<extra;j++) dst[at+j]=basis[j];
     for(unsigned j=at;j<sun;j++) dst[extra+j]=src[j];
+    for(unsigned j=0;j<push;j++) dst[extra+sun+j]=depth[j];
+    extra+=push;
     /* The shadow map holds the flat wall. World position and the sun coordinate stay on it:
        the soft shadow takes the slope of its receiver from there, and each facet shaded itself. */
     dst[extra+sun]=0x02000001; dst[extra+sun+1]=0x80070000; dst[extra+sun+2]=0x90e40000;      /* mov r0.xyz, v0 */

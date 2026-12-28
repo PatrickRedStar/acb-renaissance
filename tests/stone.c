@@ -530,10 +530,12 @@ static void readback(const char *test) {
     REQUIRE(center==(TINT&0x00ff00) && corner==0x122338);
 }
 
-/* A red plane in front of the original surface must cover the mortar,
-   while raised stone still occludes it. The shorter profiles need a
-   shallower cut. Set the projected depth of the 2 m plane to the depth
-   of a plane at 2 m minus the cut, keeping the raster footprint fixed. */
+/* The depth buffer holds SW_DEPTH of the rise, so that the relief does not
+   cover things hung on the wall. A red plane at the depth left by a stone
+   as high as the cut must cover the mortar, while higher stone still
+   occludes it. The shorter profiles need a shallower cut. The raster
+   footprint of the plane stays that of the original surface at 2 m. */
+#define SW_DEPTH .05f      /* as in stone_vs.h */
 static float relief_cut(void) {
 #if defined(FRONTON_TEST) || defined(FRONTONC_TEST) || defined(RTRIM_TEST) || defined(RTRIMC_TEST)
     const float cut=.001f;
@@ -567,7 +569,7 @@ static int depth_cut(float cut,int local) {
        arbitrary shader colours without disturbing the surface or Z. */
     if(local) OK(IDirect3DDevice9_Clear(d,0,NULL,D3DCLEAR_TARGET,
                                        0xff000000|(TINT&0x00ff00),1,0));
-    const float z[4]={0,0,1,-.125f*2.f/(2.f-cut)};
+    const float lead=SW_DEPTH*cut*2.f/(2.f-(1.f-SW_DEPTH)*cut),z[4]={0,0,1,-.125f*2.f/(2.f-lead)};
     OK(IDirect3DDevice9_BeginScene(d));
     OK(IDirect3DDevice9_SetVertexShaderConstantF(d,2,z,1));
     OK(IDirect3DDevice9_SetPixelShaderConstantF(d,0,red,1));

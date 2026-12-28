@@ -33,19 +33,20 @@ int main(int argc,char **argv) {
     assert(!swVertexProgram(dst,SW_PROGRAM_WORDS,src,n,color,tilt));
     src[k]^=1;
     unsigned words=swVertexProgram(dst,SW_PROGRAM_WORDS,src,n,color,tilt);
-    assert(words==(tilt?n+63u:n+3u));
+    assert(words==(tilt?n+124u:n+64u));
     assert(fwrite(dst,4,words,stdout)==words);
 }
 """
 
 def simulate(code,inputs):
-    # Only the position unpack and slope instructions before the sign test.
+    # Position unpack, slope and depth instructions, no flow control.
     regs=dict(inputs)
     def arg(s):
-        name,_,sel=s.lstrip('-').partition('.')
+        name,_,sel=s.strip('-|').partition('.')
         sign=-1 if s.startswith('-') else 1
         sel=(sel*4)[:4] or 'xyzw'
-        return [sign*regs[name]['xyzw'.index(c)] for c in sel]
+        out=[sign*regs[name]['xyzw'.index(c)] for c in sel]
+        return [abs(x) for x in out] if '|' in s else out
     for line in code:
         op,body=line.split(' ',1)
         dst,*src=body.split(', ')
@@ -55,11 +56,14 @@ def simulate(code,inputs):
         for tag in mask:
             i='xyzw'.index(tag)
             if op=='rsq': r[i]=1/math.sqrt(abs(a[i]))
+            elif op=='rcp':r[i]=1/a[i]
+            elif op=='max':r[i]=max(a[i],rest[0][i])
+            elif op=='min':r[i]=min(a[i],rest[0][i])
             elif op=='add':r[i]=a[i]+rest[0][i]
             elif op=='mul':r[i]=a[i]*rest[0][i]
             elif op=='mad':r[i]=a[i]*rest[0][i]+rest[1][i]
             elif op=='mov':r[i]=a[i]
-            elif op=='dp4':r[i]=sum(x*y for x,y in zip(a,rest[0]))
+            elif op in('dp3','dp4'):r[i]=sum(x*y for x,y in zip(a[:int(op[2])],rest[0]))
             else:raise ValueError(line)
     return regs
 
