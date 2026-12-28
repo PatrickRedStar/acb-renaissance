@@ -33,8 +33,14 @@ typedef struct { IDirect3DVertexDeclaration9 *decl; Buffer *vb[2],*ib; UINT ofs[
 static struct { SwStat stats[1]; int kind,mode,logged; } sw={{{5,6}},7,2,9};
 static int layered;
 static float eyeY=-3,placeX;
-static void Log(const char *f,...) { if(strstr(f,"error")) reported++; }
+static int counts,refusals;
+static void Log(const char *f,...) { reported+=strstr(f,"HOUSE error")!=0; counts+=strstr(f,"count key")!=0; refusals+=strstr(f,"refused")!=0; }
 static DWORD HdKey(void *p) { (void)p; return texKey; }
+typedef int D3DRENDERSTATETYPE;
+enum { D3DRS_ZENABLE,D3DRS_ZWRITEENABLE,D3DRS_ZFUNC,D3DRS_ALPHABLENDENABLE,D3DRS_ALPHATESTENABLE,D3DRS_COLORWRITEENABLE,D3DRS_STENCILENABLE,
+    D3DRS_STENCILFUNC,D3DRS_STENCILZFAIL,D3DRS_STENCILPASS,D3DRS_SRCBLEND,D3DRS_DESTBLEND };
+#define IDirect3DDevice9_GetRenderState(d,s,o) ((void)(d),*(o)=(DWORD)(s),0)
+static DWORD psHash(void *p) { (void)p; return 1; }
 static DWORD samples(void *p) { (void)p; return stage; }
 static DWORD GetEnvironmentVariableA(const char *k,char *v,UINT n) {
     assert(!strcmp(k,"ACB_HOUSES") && n==8); v[0]=enabled?'1':'0'; v[1]=0; return 1; }
@@ -136,7 +142,7 @@ int main(void) {
     enabled=1; hwInit(&dev);
     texKey=1; frame(1); texKey=0x469065ea; stage=1; frame(1); stage=2; pass=0; frame(1); pass=1;
     layered=1; frame(1); layered=0;
-    assert(!draws && !reads && hw.state==1 && hw.shader==1);
+    assert(!draws && !reads && hw.n[0][HW_STATE]==1 && hw.n[0][HW_SHADER]==1 && hw.n[0][HW_GATE]==1 && hw.n[0][HW_SEEN]==3 && refusals==1);
     for(int i=0;i<40;i++) frame(1);
     assert(draws>30 && lastFaces>94 && lastFaces<=2*(HW_QUADS+HW_SLATS) && uploads<=22);
     int u=uploads,r=reads; for(int i=0;i<64;i++) frame(1);
@@ -152,9 +158,9 @@ int main(void) {
     hwRelease(); assert(!objects);
     /* Buffers not kept by the runtime, or without a start of the mesh, are left alone. */
     hwInit(&dev); managed=0; for(int i=0;i<30;i++) frame(1);
-    assert(hw.source && !hw.meshes); managed=1;
+    assert(hw.n[0][HW_BUFFER] && !hw.meshes); managed=1;
     hwInit(&dev); index_[0]=1; for(int i=0;i<30;i++) frame(1);
-    assert(hw.source && !hw.meshes); index_[0]=0;
+    assert(hw.n[0][HW_BUFFER] && !hw.meshes); index_[0]=0;
     /* The same house in the middle of shared buffers gives the same windows. */
     hwInit(&dev); for(int i=0;i<30;i++) frame(1);
     { HwSlot alone=hw.slot[0]; assert(alone.n==1 && !hw.pooled);
@@ -168,7 +174,7 @@ int main(void) {
     /* Many placements: bounded work per frame, table never overflows. */
     hwInit(&dev);
     for(int i=0;i<200;i++) { r=reads; u=uploads; frame(60); assert(reads-r<=2 && uploads-u<=HW_UPLOADS); }
-    assert(hw.full && hw.meshes==HW_SLOTS);
+    assert(hw.n[0][HW_FULL] && hw.meshes==HW_SLOTS);
     /* The mesh being fitted leaves the view: the queue goes on. */
     hwInit(&dev); placeX=0; frame(1); assert(hw.job);
     for(int i=0;i<12;i++) { frameNo++; placeX=5; hwDraw(&dev,0,0,4,0,panes); }
@@ -183,6 +189,11 @@ int main(void) {
     vb.refs=0; Buffer other=vb; dev.vb=&other; for(int i=0;i<4;i++) frame(1);
     { int full=0; for(int i=0;i<HW_SLOTS;i++) if(hw.slot[i].vb==(void*)&other) full=hw.slot[i].k[0]; assert(full==64); }
     dev.vb=&vb;
+    /* The report comes without any window too, and every draw is counted once. */
+    hwInit(&dev); texKey=1; counts=0; frameNo+=600; frame(1); assert(counts==HW_SKINS); texKey=0x469065ea; frame(1); assert(counts==HW_SKINS);
+    for(int i=0;i<90;i++) { eyeY=i<60?-3:-60; frame(3); }
+    { unsigned sum=0; for(int i=1;i<HW_ENDS;i++) sum+=hw.n[0][i]; assert(sum==hw.n[0][HW_SEEN] && hw.n[0][HW_DRAWN] && hw.n[0][HW_DISTANT] && hw.n[0][HW_WAIT]); }
+    eyeY=-3;
     /* A failed draw restores the state and switches the layer off. */
     hwInit(&dev); for(int i=0;i<30;i++) frame(1);
     failDraw=1; frame(1); n=draws; frame(1); assert(hw.error && reported==1 && draws==n);

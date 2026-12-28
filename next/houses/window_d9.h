@@ -10,12 +10,14 @@
 #define HW_UPLOADS 3            /* mesh rewrites per frame */
 #define HW_CLOSE 14.f           /* slats flatten towards this distance */
 #define HW_CHECK 16             /* least frames between content checks of a mesh, one mesh per frame */
+/* Every draw with a window atlas ends in exactly one of these after SEEN. */
+enum { HW_SEEN,HW_GATE,HW_STATE,HW_SHADER,HW_BUFFER,HW_FULL,HW_WAIT,HW_NOFIT,HW_DISTANT,HW_DRAWN,HW_ENDS };
 typedef struct {
     SwPlace id;
     void *vb,*ib;
     UINT ofs,stride;
     unsigned hash,n,next,quads,plants;  /* next: windows still to fit; plants follow the quads */
-    int state,seen,born,checked;    /* state: 0 free, 1 fitting, 2 ready */
+    int state,seen,born,checked,bad;    /* state: 0 free, 1 fitting, 2 ready; bad: buffers not readable */
     float scale,up[3];
     HwWindow w[HW_WINDOWS];
     unsigned char k[HW_WINDOWS],near_[HW_WINDOWS];  /* size and slats of each window in 1/64 as uploaded */
@@ -23,14 +25,14 @@ typedef struct {
 } HwSlot;
 static struct {
     Dev *dev;
-    int on,error,frame,reads,checks,uploads,job,logged,stamp;
+    int on,error,frame,reads,checks,uploads,job,logged,stamp,told;
     IDirect3DVertexDeclaration9 *decl;
     IDirect3DIndexBuffer9 *ib;
     IDirect3DTexture9 *cloth[2];    /* normal map and picture of the plants */
     int noCloth;
     HwSlot slot[HW_SLOTS];
     HwWhy why;
-    unsigned calls,state,shader,source,span,pooled,full,changed,meshes,windows,leaves,drawn,distant;
+    unsigned n[HW_SKINS][HW_ENDS],refused[8],span,pooled,changed,meshes,windows,leaves;
 } hw;
 static HwMesh hwIn;             /* the one house being fitted */
 static HwGlass hwPane[HW_CELLS];
@@ -220,7 +222,7 @@ static void hwStep(Dev *d,HwSlot *c,int skin,const SwOld *o,INT b,UINT mi,UINT n
         if(read && hwNorm(c->up)) {
             hwPanes=hwCollect(&hwIn,c->scale,c->up,hwPane,&hw.why);
             c->n=hwWindows(&hwIn,c->scale,c->up,hwPane,hwPanes,c->w,&hw.why);
-        } else hw.source++;
+        } else c->bad=1;
         if(c->n) { c->state=1; c->next=0; hw.job=(int)(c-hw.slot)+1; }
         if(hw.logged<60) {
             hw.logged++;
@@ -257,7 +259,8 @@ static void hwStep(Dev *d,HwSlot *c,int skin,const SwOld *o,INT b,UINT mi,UINT n
     if(c->n && !hwRange(c->w,c->n,c->scale,&out)) c->n=0;
     if(c->n) hw.meshes++;
 }
-/* Write the mesh again only when the size of some window has changed. */
+/* Write the mesh again only when the size of some window has changed.
+   1 ready, 0 not yet, -1 too far. */
 static int hwUpload(Dev *d,HwSlot *c,const SwOld *o) {
     unsigned char k[HW_WINDOWS],z[HW_WINDOWS];
     float birth=swEase((hw.frame-c->born)/18.f);
@@ -270,7 +273,7 @@ static int hwUpload(Dev *d,HwSlot *c,const SwOld *o) {
         z[i]=(unsigned char)(64*swEase((HW_CLOSE-far_)/5)+.5f);
         any|=k[i]; change|=k[i]!=c->k[i] || z[i]!=c->near_[i];
     }
-    if(!any) { hw.distant++; return 0; }
+    if(!any) return -1;
     if(!change) return c->quads>0;
     if(hw.uploads>=HW_UPLOADS) return c->quads>0;
     hw.uploads++;
@@ -315,20 +318,41 @@ static void hwSubmit(Dev *d,HwSlot *c,const SwOld *o) {
     q|=IDirect3DDevice9_SetStreamSource(d,0,o->vb[0],o->ofs[0],o->stride[0]);
     q|=IDirect3DDevice9_SetVertexDeclaration(d,o->decl);
     if(r || q) { hw.error=1; Log("HOUSE error draw=%x restore=%x",r,q); return; }
-    if(!hw.drawn++) Log("HOUSE draw frame=%d windows=%d quads=%d",hw.frame,(int)c->n,(int)c->quads);
+    static Dev *shown;
+    if(shown!=d) Log("HOUSE draw frame=%d windows=%d quads=%d",hw.frame,(int)c->n,(int)c->quads);
+    shown=d;
+}
+/* The states behind a refusal, each combination once. */
+static void hwRefused(Dev *d,DWORD key,DWORD ps) {
+    static const D3DRENDERSTATETYPE q[]={D3DRS_ZENABLE,D3DRS_ZWRITEENABLE,D3DRS_ZFUNC,D3DRS_ALPHABLENDENABLE,D3DRS_ALPHATESTENABLE,
+        D3DRS_COLORWRITEENABLE,D3DRS_STENCILENABLE,D3DRS_STENCILFUNC,D3DRS_STENCILZFAIL,D3DRS_STENCILPASS,D3DRS_SRCBLEND,D3DRS_DESTBLEND};
+    DWORD r[12]={0},h=key^ps;
+    if(hw.told>=8) return;
+    for(int i=0;i<12;i++) { IDirect3DDevice9_GetRenderState(d,q[i],r+i); h=(h^r[i])*16777619u; }
+    for(int i=0;i<hw.told;i++) if(hw.refused[i]==h) return;
+    hw.refused[hw.told++]=h;
+    Log("HOUSE refused key=%08x ps=%x z=%d write=%d func=%d blend=%d(%d,%d) atest=%d mask=%x stencil=%d func=%d zfail=%d pass=%d",
+        key,ps,r[0],r[1],r[2],r[3],r[10],r[11],r[4],r[5],r[6],r[7],r[8],r[9]);
 }
 static void hwReport(void) {
-    if(hw.stamp && hw.frame-hw.stamp<600) return;
-    hw.stamp=hw.frame;
+    if(frameNo-hw.stamp<600) return;
+    hw.stamp=frameNo;
+    for(int i=0;i<HW_SKINS;i++) {
+        const unsigned *n=hw.n[i];
+        Log("HOUSE count key=%08x frame=%d seen=%d gate=%d state=%d vs=%d buffer=%d full=%d wait=%d nofit=%d far=%d drawn=%d",
+            hwSkin[i].key,frameNo,n[HW_SEEN],n[HW_GATE],n[HW_STATE],n[HW_SHADER],n[HW_BUFFER],n[HW_FULL],n[HW_WAIT],n[HW_NOFIT],n[HW_DISTANT],n[HW_DRAWN]);
+    }
     const HwWhy *y=&hw.why;
-    Log("HOUSE count frame=%d calls=%d state=%d vs=%d source=%d span=%d pooled=%d full=%d changed=%d meshes=%d windows=%d leaves=%d far=%d drawn=%d",
-        hw.frame,hw.calls,hw.state,hw.shader,hw.source,hw.span,hw.pooled,hw.full,hw.changed,hw.meshes,hw.windows,hw.leaves,hw.distant,hw.drawn);
+    Log("HOUSE fit error=%d span=%d pooled=%d changed=%d meshes=%d windows=%d leaves=%d",
+        hw.error,hw.span,hw.pooled,hw.changed,hw.meshes,hw.windows,hw.leaves);
     Log("HOUSE why glass=%d slanted=%d ragged=%d size=%d crowded=%d part=%d arch=%d group=%d twin=%d barred=%d noleaf=%d noseat=%d boxes=%d",
         y->glass,y->slanted,y->ragged,y->size,y->crowded,y->part,y->arch,y->group,y->twin,y->barred,y->noleaf,y->noseat,y->boxes);
 }
 /* Call after a successful game draw, with its state still bound. */
 static void hwDraw(Dev *d,INT b,UINT mi,UINT nv,UINT s,UINT n) {
-    if(!hw.on || hw.error || hw.dev!=d || !n) return;
+    if(!hw.on || hw.dev!=d || !n) return;
+    hwReport();                 /* also when no window is ever met */
+    if(hw.error) return;
     IDirect3DBaseTexture9 *x=0;
     if(IDirect3DDevice9_GetTexture(d,1,&x) || !x) return;
     DWORD key=HdKey(x);
@@ -336,25 +360,27 @@ static void hwDraw(Dev *d,INT b,UINT mi,UINT nv,UINT s,UINT n) {
     int skin=0;
     while(skin<HW_SKINS && hwSkin[skin].key!=key) skin++;
     if(skin==HW_SKINS) return;
+    unsigned *count=hw.n[skin];
+    int end=HW_WAIT;
+    count[HW_SEEN]++;
     IDirect3DPixelShader9 *ps=0;
-    if(IDirect3DDevice9_GetPixelShader(d,&ps) || !ps) return;
+    if(IDirect3DDevice9_GetPixelShader(d,&ps) || !ps) { count[HW_GATE]++; return; }
     IDirect3DPixelShader9_Release(ps);
-    if(!(samples(ps)&2)) return;     /* stage 1 may hold a texture of an earlier draw */
+    if(!(samples(ps)&2)) { count[HW_GATE]++; return; }     /* stage 1 may hold a texture of an earlier draw */
     if(hw.frame!=frameNo) { hw.frame=frameNo; hw.reads=hw.checks=hw.uploads=0; }
-    hw.calls++;
     HwQuiet quiet;
     SwOld o={0};
     UINT freq=0;
     hwQuiet(&quiet);
-    if(!swPass(d,&o)) { hw.state++; goto end; }
+    if(!swPass(d,&o)) { end=HW_STATE; hwRefused(d,key,psHash(ps)); goto end; }
     /* The two-layer programs of the surfaces layer scale UV and read blend weights. */
-    if(!swVS(d,&o) || o.program>1) { hw.shader++; goto end; }
+    if(!swVS(d,&o) || o.program>1) { end=HW_SHADER; goto end; }
     if(IDirect3DDevice9_GetVertexDeclaration(d,&o.decl) || !o.decl || IDirect3DDevice9_GetIndices(d,&o.ib) || !o.ib ||
        IDirect3DDevice9_GetStreamSource(d,0,&o.vb[0],&o.ofs[0],&o.stride[0]) || !o.vb[0] ||
-       IDirect3DDevice9_GetStreamSourceFreq(d,0,&freq) || freq!=1) { hw.source++; goto end; }
+       IDirect3DDevice9_GetStreamSourceFreq(d,0,&freq) || freq!=1) { end=HW_BUFFER; goto end; }
     o.id.key=key; o.id.first=(unsigned)b+mi; o.id.start=s; o.id.nv=nv; o.id.faces=n;
     HwSlot *c=hwFind(&o);
-    if(!c) { hw.full++; goto end; }
+    if(!c) { end=HW_FULL; goto end; }
     c->seen=hw.frame;
     /* The game may stream other geometry into the same buffers. */
     if(c->state==2 && c->n && !hw.checks && hw.frame-c->checked>=HW_CHECK) {
@@ -364,10 +390,15 @@ static void hwDraw(Dev *d,INT b,UINT mi,UINT nv,UINT s,UINT n) {
         c->checked=hw.frame;
     }
     if(c->state!=2) hwStep(d,c,skin,&o,b,mi,nv,s,n);
-    if(c->state==2 && c->n && hwUpload(d,c,&o)) hwSubmit(d,c,&o);
+    if(c->state==2 && !c->n) end=c->bad?HW_BUFFER:HW_NOFIT;
+    if(c->state==2 && c->n) {
+        int ready=hwUpload(d,c,&o);
+        if(ready>0) hwSubmit(d,c,&o);
+        end=ready>0?HW_DRAWN:ready?HW_DISTANT:HW_WAIT;
+    }
 end:
+    count[end]++;
     hwLoud(&quiet);
-    hwReport();
     swDrop(&o);
 }
 #endif
