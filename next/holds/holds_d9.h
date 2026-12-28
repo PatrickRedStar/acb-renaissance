@@ -6,27 +6,29 @@
 #define HOLDS_D9_H
 #include "holds_code.h"
 #define HO_SLOTS 256
-#define HO_NEAR 28.f            /* metres: full strength up to here */
-#define HO_FAR 40.f
+#define HO_FAR 45.f             /* metres: gone here, fading over the last HO_RAMP */
+#define HO_RAMP 13.f
+#define HO_BOOST .4f            /* more strength from 12 to 22 m, where the band is only two pixels high */
 #define HO_READS 2              /* buffer reads per frame */
 #define HO_CHECK 60             /* frames between content checks */
 #define HO_LIFT .008f           /* the strip is drawn this share of the distance closer */
 #define HO_QUADS 4096
-typedef struct { DWORD hash,faces,first,quads; float lo[3],hi[3]; } HoEntry;
+typedef struct { DWORD hash,faces,first,quads,edges; float lo[3],hi[3]; } HoEntry;
 typedef struct { short p[4],uv[2]; } HoPoint;
 typedef struct { short p[4]; SwU8 normal[4],tangent[4]; short uv[2]; SwU8 light[4],color[4]; } HoVertex;
-typedef char HoCheck[sizeof(HoEntry)==40 && sizeof(HoPoint)==12 && sizeof(HoVertex)==28 ? 1 : -1];
+typedef char HoCheck[sizeof(HoEntry)==44 && sizeof(HoPoint)==12 && sizeof(HoVertex)==28 ? 1 : -1];
 typedef struct {
     void *vb,*ib;
     UINT ofs,stride,start,nv,faces;
     INT64 first;
-    int state,seen,checked,pos;         /* state: 0 free, 1 waiting, 2 known, 3 not a listed mesh */
+    int state,seen,checked,pos,told;         /* state: 0 free, 1 waiting, 2 known, 3 not a listed mesh */
     const HoEntry *e;
     IDirect3DVertexBuffer9 *mesh;
 } HoSlot;
 static struct {
     Dev *dev;
-    int on,error,frame,reads,stamp;
+    int on,error,frame,reads,named,drawn;
+    DWORD stamp,round;
     BYTE *file;
     const HoEntry *entry; const HoPoint *point;
     DWORD entries,points;
@@ -34,7 +36,7 @@ static struct {
     IDirect3DIndexBuffer9 *ib;
     IDirect3DPixelShader9 *ps;
     HoSlot slot[HO_SLOTS];
-    unsigned calls,state,shader,source,foreign,full,changed,meshes,distant,drawn;
+    struct { unsigned houses,edges,foreign,state,drawn,calls,shader,source,unread,full,changed,distant; } n;     /* since the last line of the log */
 } ho;
 
 static BYTE hoFaces[8192];      /* triangle counts in the list: most draws of a frame stop here */
@@ -52,7 +54,7 @@ static int hoParse(const BYTE *b,DWORD size) {
     DWORD h[4];
     if(size<16) return 0;
     memcpy(h,b,16);
-    if(h[0]!=0x48424341u || h[1]!=1 || !h[2] || h[2]>65536 || h[3]>(1u<<22) || size!=16+h[2]*sizeof(HoEntry)+h[3]*sizeof(HoPoint)) return 0;
+    if(h[0]!=0x48424341u || h[1]!=2 || !h[2] || h[2]>65536 || h[3]>(1u<<22) || size!=16+h[2]*sizeof(HoEntry)+h[3]*sizeof(HoPoint)) return 0;
     const HoEntry *e=(const HoEntry*)(b+16);
     for(DWORD i=0;i<h[2];i++) {
         if(!e[i].quads || e[i].quads>HO_QUADS || e[i].first>h[3] || e[i].quads*4>h[3]-e[i].first || !e[i].faces || e[i].faces>65535) return 0;
@@ -91,7 +93,7 @@ static void hoInit(Dev *d) {
         {0,24,D3DDECLTYPE_D3DCOLOR,0,D3DDECLUSAGE_COLOR,0},D3DDECL_END()};
     char v[8]={0};
     int file=0;
-    hoRelease(); ho.dev=d;
+    hoRelease(); ho.dev=d; ho.stamp=GetTickCount(); ho.round=1;
     DWORD len=GetEnvironmentVariableA("ACB_HOLDS",v,8);
     ho.on=!len || (len==1 && v[0]=='1');
     if(ho.on) ho.on=(file=hoLoad())>0;
@@ -146,7 +148,7 @@ static HoSlot *hoFind(const HoSlot *k) {
         if(s->vb==k->vb && s->ib==k->ib && s->ofs==k->ofs && s->stride==k->stride && s->start==k->start && s->nv==k->nv && s->faces==k->faces && s->first==k->first) return s;
         if(ho.frame-s->seen>120 && (!c || (c->state && s->seen<c->seen))) c=s;
     }
-    if(!c) { ho.full++; return 0; }
+    if(!c) { ho.n.full++; return 0; }
     hoFree(c); *c=*k; c->state=1; return c;
 }
 static int hoMesh(Dev *d,HoSlot *c) {
@@ -170,7 +172,7 @@ static void hoSubmit(Dev *d,HoSlot *c,const SwOld *o,float weight) {
     HRESULT r=IDirect3DDevice9_GetVertexShaderConstantF(d,2,P,2),q=0;
     r|=IDirect3DDevice9_GetPixelShaderConstantF(d,0,c0,1);
     for(int i=0;i<STATES;i++) r|=IDirect3DDevice9_GetRenderState(d,K[i],old+i);
-    if(r || IDirect3DDevice9_GetPixelShader(d,&ps) || !ps) { ho.state++; return; }
+    if(r || IDirect3DDevice9_GetPixelShader(d,&ps) || !ps) { ho.n.state++; return; }
     /* z = A*w + B. A larger B moves the depth as if the surface stood closer by a fixed share of its distance. */
     float zz=0,ww=0,zw=0;
     for(int i=0;i<3;i++) { zz+=P[i]*P[i]; ww+=P[4+i]*P[4+i]; zw+=P[i]*P[4+i]; }
@@ -193,9 +195,22 @@ static void hoSubmit(Dev *d,HoSlot *c,const SwOld *o,float weight) {
         q|=IDirect3DDevice9_SetVertexShaderConstantF(d,2,P,1);
         for(int i=0;i<STATES;i++) q|=IDirect3DDevice9_SetRenderState(d,K[i],old[i]);
         if(r || q) { ho.error=1; Log("HOLDS error draw=%x restore=%x",r,q); }
-        else if(!ho.drawn++) Log("HOLDS draw frame=%d quads=%d",ho.frame,(int)c->e->quads);
-    } else ho.state++;              /* not a plain perspective */
+        else {
+            if(!ho.drawn++) Log("HOLDS draw frame=%d quads=%d",ho.frame,(int)c->e->quads);
+            ho.n.drawn++;
+            if(c->told!=(int)ho.round) { c->told=(int)ho.round; ho.n.houses++; ho.n.edges+=c->e->edges; }
+        }
+    } else ho.n.state++;              /* not a plain perspective */
     IDirect3DPixelShader9_Release(ps);
+}
+/* Every 10 s, counted since the previous line. houses and edges: different submeshes drawn and their holds.
+   foreign: draws of the right size which are not in the list. state: draws in an unknown pass. */
+static void hoReport(void) {
+    DWORD now=GetTickCount();
+    if(now-ho.stamp<10000u) return;
+    Log("HOLDS count houses=%d edges=%d foreign=%d state=%d drawn=%d frame=%d calls=%d vs=%d source=%d unread=%d full=%d changed=%d far=%d",
+        ho.n.houses,ho.n.edges,ho.n.foreign,ho.n.state,ho.n.drawn,ho.frame,ho.n.calls,ho.n.shader,ho.n.source,ho.n.unread,ho.n.full,ho.n.changed,ho.n.distant);
+    memset(&ho.n,0,sizeof ho.n); ho.stamp=now; ho.round++;
 }
 /* Call after a successful game draw, with its state still bound. */
 static void hoDraw(Dev *d,INT b,UINT mi,UINT nv,UINT s,UINT n) {
@@ -203,12 +218,12 @@ static void hoDraw(Dev *d,INT b,UINT mi,UINT nv,UINT s,UINT n) {
     if(ho.frame!=frameNo) { ho.frame=frameNo; ho.reads=0; }
     SwOld o={0}; UINT freq=0; HwQuiet quiet;
     hwQuiet(&quiet);
-    ho.calls++;
-    if(!swPass(d,&o)) { ho.state++; goto end; }
-    if(!swVS(d,&o)) { ho.shader++; goto end; }
+    ho.n.calls++;
+    if(!swPass(d,&o)) { ho.n.state++; goto end; }
+    if(!swVS(d,&o)) { ho.n.shader++; goto end; }
     if(IDirect3DDevice9_GetVertexDeclaration(d,&o.decl) || !o.decl || IDirect3DDevice9_GetIndices(d,&o.ib) || !o.ib ||
        IDirect3DDevice9_GetStreamSource(d,0,&o.vb[0],&o.ofs[0],&o.stride[0]) || !o.vb[0] ||
-       IDirect3DDevice9_GetStreamSourceFreq(d,0,&freq) || freq!=1) { ho.source++; goto end; }
+       IDirect3DDevice9_GetStreamSourceFreq(d,0,&freq) || freq!=1) { ho.n.source++; goto end; }
     HoSlot k={0};
     k.vb=o.vb[0]; k.ib=o.ib; k.ofs=o.ofs[0]; k.stride=o.stride[0]; k.start=s; k.nv=nv; k.faces=n; k.first=(INT64)b+mi;
     HoSlot *c=hoFind(&k);
@@ -217,29 +232,27 @@ static void hoDraw(Dev *d,INT b,UINT mi,UINT nv,UINT s,UINT n) {
     if((c->state==1 || (c->state==2 && ho.frame-c->checked>=HO_CHECK)) && ho.reads<HO_READS) {
         DWORD hash=0;
         ho.reads++; c->checked=ho.frame; c->pos=hoPosition(o.decl);
-        const HoEntry *e=c->pos>=0 && hoHash(&o,c,mi,&hash) ? hoLookup(hash,n) : 0;
-        if(c->state==2 && e!=c->e) { ho.changed++; hoFree(c); goto end; }
+        int read=c->pos>=0 && hoHash(&o,c,mi,&hash);
+        const HoEntry *e=read?hoLookup(hash,n):0;
+        if(!read) ho.n.unread++;
+        else if(!e && c->state==1 && ho.named<8) { ho.named++; Log("HOLDS foreign faces=%d vertices=%d hash=%x",(int)n,(int)nv,hash); }
+        if(c->state==2 && e!=c->e) { ho.n.changed++; hoFree(c); goto end; }
         if(c->state==1) {
             c->e=e; c->state=e?2:3;
-            if(!e) ho.foreign++;
-            else if(hoMesh(d,c)) ho.meshes++;
-            else { ho.error=1; Log("HOLDS error mesh"); goto end; }
+            if(e && !hoMesh(d,c)) { ho.error=1; Log("HOLDS error mesh"); goto end; }
         }
     }
     /* The game may put another mesh into a refused buffer. */
     if(c->state==3 && ho.frame-c->checked>=600) hoFree(c);
+    if(c->state==3) ho.n.foreign++;
     if(c->state!=2) goto end;
     float far2=0;
     for(int j=0;j<3;j++) { float x=o.eye[j]*o.scale,l=c->e->lo[j]*o.scale-x,h=x-c->e->hi[j]*o.scale,e=l>0?l:h>0?h:0; far2+=e*e; }
-    float weight=swEase((HO_FAR-sq(far2))/(HO_FAR-HO_NEAR));
-    if(weight<=0) ho.distant++; else hoSubmit(d,c,&o,weight);
+    float dist=sq(far2),weight=swEase((HO_FAR-dist)/HO_RAMP)*(1+HO_BOOST*swEase((dist-12)*.1f));
+    if(weight<=0) ho.n.distant++; else hoSubmit(d,c,&o,weight);
 end:
     hwLoud(&quiet);
-    if(!ho.stamp || ho.frame-ho.stamp>=600) {
-        ho.stamp=ho.frame;
-        Log("HOLDS count frame=%d calls=%d state=%d vs=%d source=%d foreign=%d full=%d changed=%d meshes=%d far=%d drawn=%d",
-            ho.frame,ho.calls,ho.state,ho.shader,ho.source,ho.foreign,ho.full,ho.changed,ho.meshes,ho.distant,ho.drawn);
-    }
+    hoReport();
     swDrop(&o);
 }
 #endif

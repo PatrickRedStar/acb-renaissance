@@ -1,5 +1,6 @@
 """Filesystem transactions use disposable synthetic files. Never consult a game path."""
 import hashlib
+import importlib.util
 import json
 from pathlib import Path
 import stat
@@ -171,9 +172,17 @@ class Trial(unittest.TestCase):
     def test_bundle_tool_adds_replaces_and_drops_the_holds_list(self):
         root = self.bundle.parent
         (root / 'maps').mkdir()
+        # The real writer, so that make.py, bundle.py and the module cannot disagree about the version.
+        spec = importlib.util.spec_from_file_location('holds_make', app.ROOT / 'next/holds/make.py')
+        writer = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(writer)
         lists = [root / 'a.bin', root / 'b.bin']
         for n, f in enumerate(lists):
-            f.write_bytes(b'ACBH' + struct.pack('<I', 2) + bytes([n]) * 40)
+            writer.write(f, {(n, 2): (0, 1, 1, (0, 0, 0), (1, 1, 1))}, [bytes(48)])
+            self.assertEqual(f.stat().st_size, 16 + 44 + 48)
+        self.assertIn(f'h[1]!={writer.VERSION} ', (app.ROOT / 'next/holds/holds_d9.h').read_text())
+        old = root / 'old.bin'
+        old.write_bytes(b'ACBH' + struct.pack('<I', writer.VERSION - 1) + bytes(40))
         def make(base, out, *more):
             return subprocess.run([sys.executable, '-B', app.ROOT / 'tools/redraw/bundle.py', '--base', base, '--maps', root / 'maps', '--game', self.game,
                 '--build', self.bundle / 'dist', '--proxy', self.bundle / 'dist', '--out', root / out, *more], capture_output=True).returncode
@@ -181,6 +190,7 @@ class Trial(unittest.TestCase):
         self.assertEqual(make(root / 'one', 'two', '--holds', lists[1]), 0)
         self.assertEqual(make(root / 'two', 'three'), 0)
         self.assertNotEqual(make(self.bundle, 'four', '--holds', self.source), 0)
+        self.assertNotEqual(make(self.bundle, 'five', '--holds', old), 0)
         for name, want in (('one', lists[0]), ('two', lists[1]), ('three', None)):
             self.bundle = root / name
             self.assertEqual((self.bundle / app.MAPS / 'holds.bin').exists(), want is not None)

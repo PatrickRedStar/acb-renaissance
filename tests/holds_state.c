@@ -38,7 +38,10 @@ typedef struct { int n; } HwQuiet;
 static int quiet_;
 static void hwQuiet(HwQuiet *q) { q->n=7; quiet_++; }
 static void hwLoud(const HwQuiet *q) { assert(q->n==7); quiet_--; }
-static void Log(const char *f,...) { if(strstr(f,"error")) reported++; }
+static DWORD tick=5000; static int lines,foreign_;
+#define GetTickCount() tick
+#include <stdarg.h>
+static void Log(const char *f,...) { va_list a; va_start(a,f); if(strstr(f,"error")) reported++; if(strstr(f,"foreign faces")) foreign_++; if(strstr(f,"count")) { lines++; (void)va_arg(a,int); } va_end(a); }
 static DWORD GetEnvironmentVariableA(const char *k,char *v,UINT n) { assert(!strcmp(k,"ACB_HOLDS") && n==8); if(!env) return 0; strcpy(v,env); return (DWORD)strlen(env); }
 static const char dir[]="x\\";
 typedef FILE *HANDLE;
@@ -108,8 +111,8 @@ static short vert[6*4+12]; static SwU16 ix[]={9,9,9, 2,3,4, 2,4,5};
 static INT bv=0; static UINT mi=2;
 static DWORD hash_(void) { DWORD h=0,w[2]; for(int i=3;i<9;i++) { memcpy(w,vert+4*(ix[i]+bv),8); h=h*0x01000193u+w[0]; h=h*0x01000193u+w[1]; } return h; }
 static void build(DWORD hash) {
-    DWORD h[4]={0x48424341u,1,2,8}; HoEntry e[2]={{hash,2,4,1,{-1,0,2},{1,0,3}},{hash,7,0,1,{0,0,0},{1,1,1}}}; HoPoint p[8]={0}; p[4]=(HoPoint){{11,22,33,44},{0,0}};
-    memcpy(list,h,16); memcpy(list+16,e,80); memcpy(list+96,p,96); listed=192; }
+    DWORD h[4]={0x48424341u,2,2,8}; HoEntry e[2]={{hash,2,4,1,3,{-1,0,2},{1,0,3}},{hash,7,0,1,1,{0,0,0},{1,1,1}}}; HoPoint p[8]={0}; p[4]=(HoPoint){{11,22,33,44},{0,0}};
+    memcpy(list,h,16); memcpy(list+16,e,88); memcpy(list+104,p,96); listed=200; }
 static void frame(int n) { for(int i=0;i<n;i++) { frameNo++; Dev old=dev; hoDraw(&dev,bv,mi,4,3,2); assert(!memcmp(&old,&dev,sizeof dev)); assert(!decl.refs && !ps.refs && !vb.refs && !ib.refs && !quiet_); } }
 int main(void) {
     for(int i=0;i<24;i++) vert[i]=(short)(i*37);
@@ -118,17 +121,18 @@ int main(void) {
     build(hash_());
     env="0"; hoInit(&dev); frame(2); assert(!draws && !objects);
     env=0; present=0; hoInit(&dev); frame(2); assert(!ho.on && !draws && !objects); present=1;
-    hoInit(&dev); assert(ho.on); frame(3); assert(draws==3 && weight==1 && ho.meshes==1 && reads==2);
-    pass=0; frame(1); pass=1; assert(draws==3 && ho.state==1);
-    eyeY=-34; frame(1); assert(draws==4 && weight>0 && weight<1); eyeY=-41; frame(1); assert(draws==4 && ho.distant==1); eyeY=-3;
-    hoDraw(&dev,bv,mi,4,3,1); assert(ho.calls==6);          /* a count that is not listed costs nothing */
-    vert[4*3]++; frame(70); assert(ho.changed==1 && ho.foreign==1); int n=draws; frame(5); assert(draws==n); vert[4*3]--;   /* other content: silent */
+    hoInit(&dev); assert(ho.on); frame(3); assert(draws==3 && weight==1 && ho.n.houses==1 && ho.n.edges==3 && ho.n.drawn==3 && reads==2 && !lines);
+    tick+=9999; frame(1); assert(!lines); tick++; frame(1); assert(lines==1 && !ho.n.drawn); frame(1); assert(ho.n.houses==1 && ho.n.drawn==1); draws=3;
+    pass=0; frame(1); pass=1; assert(draws==3 && ho.n.state==1);
+    eyeY=-25; frame(1); assert(draws==4 && fabsf(weight-1.4f)<1e-4f); eyeY=-40; frame(1); assert(weight>0 && weight<1); eyeY=-46; frame(1); assert(draws==5 && ho.n.distant==1); eyeY=-3;
+    hoDraw(&dev,bv,mi,4,3,1); { unsigned c=ho.n.calls; hoDraw(&dev,bv,mi,4,3,1); assert(ho.n.calls==c); }         /* a count that is not listed costs nothing */
+    vert[4*3]++; frame(70); assert(ho.n.changed==1 && ho.n.foreign && foreign_==1); int n=draws; frame(5); assert(draws==n); vert[4*3]--;   /* other content: silent */
     frame(700); assert(draws>n);                            /* and back */
-    managed=0; hoInit(&dev); n=draws; frame(3); assert(draws==n && ho.foreign==1); managed=1;
+    managed=0; hoInit(&dev); n=draws; frame(3); assert(draws==n && ho.n.unread==1); managed=1;
     ix[8]=6; hoInit(&dev); frame(3); assert(draws==n); ix[8]=5;                 /* index outside the declared vertices */
-    dev.c2[0]=.5f; hoInit(&dev); frame(1); assert(draws==n && ho.state==1); dev.c2[0]=0;      /* oblique clip plane */
+    dev.c2[0]=.5f; hoInit(&dev); frame(1); assert(draws==n && ho.n.state==1); dev.c2[0]=0;      /* oblique clip plane */
     /* Damaged lists. */
-    for(DWORD at=0;at<96;at+=4) { build(hash_()); DWORD x=0xffffffffu; memcpy(list+at,&x,4); hoInit(&dev); frame(1); }
+    for(DWORD at=0;at<104;at+=4) { build(hash_()); DWORD x=0xffffffffu; memcpy(list+at,&x,4); hoInit(&dev); frame(1); }
     build(hash_()); listed-=12; hoInit(&dev); assert(!ho.on); build(hash_());
     n=draws; fail=1; hoInit(&dev); reported=0; frame(2); assert(draws==n+1 && ho.error && reported==1);
     hoRelease(); assert(!objects);
