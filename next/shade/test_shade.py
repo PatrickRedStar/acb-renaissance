@@ -89,6 +89,21 @@ class Shade(unittest.TestCase):
         c=np.array([[.2,.2,.2],[.9,.9,.9]]); a,b=self.join(JOIN,0,c),self.join(P['ShAp'],0,c); np.testing.assert_array_equal(a,b)      # no occlusion: the same picture
         r=self.join(P['ShAp'],.5,c); self.assertGreater(r[0,2],r[0,0]); self.assertAlmostEqual(r[1,0],r[1,2],places=5)      # cool shade, neutral in the sun
         self.assertGreater((r[1]/b[1]).mean(),(r[0]/b[0]).mean()); self.assertGreater(self.join(P['ShAp'],.9,c).min(),.02)
+    def test_bounce_has_no_specks_on_outlines(self):
+        # A bright plank five metres away, 5 pixels wide and slanted, before a dark wall; colour averaged over four samples, depth of the first, buffers sampled as the game's passes do.
+        w,h=160,96; x,y=np.meshgrid(np.arange(w)+.5,np.arange(h)+.5); g=lambda a,b:abs((x+a/16-w/2)-(y+b/16-h/2)*.11)<2.5; ins=[g(*o) for o in ((-2,-6),(6,-2),(-6,2),(2,6))]
+        c=np.mean([np.where(i[...,None],(.75,.73,.70),(.27,.29,.32)) for i in ins],0); z=np.where(ins[0],5,5.4); at=lambda t,i,j:t[2+j::4,2+i::4]; q=n=0
+        for i,j in ((-1,-1),(0,-1),(-1,0),(0,0)): k=np.clip(1-abs(at(z,i,j)-at(z,0,0))/(.05*at(z,0,0)+.1),0,1)+.001; q=q+at(c,i,j)**2*k[...,None]; n=n+k
+        half=z[::2,::2]; e=np.concatenate([np.where((half==5)[...,None],.02,.06).repeat(3,-1),half[...,None]],-1); q=np.concatenate([q/n[...,None],at(z,0,0)[...,None]],-1)
+        def tex(t,lin=False):
+            H,W=t.shape[:2]; p=lambda b,a:t[np.clip(b,0,H-1).astype(int),np.clip(a,0,W-1).astype(int)]
+            def f(u):
+                a,b=u[...,0]*W-.5*lin,u[...,1]*H-.5*lin; i,j=np.floor(a),np.floor(b)
+                if not lin: return p(j,i).astype('f4')
+                r,s=(a-i)[...,None],(b-j)[...,None]; return ((p(j,i)*(1-r)+p(j,i+1)*r)*(1-s)+(p(j+1,i)*(1-r)+p(j+1,i+1)*r)*s).astype('f4')
+            return f
+        uv=np.stack([x/w,y/h,0*x,0*x+1],-1).astype('f4'); o=run(P['ShAp'],uv,{3:(1.2,1.8,45,1/90),4:(4.5,.95,2,1.2),5:(2/w,2/h,0,0)},{0:tex(np.stack([0*z,z,0*z,0*z],-1)),1:tex(np.concatenate([c,c[...,:1]],-1)),2:tex(e),3:tex(q,True)},0*uv+7)[...,:3]@np.array([.3,.59,.11])
+        cover=np.mean(ins,0); off=abs(o-(cover*o[h//2,w//2]+(1-cover)*o[h//2,20]))[12:-12,16:-16]; self.assertLess((off>.03).sum()/(h-24),.6)      # was 3 pixels in every row
     def test_cost(self):
         (a,ta),(b,tb)=count(OLD),count(P['ShPs']); print('corner pass %d>%d instructions, reads %d>%d'%(a,b,ta,tb)); self.assertEqual(tb,ta+33); self.assertLess(b-a,1680)
         self.assertEqual(count(JOIN)[1],count(P['ShAp'])[1])
