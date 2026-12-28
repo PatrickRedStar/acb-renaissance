@@ -133,7 +133,7 @@ int main(void) {
     vb.data=vert; vb.size=count*28; ib.data=index_; ib.size=faces*6;
     enabled=0; hwInit(&dev); frame(1); assert(!draws && !reads && !objects);
     enabled=1; hwInit(&dev);
-    texKey=1; frame(1); texKey=HW_KEY; stage=1; frame(1); stage=2; pass=0; frame(1); pass=1;
+    texKey=1; frame(1); texKey=0x469065ea; stage=1; frame(1); stage=2; pass=0; frame(1); pass=1;
     layered=1; frame(1); layered=0;
     assert(!draws && !reads && hw.state==1 && hw.shader==1);
     for(int i=0;i<40;i++) frame(1);

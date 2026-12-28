@@ -207,13 +207,14 @@ static HwSlot *hwFind(const SwOld *o) {
     return c;
 }
 /* One read to build, one to check and at most one window fit per frame. */
-static void hwStep(Dev *d,HwSlot *c,const SwOld *o,INT b,UINT mi,UINT nv,UINT s,UINT n) {
+static void hwStep(Dev *d,HwSlot *c,int skin,const SwOld *o,INT b,UINT mi,UINT nv,UINT s,UINT n) {
     if(!c->state) {
         /* The mesh being fitted may have left the view. */
         if(hw.job && hw.frame-hw.slot[hw.job-1].seen>4) hwFree(hw.slot+hw.job-1);
         if(hw.job || hw.reads++) return;
         c->checked=hw.frame;
         c->state=2;             /* a refusal is remembered as an empty mesh */
+        hwIn.skin=skin;
         int read=hwRead(d,o,b,mi,nv,s,n,&hwIn,&c->hash);
         memcpy(c->up,o->id.world+8,12);
         if(read && hwNorm(c->up)) {
@@ -332,7 +333,9 @@ static void hwDraw(Dev *d,INT b,UINT mi,UINT nv,UINT s,UINT n) {
     if(IDirect3DDevice9_GetTexture(d,1,&x) || !x) return;
     DWORD key=HdKey(x);
     IDirect3DBaseTexture9_Release(x);
-    if(key!=HW_KEY) return;
+    int skin=0;
+    while(skin<HW_SKINS && hwSkin[skin].key!=key) skin++;
+    if(skin==HW_SKINS) return;
     IDirect3DPixelShader9 *ps=0;
     if(IDirect3DDevice9_GetPixelShader(d,&ps) || !ps) return;
     IDirect3DPixelShader9_Release(ps);
@@ -360,7 +363,7 @@ static void hwDraw(Dev *d,INT b,UINT mi,UINT nv,UINT s,UINT n) {
         if(!hwRead(d,&o,b,mi,nv,s,n,0,&now) || now!=c->hash) { hw.changed++; hwFree(c); goto end; }
         c->checked=hw.frame;
     }
-    if(c->state!=2) hwStep(d,c,&o,b,mi,nv,s,n);
+    if(c->state!=2) hwStep(d,c,skin,&o,b,mi,nv,s,n);
     if(c->state==2 && c->n && hwUpload(d,c,&o)) hwSubmit(d,c,&o);
 end:
     hwLoud(&quiet);

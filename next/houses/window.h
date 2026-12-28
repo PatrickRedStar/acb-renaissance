@@ -1,12 +1,11 @@
-/* Shutters, sills, surrounds and flower boxes for the windows of the
-   R_Windows_01A atlas (469065ea). Portable CPU part: no D3D, heap or globals.
-   Needs stone_mesh.h, ab(), sq(). Built against the 145 meshes of the game which
-   use this atlas: glass is a modelled quad with a part of the atlas on it, the
+/* Shutters, sills, surrounds and flower boxes for the windows of the atlases
+   R_Windows_01A (469065ea) and M_Windows_01A (b662d5f2). Portable CPU part: no D3D, heap or globals.
+   Needs stone_mesh.h, ab(), sq(). Built against the 280 meshes of the game which
+   use them: glass is a modelled quad with a part of the atlas on it, the
    atlas is stored upside down (v grows upwards), and all materials of a house
    share one vertex buffer, so walls, frames and grilles can be measured. */
 #ifndef HOUSE_WINDOW_H
 #define HOUSE_WINDOW_H
-#define HW_KEY 0x469065eau
 #define HW_WINDOWS 16
 #define HW_VERTS 12288
 #define HW_FACES 8192
@@ -25,7 +24,7 @@
 #define HW_FRONT 1.f             /* anything up to here in front of the wall blocks */
 
 /* The faces of one house around the window's faces first..first+n in an index
-   buffer that may hold more meshes. In all 145 meshes of the game the materials
+   buffer that may hold more meshes. In all 280 meshes of the game the materials
    use separate rising vertex ranges and the first face is 0 1 2, so lower
    indices belong to the house up to that face, higher ones until they drop. */
 static int hwSpan(const SwU16 *ix,unsigned total,unsigned first,unsigned n,unsigned *from,unsigned *to,unsigned *count) {
@@ -54,7 +53,7 @@ typedef struct { float u0,v0,u1,v1; int open; } HwZone;
 #define HW_U(x) ((x)*(1.f/2576))
 #define HW_V(y) ((y)*(1.f/1288))
 #define HW_ZONE(a,b,c,d,o) {HW_U((a)-8),HW_V((b)-8),HW_U((c)+8),HW_V((d)+8),o}
-static const HwZone hwZone[]={
+static const HwZone hwRich[]={
     HW_ZONE( 322, 335, 526, 985,1),   /* barred */
     HW_ZONE( 526, 335, 728,1190,0),   /* closed louvres */
     HW_ZONE( 920, 405,1322,1112,1),   /* leaded glass */
@@ -65,18 +64,47 @@ static const HwZone hwZone[]={
     HW_ZONE( 975,  30,1120, 212,1),   /* small barred */
     HW_ZONE(   0, 645, 222,1240,0)    /* closed brown shutters */
 };
-enum { HW_ZONES=sizeof(hwZone)/sizeof(*hwZone) };
+/* The second one was measured in a view of 2048x1024. */
+#define HW_M(x) ((x)*(2576.f/2048))
+#define HW_MID(a,b,c,d,o) HW_ZONE(HW_M(a),HW_M(b),HW_M(c),HW_M(d),o)
+static const HwZone hwPlain[]={
+    HW_MID(  28,  58, 174, 106,1), HW_MID(  28, 122, 174, 302,1), HW_MID(  28, 350, 174, 467,1),   /* barred */
+    HW_MID(   6, 590, 156,1000,1),
+    HW_MID( 366, 100, 450, 387,1), HW_MID( 497, 102, 638, 387,1),   /* fine lattice */
+    HW_MID(1008,  22,1173, 336,1),                                  /* wide lattice, one half */
+    HW_MID(1176,   2,1376, 546,0),                                  /* closed boards */
+    HW_MID(1402, 176,1548, 428,1), HW_MID(1408,  26,1696,  90,1),
+    HW_MID(1210, 576,1280, 800,1),                                  /* below an arch, one half */
+    HW_MID(1724, 116,1862, 503,1), HW_MID(1922, 152,2010, 503,1),
+    HW_MID( 850, 850, 975, 960,1), HW_MID(1085, 838,1170, 980,1)
+};
+/* What an atlas offers. Shutter: columns from the hinge, then rails and fields
+   in turn from the bottom. The rest are rectangles u0 v0 u1 v1, v0 at the top. */
+typedef struct {
+    unsigned key; const HwZone *zone; int zones,louvre,rows;
+    float a[4],b[8],stone[4],post[4],board[4];
+} HwSkin;
+#define HW_RECT(a,b,c,d) {HW_U(a),HW_V(b),HW_U(c),HW_V(d)}
+#define HW_N(x) (int)(sizeof(x)/sizeof(*(x)))
+static const HwSkin hwSkin[]={
+    {0x469065eau,hwRich,HW_N(hwRich),1,5,{2,34,188,218},{648,697,985,1040,1203,1238},
+        HW_RECT(330,312,720,262),HW_RECT(245,880,312,590),HW_RECT(192,1230,214,660)},
+    {0xb662d5f2u,hwPlain,HW_N(hwPlain),0,7,{HW_M(1374),HW_M(1340),HW_M(1227),HW_M(1179)},
+        {HW_M(2),HW_M(14),HW_M(178),HW_M(201),HW_M(346),HW_M(380),HW_M(512),HW_M(544)},
+        HW_RECT(HW_M(790),HW_M(794),HW_M(1168),HW_M(756)),HW_RECT(HW_M(164),HW_M(985),HW_M(232),HW_M(640)),HW_RECT(HW_M(1178),HW_M(785),HW_M(1206),HW_M(560))}
+};
+enum { HW_SKINS=sizeof(hwSkin)/sizeof(*hwSkin) };
 
 typedef struct { float p[4],uv[2],light; SwU8 normal[4],tangent[4],color[4]; } HwSource;
 /* A whole house in model units. first, n: the faces drawn with this atlas. */
-typedef struct { HwSource v[HW_VERTS]; SwU16 ix[HW_FACES*3]; unsigned count,faces,first,n; } HwMesh;
+typedef struct { HwSource v[HW_VERTS]; SwU16 ix[HW_FACES*3]; unsigned count,faces,first,n; int skin; } HwMesh;
 /* Glass on the wall plane dot(n,p)=d. x along up x n, y up, metres. */
 typedef struct { float n[3],d,x0,x1,y0,y1,area; int zone,face,open,sure; } HwGlass;
 typedef struct { float light; SwU8 color[4]; } HwTone;
 typedef struct {
     float o[3],r[3],u[3],n[3];   /* bottom centre of the glass in metres, unit axes */
     float w,h;
-    int winding,tangent,binormal,open,barred;
+    int winding,tangent,binormal,open,barred,skin;
     float hinge[2],leaf[2],lo[2],hi[2];     /* 0 left, 1 right; leaf 0 = none */
     float top,left,right,slo,shi;           /* sill, right<=left = none */
     float jamb,jlo,jhi;                     /* surround: inner distance from the glass, <0 = none */
@@ -145,8 +173,8 @@ static int hwZoneOf(const HwMesh *m,unsigned f) {
         int s=swFloor(c*(1.f/3));
         for(int j=0;j<3;j++) q[j][k]-=s;
     }
-    for(int z=0;z<HW_ZONES;z++) {
-        const HwZone *g=hwZone+z;
+    for(int z=0;z<hwSkin[m->skin].zones;z++) {
+        const HwZone *g=hwSkin[m->skin].zone+z;
         int in=1;
         for(int j=0;j<3;j++) in&=q[j][0]>=g->u0 && q[j][0]<=g->u1 && q[j][1]>=g->v0 && q[j][1]<=g->v1;
         if(in) return z;
@@ -160,7 +188,7 @@ static unsigned hwCollect(const HwMesh *m,float scale,const float *up,HwGlass *g
     for(unsigned f=m->first;f<m->first+m->n;f++) {
         int z=hwZoneOf(m,f),w,t,b;
         if(z<0) continue;
-        HwGlass c={{0},0,1e9f,-1e9f,1e9f,-1e9f,0,z,(int)f,hwZone[z].open,0};
+        HwGlass c={{0},0,1e9f,-1e9f,1e9f,-1e9f,0,z,(int)f,hwSkin[m->skin].zone[z].open,0};
         float r[3],q[3][2];
         int basis=hwBasis(m,f,scale,up,c.n,&w,&t,&b);
         if(!basis) { why->slanted++; continue; }
@@ -201,6 +229,7 @@ static unsigned hwCollect(const HwMesh *m,float scale,const float *up,HwGlass *g
     }
     for(unsigned i=0;i<n;i++) if(g[i].area>=.03f) g[kept++]=g[i];
     /* Lights of one window behind a mullion or transom: equal sides, small gap.
+       Paired lights of the game stand up to .40 m apart, windows from .59 m.
        The gap counts as glass, bars are looked for later. */
     for(int again=1;again;) {
         again=0;
@@ -209,7 +238,7 @@ static unsigned hwCollect(const HwMesh *m,float scale,const float *up,HwGlass *g
             if(hwDot(a->n,b->n)<.9995f || ab(a->d-b->d)>.05f) continue;
             float gx=(a->x0>b->x0?a->x0:b->x0)-(a->x1<b->x1?a->x1:b->x1),gy=(a->y0>b->y0?a->y0:b->y0)-(a->y1<b->y1?a->y1:b->y1);
             int over=ab(a->x0-b->x0)<.06f && ab(a->x1-b->x1)<.06f && gy>-.02f && gy<.2f;
-            int beside=ab(a->y0-b->y0)<.06f && ab(a->y1-b->y1)<.06f && gx>-.02f && gx<.14f;
+            int beside=ab(a->y0-b->y0)<.06f && ab(a->y1-b->y1)<.06f && gx>-.02f && gx<.42f;
             if(!over && !beside) continue;
             float gap=over?gy*(a->x1-a->x0):gx*(a->y1-a->y0);
             if(b->sure>a->sure || (b->sure==a->sure && b->area>a->area)) { a->face=b->face; a->sure=b->sure; a->d=b->d; }
@@ -243,7 +272,7 @@ static unsigned hwWindows(const HwMesh *m,float scale,const float *up,const HwGl
         memcpy(w.u,up,sizeof w.u);
         hwCross(w.r,w.u,w.n);           /* exactly square axes */
         for(int k=0;k<3;k++) w.o[k]=w.r[k]*(a->x0+a->x1)*.5f+w.u[k]*a->y0+w.n[k]*a->d;
-        w.open=a->open; w.jamb=-1;
+        w.open=a->open; w.jamb=-1; w.skin=m->skin;
         if(count==HW_WINDOWS) { why->crowded++; break; }
         out[count++]=w;
     }
@@ -365,19 +394,17 @@ static int hwEven(const HwMesh *in,const HwNear *s,float x0,float x1,float y0,fl
 /* A grille, balustrade or anything else standing in front of the glass. Mark
    it and whatever touches it, so that nothing is hung over its outer parts. */
 static int hwBarred(HwNear *s,const HwWindow *w) {
-    int any=0,full=0;
-    for(int pass=0;pass<2;pass++) for(int j=0;j<=12;j++) {
-        int hit[13],n=0;
-        for(int c=0;c<=12;c++) {
-            float h=0;
-            hit[c]=hwTop(s,w->w*(.92f*c/12-.46f),w->h*(.03f+.94f*j/12),&h);
-            if(h<=.06f) hit[c]=-1;
-            n+=hit[c]>=0;
-        }
-        /* A few rows covered from side to side are transoms, not a grille. */
-        if(!pass) { full+=n>=12; continue; }
-        if(n<12 || full>3) for(int c=0;c<=12;c++) if(hit[c]>=0) any=s->t[hit[c]].bar=1;
+    int any=0,hit[13][13],row[13]={0},col[13]={0},rows=0,cols=0;
+    for(int j=0;j<=12;j++) for(int c=0;c<=12;c++) {
+        float h=0;
+        hit[j][c]=hwTop(s,w->w*(.92f*c/12-.46f),w->h*(.03f+.94f*j/12),&h);
+        if(h<=.06f) hit[j][c]=-1;
+        row[j]+=hit[j][c]>=0; col[c]+=hit[j][c]>=0;
     }
+    /* A few rows or columns covered from end to end are transoms and mullions. */
+    for(int i=0;i<=12;i++) { rows+=row[i]>=12; cols+=col[i]>=12; }
+    for(int j=0;j<=12;j++) for(int c=0;c<=12;c++)
+        if(hit[j][c]>=0 && !(row[j]>=12 && rows<=3) && !(col[c]>=12 && cols<=3)) any=s->t[hit[j][c]].bar=1;
     if(any) for(int ring=1;ring<=3;ring++) for(unsigned i=0;i<s->n;i++) if(s->t[i].bar==ring)
         for(unsigned j=0;j<s->n;j++) if(!s->t[j].bar) for(int k=0;k<9;k++) {
             const float *p=s->t[i].p[k/3],*q=s->t[j].p[k%3];
@@ -581,30 +608,30 @@ static void hwSlats(HwOut *o,const HwPart *m,float x0,float x1,float y0,float y1
     }
 #undef V3
 }
-#define HW_QUADS 74              /* most per window without slats: 42 leaves, 5 sill, 13 surround, 14 box */
+#define HW_QUADS 82              /* most per window without slats: 50 leaves, 5 sill, 13 surround, 14 box */
 #define HW_SLATS 124             /* more for a window with slats */
 #define HW_PLANTS 120            /* and for plants, in a draw of their own */
 /* k: 0 nothing, 1 full size, near: the same for slats. Leaves unfold from the
    hinge, the rest grows out of the wall, so there is no jump at either end. */
 static void hwEmit(HwOut *o,const HwWindow *w,float k,float near_) {
-    static const float stone[4]={HW_U(330),HW_V(312),HW_U(720),HW_V(262)};
-    static const float post[4]={HW_U(245),HW_V(880),HW_U(312),HW_V(590)};
+    const HwSkin *skin=hwSkin+w->skin;
+    const float *stone=skin->stone,*post=skin->post;
     if(!(k>0)) return;
     if(w->leaf[0]>0) for(int side=0;side<2;side++) {
         HwPart m={w,w->tone+side,w->hinge[side],0,w->lo[side],k,1,k};
-        /* Atlas shutter: stiles, rails and two louvre fields. a runs from the hinge. */
-        static const float A[4]={2,34,188,218},B[6]={648,697,985,1040,1203,1238};
-        float x[4],y[6],back=w->hi[side]-.004f,front=w->hi[side]+HW_LEAF,field=front-.014f;
+        const float *A=skin->a,*B=skin->b;
+        const int rows=skin->rows;
+        float x[4],y[8],back=w->hi[side]-.004f,front=w->hi[side]+HW_LEAF,field=front-.014f;
         for(int i=0;i<4;i++) x[i]=w->hinge[side]+(side?1.f:-1.f)*w->leaf[side]*(A[i]-A[0])/(A[3]-A[0]);
-        for(int i=0;i<6;i++) y[i]=.015f+(w->h-.025f)*(B[i]-B[0])/(B[5]-B[0]);
+        for(int i=0;i<=rows;i++) y[i]=.015f+(w->h-.025f)*(B[i]-B[0])/(B[rows]-B[0]);
         for(int i=0;i<3;i++) {
             int l=side?i:i+1,r=side?i+1:i;     /* ascending x on both sides */
-            for(int j=0;j<5;j++) {
+            for(int j=0;j<rows;j++) {
                 int stile=i!=1;
                 if(stile && j) continue;
-                float uv[4]={HW_U(A[l]),HW_V(B[stile?5:j+1]),HW_U(A[r]),HW_V(B[stile?0:j])};
-                if(!stile && j&1) hwSlats(o,&m,x[l],x[r],y[j],y[j+1],field,uv,.012f*near_);
-                else hwBox(o,&m,x[l],x[r],y[stile?0:j],y[stile?5:j+1],back,front,uv,stile?15:12);
+                float uv[4]={HW_U(A[l]),HW_V(B[stile?rows:j+1]),HW_U(A[r]),HW_V(B[stile?0:j])};
+                if(!stile && j&1) hwSlats(o,&m,x[l],x[r],y[j],y[j+1],field,uv,skin->louvre?.012f*near_:0);
+                else hwBox(o,&m,x[l],x[r],y[stile?0:j],y[stile?rows:j+1],back,front,uv,stile?15:12);
             }
         }
     }
@@ -622,7 +649,7 @@ static void hwEmit(HwOut *o,const HwWindow *w,float k,float near_) {
     }
     if(w->seed) {
         /* Planks from the shutter's stile, two boards high, open at the top. */
-        static const float board[4]={HW_U(192),HW_V(1230),HW_U(214),HW_V(660)};
+        const float *board=skin->board;
         HwPart m={w,w->tone+2,0,w->top,w->shi,1,k,k};
         float a=w->w*.4f<.55f?w->w*.4f:.55f,y=w->top+.002f;
         hwBox(o,&m,-a,a,y,y+.065f,w->shi,w->shi+HW_BOX-.006f,board,3);

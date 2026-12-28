@@ -128,6 +128,12 @@ int main(void) {
         smooth(0); smooth(1);
         cases++;
     }
+    /* The plain atlas: two lights behind a stone mullion get one pair of board shutters. */
+    reset(1,0); in.skin=1;
+    for(int i=0;i<2;i++) quad(-.6f+.75f*i,-.15f+.75f*i,2,3.2f,0,HW_M(1405),HW_M(180),HW_M(1545),HW_M(370));
+    glazed(); solid(-3,3,0,5,-.02f); solid(-.15f,.15f,1.9f,3.3f,.1f);
+    assert(find()==1 && fabsf(win->w-1.2f)<.01f && win->leaf[0]>.5f && !why.barred && win->skin==1);
+    check(1,1,1,HW_JAMB_H); cases++;
     /* A modelled frame carries the shutters and is not covered by a second one. */
     reset(1,0); pane(-.5f,.5f,2,3.4f,0); quad(-.65f,-.5f,1.8f,3.6f,.1f,1400,1240,1500,1280); quad(.5f,.65f,1.8f,3.6f,.1f,1400,1240,1500,1280);
     quad(-.5f,.5f,1.8f,2,.1f,1400,1240,1500,1280); quad(-.5f,.5f,3.4f,3.6f,.1f,1400,1240,1500,1280); glazed(); solid(-3,3,0,5,0);
