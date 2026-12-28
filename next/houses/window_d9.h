@@ -30,7 +30,7 @@ static struct {
     int noCloth;
     HwSlot slot[HW_SLOTS];
     HwWhy why;
-    unsigned calls,state,shader,source,big,pooled,full,changed,meshes,windows,leaves,sills,drawn,distant;
+    unsigned calls,state,shader,source,span,pooled,full,changed,meshes,windows,leaves,sills,drawn,distant;
 } hw;
 static HwMesh hwIn;             /* the one house being fitted */
 static HwGlass hwPane[HW_CELLS];
@@ -83,8 +83,8 @@ static void hwLoud(const HwQuiet *q) {
     sw.kind=q->kind; sw.mode=q->mode; sw.logged=q->logged; sw.stats[0]=q->stat;
 }
 /* The whole house from the buffers of this draw: walls, frames and grilles are
-   other materials of the same mesh. in=0: only hash the window's own data.
-   Returns 0 when the buffers are not a single static mesh. */
+   other materials of the same mesh. The buffers may hold other meshes too.
+   in=0: only hash the window's own data. */
 static int hwRead(Dev *d,const SwOld *o,INT b,UINT mi,UINT nv,UINT s,UINT n,HwMesh *in,unsigned *hash) {
     D3DVERTEXELEMENT9 el[MAXD3DDECLLENGTH+1];
     D3DVERTEXBUFFER_DESC vd[2];
@@ -92,7 +92,8 @@ static int hwRead(Dev *d,const SwOld *o,INT b,UINT mi,UINT nv,UINT s,UINT n,HwMe
     IDirect3DVertexBuffer9 *side=0;
     UINT ne=MAXD3DDECLLENGTH+1,sofs=0,sstride=0,freq=0,stride=o->stride[0];
     int pos=-1,nor=-1,tan=-1,uv=-1,ao=-1,aos=0,aoc=0,col=-1,cos_=0,swap=0,ok=0;
-    if(b || o->ofs[0] || s%3 || IDirect3DVertexDeclaration9_GetDeclaration(o->decl,el,&ne) || ne>MAXD3DDECLLENGTH+1) { hw.pooled++; return 0; }
+    INT64 first=(INT64)b+mi;
+    if(IDirect3DVertexDeclaration9_GetDeclaration(o->decl,el,&ne) || ne>MAXD3DDECLLENGTH+1) return 0;
     for(UINT i=0;i<ne && el[i].Stream!=0xff;i++) {
         int u=el[i].Usage,t=el[i].Type,j=el[i].UsageIndex,x=el[i].Offset,byte=t==D3DDECLTYPE_D3DCOLOR || t==D3DDECLTYPE_UBYTE4N;
         if(el[i].Stream>1 || el[i].Method) return 0;
@@ -110,32 +111,39 @@ static int hwRead(Dev *d,const SwOld *o,INT b,UINT mi,UINT nv,UINT s,UINT n,HwMe
     if(IDirect3DVertexBuffer9_GetDesc(o->vb[0],vd) || IDirect3DIndexBuffer9_GetDesc(o->ib,&id) ||
        vd[0].Pool!=D3DPOOL_MANAGED || (vd[0].Usage&D3DUSAGE_DYNAMIC) || id.Pool!=D3DPOOL_MANAGED ||
        (id.Usage&D3DUSAGE_DYNAMIC) || id.Format!=D3DFMT_INDEX16) return 0;
-    UINT count=vd[0].Size/stride,faces=id.Size/6;
-    if(count>HW_VERTS || faces>HW_FACES) { hw.big++; return 0; }
-    if(mi>count || nv>count-mi || s/3>faces || n>faces-s/3) return 0;
+    UINT count=0,from=0,to=0,total=id.Size/2,at=s%3,skip;
+    if(first<0 || s>total || n>(total-s)/3 || o->ofs[0]+(first+nv)*stride>vd[0].Size) return 0;
     if(aos || (col>=0 && cos_)) {
         if(IDirect3DDevice9_GetStreamSource(d,1,&side,&sofs,&sstride) || !side) return 0;
         ok=!IDirect3DDevice9_GetStreamSourceFreq(d,1,&freq) && freq==1 && !IDirect3DVertexBuffer9_GetDesc(side,vd+1) &&
-           vd[1].Pool==D3DPOOL_MANAGED && !(vd[1].Usage&D3DUSAGE_DYNAMIC) && sstride && sstride<=64 && !sofs &&
-           (!aos || (UINT)ao+4<=sstride) && (!cos_ || (UINT)col+4<=sstride) && vd[1].Size/sstride>=count;
+           vd[1].Pool==D3DPOOL_MANAGED && !(vd[1].Usage&D3DUSAGE_DYNAMIC) && sstride && sstride<=64 &&
+           (!aos || (UINT)ao+4<=sstride) && (!cos_ || (UINT)col+4<=sstride);
         if(!ok) goto out;
         ok=0;
     }
     BYTE *p=0,*q=0;
     SwU16 *x=0;
-    if(IDirect3DVertexBuffer9_Lock(o->vb[0],0,0,(void**)&p,D3DLOCK_READONLY|D3DLOCK_NOOVERWRITE)) goto out;
-    if(IDirect3DIndexBuffer9_Lock(o->ib,0,0,(void**)&x,D3DLOCK_READONLY|D3DLOCK_NOOVERWRITE)) { IDirect3DVertexBuffer9_Unlock(o->vb[0]); goto out; }
-    ok=p && x;
+    if(IDirect3DIndexBuffer9_Lock(o->ib,0,0,(void**)&x,D3DLOCK_READONLY|D3DLOCK_NOOVERWRITE)) goto out;
+    if(!x) goto unlock;
+    skip=(s-at)/3;
+    if(in) {
+        if(!hwSpan(x+at,(total-at)/3,skip,n,&from,&to,&count)) { hw.span++; goto unlock; }
+        first=b;                /* the house starts at its index 0 */
+        if(first<0 || o->ofs[0]+(first+count)*stride>vd[0].Size || (side && sofs+(first+count)*sstride>vd[1].Size)) goto unlock;
+        if(from || b || o->ofs[0] || at || to<(total-at)/3) hw.pooled++;
+    } else count=nv;
+    if(IDirect3DVertexBuffer9_Lock(o->vb[0],(UINT)(o->ofs[0]+first*stride),count*stride,(void**)&p,D3DLOCK_READONLY|D3DLOCK_NOOVERWRITE)) goto unlock;
+    ok=p!=0 && (!in || (mi<=count && nv<=count-mi));
     if(ok) {
         unsigned h=2166136261u,w;
-        for(UINT i=0;i+4<=nv*stride;i+=4) { memcpy(&w,p+mi*stride+i,4); h=(h^w)*16777619u; }
+        const BYTE *own=p+(in?mi:0)*stride;
+        for(UINT i=0;i+4<=nv*stride;i+=4) { memcpy(&w,own+i,4); h=(h^w)*16777619u; }
         for(UINT i=0;i<n*3;i++) h=(h^x[s+i])*16777619u;
         *hash=h;
     }
     if(ok && in) {
-        in->count=count; in->faces=faces; in->first=s/3; in->n=n;
-        memcpy(in->ix,x,faces*6);
-        for(UINT i=0;i<faces*3;i++) if(in->ix[i]>=count) ok=0;
+        in->count=count; in->faces=to-from; in->first=skip-from; in->n=n;
+        memcpy(in->ix,x+at+3*from,(to-from)*6);
         for(UINT i=0;i<count;i++) {
             HwSource *v=in->v+i;
             const BYTE *a=p+i*stride;
@@ -151,10 +159,11 @@ static int hwRead(Dev *d,const SwOld *o,INT b,UINT mi,UINT nv,UINT s,UINT n,HwMe
             if(col>=0 && !cos_) memcpy(v->color,a+col,4);
         }
     }
-    IDirect3DIndexBuffer9_Unlock(o->ib);
     IDirect3DVertexBuffer9_Unlock(o->vb[0]);
+unlock:
+    IDirect3DIndexBuffer9_Unlock(o->ib);
     if(ok && in && side) {
-        ok=!IDirect3DVertexBuffer9_Lock(side,0,0,(void**)&q,D3DLOCK_READONLY|D3DLOCK_NOOVERWRITE);
+        ok=!IDirect3DVertexBuffer9_Lock(side,(UINT)(sofs+first*sstride),count*sstride,(void**)&q,D3DLOCK_READONLY|D3DLOCK_NOOVERWRITE);
         if(ok) {
             if(q) for(UINT i=0;i<count;i++) {
                 const BYTE *a=q+i*sstride;
@@ -311,8 +320,8 @@ static void hwReport(void) {
     if(hw.stamp && hw.frame-hw.stamp<600) return;
     hw.stamp=hw.frame;
     const HwWhy *y=&hw.why;
-    Log("HOUSE count frame=%d calls=%d state=%d vs=%d source=%d big=%d pooled=%d full=%d changed=%d meshes=%d windows=%d leaves=%d sills=%d far=%d drawn=%d",
-        hw.frame,hw.calls,hw.state,hw.shader,hw.source,hw.big,hw.pooled,hw.full,hw.changed,hw.meshes,hw.windows,hw.leaves,hw.sills,hw.distant,hw.drawn);
+    Log("HOUSE count frame=%d calls=%d state=%d vs=%d source=%d span=%d pooled=%d full=%d changed=%d meshes=%d windows=%d leaves=%d sills=%d far=%d drawn=%d",
+        hw.frame,hw.calls,hw.state,hw.shader,hw.source,hw.span,hw.pooled,hw.full,hw.changed,hw.meshes,hw.windows,hw.leaves,hw.sills,hw.distant,hw.drawn);
     Log("HOUSE why glass=%d slanted=%d ragged=%d size=%d crowded=%d part=%d barred=%d noleaf=%d nosill=%d surround=%d boxes=%d",
         y->glass,y->slanted,y->ragged,y->size,y->crowded,y->part,y->barred,y->noleaf,y->nosill,y->surround,y->boxes);
 }

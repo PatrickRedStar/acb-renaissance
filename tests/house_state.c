@@ -5,7 +5,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-typedef unsigned UINT; typedef uint32_t DWORD; typedef int HRESULT,INT;
+typedef unsigned UINT; typedef uint32_t DWORD; typedef int64_t INT64; typedef int HRESULT,INT;
 typedef struct { int refs; } Object;
 typedef Object IDirect3DVertexDeclaration9,IDirect3DPixelShader9,IDirect3DBaseTexture9,IDirect3DTexture9;
 typedef unsigned char BYTE;
@@ -58,8 +58,8 @@ static HRESULT make(UINT n,Buffer **o) { *o=calloc(1,sizeof **o); (*o)->data=mal
 #define IDirect3DDevice9_CreateVertexBuffer(d,n,u,f,p,o,z) ((void)(d),make(n,o))
 #define IDirect3DDevice9_CreateIndexBuffer(d,n,u,f,p,o,z) make(n,o)
 #define IDirect3DDevice9_CreateVertexDeclaration(d,e,o) (*(o)=calloc(1,sizeof(Object)),objects++,(void)(e),0)
-static int lock(Buffer *b,void **p,int f) { if(f) reads++; else uploads++; *p=b->data; return 0; }
-#define IDirect3DVertexBuffer9_Lock(b,a,n,p,f) lock(b,p,f)
+static int lock(Buffer *b,UINT a,UINT n,void **p,int f) { if(f) reads++; else uploads++; assert(a+n<=b->size); *p=(char*)b->data+a; return 0; }
+#define IDirect3DVertexBuffer9_Lock(b,a,n,p,f) lock(b,a,n,p,f)
 #define IDirect3DIndexBuffer9_Lock(b,a,n,p,f) (*(p)=(b)->data,0)
 #define IDirect3DVertexBuffer9_Unlock(b) 0
 #define IDirect3DIndexBuffer9_Unlock(b) 0
@@ -99,13 +99,13 @@ static HRESULT base(Dev *d,int t,INT b,UINT mi,UINT nv,UINT s,UINT n) {
 static Object decl,ps,tex,nor; static Buffer vb,ib;
 static Dev dev;
 static BYTE vert[64*28]; static SwU16 index_[96];
-static UINT count,faces,panes=2;
+static UINT count,faces,panes=2,start; static INT baseVertex;
 static void frame(int n) {
     frameNo++;
     for(int i=0;i<n;i++) {
         placeX=(float)i;
         Dev before=dev;
-        hwDraw(&dev,0,0,4,0,panes);
+        hwDraw(&dev,baseVertex,0,4,start,panes);
         assert(!memcmp(&before,&dev,sizeof dev));
         assert(!decl.refs && !ps.refs && !tex.refs && !nor.refs && !vb.refs && !ib.refs);
         assert(sw.kind==7 && sw.mode==2 && sw.logged==9 && sw.stats[0].details==5 && sw.stats[0].other==6);
@@ -149,11 +149,20 @@ int main(void) {
     assert(hw.changed==1); n=draws; vert[17]^=0x40; frame(4); assert(draws<=n+4);
     vert[16]^=0x40; vert[17]^=0x40;
     hwRelease(); assert(!objects);
-    /* Buffers of several meshes, or not kept by the runtime, are left alone. */
+    /* Buffers not kept by the runtime, or without a start of the mesh, are left alone. */
     hwInit(&dev); managed=0; for(int i=0;i<30;i++) frame(1);
     assert(hw.source && !hw.meshes); managed=1;
-    hwInit(&dev); index_[9]=60; for(int i=0;i<30;i++) frame(1);
-    assert(hw.source && !hw.meshes); index_[9]=4;
+    hwInit(&dev); index_[0]=1; for(int i=0;i<30;i++) frame(1);
+    assert(hw.source && !hw.meshes); index_[0]=0;
+    /* The same house in the middle of shared buffers gives the same windows. */
+    hwInit(&dev); for(int i=0;i<30;i++) frame(1);
+    { HwSlot alone=hw.slot[0]; assert(alone.n==1 && !hw.pooled);
+      BYTE *v=calloc(1,12+vb.size*3); SwU16 *x=malloc(ib.size*3); Buffer a=vb,c=ib;
+      memcpy(v+12+vb.size,vert,vb.size); for(int i=0;i<3;i++) memcpy(x+i*faces*3,index_,ib.size);
+      vb.data=v; vb.size=12+vb.size*3; ib.data=x; ib.size*=3; dev.ofs=12; baseVertex=(INT)count; start=faces*3;
+      hwInit(&dev); for(int i=0;i<30;i++) frame(1);
+      assert(hw.pooled && hw.slot[0].n==1 && !memcmp(alone.w,hw.slot[0].w,sizeof(HwWindow)));
+      hwRelease(); vb=a; ib=c; dev.ofs=0; baseVertex=0; start=0; free(v); free(x); }
     hwRelease(); assert(!objects);
     /* Many placements: bounded work per frame, table never overflows. */
     hwInit(&dev);

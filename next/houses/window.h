@@ -24,6 +24,31 @@
 #define HW_DEEP .35f             /* deepest accepted window recess */
 #define HW_FRONT 1.f             /* anything up to here in front of the wall blocks */
 
+/* The faces of one house around the window's faces first..first+n in an index
+   buffer that may hold more meshes. In all 145 meshes of the game the materials
+   use separate rising vertex ranges and the first face is 0 1 2, so lower
+   indices belong to the house up to that face, higher ones until they drop. */
+static int hwSpan(const SwU16 *ix,unsigned total,unsigned first,unsigned n,unsigned *from,unsigned *to,unsigned *count) {
+    unsigned lo=65536,hi=0,a=first,b=first+n;
+    if(!n || first>total || n>total-first || n>HW_FACES) return 0;
+    for(unsigned i=3*a;i<3*b;i++) { if(ix[i]<lo) lo=ix[i]; if(ix[i]>hi) hi=ix[i]; }
+#define HW_START(f) (ix[3*(f)]==0 && ix[3*(f)+1]==1 && ix[3*(f)+2]==2)
+    while(!HW_START(a)) {
+        const SwU16 *t=ix+3*a-3;
+        if(!a || b-a==HW_FACES || t[0]>=lo || t[1]>=lo || t[2]>=lo) return 0;
+        a--;
+    }
+#undef HW_START
+    for(;b<total;b++) {
+        const SwU16 *t=ix+3*b;
+        if(t[0]<=hi || t[1]<=hi || t[2]<=hi) break;
+        if(b-a==HW_FACES) return 0;
+    }
+    *from=a; *to=b; *count=0;
+    for(unsigned i=3*a;i<3*b;i++) if(ix[i]>=*count) *count=ix[i]+1u;
+    return *count<=HW_VERTS;
+}
+
 /* Glass in atlas pixels of a 2576x1288 view. open: may get shutters. */
 typedef struct { float u0,v0,u1,v1; int open; } HwZone;
 #define HW_U(x) ((x)*(1.f/2576))
