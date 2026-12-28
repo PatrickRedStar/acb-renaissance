@@ -11,15 +11,26 @@ CELL=(('float in_(float2 u, float2 m, float w) { float2 a = min(u, 1 - u) - m; r
       (', w = max(m.x, nearR); ','; '),
       *((f'abs(S{k}.xy)*w, abs(S{k}.x)*w)',f'abs(S{k}.xy)*nearR)') for k in (1,2,3)),
       ('float rn = max(R0.x*tx, nearR);','float rn = max(R0.x*tx, nearR); m.x = min(m.x, FAR/abs(s.x));'))
-def cell(edits=CELL):
-    s=(AO/'sun.hlsl').read_text()
+# A leaf far above hides whatever is near under it in the depth map. The old code then gave the blurred light of the leaf alone: bright hard-edged spots
+# of its outline inside the shadow of a wall. F: wide taps above a third of the way, y/z: local taps there and at the surface. Was F*(1+z-y), now F*z + (1-y)*G, G: the wide taps at the surface.
+TAPS=(("k=con(*q[0],*q[1]); op(MUL,D(U)","k=PAIR.get(str(q)) or PAIR.setdefault(str(q),con(*q[0],*q[1])); op(MUL,D(U)"),
+      ("def taps(","PAIR={}\ndef taps("),
+      ("op(ADD,D(R,'y'),S(R,'z'),S(R,'y',1)); op(ADD,D(R,'y'),S(R,'y'),c(c1,'y')); op(MUL,D(R,'x'),S(R,'x'),S(R,'y'))\n",
+       "op(MUL,D(R,'x'),S(R,'x'),S(R,'z'))\n"
+       "o.extend([2<<24|4<<16|0x29,S(R,'y'),c(c1,'y')]); op(MAD,D(P,'z'),S(K,'w'),c(c2,'y'),S(R,'w')); op(MAD,D(P,'z'),S(P,'z'),S(K,'z'),S(B,'z')); op(MOV,D(R,'w'),c(c1,'x'))\n"
+       "taps([pol(math.sqrt((i+.5)/NF),i*GA) for i in range(NF)],S(K,'y'),lambda i:op(MAD,D(R,'w'),S(T,'x'),c(c3,'z'),S(R,'w')))\n"
+       "op(ADD,D(R,'y'),S(R,'y',1),c(c1,'y')); op(MAD,D(R,'x'),S(R,'w'),S(R,'y'),S(R,'x')); o.append(0x2b)\n"))
+def patched(name,edits):
+    s=(AO/name).read_text()
     for a,b in edits:
-        if s.count(a)!=1: raise ValueError('Unknown sun.hlsl: '+a[:60])
+        if s.count(a)!=1: raise ValueError(f'Unknown {name}: {a[:60]}')
         s=s.replace(a,b)
+    return s
+def cell(edits=CELL,taps=TAPS):
     with tempfile.TemporaryDirectory() as t:
-        t=Path(t); (t/'sun.hlsl').write_text(s)
+        t=Path(t); (t/'sun.hlsl').write_text(patched('sun.hlsl',edits)); (t/'sunps.py').write_text(patched('sunps.py',taps)); shutil.copyfile(AO/'soft.hlsl',t/'soft.hlsl')
         subprocess.run(['vkd3d-compiler','-x','hlsl','-b','d3dbc','-p','ps_3_0','-e','main',t/'sun.hlsl','-o',t/'sun.bin'],check=True)
-        subprocess.run([sys.executable,'-I',AO/'sunps.py',t/'sun.bin',t/'sun.h'],check=True,stdout=subprocess.DEVNULL)
+        subprocess.run([sys.executable,'-I',t/'sunps.py',t/'sun.bin',t/'sun.h'],check=True,stdout=subprocess.DEVNULL)
         return (t/'sun.h').read_text()
 def own(h):
     if '#define SUNR 4\n#define SUNT 10\n' not in h: raise ValueError('Other registers than sun_ps.h')
