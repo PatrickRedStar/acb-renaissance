@@ -29,8 +29,8 @@ static void quad(float x0,float x1,float z0,float z1,float h,float u0,float v0,f
         v->uv[0]=(s?u1:u0)/(2576.f*16); v->uv[1]=(t?v1:v0)/(1288.f*16);
         SwU8 n[4]={127,0,127,127},g[4]={(SwU8)(127+127*right),127,127,127};
         memcpy(v->normal,n,4); memcpy(v->tangent,g,4);
-        /* N x T is up for a tangent to the right, like the picture. */
-        v->p[3]=right;
+        /* N x T is up for a tangent to the right, like the picture. Turned over with it, as in the game. */
+        v->p[3]=v1>v0?right:-right;
         v->light=.5f; memset(v->color,200,4);
     }
     const SwU16 q[2][6]={{0,1,2,0,2,3},{0,2,1,0,3,2}};
@@ -195,11 +195,14 @@ int main(void) {
     reset(1,0); pane(-.5f,.5f,2,3.4f,0); glazed(); solid(-3,3,0,5,-.02f); solid(-.5f,.5f,2.95f,3.05f,.1f);
     solid(-.65f,-.5f,1.9f,3.5f,.1f); solid(.5f,.65f,1.9f,3.5f,.1f);
     assert(find()==1 && !why.barred && win->leaf[0]>.4f && fabsf(win->hinge[0])>=.65f && fabsf(win->hinge[1])>=.65f); cases++;
-    /* Refusals: half a pane, leaning wall, picture upside down, loose casement. */
+    /* The atlas keeps arched windows upside down. */
+    reset(1,0); quad(-.5f,.5f,2,3.4f,0,1590,1040,1960,500); glazed(); solid(-3,3,0,5,-.02f);
+    assert(find()==1 && win->leaf[0]>.4f); check(1,1,1,0); cases++;
+    /* Refusals: half a pane, leaning wall, rim of the glass borrowed by a frame, loose casement. */
     reset(1,0); pane(-.5f,.5f,2,3.4f,0); in.faces--; glazed(); assert(!find() && why.ragged);
     reset(1,0); pane(-.5f,.5f,2,3.4f,0); glazed(); for(unsigned i=0;i<in.count;i++) in.v[i].p[1]+=.3f*in.v[i].p[2];
     assert(!find() && why.slanted);
-    reset(1,0); quad(-.5f,.5f,2,3.4f,0,1590,1040,1960,500); glazed(); assert(!find() && why.slanted);
+    reset(1,0); quad(-.5f,.5f,2,3.4f,0,1590,500,1960,530); glazed(); assert(!find() && !why.glass);
     reset(1,0); pane(-.5f,.5f,2,3.4f,0); glazed(); solid(-.6f,.6f,1.8f,3.6f,-.02f); assert(!find());
     printf("house window: %d built cases, 5 refusals\n",cases);
 }

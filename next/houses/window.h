@@ -54,30 +54,30 @@ typedef struct { float u0,v0,u1,v1; int open; } HwZone;
 #define HW_U(x) ((x)*(1.f/2576))
 #define HW_V(y) ((y)*(1.f/1288))
 #define HW_ZONE(a,b,c,d,o) {HW_U((a)-8),HW_V((b)-8),HW_U((c)+8),HW_V((d)+8),o}
+/* Some were measured in a view of 2048x1024. */
+#define HW_M(x) ((x)*(2576.f/2048))
+#define HW_MID(a,b,c,d,o) HW_ZONE(HW_M(a),HW_M(b),HW_M(c),HW_M(d),o)
 static const HwZone hwRich[]={
     HW_ZONE( 322, 335, 526, 985,1),   /* barred */
     HW_ZONE( 526, 335, 728,1190,0),   /* closed louvres */
-    HW_ZONE( 920, 405,1322,1112,1),   /* leaded glass */
-    HW_ZONE(1650,  80,1900, 322,1),   /* square lattice */
+    HW_MID( 734, 276,1062, 898,1),   /* leaded glass */
+    HW_MID(1310,  40,1512, 290,1),   /* square lattice */
     HW_ZONE(1585, 490,1965,1050,1),   /* bottle glass */
     HW_ZONE(2055,   0,2350, 292,1),   /* panes below the arch */
     HW_ZONE(2110, 765,2402,1222,0),   /* closed grey shutters */
     HW_ZONE( 975,  30,1120, 212,1),   /* small barred */
     HW_ZONE(   0, 645, 222,1240,0)    /* closed brown shutters */
 };
-/* The second one was measured in a view of 2048x1024. */
-#define HW_M(x) ((x)*(2576.f/2048))
-#define HW_MID(a,b,c,d,o) HW_ZONE(HW_M(a),HW_M(b),HW_M(c),HW_M(d),o)
 static const HwZone hwPlain[]={
-    HW_MID(  28,  58, 174, 106,1), HW_MID(  28, 122, 174, 302,1), HW_MID(  28, 350, 174, 467,1),   /* barred */
-    HW_MID(   6, 590, 156,1000,1),
-    HW_MID( 366, 100, 450, 387,1), HW_MID( 497, 102, 638, 387,1),   /* fine lattice */
-    HW_MID(1008,  22,1173, 336,1),                                  /* wide lattice, one half */
+    HW_MID(  14,  58, 174, 106,1), HW_MID(  14, 122, 174, 314,1), HW_MID(  14, 340, 174, 467,1),   /* barred */
+    HW_MID(   6, 590, 166,1010,1),
+    HW_MID( 366, 100, 450, 387,1), HW_MID( 488, 100, 648, 406,1),   /* fine lattice */
+    HW_MID( 980,   6,1190, 354,1),                                  /* wide lattice, one half */
     HW_MID(1176,   2,1376, 546,0),                                  /* closed boards */
-    HW_MID(1402, 176,1548, 428,1), HW_MID(1408,  26,1696,  90,1),
-    HW_MID(1210, 576,1280, 800,1),                                  /* below an arch, one half */
-    HW_MID(1724, 116,1862, 503,1), HW_MID(1922, 152,2010, 503,1),
-    HW_MID( 850, 850, 975, 960,1), HW_MID(1085, 838,1170, 980,1)
+    HW_MID(1392, 168,1560, 428,1), HW_MID(1408,  26,1696,  90,1),
+    HW_MID(1216, 568,1294, 860,1),                                  /* below an arch, one half */
+    HW_MID(1724, 112,1862, 524,1), HW_MID(1898, 112,2038, 503,1),
+    HW_MID( 850, 850, 975, 960,1), HW_MID(1066, 832,1172, 986,1)
 };
 /* What an atlas offers. Shutter: columns from the hinge, then rails and fields
    in turn from the bottom. The rest are rectangles u0 v0 u1 v1, v0 at the top. */
@@ -156,8 +156,8 @@ static int hwBasis(const HwMesh *m,unsigned f,float scale,const float *up,float 
     *winding=side>0?1:-1;
     for(int k=0;k<3;k++) n[k]=g[k]**winding;
     float lu=sq(hwDot(tu,tu)),lv=sq(hwDot(tv,tv));
-    /* An upright picture on a vertical wall. */
-    if(ab(hwDot(n,up))>.03f || hwDot(tv,up)<.995f*lv || ab(hwDot(tu,up))>.05f*lu) return 0;
+    /* A straight picture on a vertical wall. The atlas keeps arched windows upside down. */
+    if(ab(hwDot(n,up))>.03f || ab(hwDot(tv,up))<.995f*lv || ab(hwDot(tu,up))>.05f*lu) return 0;
     *tangent=hwDot(t,tu)>0?1:-1;
     hwCross(n,t,g);
     *binormal=hwDot(g,tv)*v[0]->p[3]>0?1:-1;
@@ -173,6 +173,12 @@ static int hwZoneOf(const HwMesh *m,unsigned f) {
         for(int j=0;j<3;j++) c+=q[j][k]=m->v[t[j]].uv[k]*16;
         int s=swFloor(c*(1.f/3));
         for(int j=0;j<3;j++) q[j][k]-=s;
+    }
+    /* Frames borrow thin strips from the rim of the glass, no pane is that thin. */
+    for(int k=0;k<2;k++) {
+        float lo=q[0][k],hi=lo;
+        for(int j=1;j<3;j++) { if(q[j][k]<lo) lo=q[j][k]; if(q[j][k]>hi) hi=q[j][k]; }
+        if(hi-lo<(k?36.f/1024:36.f/2048)) return -1;
     }
     for(int z=0;z<hwSkin[m->skin].zones;z++) {
         const HwZone *g=hwSkin[m->skin].zone+z;
@@ -267,7 +273,7 @@ static unsigned hwWindows(const HwMesh *m,float scale,const float *up,const HwGl
         for(unsigned j=0;j<n;j++) if(j!=i && hwDot(a->n,g[j].n)>.99f && ab(a->d-g[j].d)<.15f &&
             g[j].x0<a->x1-.05f && g[j].x1>a->x0+.05f && g[j].y0<a->y1+.2f && g[j].y1>a->y0-.2f) part=1;
         if(part) { why->ragged++; continue; }
-        if(!(w.w>=.3f && w.w<=2.4f && w.h>=.35f && w.h<=4)) { why->size++; continue; }
+        if(!(w.w>=.25f && w.w<=2.4f && w.h>=.35f && w.h<=4)) { why->size++; continue; }
         if(!hwBasis(m,(unsigned)a->face,scale,up,w.n,&w.winding,&w.tangent,&w.binormal)) continue;
         hwAxes(w.n,up,w.r);
         memcpy(w.u,up,sizeof w.u);
@@ -371,7 +377,8 @@ static int hwCell(const HwWindow *w,int side,int i) { int n=swFloor(w->w*.5f/HW_
 static int hwPatch(const HwMap *m,const HwWindow *w,int side,float room,HwPatch *best) {
     float limit=w->w*.5f,least=.25f*w->w,score=0;
     if(least<.14f) least=.14f;
-    int bottom=HW_LOW+1,top=HW_LOW+swFloor(w->h/HW_G)-1,need=swFloor(.6f*w->h/HW_G);
+    if(least>.35f) least=.35f;
+    int bottom=HW_LOW+1,top=HW_LOW+swFloor(w->h/HW_G)-1,need=swFloor(.45f*w->h/HW_G);
     if(top>HW_MY-5) return 0;
     /* A stone transom is a hold up to its ends in the frame: hang the leaf outside the frame. */
     int transom=0,rim=HW_MX/2+(side?1:-1)*swFloor(w->w*.4f/HW_G);
@@ -425,7 +432,7 @@ static int hwLeaves(const HwMesh *in,const HwNear *s,const HwMap *m,HwWindow *w,
     HwPatch p[2];
     if(!hwPatch(m,w,0,room[0],p) || !hwPatch(m,w,1,room[1],p+1)) return 0;
     int cols=p[0].cols<p[1].cols?p[0].cols:p[1].cols,low=p[0].low>p[1].low?p[0].low:p[1].low,high=p[0].high<p[1].high?p[0].high:p[1].high;
-    if((high-low+1)*HW_G<.55f*w->h) return 0;
+    if((high-low+1)*HW_G<.45f*w->h) return 0;       /* shutters of the lower lights only */
     w->foot=(low-HW_LOW-.5f)*HW_G; w->head=(high-HW_LOW+.5f)*HW_G;
     for(int side=0;side<2;side++) {
         float sign=side?1.f:-1.f,width=cols*HW_G,sn=.087f+.172f*(seed>>(side*8+3)&255)*(1.f/255),h=0;
