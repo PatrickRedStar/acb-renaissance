@@ -35,7 +35,7 @@ static void section(const SwMaterial *m,int line,double y) {
     printf("%08x,%d,%.1f,%.1f,%.1f",m->key,line,1000*m->height,m->outer,m->ramp);
     for(int i=0;i<points;i++){
         Point s=samples[i];
-        assert(seen[i] && isfinite(s.h) && s.h>=0 && s.h<35.01 && fabs(s.t)<127.1 && fabs(s.b)<127.1);
+        assert(seen[i] && isfinite(s.h) && s.h>=0 && s.h<45.01 && fabs(s.t)<127.1 && fabs(s.b)<127.1);
         printf(",%.2f,%.2f,%.2f",s.h,s.t,s.b);
     }
     putchar('\n');

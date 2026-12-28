@@ -143,7 +143,7 @@ def check_chunks(lab,name):
     for i in range(1,h[4]+1):
         r=struct.unpack_from('<16I',data,(i+1)*64)
         require(r[0]==r[-1]==i and r[1]==0 and 1000<r[2]<=1080 and r[3]==key,'Mesh trace identity')
-        require(r[4]==first and r[5]>0 and r[4]+r[5]<=r[6] and 0<r[7]<=2600 and not r[13],
+        require(r[4]==first and r[5]>0 and r[4]+r[5]<=r[6] and 0<r[7]<=5200 and not r[13],
                 'Unexpected mesh chunk')
         first+=r[5]
     require(first==r[6],'Incomplete mesh trace')

@@ -23,7 +23,7 @@ typedef struct {
     unsigned tilts,overhang;
     IDirect3DVertexBuffer9 *vb;
     IDirect3DIndexBuffer9 *ib;
-    int seen,done,start,lipVertices;
+    int seen,done,start,lipVertices,soft;
     DWORD key;
     float amplitude,distance;
     SwU8 map[SW_SIDE*SW_SIDE];
@@ -31,7 +31,7 @@ typedef struct {
 } SwSlot;
 static struct {
     Dev *dev;
-    IDirect3DVertexShader9 *vs[2],*orig[2];
+    IDirect3DVertexShader9 *vs[4],*orig[4]; /* indexed like swPrograms */
     SwBudget budget;
     SwBuildQueue builds;
     SwStat stats[SW_KINDS];
@@ -42,7 +42,7 @@ static struct {
     int doorSteps,clay,clayReady,clayReported;
     int mould,mouldReady,mouldReported;
     SwU8 mouldMap[SW_SIDE*SW_SIDE];
-    int tilt,lit[2],eaves,corniceLip;
+    int tilt,lit[4],eaves,corniceLip;
     unsigned seenKeys, drawnKeys, litKeys;
     unsigned badMaps;
     DWORD stagedKey;
@@ -56,7 +56,8 @@ typedef struct {
     IDirect3DIndexBuffer9 *ib;
     UINT ofs[2], stride[2];
     float scale,eye[4];
-    int colored,partial;
+    int colored,partial,program;
+    float uvScale[2],mix[2];
     SwPlace id;
 } SwOld;
 static void swLog(int id,int a,int b) {
@@ -94,8 +95,8 @@ static void swRelease(void) {
     swTimeClose();
     for(int i=0;i<SW_SLOTS;i++) swFreeSlot(sw.slot+i);
     if(sw.decl) IDirect3DVertexDeclaration9_Release(sw.decl);
-    for(int k=0;k<2;k++) if(sw.vs[k]) IDirect3DVertexShader9_Release(sw.vs[k]);
-    for(int k=0;k<2;k++) if(sw.orig[k]) IDirect3DVertexShader9_Release(sw.orig[k]);
+    for(int k=0;k<4;k++) if(sw.vs[k]) IDirect3DVertexShader9_Release(sw.vs[k]);
+    for(int k=0;k<4;k++) if(sw.orig[k]) IDirect3DVertexShader9_Release(sw.orig[k]);
     memset(&sw,0,sizeof(sw));
 }
 static void swInit(Dev *d) {
@@ -133,6 +134,13 @@ static void swDrop(SwOld *o) {
     if(o->decl) IDirect3DVertexDeclaration9_Release(o->decl);
     for(int i=0;i<2;i++) if(o->vb[i]) IDirect3DVertexBuffer9_Release(o->vb[i]);
     if(o->ib) IDirect3DIndexBuffer9_Release(o->ib);
+}
+/* The game's own variants of the two opaque wall programs: plain, with a
+   point light, with a light loop, and the short one without shadows. All
+   of them only read the vertex outputs which the adapted program keeps. */
+static int swPixel(int layers,DWORD ps) {
+    if(layers==4) return ps==0x546f0258u;
+    return layers==1 && (ps==0x90aab900u || ps==0x2b7b58bau || ps==0x658bcd4eu || ps==0x7bccb436u);
 }
 /* Only a regular opaque pass which writes depth. Never force ZFUNC.
    Camera check excludes the mirrored view and requires an orthogonal
@@ -185,31 +193,32 @@ static int swPass(Dev *d,SwOld *o) {
     return 1;
 }
 static int swVS(Dev *d, SwOld *o) {
-    static DWORD code[420]; UINT size=sizeof(code);
+    static DWORD code[458]; UINT size=sizeof(code);
     if(IDirect3DDevice9_GetVertexShader(d,&o->vs) || !o->vs) return 0;
-    for(int k=0;k<2;k++) if(sw.orig[k]==o->vs && sw.vs[k]) {
-        o->colored=k;
+    for(int k=0;k<4;k++) if(sw.orig[k]==o->vs && sw.vs[k]) {
+        o->program=k; o->colored=k&1;
         return 1;
     }
     /* Query the actual size using COM. The host redefines GetFunction's
        C macro as a bounded copy, which refuses a zero byte capacity.
        Keep the bounded copy below, even for an already checked size. */
     UINT need=0;
-    if(o->vs->lpVtbl->GetFunction(o->vs,0,&need) || (need!=420*4 && need!=417*4)) {
-        swDetail(2,need,0); return 0;
-    }
+    if(o->vs->lpVtbl->GetFunction(o->vs,0,&need) || need>sizeof(code)) { swDetail(2,need,0); return 0; }
     size=need;
     if(IDirect3DVertexShader9_GetFunction(o->vs,code,&size) || size!=need) return 0;
     DWORD hash=2166136261u;
     for(UINT j=0;j<size;j++) hash=(hash^((BYTE*)code)[j])*16777619u;
-    int color=size==420*4 && hash==0x4d76bef0u;
-    if(!color && !(size==417*4 && hash==0x3ca97557u)) { swDetail(2,size,hash); return 0; }
-    o->colored=color;
+    int k=0;
+    while(k<4 && (size!=swPrograms[k].words*4 || hash!=swPrograms[k].hash)) k++;
+    if(k==4) { swDetail(2,size,hash); return 0; }
+    if(sw.lit[k]<0) return 0;
+    int color=k&1;
+    o->program=k; o->colored=color;
     if(sw.mode==1) return 1;
-    if(sw.orig[color]) IDirect3DVertexShader9_Release(sw.orig[color]);
-    sw.orig[color]=o->vs;
+    if(sw.orig[k]) IDirect3DVertexShader9_Release(sw.orig[k]);
+    sw.orig[k]=o->vs;
     IDirect3DVertexShader9_AddRef(o->vs);
-    if(sw.vs[color]) return 1;
+    if(sw.vs[k]) return 1;
     static DWORD program[SW_PROGRAM_WORDS];
     static const D3DVERTEXELEMENT9 el[]={
         {0,0,D3DDECLTYPE_FLOAT4,0,D3DDECLUSAGE_POSITION,0},
@@ -220,17 +229,35 @@ static int swVS(Dev *d, SwOld *o) {
         {0,36,D3DDECLTYPE_FLOAT3,0,D3DDECLUSAGE_TEXCOORD,6},
         {0,48,D3DDECLTYPE_D3DCOLOR,0,D3DDECLUSAGE_COLOR,0},D3DDECL_END()};
     if(!sw.decl && IDirect3DDevice9_CreateVertexDeclaration(d,el,&sw.decl)) { sw.error=1; return 0; }
-    for(int lit=sw.tilt;lit>=0;lit--) {
+    /* The blend weights of two layers occupy the bytes used by the slope. */
+    for(int lit=k<2?sw.tilt:0;lit>=0;lit--) {
         if(!swVertexProgram(program,SW_PROGRAM_WORDS,code,size/4,color,lit)) return 0;
         IDirect3DVertexShader9 *shader=0;
         if(!IDirect3DDevice9_CreateVertexShader(d,program,&shader) && shader) {
-            sw.vs[color]=shader;
-            sw.lit[color]=lit;
+            sw.vs[k]=shader;
+            sw.lit[k]=lit;
             return 1;
         }
-        if(lit) swLog(17,color,0);
+        if(lit) swLog(17,k,0);
     }
+    /* Losing the two-layer walls must not switch off the others. */
+    if(k>1) { sw.lit[k]=-1; swLog(22,k,0); return 0; }
     sw.error=1; return 0;
+}
+/* UV scale and blend of a two-layer draw, see the end of the pixel program:
+   share = (1+gain)*(W-.5) + gain*((1-a2+a3)/2+bias-.5) + .5. */
+static int swLayers(Dev *d,SwOld *o) {
+    o->uvScale[0]=o->uvScale[1]=1; o->mix[0]=o->mix[1]=0;
+    if(o->program<2) return 1;
+    float s[4],c[8];
+    if(IDirect3DDevice9_GetVertexShaderConstantF(d,100,s,1) ||
+       IDirect3DDevice9_GetPixelShaderConstantF(d,129,c,2)) return 0;
+    float g=c[0],b=c[4];
+    if(!(ab(s[0])>.01f && ab(s[0])<64 && ab(s[1])>.01f && ab(s[1])<64 &&
+         g>=0 && g<64 && b>-8 && b<8)) { swDetail(22,(DWORD)(int)(ab(g)<1e5f?g*1000:-1),(DWORD)(int)(ab(b)<1e5f?b*1000:-1)); return 0; }
+    o->uvScale[0]=s[0]; o->uvScale[1]=s[1];
+    o->mix[0]=1+g; o->mix[1]=g*b-.5f*g;
+    return 1;
 }
 /* Read into staging before evicting or fading an existing placement.
    One candidate can be promoted over several frames. Keep the CPU copy
@@ -255,7 +282,7 @@ static const SwU8 *swHeight(DWORD key,IDirect3DTexture9 *tex) {
     if(sw.stagedKey==key) return sw.stagedMap;
     for(int i=0;i<SW_SLOTS;i++) {
         SwSlot *s=sw.slot+i;
-        if(s->input.count && s->key==key) return s->map;
+        if(s->input.count && s->key==key && !s->soft) return s->map;
     }
     sw.stagedKey=0;
     int reason=swMapRead(tex);
@@ -334,7 +361,9 @@ static int swSource(Dev *d,SwOld *o,INT b,UINT mi,UINT nv,UINT s,UINT faces,SwIn
         if(IDirect3DDevice9_GetStreamSourceFreq(d,i,&freq) || freq!=1 ||
            IDirect3DDevice9_GetStreamSource(d,i,&o->vb[i],&o->ofs[i],&o->stride[i]) ||
            !o->vb[i] || IDirect3DVertexBuffer9_GetDesc(o->vb[i],&vd)) return 0;
-        if(vd.Pool!=D3DPOOL_MANAGED || (vd.Usage&(D3DUSAGE_WRITEONLY|D3DUSAGE_DYNAMIC))) {
+        /* The game creates its static meshes WRITEONLY. The managed pool
+           keeps a system copy, which blades.c and pots_game.h read too. */
+        if(vd.Pool!=D3DPOOL_MANAGED || (vd.Usage&D3DUSAGE_DYNAMIC)) {
             swDetail(4+i,vd.Pool,vd.Usage); return 0;
         }
         if(o->stride[i]>64 || (!i && o->stride[i]<(UINT)maxoff) ||
@@ -343,7 +372,7 @@ static int swSource(Dev *d,SwOld *o,INT b,UINT mi,UINT nv,UINT s,UINT faces,SwIn
            !swSpan(o->ofs[i],o->stride[i],vd.Size,first,nv,&at)) return 0;
         if(!i && (at || vd.Size!=o->stride[i]*nv)) o->partial|=1;
         BYTE *p=0;
-        if(IDirect3DVertexBuffer9_Lock(o->vb[i],at,o->stride[i]*nv,(void**)&p,D3DLOCK_READONLY)) return 0;
+        if(IDirect3DVertexBuffer9_Lock(o->vb[i],at,o->stride[i]*nv,(void**)&p,D3DLOCK_READONLY|D3DLOCK_NOOVERWRITE)) return 0;
         int valid=p!=0;
         if(p) for(UINT j=0;j<nv;j++,p+=o->stride[i]) {
             SwVertex *v=&in->v[j];
@@ -369,13 +398,13 @@ static int swSource(Dev *d,SwOld *o,INT b,UINT mi,UINT nv,UINT s,UINT faces,SwIn
     D3DINDEXBUFFER_DESC id;
     if(IDirect3DDevice9_GetIndices(d,&o->ib) || !o->ib ||
        IDirect3DIndexBuffer9_GetDesc(o->ib,&id) || id.Format!=D3DFMT_INDEX16) return 0;
-    if(id.Pool!=D3DPOOL_MANAGED || (id.Usage&(D3DUSAGE_WRITEONLY|D3DUSAGE_DYNAMIC))) {
+    if(id.Pool!=D3DPOOL_MANAGED || (id.Usage&D3DUSAGE_DYNAMIC)) {
         swDetail(6,id.Pool,id.Usage); return 0;
     }
     if(!swSpan(0,2,id.Size,s,faces*3,&at)) return 0;
     if(at || id.Size!=faces*6) o->partial|=2;
     SwU16 *ip=0;
-    if(IDirect3DIndexBuffer9_Lock(o->ib,at,faces*6,(void**)&ip,D3DLOCK_READONLY)) return 0;
+    if(IDirect3DIndexBuffer9_Lock(o->ib,at,faces*6,(void**)&ip,D3DLOCK_READONLY|D3DLOCK_NOOVERWRITE)) return 0;
     int valid=ip!=0;
     if(ip) for(unsigned j=0;j<faces*3;j++) {
         if(ip[j]<mi || ip[j]>=mi+nv) valid=0;
@@ -391,20 +420,23 @@ static int swEqualInput(const SwInput *a,const SwInput *b) {
     for(unsigned j=0;j<a->faces*3;j++) if(a->ix[j]!=b->ix[j]) return 0;
     return 1;
 }
-static SwSlot *swFind(const SwInput *in,const SwOld *o,DWORD key,float *weight,int probe,IDirect3DTexture9 *tex) {
+static SwSlot *swFind(const SwInput *in,const SwOld *o,DWORD key,float *weight,float *rank,int probe,IDirect3DTexture9 *tex) {
     SwStat *z=sw.stats+sw.kind;
     const SwMaterial *m=swMat+sw.kind;
     /* A material break can look like an exposed geometric edge. Never
        extend the edge of a subset of a larger position/index buffer.
        Preserve ordinary stone relief on those subsets. Include the
        decision in the cache lookup even for byte-identical inputs. */
-    int lip=sw.corniceLip && m->form==SW_CORNICE &&
+    int layered=o->program>=2;
+    int lip=!layered && sw.corniceLip && m->form==SW_CORNICE &&
             m->key==0x99ec77c0u && m->normal==0xd584afbcu;
     if(lip && o->partial) { swDetail(7,o->partial,0); lip=0; }
     SwSlot *c=0,*vacant=0;
     for(int i=0;i<SW_SLOTS;i++) {
         SwSlot *s=sw.slot+i;
-        if(s->input.count && s->key==key && s->plan.cornice==lip &&
+        if(s->input.count && s->key==key && s->plan.cornice==lip && s->plan.layered==layered &&
+           s->plan.scale[0]==o->uvScale[0] && s->plan.scale[1]==o->uvScale[1] &&
+           s->plan.mix[0]==o->mix[0] && s->plan.mix[1]==o->mix[1] &&
            ab(s->scale-o->scale)<.0001f && swEqualInput(&s->input,in)) { c=s; break; }
         if(!s->input.count) vacant=s;
         else if(!swCacheBusy(&sw.budget,i) && (sw.budget.enabled || frameNo-s->seen>36) &&
@@ -423,29 +455,43 @@ static SwSlot *swFind(const SwInput *in,const SwOld *o,DWORD key,float *weight,i
         }
         if(swDist2(&plan,o->eye)*o->scale*o->scale>=m->outer*m->outer) { z->distant++; return 0; }
         if(!swPlan(in,&plan)) { z->invalid++; swLog(6,0,0); return 0; }
+        plan.layered=layered;
+        for(int j=0;j<2;j++) { plan.scale[j]=o->uvScale[j]; plan.mix[j]=o->mix[j]; }
+        /* The share is linear in W. If no corner shows this layer, no
+           interior point does, and a slot would be spent on a flat copy. */
+        unsigned open=0;
+        while(open<in->count && swCover(&plan,in->v[open].normal[3])<=0) open++;
+        if(open==in->count) { z->invalid++; swDetail(23,in->count,in->faces); return 0; }
     }
     float dist=sq(swDist2(c?&c->plan:&plan,o->eye))*o->scale;
     swLog(7,(int)(dist*100),(int)(o->scale*100));
     *weight=swEase((m->outer-dist)/m->ramp);
+    *rank=swUnit(1-dist/m->outer);
     if(*weight<=0) { z->distant++; return 0; }
     if(sw.mode==1) { z->pending++; return 0; }
     /* A weak challenger cannot pass swConfirm. Do not fetch it. */
-    if(probe==SW_SCAN && !swCanChallenge(*weight)) { z->budget++; return 0; }
+    if(probe==SW_SCAN && !swCanChallenge(&sw.budget,*rank)) { z->budget++; return 0; }
     const SwU8 *height=c?c->map:swHeight(key,tex);
     if(!height) return 0;
     if(probe==SW_SCAN){
-        swConfirm(&sw.budget,&o->id,*weight);
+        swConfirm(&sw.budget,&o->id,*rank);
         z->budget++; return 0;
     }
     if(!c) {
         if(!vacant) { swLog(8,SW_SLOTS,0); return 0; }
         c=vacant; swFreeSlot(c);
         if(height!=c->map) memcpy(c->map,height,sizeof(c->map));
+        c->soft=swSoftRadius(in,&plan);
+        if(c->soft) { swSoften(c->map,c->soft); swDetail(24,(DWORD)c->soft,(DWORD)plan.div); }
         swForgetBuild(&sw.builds,(int)(c-sw.slot));
         c->scale=o->scale; c->key=key;
         c->amplitude=m->height;
+        /* Feet stay on the original plane. Keep stone floors at the 12 mm
+           used for paving, so that shoes do not sink into them. */
+        if(m->form==SW_STONE && swUpward(in,o->id.world+8,o->scale)>.7f && c->amplitude>.012f)
+            c->amplitude=.012f;
         c->plan=plan;
-        c->plan.courses=sw.courses && m->form==SW_TILES;
+        c->plan.courses=sw.courses && !layered && m->form==SW_TILES;
         if(c->plan.courses && key==0xfc1f7b74u && sw.clayReady)
             c->plan.courses=SW_CLAY_PROFILE;
         c->plan.cornice=lip;
@@ -470,7 +516,7 @@ static int swBuild(Dev *d,SwSlot *c) {
         swRimBoundaries(&c->input,c->plan.exposed);
         c->plan.overhang=&c->overhang;
     }
-    if(!c->done && sw.tilt) {
+    if(!c->done && sw.tilt && !c->plan.layered) {
         swPrepareTilt(&c->input,&c->plan,c->grad);
         c->plan.tilts=&c->tilts;
     }
@@ -511,7 +557,7 @@ static int swSubmit(Dev *d,SwSlot *c,SwOld *o,float weight,HRESULT *result) {
     int set=!IDirect3DDevice9_SetVertexDeclaration(d,sw.decl) &&
         !IDirect3DDevice9_SetStreamSource(d,0,c->vb,0,sizeof(SwVertex)) &&
         !IDirect3DDevice9_SetIndices(d,c->ib) &&
-        !IDirect3DDevice9_SetVertexShader(d,sw.vs[o->colored]) &&
+        !IDirect3DDevice9_SetVertexShader(d,sw.vs[o->program]) &&
         !IDirect3DDevice9_SetVertexShaderConstantF(d,255,blend,1) &&
         !IDirect3DDevice9_SetPixelShaderConstantF(d,220,par,1);
     HRESULT h=set?base(d,D3DPT_TRIANGLELIST,0,0,c->plan.vertices,0,c->plan.indices/3):E_FAIL;
@@ -531,7 +577,7 @@ static int swSubmit(Dev *d,SwSlot *c,SwOld *o,float weight,HRESULT *result) {
 static int swDraw(Dev *d,IDirect3DTexture9 *tex,INT b,UINT mi,UINT nv,UINT s,UINT faces,DWORD key,HRESULT *result) {
     if(!sw.mode || sw.error || sw.dev!=d || !faces || faces>SW_MAXF) return 0;
     SwOld o={0}; static SwInput input;
-    float weight=0; int done=0;
+    float weight=0,rank=0; int done=0;
     int k=0;
     while(k<SW_KINDS && swMat[k].key!=key) k++;
     if(k==SW_KINDS || (sw.badMaps&(1u<<k)) || (!sw.doors && swMat[k].form==SW_DOOR) ||
@@ -554,10 +600,11 @@ static int swDraw(Dev *d,IDirect3DTexture9 *tex,INT b,UINT mi,UINT nv,UINT s,UIN
     int probe=swProbe(&sw.budget,&o.id,frameNo);
     if(probe<0) { z->budget++; goto end; }
     if(!swVS(d,&o)) { z->shader++; swLog(5,sw.error,0); goto end; }
+    if(!swLayers(d,&o)) { z->render++; goto end; }
     if(!swSource(d,&o,b,mi,nv,s,faces,&input)) { z->source++; swLog(9,(int)o.stride[0],(int)o.stride[1]); goto end; }
-    SwSlot *c=swFind(&input,&o,key,&weight,probe,tex);
+    SwSlot *c=swFind(&input,&o,key,&weight,&rank,probe,tex);
     if(!c) goto end;
-    if(!swAdmit(&sw.budget,&o.id,probe,(int)(c-sw.slot),weight)) { z->budget++; goto end; }
+    if(!swAdmit(&sw.budget,&o.id,probe,(int)(c-sw.slot),rank)) { z->budget++; goto end; }
     swPace(k,SW_ADMITTED,0);
     if(sw.budget.reserved && probe==SW_ACTIVE &&
        (sw.budget.promoted==1 || !(sw.budget.promoted%128)))
@@ -570,7 +617,7 @@ static int swDraw(Dev *d,IDirect3DTexture9 *tex,INT b,UINT mi,UINT nv,UINT s,UIN
     if(done && !sw.error) {
         z->drawn++;
         swPace(k,SW_DRAW,weight);
-        if(sw.lit[o.colored] && c->tilts && !(sw.litKeys&bit)) {
+        if(sw.lit[o.program] && c->tilts && !(sw.litKeys&bit)) {
             sw.litKeys|=bit;
             Log("RELIEF slope=%x frame=%d tilted=%d vertices=%d",key,frameNo,c->tilts,c->plan.vertices);
         }

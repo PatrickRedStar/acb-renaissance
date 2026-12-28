@@ -20,13 +20,15 @@ typedef unsigned DWORD;
 int main(int argc,char **argv) {
     assert(argc==3);
     int color=atoi(argv[1]), tilt=atoi(argv[2]);
-    DWORD src[420], dst[SW_PROGRAM_WORDS];
-    unsigned n=fread(src,4,420,stdin);
-    assert(n==417u+3u*color && fgetc(stdin)==EOF);
+    DWORD src[458], dst[SW_PROGRAM_WORDS];
+    unsigned n=fread(src,4,458,stdin);
+    int layered=n==455u+3u*color;
+    assert((layered || n==417u+3u*color) && fgetc(stdin)==EOF);
+    assert(!layered || !swVertexProgram(dst,SW_PROGRAM_WORDS,src,n,color,1));
     assert(!swVertexProgram(dst,SW_PROGRAM_WORDS,src,n,!color,tilt));
     assert(!swVertexProgram(dst,n-1,src,n,color,tilt));
     assert(!swVertexProgram(dst,n,src,n,color,1));
-    unsigned k=172+3*color+11;
+    unsigned k=(layered?191:172)+3*color+11;
     src[k]^=1;
     assert(!swVertexProgram(dst,SW_PROGRAM_WORDS,src,n,color,tilt));
     src[k]^=1;
@@ -62,12 +64,16 @@ def simulate(code,inputs):
 def cross(a,b):
     return [a[i-2]*b[i-1]-a[i-1]*b[i-2] for i in range(3)]
 
-def exercise(asm,color,tilt):
+def exercise(asm,color,tilt,layered=False):
     start=next(i for i,s in enumerate(asm) if s.startswith('mad r0.xyz, v'))
     end=next(i for i,s in enumerate(asm) if s.startswith('slt r1.w,'))
-    assert f'dcl_texcoord6 v{5+color}' in asm and ('dcl_color v3' in asm)==bool(color)
+    assert f'dcl_texcoord6 v{5+color}' in asm and (('dcl_color v5' if layered else 'dcl_color v3') in asm)==bool(color)
     assert asm[end]=='slt r1.w, -v0.w, v0.w'
     code=asm[start:end]
+    # Constants and input slots differ between the two families.
+    unpack='c5' if layered and color else 'c4'
+    basis=2 if layered else 3+color
+    if layered: assert any(s.startswith('mad r5.xzw, v2.w,') for s in asm) and 'mov r5.y, v3.w' in asm
     assert len(code)==(21 if tilt else 7)
     count=0
     for axis in range(3):
@@ -79,10 +85,10 @@ def exercise(asm,color,tilt):
                 for fade in (0.,.125,.5,1.):
                     p=x*fade*.20/127*tilt
                     q=y*fade*.20/127*tilt
-                    args={'c4':[0,-127,1/127,1],'c255':[fade,fade*.2/127,0,0],
+                    args={unpack:[0,-127,1/127,1],'c255':[fade,fade*.2/127,0,0],
                           'v0':[1,2,3,sign],f'v{5+color}':[.01,-.02,.03,1],
-                          f'v{3+color}':[127+v*127 for v in n]+[127+x],
-                          f'v{4+color}':[127+v*127 for v in t]+[127+y]}
+                          f'v{basis}':[127+v*127 for v in n]+[127+x],
+                          f'v{basis+1}':[127+v*127 for v in t]+[127+y]}
                     actual=simulate(code,args)
                     normal=[(v+p*w+q*z)/math.sqrt(1+p*p+q*q) for v,w,z in zip(n,t,b)]
                     tangent=[(w-p*v)/math.sqrt(1+p*p) for v,w in zip(n,t)]
@@ -115,6 +121,15 @@ def check(lab):
                 binary=sp.check_output(cmd+['spirv-binary','-o','-'],input=data,timeout=10)
                 sp.run(['spirv-val','-'],input=binary,check=True,timeout=10)
                 total+=exercise(asm,color,tilt)
+        for color,name in enumerate(('f46bd9c9.vs','eccbb5a1.vs')):
+            if not (lab/name).is_file(): continue
+            data=sp.check_output([exe,str(color),'0'],input=(lab/name).read_bytes(),timeout=5)
+            cmd=['vkd3d-compiler','-x','d3dbc','-b']
+            asm=sp.check_output(cmd+['d3d-asm','-o','-'],input=data,timeout=10).decode().splitlines()
+            binary=sp.check_output(cmd+['spirv-binary','-o','-'],input=data,timeout=10)
+            sp.run(['spirv-val','-'],input=binary,check=True,timeout=10)
+            total+=exercise(asm,color,0,True)
+            print('Validated two-layer program',name)
         print(f'Validated slope probe, 4 local vertex programs, {total} basis and position cases, SPIR-V OK.')
 
 if __name__=='__main__':check(Path(sys.argv[1]))

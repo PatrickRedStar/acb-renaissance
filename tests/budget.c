@@ -6,6 +6,9 @@
 /* 167 calls is the busiest observed y6 sample. Synthetic distances
    make a deterministic adversarial submission order, including a nearby
    surface at the end of the list and an occluded challenger. */
+/* Until every slot is taken, a scan inspects SW_PROBES of 167 per frame.
+   The rotation can need two passes, so the near challenger arrives later. */
+enum { SW_FILL=2*167/SW_PROBES, ARRIVE=SW_FILL+4 };
 static void street(int reverse,int blink,float resident,int enabled) {
     SwPlace id[167]={0};
     for(int j=0;j<167;j++) id[j].first=j;
@@ -13,7 +16,7 @@ static void street(int reverse,int blink,float resident,int enabled) {
     b.enabled=enabled;
     float last=1;
     int first=0,winner=0,steps=0,peak=0;
-    for(unsigned frame=1;frame<=125;frame++){
+    for(unsigned frame=1;frame<=ARRIVE+125;frame++){
         int checks=0,draws=0;
         for(int pos=0;pos<167;pos++){
             int i=reverse && frame>1?166-pos:pos;
@@ -21,15 +24,16 @@ static void street(int reverse,int blink,float resident,int enabled) {
             if(t<0) continue;
             checks++;
             float weight=i==0?resident:1.f;
+            if(i==166 && frame<ARRIVE) continue; /* still out of range */
             if(t==SW_SCAN) {
                 if(i==166 && !first) first=frame;
                 int hidden=blink && first && frame>=(unsigned)first+4;
                 if(i==166 && !hidden) swConfirm(&b,&id[i],weight);
-                else swConfirm(&b,&id[i],.79f);
+                else swConfirm(&b,&id[i],hidden && i==166 ? resident : resident+SW_GAIN-.01f);
                 assert(!swAdmit(&b,id+i,t,0,1));
                 continue;
             }
-            if(i>=4 && i!=166) continue;
+            if(i>=SW_ACTIVE && i!=166) continue;
             if(i==166 && t==SW_ACTIVE) {
                 assert(!swCacheBusy(&b,0) && swCacheBusy(&b,1));
                 winner=frame;
@@ -50,18 +54,22 @@ static void street(int reverse,int blink,float resident,int enabled) {
             draws++;
         }
         if(checks>peak) peak=checks;
-        assert(checks<=SW_PROBES+SW_ACTIVE && draws==4);
-        if(frame>1) assert(checks<=SW_ACTIVE+SW_CHALLENGERS);
+        assert(checks<=SW_PROBES+SW_ACTIVE && draws<=SW_ACTIVE);
+        if(frame>=SW_FILL) assert(draws==SW_ACTIVE);
+        if(frame>=SW_FILL) assert(checks<=SW_ACTIVE+SW_CHALLENGERS);
     }
-    if(!enabled || resident>=.30f) assert(!b.scans && !winner && !steps);
+    if(!enabled) assert(!b.scans);
+    if(!enabled || resident+SW_GAIN>1) assert(!winner && !steps);
     else if(blink) assert(first && !winner && steps && !b.promoted && last==1.f);
     else {
-        assert(first && winner==first+SW_FADE && winner<=68 && b.promoted==1);
+        assert(first && winner==first+SW_FADE && winner<=ARRIVE+50 && b.promoted==1);
         assert(steps==SW_FADE-1 && last<.05f);
     }
     printf("street reverse=%d blink=%d priority=%d first=%d admitted=%d peak=%d scans=%u\n",
            reverse,blink,enabled,first,winner,peak,b.scans);
 }
+/* Fewer meshes than slots: the build order alone decides. */
+enum { MESHES=4, SLICE=SW_SLICE_VERTICES/SW_VPF, STEPS=(28+SLICE-1)/SLICE };
 typedef struct { int built,start,first,half,full; } Timing;
 /* Walk all 24 permutations, including changes to the first submission. */
 static void submissionOrder(int f,int order[4]) {
@@ -99,12 +107,12 @@ static void cold(int priority,int variable,int vanish) {
     assert(raised);
     SwBudget b={0}; b.enabled=priority;
     SwBuildQueue queue={0};
-    Timing m[SW_ACTIVE]={0};
+    Timing m[MESHES]={0};
     int lastSlice=-1,firstMesh=-1;
     for(int f=1;f<=90;f++){
         int slices=0,order[4]={0,1,2,3};
         if(variable) submissionOrder(f,order);
-        for(int p=0;p<SW_ACTIVE;p++){
+        for(int p=0;p<MESHES;p++){
             int j=order[p];
             if(vanish && f>=6 && j==3) continue;
             float dist=4.f-j,eye[3]={0,0,dist};
@@ -117,7 +125,7 @@ static void cold(int priority,int variable,int vanish) {
             if(!t->start){
                 int n=swBuildCount(&queue,priority,f,&lastSlice,j,dist,
                                    (int)mesh.faces-t->built,plan.vpf);
-                assert(n>=0 && n*plan.vpf<=2600);
+                assert(n>=0 && n*plan.vpf<=SW_SLICE_VERTICES);
                 if(n) { slices++; t->built+=n; }
                 if(t->built==(int)mesh.faces) t->start=f;
                 else continue;
@@ -138,8 +146,8 @@ static void cold(int priority,int variable,int vanish) {
     for(int j=0;j<4;j++) {
         Timing *t=m+j;
         printf(" %d/%d/%d",t->first,t->half,t->full);
-        if(vanish && j==3) { assert(t->built==8 && !t->first); continue; }
-        int start=priority ? (vanish ? 20+(2-j)*14 : 15+(3-j)*14) : (j+1)*14;
+        if(vanish && j==3) { assert(t->built==4*SLICE && !t->first); continue; }
+        int start=priority ? (vanish ? 6+STEPS+(2-j)*STEPS : 1+STEPS+(3-j)*STEPS) : (j+1)*STEPS;
         assert(t->start==start && t->first==start+1 && t->half==start+9 && t->full==start+18);
     }
     puts("");
@@ -164,11 +172,11 @@ static void scheduling(void) {
     assert(!swBuildCount(&q,1,1,&last,0,5,28,SW_VPF));
     assert(!swBuildCount(&q,1,1,&last,1,2,28,SW_VPF));
     assert(!swBuildCount(&q,1,2,&last,1,2,28,SW_VPF));
-    assert(swBuildCount(&q,1,2,&last,0,1,28,SW_VPF)==2);
+    assert(swBuildCount(&q,1,2,&last,0,1,28,SW_VPF)==SLICE);
     assert(!swBuildCount(&q,1,2,&last,0,1,26,SW_VPF));
     swForgetBuild(&q,0);
     assert(!swBuildCount(&q,1,3,&last,0,1,28,SW_VPF));
-    assert(swBuildCount(&q,1,3,&last,1,2,28,SW_VPF)==2);
+    assert(swBuildCount(&q,1,3,&last,1,2,28,SW_VPF)==SLICE);
     assert(!swBuildCount(&q,1,7,&last,0,1,28,SW_VPF));
 
     /* Three closer meshes are continually replaced. The fourth remains
@@ -213,41 +221,43 @@ static void pace(void) {
     }
     assert(p.n[SW_ADMITTED]==601 && p.n[SW_HALF]==601 && p.n[SW_STRONG]==1);
 }
+/* Distant draws ahead of the visible group in submission order. */
+enum { FAR=97 };
 int main(void) {
     pace();
-    SwBudget b={0}; SwPlace a[101]={0};
+    SwBudget b={0}; SwPlace a[FAR+SW_ACTIVE]={0};
     for(int k=0;k<SW_KINDS;k++) {
         assert(swClass(swMat[k].normal,swMat[k].key)==k);
         assert(swClass(swMat[(k+1)%SW_KINDS].normal,swMat[k].key)==-1);
-        assert(swMat[k].height>0 && swMat[k].height<=.035f && swMat[k].outer>swMat[k].ramp);
+        assert(swMat[k].height>0 && swMat[k].height<=.045f && swMat[k].outer>swMat[k].ramp);
     }
-    for(unsigned i=0;i<101;i++) {
+    for(unsigned i=0;i<FAR+SW_ACTIVE;i++) {
         a[i].first=i; a[i].world[3]=(float)i;
     }
-    /* 97 far-away draws must not permanently hide the last four. */
-    unsigned first[101]={0};
+    /* 97 far-away draws must not permanently hide the last group. */
+    unsigned first[FAR+SW_ACTIVE]={0};
     for(unsigned f=1;f<=30;f++){
         unsigned checked=0,drawn=0;
-        for(int i=0;i<101;i++){
+        for(int i=0;i<FAR+SW_ACTIVE;i++){
             int t=swProbe(&b,&a[i],f);
             if(t<0) continue;
             checked++;
-            if(i<97) continue;
-            assert(swAdmit(&b,&a[i],t,i-97,1.f));
+            if(i<FAR) continue;
+            assert(swAdmit(&b,&a[i],t,i-FAR,1.f));
             assert(swProbe(&b,&a[i],f)==-1);
             if(!first[i]) first[i]=f;
             drawn++;
         }
         assert(checked<=SW_PROBES+SW_ACTIVE && drawn<=SW_ACTIVE);
-        if(f>=15) assert(drawn==4);
+        if(f>=27) assert(drawn==SW_ACTIVE);
     }
-    for(int i=97;i<=100;i++) assert(first[i] && first[i]<=15);
+    for(int i=FAR;i<FAR+SW_ACTIVE;i++) assert(first[i] && first[i]<=27);
     /* Reverse submission order. A competing near object has no reserved slot. */
     for(unsigned f=31;f<=35;f++){
         assert(swProbe(&b,a,f)==-1);
-        for(int i=100;i>=97;i--){
+        for(int i=FAR+SW_ACTIVE-1;i>=FAR;i--){
             int t=swProbe(&b,&a[i],f);
-            assert(t>=0 && t<SW_ACTIVE && swAdmit(&b,&a[i],t,i-97,1.f));
+            assert(t>=0 && t<SW_ACTIVE && swAdmit(&b,&a[i],t,i-FAR,1.f));
         }
     }
     for(unsigned f=36;f<=35+SW_HOLD;f++) assert(swProbe(&b,a,f)==-1);
@@ -259,12 +269,12 @@ int main(void) {
     street(0,0,.2f,1);
     street(1,0,.2f,1);
     street(0,1,.2f,1);
-    street(0,0,.3f,1);
+    street(0,0,1.f-SW_GAIN+.01f,1);
     street(0,0,.2f,0);
     cold(0,0,0);
     cold(1,0,0);
     cold(1,1,0);
     cold(1,1,1);
     scheduling();
-    puts("PASS admission: 101 candidates, rotating checks, stable residents, bounds, eviction.");
+    puts("PASS admission: 97 distant and 16 near candidates, rotating checks, stable residents, bounds, eviction.");
 }

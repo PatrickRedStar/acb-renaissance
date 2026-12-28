@@ -18,19 +18,19 @@ def apply(g):
     anchor='!q->sh || frameNo - q->fr < 30) return 0;'
     s=edit(s,anchor,'''!q->sh) return 0;
     if (frameNo - q->fr < 30) {
-        if(sw.mode && lay==1 && have==1 && t==D3DPT_TRIANGLELIST && n && n<=SW_MAXF) {
-            int kind=swClass(key[0],key[1]);
+        if(sw.mode && (lay==1 || lay==4) && (have&1) && t==D3DPT_TRIANGLELIST && n && n<=SW_MAXF) {
+            int kind=swClass(key[0],key[i0]);
             if(kind>=0) swPace(kind,SW_WARM,0);
         }
         return 0;
     }''')
     anchor='    if (!h && !IDirect3DDevice9_SetPixelShader(d, q->sh)) { *r = base(d, t, b, mi, nv, s, n); drawn = 1; }'
     s=edit(s,anchor,'''    if (!h && !IDirect3DDevice9_SetPixelShader(d, q->sh)) {
-        int k = sw.mode ? swClass(key[0],key[1]):-1, mesh=0;
+        int k = sw.mode && lay ? swClass(key[0],key[i0]):-1, mesh=0;
         if (k>=0) {
             DWORD hps=psHash(ps);
-            if(lay==1 && (have&3)==1 && t==D3DPT_TRIANGLELIST && n && n<=SW_MAXF && hps==0x90aab900u)
-                mesh=swDraw(d,ta,b,mi,nv,s,n,key[1],r);
+            if((have&1) && t==D3DPT_TRIANGLELIST && n && n<=SW_MAXF && swPixel(lay,hps))
+                mesh=swDraw(d,ta,b,mi,nv,s,n,key[i0],r);
             else {
                 SwStat *z=sw.stats+k;
                 sw.kind=k;

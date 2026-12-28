@@ -12,6 +12,9 @@ ROOT=Path(__file__).resolve().parents[1]
 SURFACES=ROOT/'next/surfaces'
 VS={'3ca97557','4d76bef0'}
 RECORDED_PS='4ed5e883'
+# The first of two layers binds its colour map to s2.
+LAYERED={'f46bd9c9','eccbb5a1'}
+LAYERED_PS='54b3e5b5'
 
 def selectors():
     header=(SURFACES/'stone_budget.h').read_text()
@@ -43,12 +46,13 @@ def aggregate(files,target=None,collection=False):
         partial+=int(lost>0)
         hits=set()
         count=0
-        for _,n,vs,ps,hd,s0,s1,_ in rows:
-            if hd&3!=3 or normal.get(s1)!=s0:continue
+        for _,n,vs,ps,hd,s0,s1,s2 in rows:
+            mask,s1,main=(5,s2,LAYERED_PS) if vs in LAYERED else (3,s1,RECORDED_PS)
+            if hd&mask!=mask or normal.get(s1)!=s0:continue
             entry=stats[s1]
             entry['bound']+=1
-            if vs not in VS:entry['other_vs']+=1
-            elif ps!=RECORDED_PS:entry['other_ps']+=1
+            if vs not in VS|LAYERED:entry['other_vs']+=1
+            elif ps!=main:entry['other_ps']+=1
             elif not 1<=n<=limit:entry['over_limit']+=1
             else:
                 entry['candidates']+=1

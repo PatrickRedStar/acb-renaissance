@@ -12,6 +12,8 @@ for source in tests/gpu_clock.c tests/stream_clock.c tests/map_clock.c tests/mot
 done
 clang -std=c11 -O1 -g -fsanitize=address,undefined -fno-sanitize-recover=all -Wall -Wextra -Werror -Wno-unused-function tests/clay.c -lm -o "$T/clay"
 "$T/clay"
+clang -std=c11 -O1 -g -fsanitize=address,undefined -fno-sanitize-recover=all -Wall -Wextra -Werror -Wno-unused-function tests/layers.c -lm -o "$T/layers"
+"$T/layers"
 clang -std=c11 -O1 -g -fsanitize=address,undefined -fno-sanitize-recover=all -Wall -Wextra -Werror -Wno-unused-function tests/moulding.c -lm -o "$T/moulding"
 "$T/moulding"
 clang -std=c11 -O1 -g -Wall -Wextra -Werror -fsanitize=address,undefined -fno-sanitize-recover=all tests/test_trim_metric.c -o "$T/metric"

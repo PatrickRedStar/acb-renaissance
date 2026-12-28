@@ -88,7 +88,7 @@ class Activation(unittest.TestCase):
         # Colour keys in swMat order. Include profile zero and a leading zero.
         keys=('fc1f7b74','0ee03349','8cf6cf8c','4ca101b6','a9ad9535','f1349b86',
               '9f798707','8e294ee9','0567e7f1','b1ac1478','3d35fdda','56fe7441',
-              '8737c7d1','99ec77c0','0c66edee','5df42f6c','c28cbda0')
+              '8737c7d1','99ec77c0','0c66edee','5df42f6c','c28cbda0','2b8ea71f','97e85d8b')
         reasons=('desc_or_null','format_or_pool','size','lock','pitch_or_pointer','unlock')
         rows=[f'STONE code=14 frame={n} a={n} b={1+n%6} key={key}\n'
               for n,key in enumerate(keys)]
@@ -189,7 +189,7 @@ class Activation(unittest.TestCase):
     def test_latest(self):
         r=report(['модуль gfx_roma01.dll: a\n','RELIEF draw=ee03349 faces=28 out=64512 color=0\n',
                   'модуль gfx_y6.dll: b\n'])
-        self.assertEqual(len(r['missing_evidence']),17)
+        self.assertEqual(len(r['missing_evidence']),19)
         self.assertEqual(r['module'],'gfx_y6.dll')
     def test_slope_selection(self):
         r=report(['RELIEF slope=3d35fdda frame=325 tilted=81 vertices=32760\n',

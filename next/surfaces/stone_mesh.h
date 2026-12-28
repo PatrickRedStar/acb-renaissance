@@ -79,6 +79,10 @@ typedef struct {
     int courses,panels,trim,cornice;
     const SwGrad *grad;
     unsigned *tilts;
+    /* Two-layer materials: UV scale of the first layer and the affine
+       second-layer share mix[0]*W+mix[1], W being the normal's fourth byte. */
+    float scale[2],mix[2];
+    int layered;
     float lo[3], hi[3];
     int div,vpf,ipf,vertices,indices;
 } SwPlan;
@@ -111,7 +115,8 @@ static int swResolution(unsigned faces,SwPlan *p) {
 }
 static int swPlan(const SwInput *in, SwPlan *p) {
     static struct SwEdge { unsigned key; int id; } edges[8192];
-    p->courses=p->panels=p->trim=p->cornice=0;
+    p->courses=p->panels=p->trim=p->cornice=p->layered=0;
+    p->scale[0]=p->scale[1]=1; p->mix[0]=p->mix[1]=0;
     p->grad=0;
     p->tilts=0;
     p->overhang=0;
@@ -285,6 +290,47 @@ static float swCorniceSupport(const SwVertex *a,const SwVertex *b,const SwVertex
     }
     return swEase((lower-.62f)/.19f);
 }
+/* How much of the first layer remains where both alphas are equal. */
+static float swCover(const SwPlan *p,float w) {
+    return p->layered ? 1-swUnit(p->mix[0]*w*(1.f/255)+p->mix[1]) : 1;
+}
+/* Mean height component of the normals, row is the third world row. */
+static inline float swUpward(const SwInput *in,const float *row,float scale) {
+    float sum=0;
+    for(unsigned i=0;i<in->count;i++) for(int k=0;k<3;k++)
+        sum+=row[k]*((int)in->v[i].normal[k]-127);
+    return sum/(127*scale*in->count);
+}
+/* Half the RMS distance between neighbouring vertices, in texels of the
+   height field. A wide wall has more texels than vertices. Without this
+   filter single vertices would drop into joints and raise random spikes. */
+static inline int swSoftRadius(const SwInput *in,const SwPlan *p) {
+    float sum=0;
+    for(unsigned i=0;i<3*in->faces;i++) {
+        const float *a=in->v[in->ix[i]].uv,*b=in->v[in->ix[i%3==2 ? i-2 : i+1]].uv;
+        float u=(a[0]-b[0])*p->scale[0],v=(a[1]-b[1])*p->scale[1];
+        sum+=u*u+v*v;
+    }
+    float texel=(16.f*SW_SIDE)/p->div,limit=sum/(3*in->faces)*texel*texel;
+    int r=0;
+    while(r<SW_SIDE/8 && 4*(r+1)*(r+1)<=limit) r++;
+    return r;
+}
+/* Periodic box filter of 2r+1 texels in both axes. One radius per mesh, so
+   neighbouring faces still read identical heights on their shared edge. */
+static inline void swSoften(SwU8 *map,int r) {
+    SwU8 line[SW_SIDE];
+    for(int dir=0;dir<2;dir++) for(int i=0;i<SW_SIDE;i++) {
+        SwU8 *m=map+(dir ? i : i*SW_SIDE);
+        int step=dir ? SW_SIDE : 1,sum=0,n=2*r+1;
+        for(int x=0;x<SW_SIDE;x++) line[x]=m[x*step];
+        for(int x=-r;x<=r;x++) sum+=line[x&(SW_SIDE-1)];
+        for(int x=0;x<SW_SIDE;x++) {
+            m[x*step]=(SwU8)((sum+r)/n);
+            sum+=line[(x+r+1)&(SW_SIDE-1)]-line[(x-r)&(SW_SIDE-1)];
+        }
+    }
+}
 static float swShape(const SwPlan *p,float h,float v) {
     return p->courses==SW_CLAY_PROFILE ? h : p->courses ? swCourse(h,v) :
            p->panels==2 ? swPanelSteps(h) :
@@ -384,10 +430,10 @@ static int swFace(const SwInput *in,const SwPlan *p,const SwU8 *map,
             if((border&1) && i<ramp) ramp=i;
             if((border&2) && j<ramp) ramp=j;
             if((border&4) && k<ramp) ramp=k;
-            float h=swMap(map,out->uv[0],out->uv[1]);
+            float h=swMap(map,out->uv[0]*p->scale[0],out->uv[1]*p->scale[1]);
             /* Keep the original surface at mortar level, including seams. */
             float shape=swShape(p,h,out->uv[1]),falloff=swEase(.5f*ramp);
-            float rise=shape*falloff;
+            float rise=shape*falloff*swCover(p,SW_BLEND(normal[3]));
             if(p->grad) swTilt(p,map,ix,bary,inv,amp*falloff,out);
             if(lip && p->cornice) {
                 /* The anchored strip turns back to the original boundary.

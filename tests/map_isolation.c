@@ -76,6 +76,7 @@ static int swPass(Dev *d,SwOld *o) {
     return 1;
 }
 static int swVS(Dev *d,SwOld *o) { (void)d;sw.lit[o->colored]=1;return 1; }
+static int swLayers(Dev *d,SwOld *o) { (void)d;o->uvScale[0]=o->uvScale[1]=1;return 1; }
 static int swSource(Dev*d,SwOld *o,INT base,UINT mi,UINT nv,UINT s,UINT faces,SwInput *in) {
     (void)d; assert(!base && !mi && nv==3 && faces==1);
     o->partial=partial;
@@ -124,10 +125,14 @@ static void run(int fault,int n) {
     bad.error=fault;
     frameNo=0;
     swInit(&a);
-    for(int f=1;f<=21;f++) {
-        frameNo=f;
-        for(int i=0;i<n;i++) assert(draw(&a,OLD,&good,i)==(frameNo>1));
+    /* A scan admits SW_PROBES per frame, then every placement is steady. */
+    for(frameNo=1;frameNo<=40;frameNo++) for(int i=0;i<n;i++) {
+        int hit=draw(&a,OLD,&good,i);
+        if(frameNo>8) assert(hit);
+        if(frameNo==1) assert(!hit);
     }
+    frameNo=40;
+    unsigned drawn=sw.stats[OLD].drawn;
     assert(good.reads==1 && good.unlocks==1);
     assert(sw.drawnKeys==(1u<<OLD) && sw.litKeys==(1u<<OLD));
     /* Supply a nonempty pending set. A rejected candidate must not erase
@@ -150,11 +155,11 @@ static void run(int fault,int n) {
     assert(sw.stats[TRIM].invalid==1 && sw.stats[TRIM].candidate==1);
     assert(!sw.stats[TRIM].pace.n[SW_ADMITTED] && !sw.stats[TRIM].drawn);
     assert(bad.reads==1 && bad.locks==(fault>=4) && bad.unlocks==(fault>=5));
-    for(frameNo=22;frameNo<=50;frameNo++){
+    for(frameNo=41;frameNo<=69;frameNo++){
         assert(!draw(&a,TRIM,&bad,0));
         for(int i=0;i<n;i++) assert(draw(&a,OLD,&good,i));
     }
-    assert(events==1 && bad.reads==1 && !sw.error && sw.stats[OLD].drawn==(unsigned)(49*n));
+    assert(events==1 && bad.reads==1 && !sw.error && sw.stats[OLD].drawn==drawn+29*n);
     assert(sw.stats[TRIM].invalid==1 && sw.stats[TRIM].candidate==1);
     swInit(&b);
     assert(!sw.badMaps && !sw.stagedKey && !sw.stats[TRIM].candidate);
@@ -207,7 +212,7 @@ int main(void) {
         plain[y*SW_SIDE+x]=(SwU8)(17*x+79*y+3*x*y);
     for(int y=-1;y<=1;y++) for(int x=-1;x<=1;x++)
         filtered[((y+SW_SIDE)%SW_SIDE)*SW_SIDE+(x+SW_SIDE)%SW_SIDE]=16*(x?1:2)*(y?1:2);
-    for(int e=1;e<=6;e++){run(e,1);run(e,4);}
+    for(int e=1;e<=6;e++){run(e,1);run(e,SW_ACTIVE);}
     check_cornice();
     printf("PASS 12 map isolation cases, reset, filter once, bit 65536, submitted=%d fallback=%d\n",
            submitted,fallbacks);

@@ -2,10 +2,13 @@
    privilege is a reserved CPU check, NEVER a draw without revalidation. */
 #ifndef STONE_BUDGET_H
 #define STONE_BUDGET_H
-#define SW_ACTIVE 4
+/* 16 meshes at the 34 300-vertex cap are 34.8 MB, doubled by the managed
+   pool. SwBuildQueue keeps one bit per slot, so 32 is the hard limit. */
+#define SW_ACTIVE 16
 #define SW_PROBES 8
 #define SW_HOLD 6
-#define SW_SLICE_VERTICES 2600
+#define SW_SLICE_VERTICES 5200
+typedef char SwSlotBits[SW_ACTIVE<=32 ? 1 : -1];
 
 /* Count distinct frames, not draws. Multiple placements in a frame can
    cross higher thresholds but cannot inflate the lower counters. */
@@ -91,25 +94,31 @@ static int swBuildCount(SwBuildQueue *q,int enabled,int frame,int *lastSlice,
 enum { SW_STONE,SW_TILES,SW_DOOR,SW_TRIM,SW_ORNAMENT,SW_CASTLE,SW_CORNICE };
 typedef struct { unsigned normal, key; float height, outer, ramp; int form; } SwMaterial;
 static const SwMaterial swMat[]={
-    {0xc3e1033cu,0xfc1f7b74u,.035f,13.f,6.f,SW_TILES},
-    {0x37b3f468u,0x0ee03349u,.020f, 8.f,4.f,SW_STONE},
-    {0xf56101c5u,0x8cf6cf8cu,.012f, 7.f,3.f,SW_STONE},
-    {0x600bb116u,0x4ca101b6u,.006f, 6.f,3.f,SW_STONE},
-    {0xc0998276u,0xa9ad9535u,.014f, 9.f,4.f,SW_STONE},
-    {0x678e2727u,0xf1349b86u,.018f, 8.f,4.f,SW_DOOR},
-    {0xd8486d16u,0x9f798707u,.021f,10.f,5.f,SW_TRIM},
-    {0x6bd034a2u,0x8e294ee9u,.016f, 9.f,5.f,SW_TRIM},
-    {0xaa5cbaedu,0x0567e7f1u,.016f, 8.f,4.f,SW_DOOR},
-    {0xde07949bu,0xb1ac1478u,.012f, 8.f,4.f,SW_ORNAMENT},
-    {0x54413647u,0x3d35fddau,.024f,10.f,5.f,SW_CASTLE},
-    {0x46be990du,0x56fe7441u,.018f, 8.f,4.f,SW_DOOR},
-    {0x18164e9fu,0x8737c7d1u,.017f, 8.f,4.f,SW_DOOR},
+    /* At 1440 lines and a 45 degree field a rise of h covers 1738*h/d
+       pixels. Every carved row fades out where that reaches about three. */
+    {0xc3e1033cu,0xfc1f7b74u,.045f,26.f,13.f,SW_TILES},
+    {0x37b3f468u,0x0ee03349u,.040f,23.f,12.f,SW_STONE},
+    {0xf56101c5u,0x8cf6cf8cu,.032f,18.f,9.f,SW_STONE},
+    {0x600bb116u,0x4ca101b6u,.012f, 8.f,4.f,SW_STONE},
+    {0xc0998276u,0xa9ad9535u,.025f,14.f,7.f,SW_STONE},
+    {0x678e2727u,0xf1349b86u,.022f,12.f,6.f,SW_DOOR},
+    {0xd8486d16u,0x9f798707u,.030f,17.f,8.f,SW_TRIM},
+    {0x6bd034a2u,0x8e294ee9u,.024f,14.f,7.f,SW_TRIM},
+    {0xaa5cbaedu,0x0567e7f1u,.020f,11.f,6.f,SW_DOOR},
+    {0xde07949bu,0xb1ac1478u,.018f,10.f,5.f,SW_ORNAMENT},
+    {0x54413647u,0x3d35fddau,.034f,19.f,9.f,SW_CASTLE},
+    {0x46be990du,0x56fe7441u,.022f,12.f,6.f,SW_DOOR},
+    {0x18164e9fu,0x8737c7d1u,.021f,12.f,6.f,SW_DOOR},
     /* Smooth stone curve for the shared trim. Leave its colour map intact. */
     {0xd584afbcu,0x99ec77c0u,.006f, 8.f,4.f,SW_CORNICE},
     {0x2adde00au,0x0c66edeeu,.004f, 7.f,3.5f,SW_CORNICE},
     /* TrimFronton_01. Rounded stone relief, only on the supported opaque pass. */
     {0xa6ad4fdbu,0x5df42f6cu,.004f, 7.f,3.5f,SW_CORNICE},
-    {0xa1afe833u,0xc28cbda0u,.004f, 7.f,3.5f,SW_CORNICE}
+    {0xa1afe833u,0xc28cbda0u,.004f, 7.f,3.5f,SW_CORNICE},
+    /* Marble_01A ashlar and EmbossStone_01A rustication. The game draws
+       them as the first layer of the two-layer program. */
+    {0x92030ac5u,0x2b8ea71fu,.035f,20.f,10.f,SW_STONE},
+    {0xc2d95c6cu,0x97e85d8bu,.030f,17.f,9.f,SW_STONE}
 };
 enum { SW_KINDS=sizeof(swMat)/sizeof(*swMat) };
 typedef char SwKeyBits[SW_KINDS<=32 ? 1 : -1];
@@ -129,22 +138,26 @@ typedef struct {
     unsigned key,first,start,nv,faces;
     float world[12];
 } SwPlace;
+#define SW_GAIN .25f
+#define SW_KEEP .15f
 enum { SW_SCAN=SW_ACTIVE+1, SW_FADE=8, SW_CHALLENGERS=4 };
 typedef struct {
     SwPlace id;
     unsigned seen,born;
     int active,used,cache;
-    float weight;
+    float rank; /* 1 at the camera, 0 at the end of the material range */
 } SwLease;
 typedef struct {
     SwLease slot[SW_ACTIVE];
     unsigned frame,probes,total,missed,turn,skip;
-    /* With all placements occupied, scan only when one has faded
-       below 30%. A challenger needs eight near steps. Misses reverse the fade.
+    /* With all placements occupied, a challenger must outrank the
+       weakest one by SW_GAIN and stay SW_KEEP ahead for eight steps. The
+       margin stops two walls from swapping. Misses reverse the fade.
        The outgoing placement keeps its cache through the fade. */
     SwPlace next;
     unsigned scans,promoted;
     int enabled,weak,retire,phase,confirmed,checked,reserved;
+    float floor;
 } SwBudget;
 static int swSamePlace(const SwPlace *a,const SwPlace *b) {
     if(a->key!=b->key || a->first!=b->first || a->start!=b->start ||
@@ -189,7 +202,7 @@ static void swTick(SwBudget *b,unsigned frame) {
     if(b->retire){
         SwLease *s=b->slot+b->retire-1;
         if(!s->active) b->phase=b->retire=0;
-        else if(full && consecutive && b->confirmed && s->weight<=.40f) {
+        else if(full && consecutive && b->confirmed) {
             if(++b->phase==SW_FADE){
                 s->active=0;
                 b->reserved=1; b->phase=b->retire=0;
@@ -202,11 +215,11 @@ static void swTick(SwBudget *b,unsigned frame) {
     }
     b->confirmed=b->checked=0;
     if(full && b->enabled && !b->retire && consecutive) {
-        float lowest=.30f;
+        b->floor=1;
         for(int i=0;i<SW_ACTIVE;i++) {
             SwLease *s=b->slot+i;
-            if(frame-s->seen==1 && frame-s->born>=18 && s->weight<lowest) {
-                lowest=s->weight; b->weak=i+1;
+            if(frame-s->seen==1 && frame-s->born>=18 && s->rank<b->floor) {
+                b->floor=s->rank; b->weak=i+1;
             }
         }
     }
@@ -241,9 +254,12 @@ static int swProbe(SwBudget *b,const SwPlace *p,unsigned frame) {
     if(!vacancy){ b->scans++; return SW_SCAN; }
     return SW_ACTIVE;
 }
-static int swCanChallenge(float weight) { return weight>=.80f && weight<=1.f; }
-static void swConfirm(SwBudget *b,const SwPlace *p,float weight) {
-    if(!swCanChallenge(weight)) return;
+static int swCanChallenge(const SwBudget *b,float rank) {
+    float need=b->retire ? b->slot[b->retire-1].rank+SW_KEEP : b->floor+SW_GAIN;
+    return rank>=need && rank<=1.f;
+}
+static void swConfirm(SwBudget *b,const SwPlace *p,float rank) {
+    if(!swCanChallenge(b,rank)) return;
     if(!b->retire && b->weak){
         b->retire=b->weak;
         b->next=*p;
@@ -251,17 +267,17 @@ static void swConfirm(SwBudget *b,const SwPlace *p,float weight) {
     }
     if(b->retire && swSamePlace(p,&b->next)) b->confirmed=1;
 }
-static int swAdmit(SwBudget *b,const SwPlace *p,int probe,int cache,float weight) {
+static int swAdmit(SwBudget *b,const SwPlace *p,int probe,int cache,float rank) {
     if(probe<0 || probe>SW_ACTIVE) return 0;
     if(probe<SW_ACTIVE) {
         SwLease *s=b->slot+probe;
-        s->seen=b->frame; s->weight=weight; s->cache=cache;
+        s->seen=b->frame; s->rank=rank; s->cache=cache;
         return 1;
     }
     for(int i=0;i<SW_ACTIVE;i++) if(!b->slot[i].active) {
         SwLease *s=b->slot+i;
         s->id=*p; s->seen=s->born=b->frame; s->active=s->used=1;
-        s->cache=cache; s->weight=weight;
+        s->cache=cache; s->rank=rank;
         if(b->reserved) b->promoted++;
         return 1;
     }

@@ -1,15 +1,21 @@
-/* Adapt the two exact local SM3 declarations checked in swVS. No source
+/* Adapt the four exact local SM3 programs listed in swPrograms. No source
    bytecode is stored here. The result is built when the device needs it. */
 #ifndef STONE_VS_H
 #define STONE_VS_H
 #define SW_PROGRAM_WORDS 512
+/* Uncoloured and coloured, first for one layer, then for two. The two-layer
+   programs pass both fourth components on as blend weights. */
+static const struct { unsigned words,hash; } swPrograms[4]={
+    {417,0x3ca97557u},{420,0x4d76bef0u},{455,0xf46bd9c9u},{458,0xeccbb5a1u}};
 static unsigned swVertexProgram(DWORD *dst,unsigned capacity,const DWORD *src,
                                 unsigned count,int color,int tilt) {
-    if((unsigned)color>1 || count!=417u+3u*color || src[0]!=0xfffe0300 ||
+    int layered=count==455u+3u*color;
+    if((unsigned)color>1 || (count!=417u+3u*color && !layered) || (layered && tilt) || src[0]!=0xfffe0300 ||
        src[count-1]!=0x0000ffff) return 0;
-    unsigned pos=172+3*color,decl=145+3*color,at=pos+33;
+    unsigned pos=(layered?191:172)+3*color,decl=(layered?161:145)+3*color,at=pos+33;
+    unsigned normal=0x90e40000u+(layered ? 2 : 3+color);
     if(src[pos]!=0x03000005 || src[pos+4]!=0x03000005 ||
-       src[pos+11]!=0x90e40003u+color || src[pos+19]!=0x90e40004u+color ||
+       src[pos+11]!=normal || src[pos+19]!=normal+1 ||
        src[pos+24]!=0x03000005 || src[pos+28]!=0x04000004 ||
        src[at]!=0x0300000c) return 0;
     /* r1, r2, r3 hold N, T and N x T. c255.y is the signed slope unit

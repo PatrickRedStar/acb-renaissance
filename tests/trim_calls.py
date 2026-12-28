@@ -26,8 +26,8 @@ def criteria():
     normal, limit = materials.selectors()
     check(all(normal.get(d)==n for d,n in PAIRS.items()))
     root = materials.SURFACES
-    d9 = (root/'stone_d9.h').read_text()
-    check(set(re.findall(r'hash==0x([0-9a-f]{8})u',d9))==materials.VS)
+    programs = (root/'stone_vs.h').read_text().split('swPrograms[4]={')[1].split('};')[0]
+    check(set(re.findall(r',0x([0-9a-f]{8})u',programs))==materials.VS|materials.LAYERED)
     mesh = (root/'stone_mesh.h').read_text()
     budget = (root/'stone_budget.h').read_text()
     def define(source,key):

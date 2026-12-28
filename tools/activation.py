@@ -6,7 +6,7 @@ KEYS={'fc1f7b74':'Roof_Tiles','0ee03349':'OldStone','8cf6cf8c':'BaseStone','4ca1
       '8e294ee9':'Trim_01A','0567e7f1':'Door_02A','b1ac1478':'TrimRich_01A',
       '3d35fdda':'TrimsCastel_01A','56fe7441':'WoodDoor_01A','8737c7d1':'R_Door_01A',
       '99ec77c0':'A_Trim_01A','0c66edee':'R_Deco_01A','5df42f6c':'TrimFronton_01',
-      'c28cbda0':'RMA_A_Trim_02A'}
+      'c28cbda0':'RMA_A_Trim_02A','2b8ea71f':'R_Marble_01A','97e85d8b':'EmbossStone_01A'}
 # swMat[] order in stone_budget.h. The decimal profile is a zero-based
 # index. The final field independently identifies its eight-digit colour key.
 PROFILE_KEYS=tuple(KEYS)
@@ -14,7 +14,9 @@ HEIGHT_FAILURES=(None,'desc_or_null','format_or_pool','size','lock','pitch_or_po
 COUNT=('frame','seen','gate','state','vs','source','budget','far','invalid','full','pending','drawn')
 DETAIL={0:'pixel_shader_and_layers',1:'depth_func_and_states',2:'vs_size_and_hash',
         4:'stream0_pool_usage',5:'stream1_pool_usage',6:'index_pool_usage',
-        7:'cornice_partial_buffers',8:'cornice_cull_mode'}
+        7:'cornice_partial_buffers',8:'cornice_cull_mode',
+        16:'stencil_refused',17:'stencil_accepted',18:'deformation',19:'camera_origin',
+        20:'camera_depth',21:'world_scale',22:'layer_blend',23:'layer_hidden',24:'height_softened'}
 def fresh():
     return dict(module=None,mode=None,materials={},effects={},errors=[],bad_rows=0)
 PAVE_GATES=('original_shader','depth_or_alpha','wide_variant','shader_warmup',
