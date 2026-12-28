@@ -1,6 +1,6 @@
 /* Бочки, ящики, горшки с растениями, мешки и верёвки у стен, на стенах фонари, бельё и плющ. Только рисование: столкновений нет.
    Стену, пол и двери берём из неподвижных сеток, которые игра рисует рядом. Рисуем один раз за кадр вслед за
-   первым подходящим камнем, его же парой шейдеров: свет, тени и туман считает игра. Уличное включает только ACB_PROPS=1, фонари ACB_LANTERNS=1, а ACB_HANGING=0 выключает всё висящее. */
+   первым подходящим камнем, его же парой шейдеров: свет, тени и туман считает игра. Уличное включает только ACB_PROPS=1, фонари ACB_LANTERNS=1, ткань через карниз ACB_CLOTH=1, а ACB_HANGING=0 выключает всё висящее. */
 #ifndef PROPS_D9_H
 #define PROPS_D9_H
 #include "props_keys.h"
@@ -22,7 +22,7 @@ typedef struct { DWORD id; int seen, born, read, st, at, n, clipped, need, flag;
 typedef struct { IDirect3DVertexBuffer9 *v; IDirect3DIndexBuffer9 *i; int nv, nt, solid; } PrGpu;
 typedef struct { PrSpot spot; PrSlot slot; int used, check, dead, close; float fade, dist; PrGpu own; int fate; unsigned sig; float foot; } PrItem;      /* check: с какого кадра перепроверить; fate: место стало другим, убрать, когда отвернутся */
 static struct {
-    int init, on, hang, lamps, error, nf, late, full, frame, mesh, face, count, nohost, hostF, drawn, tris, lap[3], reads, evals, put, tex, us, tinted, calls, hung, hungDrawn, nsh, shF, shLost, shCalls;
+    int init, on, hang, lamps, cloths, error, nf, late, full, frame, mesh, face, count, nohost, hostF, drawn, tris, lap[3], reads, evals, put, tex, us, tinted, calls, hung, hungDrawn, nsh, shF, shLost, shCalls;
     float cam[3], amb[24], spread, night, shP[16], shW[12]; int ambient;
     int why[2][PR_REASONS], wait[2][PR_WKINDS], skip[PR_XKINDS], got, packs, lost, said, probes, load, readUs, blind, nLive, nSoil; float keep;
     PrFace *f;
@@ -51,7 +51,7 @@ static void prRelease(void) {
     memset(&pr, 0, sizeof pr); memset(prRec, 0, sizeof prRec); memset(prItem, 0, sizeof prItem); memset(prTried, 0, sizeof prTried); memset(prNode, 0, sizeof prNode); memset(prCell, 0, sizeof prCell); prGoals = 0;
 }
 static int prOn(void) {
-    if (!pr.init) { char e[4]; DWORD n = GetEnvironmentVariableA("ACB_PROPS", e, sizeof e); pr.init = 1; pr.on = n == 1 && e[0] == '1';   /* street items stay off unless asked for: the owner walks through them, they cannot be made solid */ n = GetEnvironmentVariableA("ACB_HANGING", e, sizeof e); pr.hang = !(n == 1 && e[0] == '0'); n = GetEnvironmentVariableA("ACB_LANTERNS", e, sizeof e); pr.lamps = n == 1 && e[0] == '1'; pr.keep = PR_KEEP; pr.late = pr.hostF = pr.full = pr.shF = pr.seenF = pr.seekF = -9999; pr.want = 3; Log("PROPS on=%d", pr.on); Log("HANGING on=%d lanterns=%d", pr.hang, pr.lamps); }
+    if (!pr.init) { char e[4]; DWORD n = GetEnvironmentVariableA("ACB_PROPS", e, sizeof e); pr.init = 1; pr.on = n == 1 && e[0] == '1';   /* street items stay off unless asked for: the owner walks through them, they cannot be made solid */ n = GetEnvironmentVariableA("ACB_HANGING", e, sizeof e); pr.hang = !(n == 1 && e[0] == '0'); n = GetEnvironmentVariableA("ACB_LANTERNS", e, sizeof e); pr.lamps = n == 1 && e[0] == '1'; n = GetEnvironmentVariableA("ACB_CLOTH", e, sizeof e); pr.cloths = n == 1 && e[0] == '1'; pr.keep = PR_KEEP; pr.late = pr.hostF = pr.full = pr.shF = pr.seenF = pr.seekF = -9999; pr.want = 3; Log("PROPS on=%d", pr.on); Log("HANGING on=%d lanterns=%d cloth=%d", pr.hang, pr.lamps, pr.cloths); }
     return (pr.on || pr.hang) && !pr.error;
 }
 static int prFar(const PrFace *f, const float *cam, float R) { for (int k = 0; k < 2; k++) if (prMax3(f->p[k], f->p[3+k], f->p[6+k]) < cam[k] - R || prMin3(f->p[k], f->p[3+k], f->p[6+k]) > cam[k] + R) return 1; return 0; }
@@ -188,7 +188,8 @@ static void prHang(Dev *d, const PrMesh *m, const PrSpot *spot, unsigned sig) {
     if (pr.put++ < 300) { static const char *N[] = { "lantern", "line", "cloth", "ivy" }; float x = spot->p[0] - pr.cam[0], y = spot->p[1] - pr.cam[1]; Log("PROPS item=%s at_cm=%d %d %d away_cm=%d", N[spot->kind - PR_KINDS], (int)(spot->p[0]*100), (int)(spot->p[1]*100), (int)(spot->p[2]*100), (int)(100*sq(x*x + y*y))); } }
 /* Конец проверки места: item -2 — для решения, -1 — ставим, иначе перепроверка стоящего. */
 static void prHungDone(Dev *d, int r, const PrSpot *spot, const PrMesh *m) {
-    int i = prJob.item; if (r < 0) { pr.wait[1][-1 - r]++; if (i == -2) prDrop(PR_SETTLE); else if (i < 0) prTried[prJob.at].until = frameNo + PR_SETTLE; else prItem[i].check = frameNo + PR_SETTLE; return; }
+    int i = prJob.item; if (!r && spot->kind == PR_DRAPE && !pr.cloths) r = PR_CLIMB;      /* она всегда лежит на выступе, а за него хватаются */
+    if (r < 0) { pr.wait[1][-1 - r]++; if (i == -2) prDrop(PR_SETTLE); else if (i < 0) prTried[prJob.at].until = frameNo + PR_SETTLE; else prItem[i].check = frameNo + PR_SETTLE; return; }
     if (i == -2) { pr.why[1][r]++; if (!prGoals) return; PrNode *n = prNodeOf(&prGoal[prGoals-1].s, prGoal[prGoals-1].z); n->st = r ? 1 : 2; n->at = prJob.born; if (!r) n->spot = *spot; return; }
     unsigned h = 2166136261u; if (!r && spot->kind >= PR_DRAPE) for (int k = 0; k < m->nv*(int)(sizeof(V)/4); k++) h = (h ^ ((const DWORD *)m->v)[k])*16777619u;
     if (i < 0) { if (!r) prHang(d, m, spot, h); return; }

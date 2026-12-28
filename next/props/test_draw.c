@@ -52,8 +52,8 @@ static void IDirect3DIndexBuffer9_Unlock(Obj *o) { (void)o; }
 static int IDirect3DVertexBuffer9_GetDesc(Obj *o, D3DVERTEXBUFFER_DESC *e) { e->Pool = 1; e->Size = o->size; return 0; }
 static int IDirect3DIndexBuffer9_GetDesc(Obj *o, D3DINDEXBUFFER_DESC *e) { e->Pool = 1; e->Format = 101; e->Size = o->size; return 0; }
 static int IDirect3DVertexDeclaration9_GetDeclaration(Obj *o, D3DVERTEXELEMENT9 *e, UINT *n) { (void)o; const D3DVERTEXELEMENT9 k[3] = { { 0, 0, 7, 0, 0, 0 }, { 0, 8, 5, 0, 3, 0 }, { 0xFF, 0, 17, 0, 0, 0 } }; memcpy(e, k, sizeof k); *n = 3; return 0; }
-static const char *env[2], *lamps = "1"; static int bare;      /* bare: an unset ACB_PROPS stays unset, as in the game; otherwise the old cases ask for street items */
-static DWORD GetEnvironmentVariableA(const char *n, char *o, DWORD z) { if (!strcmp(n, "ACB_LANTERNS")) { if (!lamps) return 0; strcpy(o, lamps); return 1; } CHECK(!strcmp(n, "ACB_PROPS") || !strcmp(n, "ACB_HANGING")); const char *e = env[n[4] == 'H']; if (!e && n[4] == 'P' && !bare) e = "1"; if (!e || strlen(e) >= z) return 0; strcpy(o, e); return (DWORD)strlen(o); }
+static const char *env[2], *lamps = "1", *cloth; static int bare;      /* bare: an unset ACB_PROPS stays unset, as in the game; otherwise the old cases ask for street items */
+static DWORD GetEnvironmentVariableA(const char *n, char *o, DWORD z) { if (!strcmp(n, "ACB_LANTERNS") || !strcmp(n, "ACB_CLOTH")) { const char *v = n[4] == 'L' ? lamps : cloth; if (!v) return 0; strcpy(o, v); return 1; } CHECK(!strcmp(n, "ACB_PROPS") || !strcmp(n, "ACB_HANGING")); const char *e = env[n[4] == 'H']; if (!e && n[4] == 'P' && !bare) e = "1"; if (!e || strlen(e) >= z) return 0; strcpy(o, e); return (DWORD)strlen(o); }
 #define GetProcessHeap() 0
 #define HeapAlloc(h, f, n) malloc(n)
 #define HeapFree(h, f, p) free(p)
@@ -120,7 +120,7 @@ static HRESULT baseU(Dev *d, int t, UINT n, const void *v, UINT z) {      /* п�
 
 static Dev D = { .lpVtbl = &vtbl }; static Obj ground_, stone_, vs_, dc_;
 typedef struct { short p[4]; DWORD n; } G;
-static struct { Obj *vb, *ib; int key; } M[32];
+static struct { Obj *vb, *ib; int key; } M[40];
 #define WX 640.f
 #define WY (-160.f)
 static float host[12];
@@ -144,17 +144,20 @@ static void scene(void) {
     float top[4][3] = { { WX - 8, WY, 12 }, { WX + .5f, WY, 12 }, { WX + .5f, WY + 40, 12 }, { WX - 8, WY + 40, 12 } }; quadMesh(2, top, 0x00FF7F7F, &stone_); }      /* местная -y = мировая +x */
 /* Одна улица, сетки приходят в разном порядке и с разной задержкой, камера идёт по-разному. Набор и форма висящего одни и те же, показанное на глазах не исчезает и не меняется: поправка ждёт, пока отвернутся. */
 static void order(void) {
-    enum { N = 27, RUNS = 5 }; static struct { PrSpot s; int nv; V v[PR_MAXV]; } K[RUNS][PR_ACTIVE]; static PrSpot was[PR_ACTIVE]; int n[RUNS] = {0}; scene(); int b = 3; env[0] = "0"; env[1] = 0; lamps = 0;
+    enum { N = 30, RUNS = 5 }; static const int mix[RUNS] = { 1, 7, 11, 13, 17 }; static struct { PrSpot s; int nv; V v[PR_MAXV]; } K[RUNS][PR_ACTIVE]; static PrSpot was[PR_ACTIVE]; int n[RUNS] = {0}; scene(); int b = 3; env[0] = "0"; env[1] = 0; lamps = 0;
     { float g[4][3] = { { WX - 1, WY, 5 }, { WX + 14, WY, 5 }, { WX + 14, WY + 40, 5 }, { WX - 1, WY + 40, 5 } }; quadMesh(b++, g, 0x00FF7F7F, &ground_); }
     for (int i = 0; i < 8; i++) for (int k = 0; k < 3; k++) { float y = WY + 5*i, x = WX + .5f + (k == 1 ? .03f : k == 2 ? .012f*(i % 3) : 0), z = k ? 7.4f + 2.3f*(k - 1) : 4.8f, s[4][3] = { { x, y, z }, { x, y + 5, z }, { x, y + 5, z + (k ? 2.3f : 2.6f) }, { x, y, z + (k ? 2.3f : 2.6f) } }; quadMesh(b++, s, 0x007F007F, &stone_); }      /* кладка в три ряда, ряды чуть выступают */
     for (int k = 0; k < 2; k++) { float y = WY + 13 + 14*k, s[4][3] = { { WX + .5f, y, 4.8f }, { WX + 3.5f, y, 4.8f }, { WX + 3.5f, y, 12 }, { WX + .5f, y, 12 } }; quadMesh(b++, s, 0x00007F7F, &stone_); }      /* простенки: во внутреннем углу спорят две стены */
-    CHECK(b == 3 + N); for (int r = 0; r < RUNS; r++) { int shown = 0, seen[PR_ACTIVE] = {0}; frameNo += 777*r + 5; for (int f = 0; f < 9000; f++) { readNow = 0; frameNo++; cmF = frameNo; memset(cmW, 0, sizeof cmW); int away = f >= 6500 && f < 6600; cmW[11] = away ? -99 : 1; float w = f < 6000 ? 1 - f/6000.f : 0; D.s.pc[12][0] = WX + 6 + 3*w*(r & 1); D.s.pc[12][1] = WY + 20 + (r & 1 ? -16 : 16)*w*(r > 0); D.s.pc[12][2] = 6.7f;
-            for (int j = 0; j < N; j++) { int i = r & 1 ? N - 1 - j : (j*(3*r + 4) + r) % N; if (f < (i*37*(r + 3) % 11)*60*(r > 0)) continue; bind(3 + i); D.s.tx[1] = i ? &stone_ : &ground_; for (int k = 0; k < 3; k++) for (int c = 0; c < 4; c++) D.s.vc[k][c] = host[4*k+c] - (c == 3 ? D.s.pc[12][k] : 0); D.s.vc[3][3] = 100; prNote(&D, 0, 0, 4, 0, 2); }
+    { float x = WX + .5f, o = x + .14f, u = WY + 40, p[3][4][3] = { { { o, WY, 8.6f }, { o, u, 8.6f }, { o, u, 8.75f }, { o, WY, 8.75f } }, { { x, WY, 8.75f }, { o, WY, 8.75f }, { o, u, 8.75f }, { x, u, 8.75f } }, { { x, WY, 8.6f }, { o, WY, 8.6f }, { o, u, 8.6f }, { x, u, 8.6f } } }; for (int k = 0; k < 3; k++) quadMesh(b++, p[k], k ? 0x00FF7F7F : 0x007F007F, &stone_); }      /* карниз: через него ложится ткань */
+    CHECK(b == 3 + N); for (int r = 0; r < RUNS; r++) { cloth = "1"; int shown = 0, seen[PR_ACTIVE] = {0}; frameNo += 777*r + 5; for (int f = 0; f < 9000; f++) { readNow = 0; frameNo++; cmF = frameNo; memset(cmW, 0, sizeof cmW); int away = f >= 6500 && f < 6600; cmW[11] = away ? -99 : 1; float w = f < 6000 ? 1 - f/6000.f : 0; D.s.pc[12][0] = WX + 6 + 3*w*(r & 1); D.s.pc[12][1] = WY + 20 + (r & 1 ? -16 : 16)*w*(r > 0); D.s.pc[12][2] = 6.7f;
+            for (int j = 0; j < N; j++) { int i = r & 1 ? N - 1 - j : (j*mix[r] + r) % N; if (f < (i*37*(r + 3) % 11)*60*(r > 0)) continue; bind(3 + i); D.s.tx[1] = i ? &stone_ : &ground_; for (int k = 0; k < 3; k++) for (int c = 0; c < 4; c++) D.s.vc[k][c] = host[4*k+c] - (c == 3 ? D.s.pc[12][k] : 0); D.s.vc[3][3] = 100; prNote(&D, 0, 0, 4, 0, 2); }
             bind(4); for (int k = 0; k < 3; k++) for (int c = 0; c < 4; c++) D.s.vc[k][c] = host[4*k+c] - (c == 3 ? D.s.pc[12][k] : 0); D.s.vc[3][3] = 100; prDraw(&D, D3DPT_TRIANGLELIST);
             for (int i = 0; i < PR_ACTIVE; i++) { const PrItem *q = &prItem[i]; float far_ = fabsf(was[i].p[1] - D.s.pc[12][1]); if (seen[i] && far_ < 20 && !away) CHECK(q->used && !q->dead && !memcmp(&q->spot, &was[i], sizeof was[i])); seen[i] = q->used && !q->dead; if (seen[i]) { was[i] = q->spot; shown = 1; } } }
         CHECK(shown); for (int i = 0; i < PR_ACTIVE; i++) if (prItem[i].used && fabsf(prItem[i].spot.p[1] - WY - 20) < 14) { K[r][n[r]].s = prItem[i].spot; K[r][n[r]].nv = prItem[i].own.nv; if (prItem[i].own.v) memcpy(K[r][n[r]].v, prItem[i].own.v->data, prItem[i].own.nv*sizeof(V)); n[r]++; } prRelease(); }
     for (int r = 1; r < RUNS; r++) { CHECK(n[r] == n[0]); for (int i = 0; i < n[0]; i++) { int hit = 0; for (int j = 0; j < n[r]; j++) hit |= !memcmp(&K[0][i].s, &K[r][j].s, sizeof(PrSpot)) && K[0][i].nv == K[r][j].nv && !memcmp(K[0][i].v, K[r][j].v, K[0][i].nv*sizeof(V)); CHECK(hit); } }
-    printf("street in %d mesh orders: the same %d hanging items\n", RUNS, n[0]); CHECK(n[0] > 3); lamps = "1"; env[0] = env[1] = 0; scene(); }
+    printf("street in %d mesh orders: the same %d hanging items\n", RUNS, n[0]); int hung[2] = {0}; for (int i = 0; i < n[0]; i++) hung[K[0][i].s.kind == PR_DRAPE]++; CHECK(hung[0] > 3 && hung[1]);
+    cloth = 0; for (int f = 0; f < 3000; f++) { readNow = 0; frameNo++; cmF = frameNo; cmW[11] = 1; for (int i = 0; i < N; i++) { bind(3 + i); D.s.tx[1] = i ? &stone_ : &ground_; prNote(&D, 0, 0, 4, 0, 2); } bind(4); prDraw(&D, D3DPT_TRIANGLELIST); }      /* без ACB_CLOTH=1 ткани нет, плющ на месте */
+    { int k[2] = {0}; for (int i = 0; i < PR_ACTIVE; i++) if (prItem[i].used) k[prItem[i].spot.kind == PR_DRAPE]++; CHECK(k[0] > 3 && !k[1]); } prRelease(); lamps = "1"; env[0] = env[1] = 0; scene(); }
 static int refs(void) { return M[0].vb->refs + M[0].ib->refs + M[1].vb->refs + M[1].ib->refs + M[2].vb->refs + M[2].ib->refs + vs_.refs + dc_.refs + stone_.refs + ground_.refs + hostPS.refs + lastPS.refs + otherPS.refs + sunPS.refs + darkPS.refs + darkWall.refs + softPS.refs; }
 /* Файлы на диске: сперва карты сборки (PROPS_MAPS), потом установленные. Чего нет, о том говорим вслух. */
 static void realMaps(void) {
