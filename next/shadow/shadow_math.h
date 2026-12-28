@@ -21,4 +21,9 @@ static void shRows(const ShSun *q, int k, int n, const float *w, float *m) {
     for (int i = 0; i < 3; i++) { float a[4]; for (int j = 0; j < 4; j++) a[j] = q->l[i][0]*w[j] + q->l[i][1]*w[4+j] + q->l[i][2]*w[8+j] + (j == 3 ? q->l[i][3] : 0);
         float g = (i == 2 ? 1 : i ? -2 : 2)*q->s[k][i]; for (int j = 0; j < 4; j++) m[4*i+j] = g*a[j]; m[4*i+3] += i == 2 ? q->o[k][2] : (i ? -1 : 1)*(2*q->o[k][i] - 1 - 1.f/n); }
     m[12] = m[13] = m[14] = 0; m[15] = 1; }
+#ifdef PR_SC
+#define SH_PROP (1/PR_SC)      /* сетки props хранят метры*PR_SC */
+/* Шар вокруг предмета: высота центра над его точкой и радиус, м */
+static float shBall(int kind, float *mid) { if (kind >= PR_KINDS) { *mid = (prHung[kind - PR_KINDS].up - prHung[kind - PR_KINDS].down)*.5f; return 1.8f; } *mid = prSize[kind].h*.5f; return prSize[kind].r*1.12f + *mid; }
+#endif
 #endif

@@ -26,10 +26,10 @@ static HRESULT shDraw(Dev *d, int mask, int size, const float *w, int nv, int le
             if (!r) { r = base0(d, D3DPT_TRIANGLELIST, 0, 0, nv, 3*from, n); sh_.calls++; } if (j) r |= baseSP(d, o[SH_PS]); } }
     return r; }
 static HRESULT shProps(Dev *d, int size) {
-    HRESULT r = IDirect3DDevice9_SetVertexDeclaration(d, bd); static const float K[4] = { 1, 0, 16, 0 }; r |= IDirect3DDevice9_SetVertexShaderConstantF(d, 4, K, 1);
+    HRESULT r = IDirect3DDevice9_SetVertexDeclaration(d, bd); static const float K[4] = { SH_PROP, 0, 16, 0 }; r |= IDirect3DDevice9_SetVertexShaderConstantF(d, 4, K, 1);
     for (int i = 0; !r && i < PR_ACTIVE; i++) { const PrItem *q = &prItem[i]; if (!q->used) continue; int kind = q->spot.kind, hung = kind >= PR_KINDS;
         float g = (PR_FAR - q->dist)*(1/6.f); if (g > q->fade) g = q->fade; if (g <= 0) continue; g = g*g*(3 - 2*g);      /* то же место, что в prDraw */
-        float p[3] = { q->spot.p[0], q->spot.p[1], q->spot.p[2] }, mid, R; if (hung) { float in = (1 - g)*(prHung[kind - PR_KINDS].o + .05f); p[0] -= q->slot.n[0]*in; p[1] -= q->slot.n[1]*in; mid = (prHung[kind - PR_KINDS].up - prHung[kind - PR_KINDS].down)*.5f; R = 1.8f; } else { mid = prSize[kind].h*.5f; R = .7f; p[2] -= (1 - g)*(2*mid + .08f); }
+        float p[3] = { q->spot.p[0], q->spot.p[1], q->spot.p[2] }, mid, R = shBall(kind, &mid); if (hung) { float in = (1 - g)*(prHung[kind - PR_KINDS].o + .05f); p[0] -= q->slot.n[0]*in; p[1] -= q->slot.n[1]*in; } else p[2] -= (1 - g)*(2*mid + .08f);
         const PrGpu *m = kind < PR_DRAPE ? &pr.g[kind][!q->close] : &q->own; if (!m->v || !m->i) continue;
         float at[3] = { p[0], p[1], p[2] + mid }, w[12] = { q->spot.c, -q->spot.s, 0, p[0], q->spot.s, q->spot.c, 0, p[1], 0, 0, 1, p[2] }; int mask = shTiles(&shQ, at, R, hung ? SH_HIGH_HUNG : SH_HIGH_STREET); if (!mask) continue;
         r |= IDirect3DDevice9_SetStreamSource(d, 0, m->v, 0, sizeof(V)); r |= IDirect3DDevice9_SetIndices(d, m->i); if (!r) r = shDraw(d, mask, size, w, m->nv, kind >= PR_IVY ? m->solid : m->nt, m->nt, kind >= PR_IVY ? (void *)pr.t[prMat[kind][3]] : 0); if (hung) sh_.hung++; else sh_.props++; }
