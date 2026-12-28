@@ -74,6 +74,7 @@ static float seen[4096][3]; static int nseen;
 static HRESULT baseU(Dev *d, int t, UINT n, const void *v, UINT z);
 static HRESULT base0(Dev *d, int t, INT b, UINT mi, UINT nv, UINT s, UINT n) {
     (void)t; (void)mi; CHECK(busy && !b && d->s.st == sizeof(V) && d->s.dc == bd && nv*sizeof(V) == (UINT)d->s.vb->size && (s + 3*n)*2 <= (UINT)d->s.ib->size && d->s.tx[0] && d->s.tx[1]);
+    float q = d->s.pc[128][0]; CHECK((q == .5f || q == .72f || q == .6f) && d->s.pc[128][1] == q && d->s.pc[128][2] == q && d->s.pc[128][3] == 1);      /* 2*карта*c128: яркость как у вещей игры */
     if (set(d)) return -1;
     /* Точка сетки обязана попасть в одно место экрана через обе матрицы. Камера: P = W, масштаб 1. */
     const V *v = (const V *)d->s.vb->data + nv/2; for (int i = 0; i < 3; i++) { float a = 0, c = 0; for (int k = 0; k < 3; k++) { a += d->s.vc[i][k]*v->p[k]/262136; c += d->s.vc[8+i][k]*v->p[k]/262136; } a += d->s.vc[i][3]; c += d->s.vc[8+i][3] - d->s.pc[12][i]; CHECK(fabsf(a - c) < .002f); if (nseen < 4096) seen[nseen][i] = d->s.vc[8+i][3]; }

@@ -28,6 +28,8 @@ static void prArm(PrMesh *m, float out, int coarse, DWORD c) {
     int n = coarse ? 5 : 10; for (int i = 0; i < n; i++) { float a = PR_PI*.93f*i/(n - 1); p[i][1] = -(.012f + (out - .012f)*.5f*(1 - prCos(a))); p[i][2] = -.10f + .16f*sinf_(a); } prTube(m, p, n, .007f, 4, X, c); if (coarse) return;
     prTube(m, p, prCurl(p, 10, .085f, -.17f, .065f, PR_PI, PR_PI*1.9f, .72f), .005f, 4, X, c);
 }
+/* Снизу неба не видно. */
+static void prSoot(PrMesh *m) { for (int i = 0; i < m->nv; i++) m->v[i].ao = (DWORD)(int)(235*(.76f + .24f*(((int)(m->v[i].n >> 16 & 255) - 127)*(.5f/127) + .5f))) << 16; }
 static void prShift(PrMesh *m, int from, float y, float z) { for (int i = from; i < m->nv; i++) { m->v[i].p[1] += y*PR_SC; m->v[i].p[2] += z*PR_SC; } }
 /* Плющ: карточки с кусками карты aa762694, форму листа режет её альфа. Окна (x, y, ширина, высота на карте 512) выбраны так, чтобы край почти не резал листья. */
 static const short prLeaves[12][4] = { { 336, 117, 48, 42 }, { 42, 39, 30, 36 }, { 270, 162, 54, 66 }, { 72, 24, 42, 42 }, { 225, 123, 30, 36 }, { 333, 450, 72, 36 }, { 378, 291, 30, 42 }, { 240, 66, 36, 60 }, { 63, 123, 30, 48 }, { 378, 66, 30, 60 }, { 39, 171, 30, 60 }, { 48, 291, 36, 54 } };
@@ -44,12 +46,12 @@ static void prBuildHung(PrMesh *m, int kind, int coarse) {
 #define LZ(f) (-.02f - .72f*(f)*(1 - (f)))
         for (int i = 0; i < n; i++) { float f = i/(float)(n - 1); p[i][0] = -.95f + 1.90f*f; p[i][1] = -LO(f); p[i][2] = LZ(f); } prTube(m, p, n, .004f, 4, U, 0x4A443C); for (int e = -1; e < 2; e += 2) prBox(m, .95f*e, -.028f, -.03f, .007f, .028f, .014f, .5f, I); m->solid = m->nt;
         static const struct { float a, w, h; DWORD c; } C[3] = { { .13f, .19f, .62f, 0xE8DCC4 }, { .38f, .15f, .84f, 0xC4AA84 }, { .62f, .24f, .72f, 0xF4EEE2 } };
-        for (int k = 0; k < 3; k++) { int nx = coarse ? 3 : 7, nz = coarse ? 2 : 5, b = m->nv; for (int j = 0; j <= nz; j++) for (int i = 0; i <= nx; i++) { float u = i/(float)nx, v = j/(float)nz, f = C[k].a + C[k].w*(u*(1 - .10f*v) + .05f*v), wave = v*(.042f*sinf_(u*13 + 2*k) + .018f*sinf_(u*5 + 3*v + k)), drop = v*C[k].h*(1 + .07f*sinf_(3*u + 2*k)), t[3] = { 1, 0, 0 }; prVert(m, -.95f + 1.90f*f, -(LO(f) + .01f + (.6f + .4f*v)*wave + .03f*v), LZ(f) + .004f - drop, t, u*C[k].w*1.6f, v*C[k].h*.7f, C[k].c); }
+        for (int k = 0; k < 3; k++) { int nx = coarse ? 3 : 7, nz = coarse ? 2 : 5, b = m->nv; for (int j = 0; j <= nz; j++) for (int i = 0; i <= nx; i++) { float u = i/(float)nx, v = j/(float)nz, f = C[k].a + C[k].w*(u*(1 - .10f*v) + .05f*v), wave = v*(.042f*sinf_(u*13 + 2*k) + .018f*sinf_(u*5 + 3*v + k)), drop = v*C[k].h*(1 + .07f*sinf_(3*u + 2*k)), t[3] = { 1, 0, 0 }; prVert(m, -.95f + 1.90f*f, -(LO(f) + .01f + (.6f + .4f*v)*wave + .03f*v), LZ(f) + .004f - drop, t, u*C[k].w*1.6f, v*C[k].h*.7f, prShade(C[k].c, .97f + 4.5f*wave)); }
             for (int j = 0; j < nz; j++) for (int i = 0; i < nx; i++) { int a = b + j*(nx + 1) + i, c = a + nx + 1; prTri(m, a, c, c + 1); prTri(m, a, c + 1, a + 1); } }
 #undef LO
 #undef LZ
     }
-    prNormals(m); for (int i = 0; i < m->nv; i++) m->v[i].ao = 0xE00000;
+    prNormals(m); prSoot(m);
 }
 
 /* ---- где вешать ---- */
@@ -117,10 +119,9 @@ static void prIvy(PrMesh *m, int form, unsigned r, const PrLine *col, float mid)
         if (i < 120) { float q = f*7.3f; q -= (int)q; s = prForm[form].wide ? (2*q - 1)*.92f*W : side*.55f*W; a = -.1f + (.62f + .30f*sinf_(5*s/W + (r0 & 7)))*up*(.4f + .6f*up)*(1 - .4f*ab(s)/W); }      /* подушка у земли: закрывает корни */
         if (s > lim) s = lim; if (s < -lim) s = -lim; if (a < h - .09f) a = h - .09f;      /* профиль начинается в 10 см от земли */ const PrLine *l = COL(s); prAlong(l, a, p, g); prAlong(l, a + .07f, u, v); if (g[0] > .5f || v[0] > .5f) continue; if (g[0] < -.5f ? keep > .5f : v[0] < -.5f ? keep > .14f : prStick(l, a) && keep > .34f) continue; if (p[1] + h + w > l->z[0] + H) continue;
         float n[3] = { 0, -g[1], -g[0] }, tu[3] = { 0, -g[0], g[1] }, C = prCos(roll), S = sinf_(roll), o = .014f + .08f*f*(1 - .5f*d), t[3], nn[3]; if (prStick(l, a)) o *= .4f, lift *= .4f; for (int e = 0; e < 3; e++) { t[e] = (e ? 0 : C) + S*tu[e]; nn[e] = n[e] + .5f*lift*tu[e]; } prUnit(nn);
-        DWORD c = prShade(f > .7f && tint > .6f ? 0xF4FFC8 : 0xFFFFFF, .34f + .52f*f + .14f*up); int b = m->nv; for (int e = 0; e < 4; e++) { float x = (e == 1 || e == 2 ? w : -w), y = e > 1 ? h : -h, sx = x*C - y*S, sy = x*S + y*C, O = o + lift*(h - y)*.5f; int c_ = prVert(m, mid + s + sx, -p[0] + tu[1]*sy + n[1]*O, p[1] + tu[2]*sy + n[2]*O, t, (q[0] + (x > 0 ? q[2] : 0))/512.f, (q[1] + (y > 0 ? 0 : q[3]))/512.f, c); m->v[c_].n = prPack(nn); }
+        DWORD c = prShade(f > .7f && tint > .6f ? 0xF4FFC8 : 0xFFFFFF, .46f + .56f*f + .16f*up); int b = m->nv; for (int e = 0; e < 4; e++) { float x = (e == 1 || e == 2 ? w : -w), y = e > 1 ? h : -h, sx = x*C - y*S, sy = x*S + y*C, O = o + lift*(h - y)*.5f; int c_ = prVert(m, mid + s + sx, -p[0] + tu[1]*sy + n[1]*O, p[1] + tu[2]*sy + n[2]*O, t, (q[0] + (x > 0 ? q[2] : 0))/512.f, (q[1] + (y > 0 ? 0 : q[3]))/512.f, c); m->v[c_].n = prPack(nn); }
         prTri(m, b, b + 1, b + 2); prTri(m, b, b + 2, b + 3); }
 #undef COL
-    for (int i = 0; i < m->nv; i++) m->v[i].ao = 0xE00000;
 }
 /* Ткань через выступ: лежит на верху, туго перегнута на кромке, под выступом возвращается к стене и расходится складками. zt, zb — верх и низ выступа, F — его вынос. */
 static void prDrape(PrMesh *m, unsigned r, const PrLine *l, float mid, float zt, float zb, float F, float inset, float L, float W) {
@@ -128,9 +129,9 @@ static void prDrape(PrMesh *m, unsigned r, const PrLine *l, float mid, float zt,
     for (int j = 0; j < NY; j++) { float o, z, x = 0, k = 1; if (j < 2) { o = F - inset*(1 - .5f*j); z = zt + .012f; k = .94f; } else if (j < 5) { static const float E[3][2] = { { -.004f, .012f }, { .009f, .006f }, { .014f, -.010f } }; o = F + E[j-2][0]; z = zt + E[j-2][1]; }
         else if (j < 8) { z = zt - .01f - (zt - .01f - zb)*(j - 4)/3; o = F + .014f; k = .93f - .03f*(j - 4); } else { x = (j - 7)/(float)(NY - 8); z = zb - (L - (zt - zb))*x*(.35f + .65f*x); float y = (zb - z)/.20f; if (y > 1) y = 1; y = y*y*(3 - 2*y); o = (F + .014f)*(1 - y) + rest*y; k = .62f + .30f*y; }
         for (int e = 0; j > 4 && e < l->n; e++) if (ab(l->z[e] - z) < .03f && l->o[e] + .012f > o) o = l->o[e] + .012f; if (j) path += sq((o - po)*(o - po) + (z - pz)*(z - pz)); po = o; pz = z;
-        for (int i = 0; i <= NX; i++) { float u = 2*i/(float)NX - 1, s = W*u*(1 - .05f*x), wave = wavy*x*(.012f*sinf_(17*u*W + ph) + .005f*sinf_(37*u*W + 2*ph)) + (j > 7 ? (1 - x)*.0025f*sinf_(58*u*W + ph) : j > 4 ? .0012f*sinf_(58*u*W + ph) : 0), O = o + wave, t[3] = { 1, 0, 0 }; if (j > 7 && O < .009f) O = .009f; prVert(m, mid + s, -O, z - (j == NY - 1 ? .035f*(1 + sinf_(5*u + ph)) : 0), t, u*W*1.6f, path*.7f, prShade(c, k*(1 + (j > 7 ? 2*wave*x : 0)))); } }
+        for (int i = 0; i <= NX; i++) { float u = 2*i/(float)NX - 1, s = W*u*(1 - .05f*x), wave = wavy*x*(.012f*sinf_(17*u*W + ph) + .005f*sinf_(37*u*W + 2*ph)) + (j > 7 ? (1 - x)*.0025f*sinf_(58*u*W + ph) : j > 4 ? .0012f*sinf_(58*u*W + ph) : 0), O = o + wave, t[3] = { 1, 0, 0 }; if (j > 7 && O < .009f) O = .009f; prVert(m, mid + s, -O, z - (j == NY - 1 ? .035f*(1 + sinf_(5*u + ph)) : 0), t, u*W*1.6f, path*.7f, prShade(c, k*(1 + (j > 7 ? 16*wave : 0)))); } }
     for (int j = 0; j + 1 < NY; j++) for (int i = 0; i < NX; i++) { int a = j*(NX + 1) + i, b = a + NX + 1; prTri(m, a, b, b + 1); prTri(m, a, b + 1, a + 1); }
-    prNormals(m); for (int i = 0; i < m->nv; i++) m->v[i].ao = 0xE00000;
+    prNormals(m); prSoot(m);
 }
 
 /* Ткань: ближайший снизу выступ, который прямо тянется на всю её ширину, а под ним голая стена. */
