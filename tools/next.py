@@ -5,7 +5,7 @@ if __name__=='__main__':
     sys.path.insert(0,str(Path(__file__).resolve().parent))
 from build import ROOT, FLAGS, plugin, sha
 from baseline import BASES, DEFAULT, prepare
-LAYERS=('flame','redraw','surfaces','dressing','light','paving','pools','houses','props','grade')
+LAYERS=('flame','redraw','surfaces','dressing','light','paving','pools','houses','props','grade','plaster')
 
 def surface_files(source):
     """Use the same normal, colour and height set as swClass in the module."""
@@ -34,6 +34,8 @@ def build(out,layers,version=DEFAULT,sweep=False):
         raise ValueError('Particle exposure requires the light layer')
     if 'props' in layers and 'surfaces' not in layers:
         raise ValueError('Props require the surfaces layer, add --without props')
+    if 'plaster' in layers and 'surfaces' not in layers:
+        raise ValueError('Plaster requires the surfaces layer, add --without plaster')
     g,m=prepare(out,version)
     base='gfx_'+version+'.dll'
     for layer in layers:
@@ -65,6 +67,8 @@ def build(out,layers,version=DEFAULT,sweep=False):
     if 'props' in layers:
         table=(ROOT/'next/props/props_d9.h').read_text().split('prTex[PR_TEX] = {',1)[1].split('}',1)[0]
         trial['additional'].update({k+'.tex':hd[k+'.tex'] for k in re.findall('0x([0-9a-f]{8})u',table)})
+    if 'plaster' in layers:
+        trial['additional'].update({k+'.tex':hd[k+'.tex'] for k in ('0b0e13b5','f24cd70c')})
     (pkg/'manifest.json').write_text(json.dumps(trial,indent=2)+'\n')
     print('EXPERIMENTAL',dll.name,sha(dll))
     return g

@@ -1,0 +1,108 @@
+/* Fallen plaster on a mock D3D9 device: which walls take part, warm-up, and exact
+   state restore when any single call fails. No real D3D, no pixels. */
+#include <math.h>
+#include <stdarg.h>
+#include <stdint.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#define CHECK(v) do { if(!(v)) { fprintf(stderr,"line %d: %s\n",__LINE__,#v); exit(1); } } while(0)
+typedef uint32_t DWORD,UINT; typedef int32_t INT,HRESULT; typedef uint8_t BYTE; typedef uint16_t WORD;
+typedef struct { int refs,size; BYTE *data; } Obj;
+typedef Obj IDirect3DVertexBuffer9,IDirect3DVertexDeclaration9,IDirect3DPixelShader9,IDirect3DBaseTexture9,IDirect3DTexture9;
+typedef struct { WORD Stream,Offset; BYTE Type,Method,Usage,UsageIndex; } D3DVERTEXELEMENT9;
+typedef struct { int Pitch; void *pBits; } D3DLOCKED_RECT;
+typedef int D3DSAMPLERSTATETYPE;
+enum { D3DSAMP_ADDRESSU,D3DSAMP_ADDRESSV,D3DSAMP_MINFILTER,D3DSAMP_MAGFILTER,D3DSAMP_MIPFILTER,D3DSAMP_SRGBTEXTURE,D3DSAMP_MIPMAPLODBIAS,NS,
+       D3DTADDRESS_WRAP=1,D3DTEXF_LINEAR=2,D3DFMT_A8R8G8B8=21,D3DPOOL_MANAGED=1,MAXD3DDECLLENGTH=64,D3DDECLUSAGE_POSITION=0,D3DDECLTYPE_SHORT4=7,
+       D3DLOCK_READONLY=16,D3DLOCK_NOOVERWRITE=4096,MAX_PATH=260,E_FAIL=-1 };
+#define INVALID_FILE_ATTRIBUTES 0xFFFFFFFFu
+typedef struct { float vc[16][4],pc[224][4]; Obj *tx[16]; DWORD sm[16][NS]; } State;
+typedef struct { State s; Obj *vb,*dc; int calls,fail; } Dev;
+static int hit(Dev *d) { return ++d->calls==d->fail ? -1 : 0; }
+static Obj *ref(Obj *o) { if(o) o->refs++; return o; }
+#define DROP(x) do { if(x) (x)->refs--; } while(0)
+static void IDirect3DBaseTexture9_Release(Obj *o) { o->refs--; }
+static void IDirect3DVertexBuffer9_Release(Obj *o) { o->refs--; }
+static void IDirect3DVertexDeclaration9_Release(Obj *o) { o->refs--; }
+static int IDirect3DDevice9_GetTexture(Dev *d,int i,Obj **v) { if(hit(d)) return -1; *v=ref(d->s.tx[i]); return 0; }
+static int IDirect3DDevice9_SetTexture(Dev *d,int i,Obj *v) { if(hit(d)) return -1; d->s.tx[i]=v; return 0; }
+static int IDirect3DDevice9_GetSamplerState(Dev *d,int i,int r,DWORD *v) { if(hit(d)) return -1; *v=d->s.sm[i][r]; return 0; }
+static int IDirect3DDevice9_SetSamplerState(Dev *d,int i,int r,DWORD v) { if(hit(d)) return -1; d->s.sm[i][r]=v; return 0; }
+static int IDirect3DDevice9_GetPixelShaderConstantF(Dev *d,int r,float *v,int n) { if(hit(d)) return -1; memcpy(v,d->s.pc[r],16*n); return 0; }
+static int IDirect3DDevice9_SetPixelShaderConstantF(Dev *d,int r,const float *v,int n) { if(hit(d)) return -1; memcpy(d->s.pc[r],v,16*n); return 0; }
+static int IDirect3DDevice9_GetVertexShaderConstantF(Dev *d,int r,float *v,int n) { memcpy(v,d->s.vc[r],16*n); return 0; }
+static int IDirect3DDevice9_GetVertexDeclaration(Dev *d,Obj **v) { *v=ref(d->dc); return 0; }
+static int IDirect3DDevice9_GetStreamSource(Dev *d,int i,Obj **v,UINT *o,UINT *s) { (void)i; *v=ref(d->vb); *o=0; *s=12; return 0; }
+static int IDirect3DVertexDeclaration9_GetDeclaration(Obj *o,D3DVERTEXELEMENT9 *e,UINT *n) { (void)o; const D3DVERTEXELEMENT9 k[2]={{0,0,7,0,0,0},{0xFF,0,17,0,0,0}}; memcpy(e,k,sizeof k); *n=2; return 0; }
+static int locks; static int lockV(Obj *o,UINT at,UINT n,void **p) { CHECK(at+n<=(UINT)o->size); locks++; *p=o->data+at; return 0; }
+#define IDirect3DVertexBuffer9_Lock(o,a,n,p,f) lockV(o,a,n,p)
+static void IDirect3DVertexBuffer9_Unlock(Obj *o) { (void)o; locks--; }
+static Obj *mk(int z) { Obj *o=calloc(1,sizeof *o); o->refs=1; o->size=z; o->data=calloc(1,z); return o; }
+static int IDirect3DDevice9_CreateTexture(Dev *d,int w,int h,int l,int u,int f,int p,Obj **t,void *x) { (void)d;(void)u;(void)f;(void)p;(void)x; CHECK(w==256 && h==256 && l==9); *t=mk(256*256*4); return 0; }
+static int IDirect3DTexture9_LockRect(Obj *t,int l,D3DLOCKED_RECT *r,void *a,int f) { (void)a;(void)f; r->Pitch=(256>>l)*4; r->pBits=t->data; return 0; }
+static int IDirect3DTexture9_UnlockRect(Obj *t,int l) { (void)t;(void)l; return 0; }
+static int program; static int IDirect3DPixelShader9_GetFunction(Obj *p,DWORD *a,UINT *z) { (void)p; const DWORD c[]={0xFFFF0300,0x0200001F,0x90000000,0xA00F0802,0xFFFF}; memcpy(a,c,sizeof c); *z=sizeof c; return program; }
+static const char *env; static DWORD GetEnvironmentVariableA(const char *n,char *o,DWORD z) { CHECK(!strcmp(n,"ACB_PLASTER")); if(!env || strlen(env)>=z) return 0; strcpy(o,env); return (DWORD)strlen(o); }
+static const char dir[]="C:\\"; static int files; static DWORD GetFileAttributesA(const char *p) { return files==2 || (files==1 && strstr(p,"gfx_hd")) ? 0 : INVALID_FILE_ATTRIBUTES; }
+#define GetProcessHeap() 0
+#define HeapAlloc(h,f,n) malloc(n)
+#define HeapFree(h,f,p) free(p)
+static int frameNo=100; static char lastLog[300]; static void Log(const char *f,...) { va_list a; va_start(a,f); vsnprintf(lastLog,sizeof lastLog,f,a); va_end(a); }
+static float sq(float x) { return sqrtf(x); } static float ab(float x) { return fabsf(x); }
+static int vbFits(Obj *v,UINT o,UINT n) { return o<=(UINT)v->size && n<=v->size-o; }
+static DWORD psHash(Obj *p) { (void)p; return 1; }
+static char asked[64]; static Obj *load(Dev *d,const char *q) { (void)d; strcpy(asked,q); return mk(4); }
+typedef struct { Obj *ps,*sh; int have,fr,lay,sun,pt,sl[3]; } Wsh;
+static Wsh plain,holes; static int wanted; static Wsh *wallOf(Dev *d,Obj *ps,int have) { (void)d;(void)ps; if(have>>3) { wanted=have; return &holes; } return &plain; }
+#define SW(r,s) 0
+#define WSV -1.f
+#define OP2(...) o[m++]=0;
+#define OP3(...) o[m++]=0;
+#define OP4(...) o[m++]=0;
+#include "../next/plaster/plaster_d9.h"
+
+static Dev D; static Obj ps,a,b;
+static const DWORD key[4]={0xf24cd70cu,0xf7b6c587u,0x0b0e13b5u,0x570fea68u};
+static Wsh *ask(const DWORD *k,int lay,int *on) { return plWall(&D,&ps,3,k,lay,0,0,4,on); }
+static void ready(void) { int on; for(int i=0;i<4;i++) { frameNo++; ask(key,4,&on); } }
+
+int main(void) {
+    int on; PlOld o;
+    for(int i=0;i<16;i++) { D.s.tx[i]=i&1?&a:0; for(int j=0;j<NS;j++) D.s.sm[i][j]=100*i+j; }
+    for(int i=0;i<224;i++) for(int j=0;j<4;j++) D.s.pc[i][j]=1+i*.01f+j;
+    const float W[12]={0,-1,0,50, 1,0,0,60, 0,0,1,7}; memcpy(D.s.vc[8],W,sizeof W);
+    short v[4][6]={{-4,0,3,1},{8,0,3,1},{8,2,9,1},{-4,2,9,1}}; for(int i=0;i<4;i++) v[i][3]=(short)26214;      /* scale .1 */
+    D.vb=mk(sizeof v); memcpy(D.vb->data,v,sizeof v); D.dc=mk(4);
+    plain=(Wsh){&ps,&a,3,0,4,1,0,{7,5,4}}; holes=(Wsh){&ps,&b,19,0,4,1,0,{7,5,4}};
+    /* Off by the switch, and off without maps. */
+    env="0"; plInit(); CHECK(!strcmp(lastLog,"PLASTER mode=0") && ask(key,4,&on)==&plain && !on);
+    env=0; plInit(); files=0; ready(); CHECK(ask(key,4,&on)==&plain && !on && pl.missing);
+    plInit(); files=1; ready(); CHECK(!strncmp(asked,"gfx_hd",6)); plInit(); files=2; ready(); CHECK(!strncmp(asked,"gfx_r01",7) && ask(key,4,&on)==&holes && on && wanted==19);
+    CHECK(!locks && D.vb->refs==1 && D.dc->refs==1);
+    /* Foot of the mesh and its footprint. */
+    CHECK(fabsf(pl.near_[0].low-7.3f)<.01f && fabsf(pl.near_[0].box[0]+.4f)<.01f && fabsf(pl.near_[0].box[1]-.8f)<.01f);
+    /* Which layer: second, first, the only one. Other walls stay as they were. */
+    const DWORD first[4]={1,2,0xe8cd95dau,0x5ac31a88u},one[4]={1,0xf3b755f5u,0,0},none[4]={1,2,3,4};
+    CHECK(ask(first,4,&on)==&holes && on && wanted==11 && ask(one,1,&on)==&holes && on && wanted==11);
+    CHECK(ask(none,4,&on)==&plain && !on && ask(key,2,&on)==&plain && !on);
+    /* The ordinary wall is drawn until the variant is warm, or when it cannot be made. */
+    holes.fr=frameNo-29; CHECK(ask(key,4,&on)==&plain && !on); holes.fr=0;
+    holes.sh=0; CHECK(ask(key,4,&on)==&plain && !on); holes.sh=&b;
+    /* Holes grow over 40 frames once a wall comes into sight. */
+    frameNo+=31; ask(key,4,&on); CHECK(on && pl.c[3]==0); for(int i=0;i<20;i++) { frameNo++; ask(key,4,&on); } CHECK(fabsf(pl.c[3]-.5f)<1e-5f);
+    /* State: bound as planned, then restored exactly. Then the same with each call failing once. */
+    State before=D.s; int refs=a.refs;
+    CHECK(!plBind(&D,&holes,4,key,&o) && D.s.tx[11]==pl.tex[0] && D.s.tx[8]==pl.tex[1] && D.s.tx[9]==pl.tex[2]);
+    CHECK(D.s.sm[11][D3DSAMP_SRGBTEXTURE]==305 && D.s.sm[8][D3DSAMP_SRGBTEXTURE]==105 && !D.s.sm[9][D3DSAMP_SRGBTEXTURE] && D.s.sm[11][0]==1);
+    for(int i=0;i<224;i++) if(i!=199 && i!=206 && i!=207 && i!=210 && i!=211) CHECK(!memcmp(D.s.pc[i],before.pc[i],16));
+    D.calls=0; CHECK(!plUnbind(&D,&o) && !memcmp(&before,&D.s,sizeof before) && a.refs==refs && !pl.bad);
+    D.calls=0; plBind(&D,&holes,4,key,&o); int n=D.calls; plUnbind(&D,&o);
+    for(int i=1;i<=n;i++) {
+        D.calls=0; D.fail=i; HRESULT h=plBind(&D,&holes,4,key,&o); D.fail=0;
+        CHECK(h && pl.bad && !o.n && !memcmp(&before,&D.s,sizeof before) && a.refs==refs);
+        CHECK(ask(key,4,&on)==&plain && !on); pl.bad=0;
+    }
+    plRelease(); CHECK(!pl.tex[0] && !pl.nm);
+    printf("plaster state: %d failing calls, all restored\n",n); return 0;
+}
