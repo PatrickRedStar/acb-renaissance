@@ -16,7 +16,8 @@ HERE=Path(__file__).resolve().parent
 # in about 20 s, so turning the camera changes nothing.
 # ClPs: a shoulder for glaring sunlit surfaces, taken from the local mean, so relief and edges keep
 # their contrast. Under a roof it also holds down and greys the game's pale glowing haze; the
-# saturated light of a torch is left as it is.
+# saturated light of a torch is left as it is. Haze needs distance: nothing within 10 m, all of it from 20 m.
+# A street seen without sky counts as a roof too, and a horse's sunlit rump turned grey there.
 SHADERS={'GrPs':('grade',[(' r *= y/max(dot(r, LW), 1e-10);',''' float4 I4 = tex2Dlod(Im, float4(.5, .5, 0, 0)); float v = sqrt(y), a = saturate(z*.001 - 1.5), o = G.w*saturate(I4.y), e = o*(1 - a);
     r *= lerp(1, lerp(float3(.95, 1, 1.05), float3(1.04, 1, .9), smoothstep(.3, .6, v)), e*Pz.z); r += (y - r)*(e*(.35 + .3*smoothstep(.45, .7, v))*saturate(1.8 - 3*r.z/max(r.y, 1e-5))); r *= y/max(dot(r, LW), 1e-10);
     v += ((e*.34 + (G.w - o)*.68*Pz.w)*saturate(8 - 7*I4.w)*saturate(1.7 - 1.7*v) + e*Pz.z*.7*min(v - .4, 0)*(1 - v))*v*saturate(2 - 2*max(r.x, max(r.y, r.z))); v = v*v/max(y, 1e-10); r *= v; x *= v; y *= v;
@@ -26,7 +27,7 @@ SHADERS={'GrPs':('grade',[(' r *= y/max(dot(r, LW), 1e-10);',''' float4 I4 = tex
     float up = smoothstep(.02, .2, sky); return float4(lerp(o.x, m.x, r), up > o.y ? lerp(o.y, up, .02) : max(o.y - .0008, up), lerp(o.z, m.z, r), lerp(o.w, 1 + s.w, r)*max(step(.5, o.w), step(.99, r)));''')]),
     'ClPs':('clar',[('float4 G : register(c4);','float4 G : register(c4); float4 Z : register(c5); sampler2D Im : register(s3);'),
         ('float hi = max(t - .72, 0);','''float2 wide = float2(a, w)*.25; [unroll] for (int p = 0; p < 8; p++) { float2 cs; sincos(p*.7854 + .4, cs.y, cs.x); float4 q = tex2Dlod(Q, float4(uv + cs*T.zw*(p & 1 ? 75 : 125), 0, 0)); float k = saturate(1.4 - abs(q.w - z)*h*.4); wide += float2(sqrt(max(lm(q.xyz), 0)), 1)*k; }
-    float lo = lerp(n, wide.x/wide.y, saturate(wide.y)), g = max(lo - .42, 0); float u = Z.x*(1 - saturate(tex2Dlod(Im, float4(.5, .5, 0, 0)).y))*saturate(2.6 - c.x/max(c.z, .01)), e = max(lo - .25, 0); t *= 1 - (Z.x*g*g/(g + .12) + u*e*e/(e + .15))/max(lo, .01); u = G.w*(1 - u*smoothstep(.2, .5, lo)); float hi = max(t - .72, 0);'''),('r = lerp(lm(r).xxx, r, G.w);','r = lerp(lm(r).xxx, r, u);')])}
+    float lo = lerp(n, wide.x/wide.y, saturate(wide.y)), g = max(lo - .42, 0); float u = Z.x*(1 - saturate(tex2Dlod(Im, float4(.5, .5, 0, 0)).y))*saturate(z*.1 - 1)*saturate(2.6 - c.x/max(c.z, .01)), e = max(lo - .25, 0); t *= 1 - (Z.x*g*g/(g + .12) + u*e*e/(e + .15))/max(lo, .01); u = G.w*(1 - u*smoothstep(.2, .5, lo)); float hi = max(t - .72, 0);'''),('r = lerp(lm(r).xxx, r, G.w);','r = lerp(lm(r).xxx, r, u);')])}
 # a80dd309 is the game's own zoom blur after a hit or a cannon shot, drawn after the colour pass: it
 # multiplies the frame by up to c3.w towards the edges, which burnt half of a bright sea to white.
 EDITS={'blades.c':[('#include "ao.h"\n','#include "grade_state.h"\n#include "ao.h"\n'),

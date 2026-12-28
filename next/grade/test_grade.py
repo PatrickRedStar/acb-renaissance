@@ -83,9 +83,11 @@ class Grade(unittest.TestCase):
         self.assertLess(abs(clar(new,.3,.65)-clar(new,.3,0)).max(),1e-5)
         # Under a roof pale haze goes down and grey, its relief stays; torch light and dark stone do not change.
         haze,torch=(1,.9,.72),(1,.7,.35)
-        a,b=(clar(new,.6,.65,sky=q,hue=haze,all=1) for q in (1,0)); self.assertLess(b[...,1].mean(),.85*a[...,1].mean()); self.assertGreater(np.ptp(b[...,1])/b[...,1].mean(),.97*np.ptp(a[...,1])/a[...,1].mean())
+        a,b=(clar(new,.6,.65,z=30.,sky=q,hue=haze,all=1) for q in (1,0)); self.assertLess(b[...,1].mean(),.85*a[...,1].mean()); self.assertGreater(np.ptp(b[...,1])/b[...,1].mean(),.97*np.ptp(a[...,1])/a[...,1].mean())
         self.assertLess((b[...,0]/b[...,2]).mean(),(a[...,0]/a[...,2]).mean()-.1)
-        for level,hue in ((.75,torch),(.2,haze)): self.assertLess(abs(clar(new,level,.65,sky=0,hue=hue,all=1)-clar(new,level,.65,hue=hue,all=1)).max(),1e-5)
+        for level,hue in ((.75,torch),(.2,haze)): self.assertLess(abs(clar(new,level,.65,z=30.,sky=0,hue=hue,all=1)-clar(new,level,.65,z=30.,hue=hue,all=1)).max(),1e-5)
+        # A burnt highlight on something close is not haze, even when no sky is in view.
+        for level in (.6,.9): self.assertLess(abs(clar(new,level,.65,z=6.,sky=0,hue=haze,all=1)-clar(new,level,.65,z=6.,hue=haze,all=1)).max(),1e-5)
     def test_measurement(self):
         old,new=programs(AO,'GrMb')
         def one(code,cell,past,seen=0):
