@@ -52,8 +52,8 @@ static void IDirect3DIndexBuffer9_Unlock(Obj *o) { (void)o; }
 static int IDirect3DVertexBuffer9_GetDesc(Obj *o, D3DVERTEXBUFFER_DESC *e) { e->Pool = 1; e->Size = o->size; return 0; }
 static int IDirect3DIndexBuffer9_GetDesc(Obj *o, D3DINDEXBUFFER_DESC *e) { e->Pool = 1; e->Format = 101; e->Size = o->size; return 0; }
 static int IDirect3DVertexDeclaration9_GetDeclaration(Obj *o, D3DVERTEXELEMENT9 *e, UINT *n) { (void)o; const D3DVERTEXELEMENT9 k[3] = { { 0, 0, 7, 0, 0, 0 }, { 0, 8, 5, 0, 3, 0 }, { 0xFF, 0, 17, 0, 0, 0 } }; memcpy(e, k, sizeof k); *n = 3; return 0; }
-static const char *env[2]; static int bare;      /* bare: an unset ACB_PROPS stays unset, as in the game; otherwise the old cases ask for street items */
-static DWORD GetEnvironmentVariableA(const char *n, char *o, DWORD z) { CHECK(!strcmp(n, "ACB_PROPS") || !strcmp(n, "ACB_HANGING")); const char *e = env[n[4] == 'H']; if (!e && n[4] == 'P' && !bare) e = "1"; if (!e || strlen(e) >= z) return 0; strcpy(o, e); return (DWORD)strlen(o); }
+static const char *env[2], *lamps = "1"; static int bare;      /* bare: an unset ACB_PROPS stays unset, as in the game; otherwise the old cases ask for street items */
+static DWORD GetEnvironmentVariableA(const char *n, char *o, DWORD z) { if (!strcmp(n, "ACB_LANTERNS")) { if (!lamps) return 0; strcpy(o, lamps); return 1; } CHECK(!strcmp(n, "ACB_PROPS") || !strcmp(n, "ACB_HANGING")); const char *e = env[n[4] == 'H']; if (!e && n[4] == 'P' && !bare) e = "1"; if (!e || strlen(e) >= z) return 0; strcpy(o, e); return (DWORD)strlen(o); }
 #define GetProcessHeap() 0
 #define HeapAlloc(h, f, n) malloc(n)
 #define HeapFree(h, f, p) free(p)
@@ -168,6 +168,8 @@ int main(void) {
     env[0] = env[1] = "0"; for (int i = 0; i < 300; i++) frame(); CHECK(!pr.nf && !D.draws && !pr.vs); prRelease(); CHECK(refs() == r0);
     /* без ACB_PROPS=1 уличных предметов нет: сквозь них можно пройти, владелец их отверг */
     bare = 1; env[0] = 0; env[1] = "0"; for (int i = 0; i < 300; i++) frame(); CHECK(!pr.nf && !D.draws && !pr.vs); prRelease(); CHECK(refs() == r0); bare = 0;
+    /* без ACB_LANTERNS=1 фонарей нет, ткань и плющ остаются */
+    for (int k = 0; k < 2; k++) { int n[2] = {0}; lamps = k ? "1" : 0; env[0] = "0"; env[1] = 0; for (int i = 0; i < 1500; i++) frame(); for (int i = 0; i < PR_ACTIVE; i++) if (prItem[i].used) n[prItem[i].spot.kind == PR_LANTERN]++; CHECK(n[0] && !n[1] == !k); prRelease(); } CHECK(refs() == r0); env[1] = "0";
     /* выключатели независимы */
     env[0] = 0; for (int i = 0; i < 1500; i++) frame(); CHECK(pr.drawn >= 4 && !pr.hungDrawn && D.shades == 1); prRelease();
     env[0] = "0"; env[1] = 0; for (int i = 0; i < 1500; i++) frame(); CHECK(pr.hungDrawn >= 1 && pr.hungDrawn == pr.drawn && !D.shades); prRelease(); CHECK(refs() == r0); env[0] = 0;
