@@ -8,7 +8,7 @@
 #include "props_place.h"
 #include "props_hang.h"
 #include "props_code.h"
-enum { PR_MESHES = 4096, PR_FACES = 64000, PR_NEAR = 4000, PR_ACTIVE = 96, PR_CALLS = 192, PR_TRIED = 4096, PR_READS = 3, PR_TEX = 14 };
+enum { PR_MESHES = 4096, PR_FACES = 64000, PR_NEAR = PR_NEAR_FACES, PR_ACTIVE = 96, PR_CALLS = 192, PR_TRIED = 4096, PR_READS = 3, PR_TEX = 14 };
 #define PR_KEEP 26.f      /* треугольники дальше от камеры не храним */
 #define PR_PUT 21.f       /* новые предметы ставим не дальше */
 #define PR_FAR 40.f       /* к этому расстоянию предмет ушёл в землю */
@@ -16,8 +16,8 @@ enum { PR_MESHES = 4096, PR_FACES = 64000, PR_NEAR = 4000, PR_ACTIVE = 96, PR_CA
 #define PR_UP 9.f         /* выше камеры на столько читаем стены */
 #define PR_SETTLE 45      /* кадров без новых сеток рядом, прежде чем решать */
 typedef struct { DWORD id; int seen, born, read, st, at, n, clipped, flag; float cam[3], lo[3], hi[3]; } PrRec;      /* st: 0 ждёт, 1 прочитана, 2 не годится */
-typedef struct { PrSpot spot; PrSlot slot; int used, check, dead, close; float fade, dist; } PrItem;
 typedef struct { IDirect3DVertexBuffer9 *v; IDirect3DIndexBuffer9 *i; int nv, nt, solid; } PrGpu;
+typedef struct { PrSpot spot; PrSlot slot; int used, check, dead, close; float fade, dist; PrGpu own; } PrItem;
 static struct {
     int init, on, hang, error, nf, late, full, frame, mesh, face, count, nohost, hostF, drawn, tris, reads, evals, put, tex, us, tinted, calls, hung, hungDrawn, nsh, shF, shLost, shCalls;
     float cam[3], amb[24], spread, night, shP[16], shW[12]; int ambient;
@@ -25,18 +25,19 @@ static struct {
     PrFace *f; float fullAt[2];
     IDirect3DVertexShader9 *vs; IDirect3DPixelShader9 *ps[2];      /* пятно тени, стекло фонаря */
     IDirect3DTexture9 *t[PR_TEX];
-    PrGpu g[PR_ALL][2];
+    PrGpu g[PR_DRAPE][2];
 } pr;
 static PrRec prRec[PR_MESHES]; static PrItem prItem[PR_ACTIVE]; static struct { unsigned key; int until; } prTried[PR_TRIED]; static V prSh[12*PR_ACTIVE];
 /* рельеф и цвет: доски, ящик, глина, ткань, рельеф верёвки, листва, цвет верёвки, железо, плющ. */
 static const DWORD prTex[PR_TEX] = { 0x4e8ba9eau, 0x22ed1b1du, 0x59f46c5fu, 0x2ad49864u, 0x60ce713bu, 0x9fa29af2u, 0x1bb4e1c3u, 0x570e5e63u, 0x3c525312u, 0xb702a80cu, 0x5309fd24u, 0x0973bfdcu, 0x8480020eu, 0xaa762694u };
-static const BYTE prMat[PR_ALL][4] = { { 0, 1 }, { 2, 3 }, { 4, 5, 6, 9 }, { 6, 7, 6, 9 }, { 8, 10, 6, 9 }, { 11, 12, 11, 12 }, { 11, 12, 6, 7 }, { 6, 13, 6, 13 }, { 6, 13, 6, 13 } };      /* рельеф и цвет закрытой части, потом остальной: листва, стекло, ткань */
+static const BYTE prMat[PR_ALL][4] = { { 0, 1 }, { 2, 3 }, { 4, 5, 6, 9 }, { 6, 7, 6, 9 }, { 8, 10, 6, 9 }, { 11, 12, 11, 12 }, { 11, 12, 6, 7 }, { 6, 7, 6, 7 }, { 6, 13, 6, 13 } };      /* рельеф и цвет закрытой части, потом остальной: листва, стекло, ткань */
 static int prIn(const DWORD *t, int n, DWORD k) { int a = 0, b = n - 1; while (a <= b) { int m = (a + b)/2; if (t[m] == k) return 1; if (t[m] < k) a = m + 1; else b = m - 1; } return 0; }
 #define PR_IN(t, k) prIn(t, sizeof t/sizeof *t, k)
 static void prRelease(void) {
     if (pr.f) HeapFree(GetProcessHeap(), 0, pr.f);
     DROP(pr.vs); DROP(pr.ps[0]); DROP(pr.ps[1]); for (int i = 0; i < PR_TEX; i++) DROP(pr.t[i]);
-    for (int k = 0; k < PR_ALL; k++) for (int j = 0; j < 2; j++) { DROP(pr.g[k][j].v); DROP(pr.g[k][j].i); }
+    for (int i = 0; i < PR_ACTIVE; i++) { DROP(prItem[i].own.v); DROP(prItem[i].own.i); }
+    for (int k = 0; k < PR_DRAPE; k++) for (int j = 0; j < 2; j++) { DROP(pr.g[k][j].v); DROP(pr.g[k][j].i); }
     memset(&pr, 0, sizeof pr); memset(prRec, 0, sizeof prRec); memset(prItem, 0, sizeof prItem); memset(prTried, 0, sizeof prTried);
 }
 static int prOn(void) {
@@ -81,20 +82,25 @@ static void prNote(Dev *d, INT b, UINT mi, UINT nv, UINT s, UINT n) {
     if (over) { Log("PROPS faces full frame=%d", frameNo); prForgetFaces(); pr.full = pr.late = frameNo; pr.fullAt[0] = cam[0]; pr.fullAt[1] = cam[1]; return; }
     if (e->n) for (int i = 0; i < PR_ACTIVE; i++) { PrItem *q = &prItem[i]; if (q->used && q->spot.p[0] > e->lo[0] - 2.5f && q->spot.p[0] < e->hi[0] + 2.5f && q->spot.p[1] > e->lo[1] - 2.5f && q->spot.p[1] < e->hi[1] + 2.5f) q->check = 1; }
 }
-/* Всё в трёх метрах от места не выше top. -1 — рано или слишком тесно, решать нельзя. ceil: до какой высоты прочитаны все сетки. */
-static int prGather(const float *x, float top, PrFace *o, float *ceil) {
-    int m = 0; *ceil = 1e9f; if (frameNo - pr.late < 20) return -1;
-    for (int i = 0; i < PR_MESHES; i++) { const PrRec *e = &prRec[i]; if (e->st != 1 || !e->n || e->hi[0] < x[0] - 3.2f || e->lo[0] > x[0] + 3.2f || e->hi[1] < x[1] - 3.2f || e->lo[1] > x[1] + 3.2f) continue; if (frameNo - e->read < PR_SETTLE) return -1; if (e->cam[2] + PR_UP < *ceil) *ceil = e->cam[2] + PR_UP;
-        for (int j = e->at; j < e->at + e->n; j++) { const PrFace *f = pr.f + j; int out = prMin3(f->p[2], f->p[5], f->p[8]) > top; for (int k = 0; k < 2; k++) out |= prMax3(f->p[k], f->p[3+k], f->p[6+k]) < x[k] - 3.2f || prMin3(f->p[k], f->p[3+k], f->p[6+k]) > x[k] + 3.2f; if (out) continue; if (m == PR_NEAR) return -1; o[m++] = *f; } }
+/* Всё в трёх метрах от места. -1 — рано или слишком тесно, решать нельзя. */
+static int prGather(const float *x, PrFace *o) {
+    int m = 0; if (frameNo - pr.late < 20) return -1;
+    for (int i = 0; i < PR_MESHES; i++) { const PrRec *e = &prRec[i]; if (e->st != 1 || !e->n || e->hi[0] < x[0] - 3.2f || e->lo[0] > x[0] + 3.2f || e->hi[1] < x[1] - 3.2f || e->lo[1] > x[1] + 3.2f) continue; if (frameNo - e->read < PR_SETTLE) return -1;
+        for (int j = e->at; j < e->at + e->n; j++) { const PrFace *f = pr.f + j; int out = 0; for (int k = 0; k < 2; k++) out |= prMax3(f->p[k], f->p[3+k], f->p[6+k]) < x[k] - 3.2f || prMin3(f->p[k], f->p[3+k], f->p[6+k]) > x[k] + 3.2f; if (out) continue; if (m == PR_NEAR) return -1; o[m++] = *f; } }
     return m;
 }
-static int prTry(const PrSlot *s, int hung, PrSpot *o) {      /* -1: решать рано */
-    static PrFace close[PR_NEAR]; float ceil; int m = prGather(s->x, hung ? 1e9f : pr.cam[2] + 5, close, &ceil); if (m < 0) return -1; pr.evals++; return hung ? prHang(close, m, s, ceil, o) : prPlace(close, m, s, o); }
+static V prV[PR_MAXV]; static WORD prI[3*PR_MAXT]; static float prN[PR_MAXV][3];
+static void prFill(Dev *d, PrGpu *g, const PrMesh *m) {
+    void *p; DROP(g->v); DROP(g->i); g->v = 0; g->i = 0; g->nv = m->nv; g->nt = m->nt; g->solid = m->solid; int bad_ = IDirect3DDevice9_CreateVertexBuffer(d, m->nv*sizeof(V), D3DUSAGE_WRITEONLY, 0, D3DPOOL_MANAGED, &g->v, 0) || IDirect3DDevice9_CreateIndexBuffer(d, m->nt*6, D3DUSAGE_WRITEONLY, D3DFMT_INDEX16, D3DPOOL_MANAGED, &g->i, 0);
+    if (!bad_ && !(bad_ = IDirect3DVertexBuffer9_Lock(g->v, 0, 0, &p, 0) != 0)) { memcpy(p, m->v, m->nv*sizeof(V)); IDirect3DVertexBuffer9_Unlock(g->v); } if (!bad_ && !(bad_ = IDirect3DIndexBuffer9_Lock(g->i, 0, 0, &p, 0) != 0)) { memcpy(p, m->i, m->nt*6); IDirect3DIndexBuffer9_Unlock(g->i); }
+    if (bad_) { pr.error = 1; Log("PROPS off: buffers"); } }
+static int prTry(const PrSlot *s, int hung, PrSpot *o, PrMesh *mesh) {      /* -1: решать рано */
+    static PrFace close[PR_NEAR]; int m = prGather(s->x, close); if (m < 0) return -1; pr.evals++; return hung ? prHang(close, m, s, o, mesh) : prStreet(close, m, s, o); }
 static float prWide(int kind) { return kind < PR_KINDS ? prSize[kind].r : prHung[kind - PR_KINDS].s; }
 /* За кадр: просмотр до 400 треугольников и не больше одной полной проверки места. */
-static void prStep(void) {
-    PrSpot spot;
-    for (int i = 0; i < PR_ACTIVE; i++) if (prItem[i].used && prItem[i].check && !prItem[i].dead) { PrItem *q = &prItem[i]; int hung = q->spot.kind >= PR_KINDS, r = prTry(&q->slot, hung, &spot); if (r < 0) continue; q->check = 0; if (r != PR_OK && r != PR_NODATA && r != PR_OPEN) { q->dead = 1; pr.why[hung][r]++; } return; }      /* пропажа данных — не повод убирать, помеха — повод */
+static void prStep(Dev *d) {
+    PrSpot spot; PrMesh mesh = { prV, prI, prN, 0, 0, 0 };
+    for (int i = 0; i < PR_ACTIVE; i++) if (prItem[i].used && prItem[i].check && !prItem[i].dead) { PrItem *q = &prItem[i]; int hung = q->spot.kind >= PR_KINDS, r = prTry(&q->slot, hung, &spot, &mesh); if (r < 0) continue; q->check = 0; if (r != PR_OK && r != PR_NODATA && r != PR_OPEN) { q->dead = 1; pr.why[hung][r]++; } if (!r && spot.kind >= PR_DRAPE && spot.kind == q->spot.kind) { q->spot = spot; prFill(d, &q->own, &mesh); } return; }      /* пропажа данных — не повод убирать, помеха — повод */
     if (pr.count == PR_ACTIVE) return;
     int empty = 0; for (int left = 400; left > 0;) { if (pr.mesh >= PR_MESHES) pr.mesh = pr.face = 0; PrRec *e = &prRec[pr.mesh]; if (e->st != 1 || pr.face >= e->n) { pr.mesh++; pr.face = 0; if (++empty > PR_MESHES) return; continue; } left--;
         const PrFace *f = pr.f + e->at + pr.face; if (e->flag & (PR_FGROUND | PR_FDOOR | PR_FWINDOW) || ab(f->n[2]) > .1f) { pr.face++; continue; }
@@ -102,26 +108,24 @@ static void prStep(void) {
             unsigned key = prHash(z->h ^ (unsigned)fl(z->x[0]*8)*31u ^ (unsigned)fl(z->x[1]*8)*7919u ^ (unsigned)fl(z->top)*104729u ^ (unsigned)hung*0x5bd1e995u) | 1; int at = key & (PR_TRIED - 1); if (prTried[at].key == key && frameNo < prTried[at].until) continue; prTried[at].key = key;
             if (hung ? prHungKind(z) < 0 : (z->h & 0xFFFF) > 49152u) { prTried[at].until = frameNo + 3600; continue; }
             int held = 0; for (int j = 0; j < PR_ACTIVE; j++) held |= prItem[j].used && (prItem[j].spot.kind >= PR_KINDS) == hung && prItem[j].slot.h == z->h && ab(prItem[j].slot.x[0] - z->x[0]) + ab(prItem[j].slot.x[1] - z->x[1]) < .3f; if (held) { prTried[at].until = frameNo + 60; continue; }      /* уже стоит */
-            int r = prTry(z, hung, &spot); if (r < 0) { prTried[at].until = frameNo + PR_SETTLE; return; }
+            int r = prTry(z, hung, &spot, &mesh); if (r < 0) { prTried[at].until = frameNo + PR_SETTLE; return; }
             pr.why[hung][r]++; prTried[at].until = frameNo + (r == PR_OK ? 60 : 900); if (r != PR_OK) return;
-            PrItem *o = 0; for (int j = 0; j < PR_ACTIVE; j++) { PrItem *q = &prItem[j]; if (!q->used) { if (!o) o = q; continue; } if ((q->spot.kind >= PR_KINDS) != hung) continue; float x = q->spot.p[0] - spot.p[0], y = q->spot.p[1] - spot.p[1], w = prWide(q->spot.kind) + prWide(spot.kind); if (x*x + y*y < w*w && ab(q->spot.p[2] - spot.p[2]) < (hung ? 3 : 1)) return; }
-            if (!o) return; memset(o, 0, sizeof *o); o->used = 1; o->spot = spot; o->slot = *z; pr.count++; pr.put++; return; }
+            PrItem *o = 0, *lost[PR_ACTIVE]; int nl = 0, wins = 1; for (int j = 0; j < PR_ACTIVE; j++) { PrItem *q = &prItem[j]; if (!q->used) { if (!o) o = q; continue; } if (q->dead || (q->spot.kind >= PR_KINDS) != hung) continue; float x = q->spot.p[0] - spot.p[0], y = q->spot.p[1] - spot.p[1], w = q->spot.kind == PR_LANTERN && spot.kind == PR_LANTERN ? 6 : prWide(q->spot.kind) + prWide(spot.kind); int lap = hung ? q->spot.p[2] + prHung[q->spot.kind - PR_KINDS].up > spot.p[2] - prHung[spot.kind - PR_KINDS].down && q->spot.p[2] - prHung[q->spot.kind - PR_KINDS].down < spot.p[2] + prHung[spot.kind - PR_KINDS].up : ab(q->spot.p[2] - spot.p[2]) < 1; if (x*x + y*y >= w*w || !lap) continue; lost[nl++] = q; wins &= z->h < q->slot.h; }
+            if (!wins) { prTried[at].until = frameNo + 300; return; } if (o) for (int j = 0; j < nl; j++) lost[j]->dead = 1;      /* проигравший тает, пока победитель проявляется */      /* спор двух мест решает их номер, а не порядок обхода */
+            if (!o) return; memset(o, 0, sizeof *o); o->used = 1; o->spot = spot; o->slot = *z; if (spot.kind >= PR_DRAPE) prFill(d, &o->own, &mesh); pr.count++; pr.put++; return; }
         pr.face++; }
 }
 /* Одна картинка или одна сетка за кадр. 1 — всё готово. */
 static int prReady(Dev *d) {
     if (pr.tex < PR_TEX) { char q[] = "gfx_hd\\00000000.tex"; for (int i = 0; i < 8; i++) q[7+i] = "0123456789abcdef"[prTex[pr.tex] >> (28 - 4*i) & 15]; if (!(pr.t[pr.tex] = load(d, q))) { pr.error = 1; Log("PROPS off: no texture %08x", prTex[pr.tex]); return 0; } pr.tex++; return 0; }
     if (!pr.ps[0] && (IDirect3DDevice9_CreatePixelShader(d, PrShadeCode, &pr.ps[0]) || IDirect3DDevice9_CreatePixelShader(d, PrGlowCode, &pr.ps[1]))) { pr.error = 1; Log("PROPS off: shaders"); return 0; }
-    for (int k = 0; k < 2*PR_ALL; k++) { PrGpu *g = &pr.g[k/2][k&1]; if (g->v && g->i) continue;
-        static V v[PR_MAXV]; static WORD ix[3*PR_MAXT]; static float n[PR_MAXV][3]; PrMesh m = { v, ix, n, 0, 0, 0 }; void *p; if (k/2 < PR_KINDS) prBuild(&m, k/2, k & 1); else prBuildHung(&m, k/2, k & 1); int bad_ = IDirect3DDevice9_CreateVertexBuffer(d, m.nv*sizeof(V), D3DUSAGE_WRITEONLY, 0, D3DPOOL_MANAGED, &g->v, 0) || IDirect3DDevice9_CreateIndexBuffer(d, m.nt*6, D3DUSAGE_WRITEONLY, D3DFMT_INDEX16, D3DPOOL_MANAGED, &g->i, 0);
-        if (!bad_ && !(bad_ = IDirect3DVertexBuffer9_Lock(g->v, 0, 0, &p, 0) != 0)) { memcpy(p, v, m.nv*sizeof(V)); IDirect3DVertexBuffer9_Unlock(g->v); } if (!bad_ && !(bad_ = IDirect3DIndexBuffer9_Lock(g->i, 0, 0, &p, 0) != 0)) { memcpy(p, ix, m.nt*6); IDirect3DIndexBuffer9_Unlock(g->i); }
-        g->nv = m.nv; g->nt = m.nt; g->solid = m.solid; if (bad_) { pr.error = 1; Log("PROPS off: buffers"); } return 0; }
+    for (int k = 0; k < 2*PR_DRAPE; k++) { PrGpu *g = &pr.g[k/2][k&1]; if (g->v && g->i) continue; PrMesh m = { prV, prI, prN, 0, 0, 0 }; if (k/2 < PR_KINDS) prBuild(&m, k/2, k & 1); else prBuildHung(&m, k/2, k & 1); prFill(d, g, &m); return 0; }
     return 1;
 }
 static void prReport(void) {
     if (frameNo % 600) return; const int *W = pr.why[0];
     Log("PROPS frame=%d active=%d drawn=%d tris=%d put=%d checks=%d faces=%d nohost=%d us=%d ambient_milli=%d", frameNo, pr.count, pr.drawn, pr.tris, pr.put, pr.evals, pr.nf, pr.nohost, pr.us, (int)(pr.spread*1000));
-    Log("PROPS why ok=%d nodata=%d floor=%d step=%d wall=%d open=%d door=%d narrow=%d volume=%d corner=%d rare=%d", W[0], W[1], W[2], W[3], W[4], W[5], W[6], W[7], W[8], W[9], W[10]); W = pr.why[1];
+    Log("PROPS why ok=%d nodata=%d floor=%d step=%d wall=%d open=%d door=%d narrow=%d volume=%d corner=%d rare=%d climb=%d", W[0], W[1], W[2], W[3], W[4], W[5], W[6], W[7], W[8], W[9], W[10], W[PR_CLIMB]); W = pr.why[1];
     Log("HANGING active=%d drawn=%d calls=%d night_milli=%d ok=%d nodata=%d low=%d wall=%d open=%d door=%d window=%d volume=%d", pr.hung, pr.hungDrawn, pr.calls, (int)(pr.night*1000), W[PR_OK], W[PR_NODATA], W[PR_FLOOR], W[PR_WALL], W[PR_OPEN], W[PR_DOORWAY], W[PR_GLAZED], W[PR_VOLUME]);
     Log("PROPS shadows=%d batches=%d missed=%d", pr.nsh/12, pr.shCalls, pr.shLost); pr.shCalls = pr.shLost = 0;
     pr.nohost = pr.us = 0; pr.spread = 0;
@@ -144,7 +148,7 @@ static void prDraw(Dev *d, D3DPRIMITIVETYPE t) {
     for (int i = 0; i < 24; i++) { float q = amb[i] - pr.amb[i]; if (pr.ambient && ab(q) > pr.spread) pr.spread = ab(q); pr.amb[i] += pr.ambient ? q*.05f : q; } pr.ambient = 1;
     { float n = frameNo - ltF < 60 ? 1 - ltDay : 1; pr.night += ((n < 0 ? 0 : n) - pr.night)*.03f; }      /* тот же признак ночи, что у фонарей игры: нет солнца — ночь или помещение */
     if (pr.shF > 0 && pr.nsh) pr.shLost++; pr.nsh = 0; pr.shF = -9999;
-    if (pr.f) prStep(); pr.drawn = pr.tris = pr.calls = pr.hung = pr.hungDrawn = 0; if (!pr.count) goto done; if (!prReady(d)) goto done;
+    if (pr.f) prStep(d); if (pr.error) goto done; pr.drawn = pr.tris = pr.calls = pr.hung = pr.hungDrawn = 0; if (!pr.count) goto done; if (!prReady(d)) goto done;
     float P[16], oldW[12], c0[4], glow[4] = { .5f + 1.4f*pr.night }, tone[4], one[4] = { 1, 1, 1, 1 }; UINT o0, st0, freq = 0; DWORD cull = 0, addr[4], cut[3]; static const D3DRENDERSTATETYPE cutK[3] = { D3DRS_ALPHATESTENABLE, D3DRS_ALPHAREF, D3DRS_ALPHAFUNC }; static const DWORD cutN[3] = { 1, 90, D3DCMP_GREATEREQUAL }; IDirect3DVertexBuffer9 *vb = 0; IDirect3DIndexBuffer9 *ib = 0; IDirect3DVertexDeclaration9 *dc = 0; IDirect3DVertexShader9 *vs = 0; IDirect3DPixelShader9 *own = 0; IDirect3DBaseTexture9 *tx[2] = {0};
     HRESULT r = IDirect3DDevice9_GetVertexShaderConstantF(d, 0, P, 4); r |= IDirect3DDevice9_GetVertexShaderConstantF(d, 8, oldW, 3); r |= IDirect3DDevice9_GetPixelShaderConstantF(d, 128, tone, 1); r |= IDirect3DDevice9_GetPixelShaderConstantF(d, 0, c0, 1); r |= d->lpVtbl->GetPixelShader(d, &own); r |= IDirect3DDevice9_GetStreamSourceFreq(d, 0, &freq); r |= IDirect3DDevice9_GetRenderState(d, D3DRS_CULLMODE, &cull); for (int i = 0; i < 3; i++) r |= IDirect3DDevice9_GetRenderState(d, cutK[i], &cut[i]);
     for (int i = 0; i < 4; i++) r |= IDirect3DDevice9_GetSamplerState(d, i/2, i & 1 ? D3DSAMP_ADDRESSV : D3DSAMP_ADDRESSU, &addr[i]);
@@ -154,11 +158,11 @@ static void prDraw(Dev *d, D3DPRIMITIVETYPE t) {
     busy = 1; r = IDirect3DDevice9_SetVertexDeclaration(d, bd); r |= IDirect3DDevice9_SetVertexShader(d, pr.vs); r |= IDirect3DDevice9_SetRenderState(d, D3DRS_CULLMODE, D3DCULL_NONE); r |= IDirect3DDevice9_SetPixelShaderConstantF(d, 24, pr.amb, 6); r |= IDirect3DDevice9_SetPixelShaderConstantF(d, 128, one, 1);
     for (int i = 0; i < 4; i++) r |= IDirect3DDevice9_SetSamplerState(d, i/2, i & 1 ? D3DSAMP_ADDRESSV : D3DSAMP_ADDRESSU, D3DTADDRESS_WRAP);
     for (int i = 0; i < PR_ACTIVE; i++) { PrItem *q = &prItem[i]; if (!q->used) continue; int kind = q->spot.kind, hung = kind >= PR_KINDS; float x = q->spot.p[0] - cam[0], y = q->spot.p[1] - cam[1], z = q->spot.p[2] - cam[2], p[16], w[12]; q->dist = sq(x*x + y*y + z*z);
-        q->fade += q->dead ? -1/60.f : 1/60.f; if (q->fade > 1) q->fade = 1; if (q->fade <= 0 || q->dist > PR_FAR + 4) { q->used = 0; pr.count--; continue; } pr.hung += hung;
+        q->fade += q->dead ? -1/60.f : 1/60.f; if (q->fade > 1) q->fade = 1; if (q->fade <= 0 || q->dist > PR_FAR + 4) { q->used = 0; DROP(q->own.v); DROP(q->own.i); q->own.v = 0; q->own.i = 0; pr.count--; continue; } pr.hung += hung;
         float g = (PR_FAR - q->dist)*(1/6.f); if (g > q->fade) g = q->fade; if (r || g <= 0) continue; g = g*g*(3 - 2*g);
-        PrSpot at = q->spot; float mid, R; if (hung) { float in = (1 - g)*(prHung[kind - PR_KINDS].o + .05f); at.p[0] -= q->slot.n[0]*in; at.p[1] -= q->slot.n[1]*in; mid = (prHung[kind - PR_KINDS].up - prHung[kind - PR_KINDS].down)*.5f; R = 1.75f; } else { mid = prSize[kind].h*.5f; R = .7f; at.p[2] -= (1 - g)*(2*mid + .08f); }      /* уличное уходит в землю, висящее в стену */
+        PrSpot at = q->spot; float mid, R; if (hung) { float in = (1 - g)*(prHung[kind - PR_KINDS].o + .05f); at.p[0] -= q->slot.n[0]*in; at.p[1] -= q->slot.n[1]*in; mid = (prHung[kind - PR_KINDS].up - prHung[kind - PR_KINDS].down)*.5f; R = 1.8f; } else { mid = prSize[kind].h*.5f; R = .7f; at.p[2] -= (1 - g)*(2*mid + .08f); }      /* уличное уходит в землю, висящее в стену */
         prMatrix(P, W, s2, &at, p, w); float X = p[3] + p[2]*mid, Y = p[7] + p[6]*mid, Q = p[15] + p[14]*mid; if (Q < -R || ab(X) > Q + R*(1 + sq(p[0]*p[0] + p[1]*p[1] + p[2]*p[2])) || ab(Y) > Q + R*(1 + sq(p[4]*p[4] + p[5]*p[5] + p[6]*p[6]))) continue;
-        q->close = q->dist < PR_LOD + (q->close ? 1.f : 0); const PrGpu *m = &pr.g[kind][!q->close]; int need = (m->solid > 0) + (m->nt > m->solid); if (pr.calls + need > PR_CALLS - 1) continue;      /* один вызов оставлен теням */
+        q->close = q->dist < PR_LOD + (q->close ? 1.f : 0); const PrGpu *m = kind < PR_DRAPE ? &pr.g[kind][!q->close] : &q->own; int need = (m->solid > 0) + (m->nt > m->solid); if (pr.calls + need > PR_CALLS - 1) continue;      /* один вызов оставлен теням */
         r = IDirect3DDevice9_SetVertexShaderConstantF(d, 0, p, 4); r |= IDirect3DDevice9_SetVertexShaderConstantF(d, 8, w, 3); r |= IDirect3DDevice9_SetStreamSource(d, 0, m->v, 0, sizeof(V)); r |= IDirect3DDevice9_SetIndices(d, m->i);
         for (int k = 0; !r && k < 2; k++) { int from = k ? m->solid : 0, n = k ? m->nt - m->solid : m->solid, lit = k && kind == PR_LANTERN, leaf = kind >= PR_IVY; const BYTE *c = prMat[kind] + 2*k; if (!n) continue; r = IDirect3DDevice9_SetTexture(d, 0, (void *)pr.t[c[0]]); r |= IDirect3DDevice9_SetTexture(d, 1, (void *)pr.t[c[1]]);
             for (int j = 0; leaf && j < 3; j++) r |= IDirect3DDevice9_SetRenderState(d, cutK[j], cutN[j]);

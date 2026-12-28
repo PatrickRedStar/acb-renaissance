@@ -117,10 +117,11 @@ int main(void) {
     /* выключатели независимы */
     env[0] = 0; for (int i = 0; i < 1500; i++) frame(); CHECK(pr.drawn >= 4 && !pr.hungDrawn && D.shades == 1); prRelease();
     env[0] = "0"; env[1] = 0; for (int i = 0; i < 1500; i++) frame(); CHECK(pr.hungDrawn >= 1 && pr.hungDrawn == pr.drawn && !D.shades); prRelease(); CHECK(refs() == r0); env[0] = 0;
-    for (int i = 0; i < 1500; i++) frame();
+    for (int i = 0; i < 4000; i++) frame();
     printf("mock street: %d active, %d drawn (%d hanging), %d triangles, %d draw calls, %d shadow batch\n", pr.count, pr.drawn, pr.hungDrawn, pr.tris, D.draws + D.shades, D.shades);
     CHECK(pr.count >= 4 && pr.drawn >= 4 && !pr.error && pr.drawn <= PR_ACTIVE && D.draws + D.shades <= PR_CALLS && D.shades == 1 && pr.calls == D.draws + D.shades && pr.tris <= PR_ACTIVE*PR_MAXT);
     PrItem keep[PR_ACTIVE]; memcpy(keep, prItem, sizeof keep); int n = pr.count;
+    { int put = pr.put; for (int i = 0; i < 1500; i++) frame(); CHECK(pr.put == put && pr.count == n); }      /* стоим: ничего не появляется и не пропадает */
     /* камера ходит: места те же самые */
     for (int i = 0; i < 2000; i++) { D.s.pc[12][1] = WY + 20 + 12*sinf(i*.01f); D.s.pc[12][0] = WX + 6 + 3*sinf(i*.017f); frame(); }
     for (int i = 0; i < PR_ACTIVE; i++) if (keep[i].used) { int hit = 0; for (int j = 0; j < PR_ACTIVE; j++) hit |= prItem[j].used && !memcmp(&prItem[j].spot, &keep[i].spot, sizeof(PrSpot)); CHECK(hit); }
@@ -133,7 +134,7 @@ int main(void) {
     /* второй проход и камень без цвета вершин */
     mainPass = 0; frame(); CHECK(!D.draws); mainPass = 1; coloured = 0; frame(); CHECK(D.draws && pr.drawn); coloured = 1;
     /* уход далеко: всё снято, возвращение: те же места */
-    D.s.pc[12][0] = WX + 400; for (int i = 0; i < 5; i++) frame(); CHECK(!pr.count && !D.draws); D.s.pc[12][0] = WX + 6; D.s.pc[12][1] = WY + 20; for (int i = 0; i < 2500; i++) frame();
+    D.s.pc[12][0] = WX + 400; for (int i = 0; i < 5; i++) frame(); CHECK(!pr.count && !D.draws); D.s.pc[12][0] = WX + 6; D.s.pc[12][1] = WY + 20; for (int i = 0; i < 4000; i++) frame();
     for (int i = 0; i < PR_ACTIVE; i++) if (keep[i].used) { int hit = 0; for (int j = 0; j < PR_ACTIVE; j++) hit |= prItem[j].used && fabsf(prItem[j].spot.p[0] - keep[i].spot.p[0]) + fabsf(prItem[j].spot.p[1] - keep[i].spot.p[1]) < .004f && prItem[j].spot.kind == keep[i].spot.kind; CHECK(hit); }
     /* отказ каждого по очереди изменяющего вызова */
     int calls; D.fail = 0; frame(); calls = D.calls; CHECK(calls > 90); for (int k = 1; k <= calls; k++) { bind(1); State a = D.s; D.fail = k; frame(); CHECK(pr.error); D.fail = 0; pr.error = 0; D.s = a; frame(); CHECK(pr.drawn && !pr.error); }

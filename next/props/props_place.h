@@ -5,7 +5,7 @@
 #define PR_PITCH .95f
 #define PR_BLOCK 8.f
 enum { PR_FGROUND = 1, PR_FDOOR = 2 };
-enum { PR_OK, PR_NODATA, PR_FLOOR, PR_STEP, PR_WALL, PR_OPEN, PR_DOORWAY, PR_NARROW, PR_VOLUME, PR_CORNER, PR_RARE, PR_GLAZED, PR_REASONS };
+enum { PR_OK, PR_NODATA, PR_FLOOR, PR_STEP, PR_WALL, PR_OPEN, PR_DOORWAY, PR_NARROW, PR_VOLUME, PR_CORNER, PR_RARE, PR_GLAZED, PR_CLIMB, PR_REASONS };
 typedef struct { float p[9], n[3]; int flag; } PrFace;      /* n смотрит из стены наружу */
 typedef struct { float x[3], n[3], top, bottom; unsigned h, b; int k; } PrSlot;      /* точка на стене, нормаль, высоты треугольника; h — место, b — весь квадрат, k — номер в нём */
 typedef struct { float p[3], c, s, g[2]; int kind; } PrSpot;      /* g: наклон земли под предметом по x и y */
