@@ -129,6 +129,29 @@ int main(void) {
         smooth(0); smooth(1);
         cases++;
     }
+    /* Bare wall below a high window: some whole metres hang a box there, clear of every edge; its earth is no level top. */
+    for(int ledge=0;ledge<2;ledge++) {
+        int hung=0;
+        reset(1,0); pane(-.5f,.5f,4,5.4f,0); glazed(); solid(-3,3,0,7,-.02f);
+        if(ledge) solid(-1,1,3.3f,3.4f,.05f);
+        for(int k=0;k<16;k++) {
+            find();
+            if(win->hung) {
+                HwOut o; unsigned plants,q=emit(1,1,1,&o,&plants);
+                hung++;
+                assert(plants>40 && win->top<-.25f && win->top>-1.2f);
+                for(unsigned f=0;f<q;f++) {
+                    HwVertex *v=out+4*f;
+                    float z=v->p[2]*o.step,x0=1e9f,x1=-1e9f;
+                    for(int i=0;i<4;i++) { float x=v[i].p[0]*o.step; if(x<x0) x0=x; if(x>x1) x1=x; }
+                    assert(z>4 || x1-x0<.15f || v->normal[2]<127+.7f*127);
+                }
+            }
+            for(unsigned i=0;i<in.count;i++) in.v[i].p[0]+=1;
+        }
+        assert(ledge?!hung:hung>4 && hung<16);
+    }
+    cases++;
     /* The plain atlas: two lights behind a stone mullion get one pair of board shutters. */
     reset(1,0); in.skin=1;
     for(int i=0;i<2;i++) quad(-.6f+.75f*i,-.15f+.75f*i,2,3.2f,0,HW_M(1405),HW_M(180),HW_M(1545),HW_M(370));

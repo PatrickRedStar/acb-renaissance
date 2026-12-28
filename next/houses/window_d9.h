@@ -365,8 +365,8 @@ static void hwReport(void) {
     const HwWhy *y=&hw.why;
     Log("HOUSE fit error=%d span=%d pooled=%d changed=%d meshes=%d windows=%d leaves=%d",
         hw.error,hw.span,hw.pooled,hw.changed,hw.meshes,hw.windows,hw.leaves);
-    Log("HOUSE why glass=%d slanted=%d ragged=%d size=%d crowded=%d part=%d arch=%d group=%d twin=%d barred=%d noleaf=%d noseat=%d boxes=%d",
-        y->glass,y->slanted,y->ragged,y->size,y->crowded,y->part,y->arch,y->group,y->twin,y->barred,y->noleaf,y->noseat,y->boxes);
+    Log("HOUSE why glass=%d slanted=%d ragged=%d size=%d crowded=%d part=%d arch=%d group=%d twin=%d barred=%d noleaf=%d noseat=%d boxes=%d hung=%d",
+        y->glass,y->slanted,y->ragged,y->size,y->crowded,y->part,y->arch,y->group,y->twin,y->barred,y->noleaf,y->noseat,y->boxes,y->hung);
 }
 /* Call after a successful game draw, with its state still bound. */
 static void hwDraw(Dev *d,INT b,UINT mi,UINT nv,UINT s,UINT n) {

@@ -8,19 +8,20 @@
    share one vertex buffer, so walls, frames and grilles can be measured. */
 #ifndef HOUSE_WINDOW_H
 #define HOUSE_WINDOW_H
-#define HW_WINDOWS 16
+#define HW_WINDOWS 24
 #define HW_VERTS 12288
 #define HW_FACES 8192
 #define HW_CELLS 160             /* glass triangles before merging */
-#define HW_NEAR 1024
+#define HW_NEAR 1536
 #define HW_UNIT 3.81481368e-6f   /* c4.x of the game's vertex shader */
-#define HW_LEAF .024f            /* projection from the supporting surface, metres */
+#define HW_LEAF .020f            /* projection from the supporting surface, metres */
 #define HW_FRAME .16f            /* unevenness allowed under a shutter, which hangs over the side of the frame */
 #define HW_STEP .018f            /* a horizontal edge this high is a hold; the game has some of 2 cm */
 #define HW_OUT .13f              /* the free end of an open shutter stands out by this at most */
 #define HW_EDGE .05f             /* front of a real sill left free by a flower box */
 #define HW_BOX .14f              /* deepest flower box */
 #define HW_BOX_MIN .055f
+#define HW_CLEAR 12              /* rows of bare wall, .30 m, on every side of a box that hangs */
 #define HW_DEEP .35f             /* deepest accepted window recess */
 #define HW_FRONT 1.f             /* anything up to here in front of the wall blocks */
 
@@ -108,12 +109,13 @@ typedef struct {
     int winding,tangent,binormal,open,barred,skin;
     float hinge[2],leaf[2],lo[2],hi[2];     /* 0 left, 1 right; leaf 0 = none; hi: height of the hinge */
     float foot,head,sn[2],cs[2];            /* lower and upper end of the shutters, how far each is open */
-    unsigned seed;                          /* flower box on a real sill: 0 none */
+    unsigned seed;                          /* flower box: 0 none */
+    int hung;                               /* on brackets under the window, not on a sill */
     float top,back,depth,reach;             /* its seat, the wall behind, its size, the most plants may stand out */
     HwTone tone[3];                         /* leaves, box */
 } HwWindow;
 typedef struct {
-    unsigned glass,slanted,ragged,size,crowded,part,arch,group,twin,barred,noleaf,noseat,boxes;
+    unsigned glass,slanted,ragged,size,crowded,part,arch,group,twin,barred,noleaf,noseat,boxes,hung;
 } HwWhy;
 typedef struct { short p[4]; SwU8 normal[4],tangent[4]; short uv[2]; SwU8 light[4],color[4]; } HwVertex;
 typedef char HwCheck[sizeof(HwVertex)==28 && sizeof(HwSource)==40 && HW_VERTS<65536 ? 1 : -1];
@@ -289,6 +291,11 @@ static unsigned hwWindows(const HwMesh *m,float scale,const float *up,const HwGl
     }
     return count;
 }
+/* Cells of the height map around one window. */
+#define HW_G .025f
+#define HW_MX 240
+#define HW_MY 240
+#define HW_LOW 56                /* rows below the glass */
 /* Triangles around one window in its own axes: x right, y up, h out. */
 typedef struct { float p[3][3],area; unsigned face; int bar; } HwTri;
 typedef struct { HwTri t[HW_NEAR]; unsigned n; } HwNear;
@@ -304,7 +311,7 @@ static int hwGather(const HwMesh *in,float scale,const HwWindow *w,HwNear *s) {
             t.p[j][0]=hwDot(d,w->r); t.p[j][1]=hwDot(d,w->u); t.p[j][2]=hwDot(d,w->n);
             for(int k=0;k<3;k++) { if(t.p[j][k]<lo[k]) lo[k]=t.p[j][k]; if(t.p[j][k]>hi[k]) hi[k]=t.p[j][k]; }
         }
-        if(hi[0]<-w->w-.5f || lo[0]>w->w+.5f || hi[1]<-.4f || lo[1]>w->h+.4f ||
+        if(hi[0]<-w->w-.5f || lo[0]>w->w+.5f || hi[1]<-HW_LOW*HW_G || lo[1]>w->h+.4f ||
            hi[2]<-.04f || lo[2]>HW_FRONT) continue;
         t.area=(t.p[1][0]-t.p[0][0])*(t.p[2][1]-t.p[0][1])-(t.p[1][1]-t.p[0][1])*(t.p[2][0]-t.p[0][0]);
         if(ab(t.area)<1e-6f) continue;
@@ -346,10 +353,6 @@ static int hwGrow(float *lo,float *hi,float h,float flat) {
     return 1;
 }
 /* Heights of everything in front of the glass plane around one window. */
-#define HW_G .025f
-#define HW_MX 240
-#define HW_MY 200
-#define HW_LOW 16                /* rows below the glass */
 typedef struct { float h[HW_MY][HW_MX]; SwU8 bar[HW_MY][HW_MX]; } HwMap;
 static void hwMap(const HwNear *s,HwMap *m) {
     for(int r=0;r<HW_MY;r++) for(int c=0;c<HW_MX;c++) { m->h[r][c]=-1; m->bar[r][c]=0; }
@@ -374,6 +377,55 @@ static void hwMap(const HwNear *s,HwMap *m) {
         }
     }
 }
+/* How the picture runs on a face: u and v per metre along x and y. */
+static void hwRuns(const HwMesh *in,const HwTri *t,float *o) {
+    const SwU16 *ix=in->ix+3*t->face;
+    float x1=t->p[1][0]-t->p[0][0],y1=t->p[1][1]-t->p[0][1],x2=t->p[2][0]-t->p[0][0],y2=t->p[2][1]-t->p[0][1];
+    for(int k=0;k<2;k++) {
+        float a=in->v[ix[1]].uv[k]-in->v[ix[0]].uv[k],b=in->v[ix[2]].uv[k]-in->v[ix[0]].uv[k];
+        o[k]=(a*y2-b*y1)/t->area; o[2+k]=(b*x1-a*x2)/t->area;
+    }
+}
+/* A flower box on brackets, on bare wall under the window: no horizontal edge, so no
+   hold, within HW_CLEAR cells of it, one plain picture behind it, no relief or coat of
+   arms, and above the heads in the street. */
+static int hwHang(const HwMesh *in,const HwNear *s,const HwMap *m,const HwGlass *g,unsigned n,HwWindow *w) {
+    float a=w->w*.4f<.55f?w->w*.4f:.55f,x=hwDot(w->o,w->r),d=hwDot(w->o,w->n),up=hwDot(w->o,w->u),hi=0,h=0;
+    int half=swFloor(a/HW_G)+1,wide=half+HW_CLEAR,run=0,r=HW_LOW-1;
+    if(wide>=HW_MX/2) return 0;
+    for(;r>=0 && run<2*HW_CLEAR+6;r--) {
+        float lo=1e9f,most=-1;
+        int bad=0;
+        for(int c=HW_MX/2-wide;c<=HW_MX/2+wide;c++) {
+            float z=m->h[r][c];
+            bad|=z<=-1 || m->bar[r][c] || ab(z-m->h[r+1][c])>=HW_STEP || ab(z-m->h[r+2][c])>=HW_STEP;
+            if(c<HW_MX/2-half || c>HW_MX/2+half) continue;
+            if(z<lo) lo=z;
+            if(z>most) most=z;
+        }
+        if(bad || most-lo>.03f) { run=0; continue; }
+        hi=run++ && hi>most?hi:most;
+    }
+    if(run<2*HW_CLEAR+6) return 0;
+    w->top=(r+1+HW_CLEAR-HW_LOW)*HW_G;
+    if(up+w->top<1.9f) return 0;
+    for(unsigned i=0;i<n;i++) if(hwDot(g[i].n,w->n)>.99f && ab(g[i].d-d)<.5f && g[i].x0<x+a+.3f && g[i].x1>x-a-.3f &&
+        g[i].y0<up+w->top+.45f && g[i].y1>up+w->top-.3f && g[i].y1<=up+.01f) return 0;
+    int mid=hwTop(s,0,w->top+.05f,&h);
+    if(mid<0 || w->top<-.7f) return 0;
+    float plain[4],here[4],size=0;
+    hwRuns(in,s->t+mid,plain);
+    for(int k=0;k<4;k++) size+=ab(plain[k]);
+    for(int j=-3;j<=5;j++) for(int i=-6;i<=6;i++) {
+        int t=hwTop(s,(a+.1f)*i/6,w->top+.07f*j,&h);
+        if(t<0) return 0;
+        hwRuns(in,s->t+t,here);
+        for(int k=0;k<4;k++) if(ab(here[k]-plain[k])>.1f*size) return 0;
+    }
+    w->back=hi+.003f; w->depth=.12f; w->reach=w->depth+.05f; w->hung=1;
+    hwTone(in,(int)s->t[mid].face,w->tone+2);
+    return 1;
+}
 /* Largest rectangle beside the glass that crosses no horizontal edge: shorter
    or narrower rather than none. Rows and columns are cells of the map. */
 typedef struct { int start,cols,low,high; } HwPatch;
@@ -384,6 +436,11 @@ static int hwPatch(const HwMap *m,const HwWindow *w,int side,float room,HwPatch 
     if(least>.35f) least=.35f;
     int bottom=HW_LOW+1,top=HW_LOW+swFloor(w->h/HW_G)-1,need=swFloor(.45f*w->h/HW_G);
     if(top>HW_MY-5) return 0;
+    /* A stone bar in the opening level with the head of the leaves: end below it, or they hide its ends from the side. */
+    for(int r=top;r>top-7 && r>bottom;r--) {
+        int c=HW_MX/2+swFloor(w->w*.25f/HW_G),d=HW_MX-c;
+        if(!m->bar[r][c] && !m->bar[r][d] && m->h[r][c]-m->h[r-1][c]>=.04f && m->h[r][d]-m->h[r-1][d]>=.04f) { top=r-3; break; }
+    }
     /* A stone transom is a hold up to its ends in the frame: hang the leaf outside the frame. */
     int transom=0,rim=HW_MX/2+(side?1:-1)*swFloor(w->w*.4f/HW_G);
     for(int r=bottom+4;r<=top-6;r++) transom|=m->h[r][rim]>=.04f && !m->bar[r][rim] && m->h[r][rim]-m->h[r+2][rim]>=.04f && m->h[r][HW_MX/2+(rim-HW_MX/2)/2]>=.04f;
@@ -583,6 +640,7 @@ static int hwGrown(const HwMesh *in,float scale,HwWindow *w,HwNear *s) {
     }
     return arch+more;
 }
+#define HW_HANG 3                /* of 4 windows with room for a hanging box */
 /* done, nd: windows of this house fitted before. place: world position of the glass, decides about flowers for good.
    Returns whether anything can be built. */
 static int hwFit(const HwMesh *in,float scale,HwWindow *w,const HwGlass *g,unsigned n,const HwWindow *done,unsigned nd,const float *place,HwWhy *why) {
@@ -606,15 +664,21 @@ static int hwFit(const HwMesh *in,float scale,HwWindow *w,const HwGlass *g,unsig
     /* Whole metres: the coarse copy of a house gets the same answer. */
     unsigned h=2166136261u;
     for(int k=0;k<3;k++) h=hwMix(h^(unsigned)swFloor(place[k]+.37f)*16777619u);
+    static HwMap map;
+    hwMap(&s,&map);
     if(w->open && w->h>=.5f) {
-        static HwMap map;
-        hwMap(&s,&map);
         if(!hwLeaves(in,&s,&map,w,room,h)) { w->leaf[0]=w->leaf[1]=0; why->noleaf++; }
     }
     if(!w->barred && w->w>.5f) {
         if(!hwSeat(in,&s,w)) why->noseat++;
         else if(h>>19&7) { w->seed=h|1; why->boxes++; }
     }
+    int beside=0;
+    for(unsigned i=0;i<nd;i++) if(done[i].hung) {
+        float q[3]={w->o[0]-done[i].o[0],w->o[1]-done[i].o[1],w->o[2]-done[i].o[2]};
+        beside|=hwDot(q,q)<2.5f;
+    }
+    if(!w->seed && w->w>.5f && !beside && (h>>22&3)<HW_HANG && hwHang(in,&s,&map,g,n,w)) { w->seed=h|1; why->boxes++; why->hung++; }
     return w->leaf[0]>0 || w->seed;
 }
 
@@ -713,7 +777,7 @@ static void hwSlats(HwOut *o,const HwPart *m,float x0,float x1,float y0,float y1
     }
 #undef V3
 }
-#define HW_QUADS 100             /* most per window without slats: 92 shutters, 8 box */
+#define HW_QUADS 121             /* most per window without slats: 92 shutters, 29 box */
 #define HW_SLATS 124             /* more for a window with slats */
 #define HW_PLANTS 120            /* and for plants, in a draw of their own */
 /* k: 0 nothing, 1 full size, near: the same for slats. Leaves unfold from the
@@ -726,7 +790,7 @@ static void hwEmit(HwOut *o,const HwWindow *w,float k,float near_) {
         HwPart m={w,w->tone+side,w->hinge[side],0,w->hi[side],k,1,k,sign*w->sn[side],w->cs[side]};
         const float *A=skin->a,*B=skin->b;
         const int rows=skin->rows;
-        float x[4],y[8],back=w->hi[side],front=w->hi[side]+HW_LEAF,field=front-.014f;
+        float x[4],y[8],back=w->hi[side],front=w->hi[side]+HW_LEAF,field=front-.010f;
         for(int i=0;i<4;i++) x[i]=w->hinge[side]+sign*w->leaf[side]*(A[i]-A[0])/(A[3]-A[0]);
         for(int i=0;i<=rows;i++) y[i]=w->foot+tall*(B[i]-B[0])/(B[rows]-B[0]);
         for(int i=0;i<3;i++) {
@@ -735,8 +799,8 @@ static void hwEmit(HwOut *o,const HwWindow *w,float k,float near_) {
                 int stile=i!=1;
                 if(stile && j) continue;
                 float uv[4]={HW_U(A[l]),HW_V(B[stile?rows:j+1]),HW_U(A[r]),HW_V(B[stile?0:j])};
-                if(!stile && j&1) hwSlats(o,&m,x[l],x[r],y[j],y[j+1],field,uv,skin->louvre?.012f*near_:0);
-                else hwBox(o,&m,x[l],x[r],y[stile?0:j],y[stile?rows:j+1],back,front,uv,stile?15:12);
+                if(!stile && j&1) hwSlats(o,&m,x[l],x[r],y[j],y[j+1],field,uv,skin->louvre?.009f*near_:0);
+                else hwBox(o,&m,x[l],x[r],y[stile?0:j],y[stile?rows:j+1],stile || !j || j==rows-1?back:field,front,uv,stile?15:12);
             }
         }
         /* The wall side of the open leaf, then two pins on the frame with straps. */
@@ -756,31 +820,45 @@ static void hwEmit(HwOut *o,const HwWindow *w,float k,float near_) {
         const float *board=skin->board;
         HwPart m={w,w->tone+2,0,w->top,w->back,1,k,k,0,1};
         float a=w->w*.4f<.55f?w->w*.4f:.55f,y=w->top+.002f;
-        hwBox(o,&m,-a,a,y,y+.065f,w->back,w->back+w->depth-.006f,board,3);
-        hwBox(o,&m,-a-.008f,a+.008f,y+.069f,y+.14f,w->back,w->back+w->depth,board,15);
+        hwBox(o,&m,-a,a,y,y+.065f,w->back,w->back+w->depth-.006f,board,w->hung?7:3);
+        hwBox(o,&m,-a-.008f,a+.008f,y+.069f,y+.14f,w->back,w->back+w->depth,board,3);
+        /* Earth rises steeply to the wall behind the plants: no level top that reads as a hold. */
+        HwTone dark=*m.tone;
+        dark.light*=.35f; m.tone=&dark;
+        float rise=1.15f*(w->depth-.01f),l=1/sq(rise*rise+(w->depth-.01f)*(w->depth-.01f));
+        hwQuad(o,&m,(const float[3]){-a,y+.03f,w->back+w->depth-.01f},(const float[3]){2*a,0,0},(const float[3]){0,rise,.01f-w->depth},
+               (const float[3]){0,(w->depth-.01f)*l,rise*l},board[0],board[1],board[2],board[3]);
+        m.tone=w->tone+2;
+        /* Two narrow brackets: a plate on the wall and an arm. */
+        if(w->hung) for(int i=0;i<2;i++) {
+            float x=(i?.6f:-.6f)*a;
+            hwBox(o,&m,x-.018f,x+.018f,y-.12f,y-.001f,w->back,w->back+.02f,skin->iron,15);
+            hwBox(o,&m,x-.014f,x+.014f,y-.03f,y-.001f,w->back+.02f,w->back+w->depth*.8f,skin->iron,7);
+        }
     }
 }
 static float hwRand(unsigned *s) { *s=hwMix(*s+0x9e3779b9u); return (*s>>8)*(1.f/16777216); }
 /* Leaves and blossoms of plain cloth, coloured by vertices. Two-sided. */
 static void hwPlant(HwOut *o,const HwWindow *w,float k) {
     if(!(k>0) || !w->seed) return;
-    static const unsigned bloom[3]={0xffd83018u,0xffe06a80u,0xfff0d8b0u};
+    static const unsigned bloom[6]={0xffd83018u,0xffd83018u,0xffe06a80u,0xfff0d8b0u,0xff8a5ac0u,0xffe8b020u};
     unsigned s=w->seed;
     HwTone tone=w->tone[2];
     float a=w->w*.4f<.55f?w->w*.4f:.55f,top=w->top+.13f;
-    unsigned petal=bloom[s>>11&1?0:s>>12&1?1:2];
+    unsigned petal=bloom[(s>>11&255)%6];
+    const int kind=hwMix(s^0x5bd1e995u)&7,herb=!kind,lush=kind>5;      /* one in eight trailing herbs without blossom, two with large leaves */
     HwPart m={w,&tone,0,w->top,w->back,1,k,k,0,1};
     for(int i=0;i<60;i++) {
         /* 40 leaves, every third hanging over the front, then 10 blossoms of two
            crossed petals. */
         static float x,y,h;
-        int flower=i>=40,second=flower && i&1,hang=!flower && i%3==0;
+        int flower=!herb && i>=40,second=flower && i&1,hang=!flower && i%(herb?2:3)==0;
         if(!second) {
             x=(a-.05f)*(2*hwRand(&s)-1); h=w->back+.02f+(w->depth-.03f)*hwRand(&s);
             y=top+(flower?.07f+.1f*hwRand(&s):.09f*hwRand(&s)-.03f);
         }
         if(hang) { h=w->back+w->depth-.004f; y=w->top+.15f; }
-        float c=1-2*hwRand(&s),out=hwRand(&s),len=flower?.06f:.10f+.05f*hwRand(&s),wide=flower?.032f:.045f+.02f*hwRand(&s);
+        float c=1-2*hwRand(&s),out=hwRand(&s),len=flower?.06f:(.10f+.05f*hwRand(&s))*(lush?1.3f:1),wide=flower?.032f:.045f+.02f*hwRand(&s);
         /* Leaves rise and bend towards the street, petals face it. */
         float t[3]={c,flower?(second?-c:1-ab(c)):1.1f-ab(c)*.7f-.9f*out*out,flower?.1f:.9f*out},b[3],n[3];
         if(hang) { t[0]=.8f*c; t[1]=-.9f; t[2]=.2f; }
@@ -792,7 +870,7 @@ static void hwPlant(HwOut *o,const HwWindow *w,float k) {
         unsigned col=petal;
         if(!flower) {
             float q=.5f+.5f*hwRand(&s);
-            col=0xff000000u|(unsigned)(0x86*q)<<16|(unsigned)(0xa8*q)<<8|(unsigned)(0x48*q);
+            col=0xff000000u|(unsigned)((herb?0x90:0x86)*q)<<16|(unsigned)((herb?0x9c:0xa8)*q)<<8|(unsigned)((herb?0x78:0x48)*q);
         }
         memcpy(tone.color,&col,4);
         /* A rhombus from its lower point: long diagonal t, short one b. */
