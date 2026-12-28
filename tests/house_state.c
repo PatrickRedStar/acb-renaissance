@@ -38,8 +38,13 @@ static void Log(const char *f,...) { reported+=strstr(f,"HOUSE error")!=0; count
 static DWORD HdKey(void *p) { (void)p; return texKey; }
 typedef int D3DRENDERSTATETYPE;
 enum { D3DRS_ZENABLE,D3DRS_ZWRITEENABLE,D3DRS_ZFUNC,D3DRS_ALPHABLENDENABLE,D3DRS_ALPHATESTENABLE,D3DRS_COLORWRITEENABLE,D3DRS_STENCILENABLE,
-    D3DRS_STENCILFUNC,D3DRS_STENCILZFAIL,D3DRS_STENCILPASS,D3DRS_SRCBLEND,D3DRS_DESTBLEND };
-#define IDirect3DDevice9_GetRenderState(d,s,o) ((void)(d),*(o)=(DWORD)(s),0)
+    D3DRS_STENCILFUNC,D3DRS_STENCILZFAIL,D3DRS_STENCILPASS,D3DRS_SRCBLEND,D3DRS_DESTBLEND,
+    D3DRS_STENCILFAIL,D3DRS_TWOSIDEDSTENCILMODE,D3DRS_COUNT };
+enum { D3DBLEND_ONE=2,D3DBLEND_BLENDFACTOR=14,D3DBLEND_INVBLENDFACTOR=15 };
+enum { D3DSTENCILOP_KEEP=1 };
+static DWORD state[D3DRS_COUNT];
+#define IDirect3DDevice9_GetRenderState(d,s,o) ((void)(d),*(o)=state[s],0)
+#define IDirect3DDevice9_SetRenderState(d,s,x) ((void)(d),state[s]=(x),0)
 static DWORD psHash(void *p) { (void)p; return 1; }
 static DWORD samples(void *p) { (void)p; return stage; }
 static DWORD GetEnvironmentVariableA(const char *k,char *v,UINT n) {
@@ -47,7 +52,7 @@ static DWORD GetEnvironmentVariableA(const char *k,char *v,UINT n) {
 static int swPass(Dev *d,SwOld *o) {
     (void)d; assert(sw.kind==0 && sw.mode==1 && sw.stats[0].details==~0u);
     const float w[12]={1,0,0,placeX,0,1,0,0,0,0,1,0},e[4]={0,eyeY,3,1};
-    memcpy(o->id.world,w,sizeof w); memcpy(o->eye,e,sizeof e); o->scale=1; return pass; }
+    memcpy(o->id.world,w,sizeof w); memcpy(o->eye,e,sizeof e); o->scale=1; return pass && !state[D3DRS_ALPHABLENDENABLE] && !state[D3DRS_STENCILENABLE]; }
 static int swVS(Dev *d,SwOld *o) { (void)d; o->colored=1; o->program=layered?3:1; return 1; }
 static void drop(int *r) { assert(*r>0); --*r; }
 static void swDrop(SwOld *o) { if(o->decl) drop(&o->decl->refs); if(o->vb[0]) drop(&o->vb[0]->refs); if(o->ib) drop(&o->ib->refs); }
@@ -93,13 +98,14 @@ static int layout(D3DVERTEXELEMENT9 *e,UINT *n) {
 #define IDirect3DDevice9_SetIndices(d,x) ((d)->ib=(x),0)
 #define IDirect3DDevice9_SetStreamSource(d,i,x,a,s) ((d)->vb=(x),(d)->ofs=(a),(d)->stride=(s),0)
 static int planted;
+static DWORD faded;
 static HRESULT base(Dev *d,int t,INT b,UINT mi,UINT nv,UINT s,UINT n) {
     assert(t==4 && !b && d->stride==28 && nv==2*n);
     assert((mi+nv)*28<=d->vb->size && (s+n*3)*2<=d->ib->size);
     const unsigned short *ix=d->ib->data;
     for(UINT i=0;i<n*3;i++) assert(ix[s+i]>=mi && ix[s+i]<mi+nv);
     if(mi) { planted++; assert(d->tone[0]==1 && d->tone[3]==1); return 0; }
-    assert(!s && d->tone[0]==.5f);
+    assert(!s && d->tone[0]==.5f && state[D3DRS_ALPHABLENDENABLE]==faded && state[D3DRS_STENCILENABLE]==faded);
     draws++; lastFaces=n; return failDraw?E_FAIL:0; }
 #include "../next/houses/window_d9.h"
 static Object decl,ps,tex,nor; static Buffer vb,ib;
@@ -148,6 +154,15 @@ int main(void) {
     int u=uploads,r=reads; for(int i=0;i<64;i++) frame(1);
     assert(uploads==u && reads-r>=3 && reads-r<=5);         /* cached, checked every 16 frames */
     assert(dev.tone[0]==.5f);
+    /* A fading house keeps its shutters, drawn with the blending of the game; any other blending does not. */
+    int before=draws;
+    DWORD fade[D3DRS_COUNT]={0},plain[D3DRS_COUNT]={0};
+    fade[D3DRS_ALPHABLENDENABLE]=fade[D3DRS_STENCILENABLE]=1; fade[D3DRS_SRCBLEND]=D3DBLEND_BLENDFACTOR; fade[D3DRS_DESTBLEND]=D3DBLEND_INVBLENDFACTOR;
+    fade[D3DRS_STENCILFAIL]=fade[D3DRS_STENCILZFAIL]=fade[D3DRS_STENCILPASS]=D3DSTENCILOP_KEEP;
+    memcpy(state,fade,sizeof state); faded=1; frame(1); assert(draws==before+1 && !memcmp(state,fade,sizeof state));
+    fade[D3DRS_SRCBLEND]=D3DBLEND_ONE; memcpy(state,fade,sizeof state); frame(1); assert(draws==before+1);
+    fade[D3DRS_SRCBLEND]=D3DBLEND_BLENDFACTOR; fade[D3DRS_STENCILPASS]=3; memcpy(state,fade,sizeof state); frame(1); assert(draws==before+1);
+    memcpy(state,plain,sizeof state); faded=0;
     eyeY=-34; frame(1); assert(uploads==u+1 && lastFaces<=2*HW_QUADS); int n=draws;
     eyeY=-41; frame(1); assert(draws==n);                   /* faded out completely */
     eyeY=-3; frame(1); assert(draws==n+1);
