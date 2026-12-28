@@ -9,7 +9,7 @@ static DWORD GetEnvironmentVariableA(const char *n, char *o, DWORD z) { CHECK(!s
 #include "grade_state.h"
 static float skS(float a, float b, float x) { x = (x - a)/(b - a); if (x < 0) x = 0; if (x > 1) x = 1; return x*x*(3 - 2*x); }
 static int indoors;
-static float settle(int seen, float hour) { skF[0] = seen; if (!indoors) smF = frameNo; skTod[0] = hour/24; float a = gdForce(); for (int i = 0; i < 600; i++) { frameNo++; if (!indoors) smF = frameNo; float b = gdForce(); CHECK(b - a < .021f && a - b < .021f && b >= 0 && b <= GD_K); CHECK(gdForce() == b); a = b; } return a; }
+static float settle(int seen, float hour) { skF[0] = seen; if (!indoors) smF = frameNo; skTod[0] = hour/24; float a = gdForce(); for (int i = 0; i < 900; i++) { frameNo++; if (!indoors) smF = frameNo; float b = gdForce(); CHECK(b - a < .009f && a - b < .009f && b >= 0 && b <= GD_K); CHECK(gdForce() == b); a = b; } return a; }
 int main(int argc, char **argv) {
     CHECK(argc == 2); mode = argv[1]; int on = strcmp(mode, "0") != 0;
     CHECK(settle(-99, 12) == 0);

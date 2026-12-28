@@ -18,7 +18,7 @@ static float gdForce(void) {   /* once per frame, eased so a new hour or a doorw
     if (on < 0) { char v[4]; DWORD n = GetEnvironmentVariableA("ACB_GRADE", v, sizeof v); on = !(n == 1 && v[0] == '0'); Log("GRADE on=%d", on); }
     if (!on) return 0;
     if (fr != frameNo) {
-        fr = frameNo; s += (GD_K*gdDay(skF[0], frameNo - smF, skTod[0]) - s)*.03f; if (s < .001f) s = 0;
+        fr = frameNo; s += (GD_K*gdDay(skF[0], frameNo - smF, skTod[0]) - s)*.012f; if (s < .001f) s = 0;
         if (!told && s > .5f*GD_K) { told = 1; Log("GRADE draw=1 frame=%d hour=%d permille=%d", frameNo, (int)(skTod[0]*24), (int)(s*1000)); }
     }
     return s;

@@ -8,14 +8,14 @@ from pathlib import Path
 import re, shutil, struct, subprocess
 HERE=Path(__file__).resolve().parent
 
-# v is sqrt(linear Y). In order: warmer shade and sun, calmer orange and green (low blue
+# v is sqrt(linear Y). In order: slightly cool shade and warm sun, calmer orange and green (low blue
 # against green, so red cloth is left alone), a lift that favours shade, grows in dark frames
 # like an eye getting used to them and stops where the strongest channel has no headroom,
 # then a light golden haze with distance.
-SHADERS={'GrPs':('grade',[(' r *= y/max(dot(r, LW), 1e-10);',''' float v = sqrt(y), e = G.w*(1 - saturate(z*.001 - 1.5));
-    r *= lerp(1, lerp(float3(1.03, 1, .9), float3(1.05, 1, .78), t), e); r += (y - r)*(e*.3*saturate(1.5 - 3*r.z/max(r.y, 1e-5))); r *= y/max(dot(r, LW), 1e-10);
-    v += e*(.3 + saturate(8 - 7*tex2Dlod(Im, float4(.5, .5, 0, 0)).w))*v*(1 - v)*(1 - v)*saturate(3 - 3*max(r.x, max(r.y, r.z))); v = v*v/max(y, 1e-10); r *= v; x *= v; y *= v;
-    v = e*.25*z/(z + 600); r = lerp(r, float3(.61, .48, .36), v); y = lerp(y, .5, v);''')]),
+SHADERS={'GrPs':('grade',[(' r *= y/max(dot(r, LW), 1e-10);',''' float v = sqrt(y), a = saturate(z*.001 - 1.5), e = G.w*(1 - a);
+    r *= lerp(1, lerp(float3(.98, 1, 1.02), float3(1.03, 1, .88), t), e); r += (y - r)*(e*.35*saturate(1.8 - 3*r.z/max(r.y, 1e-5))); r *= y/max(dot(r, LW), 1e-10);
+    v += e*(.08 + .6*saturate(8 - 7*tex2Dlod(Im, float4(.5, .5, 0, 0)).w))*v*saturate(1.7 - 1.7*v)*saturate(2 - 2*max(r.x, max(r.y, r.z))); v = v*v/max(y, 1e-10); r *= v; x *= v; y *= v;
+    v = G.w*lerp(.25*z/(z + 600), .2, a); r = lerp(r, float3(.61, .48, .36), v); y = lerp(y, .5, v);''')]),
     'GrMb':('grmb',[('max(o.w, step(.99, r))','lerp(o.w, 1 + s.w, r)*max(step(.5, o.w), step(.99, r))')])}
 EDITS={'blades.c':[('#include "ao.h"\n','#include "grade_state.h"\n#include "ao.h"\n')],
     'grade.h':[('z ? GRSKY : 0 }','z ? GRSKY : 0, gdForce() }')],

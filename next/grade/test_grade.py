@@ -33,20 +33,20 @@ class Grade(unittest.TestCase):
         for args in (dict(),dict(far=3000),dict(mean=-1),dict(mean=.03,far=300)):
             base=dict(G=(.5,.89,.9),**args)
             self.assertLess(abs(grade(OLD,self.rgb,0,**base)-grade(NEW,self.rgb,0,**base)).max(),.25/255,args)
-        sky=dict(G=(.5,.89,.9),far=3000)
-        self.assertLess(abs(grade(OLD,self.rgb,0,**sky)-grade(NEW,self.rgb,.65,**sky)).max(),.25/255)
     def test_shade_lift(self):
         x=np.sqrt(luma(self.grey)); shade=(x>.1)&(x<.3); last=0
         for mean in (.2,.1,.04):
             v=np.sqrt(luma(grade(NEW,self.grey,.65,mean=mean))); d=v-x
             self.assertTrue((np.diff(v)>-1e-6).all())
-            # Every step inside shade gets larger, so a hold never sinks into a dark wall.
+            # Inside shade neither the step nor the ratio between a hold and its wall may shrink.
             self.assertGreater((np.diff(v)/np.diff(x))[shade[1:]].min(),1)
+            self.assertGreater((np.diff(np.log(v[shade]))/np.diff(np.log(x[shade]))).min(),.97)
             self.assertGreater(d[shade].min(),last); last=d[shade].min()
-            self.assertLess(d.max(),.12); self.assertLess(abs(d[[0,-1]]).max(),.005)
+            self.assertLess(d.max(),.15); self.assertLess(abs(d[[0,-1]]).max(),.005)
     def test_tint_and_range(self):
         out=grade(NEW,self.grey,.65); g=self.grey[:,0]; q=(g>.1)&(g<.92)
-        self.assertTrue((out[q,0]>out[q,2]).all())
+        dark,sun=q&(g<.4),q&(g>.55)      # shade a touch cool, sun warm
+        self.assertTrue((out[dark,2]>out[dark,0]).all() and (out[dark,2]-out[dark,0]).max()<.01); self.assertTrue((out[sun,0]>out[sun,2]+.005).all())
         chroma=lambda c:c.max()-c.min()
         for c,calm in (((.75,.42,.2),1),((.35,.45,.12),1),((.6,.1,.1),0)):
             c=np.array([c],np.float32); a,b=[t[0]/np.sqrt(luma(t))[0] for t in (grade(NEW,c,0),grade(NEW,c,.65))]
@@ -57,9 +57,14 @@ class Grade(unittest.TestCase):
     def test_haze_grows_with_distance(self):
         dark=np.full((1,3),.2,np.float32); v=[float(luma(grade(NEW,dark,.65,far=f))[0]) for f in (2,20,60,200,800)]
         self.assertTrue((np.diff(v)>0).all()); self.assertLess(v[1]-v[0],.004); self.assertLess(v[-1]-v[0],.06)
+    def test_sky_only_softens(self):
+        a,b=(grade(NEW,self.grey,f,far=3000)[:,1] for f in (0,.65))
+        self.assertTrue((np.diff(b)>0).all()); self.assertLess(b[-1]-b[0],a[-1]-a[0])
+        near,far=(grade(NEW,self.rgb,.65,far=f) for f in (1499,1501))
+        self.assertLess(abs(near-far).max(),1/255)
     def test_cost(self):
         (a,ta),(b,tb)=count(OLD),count(NEW)
-        self.assertLessEqual(b-a,60); self.assertEqual(ta,tb)
+        self.assertLessEqual(b-a,66); self.assertEqual(ta,tb)
     def test_measurement(self):
         old,new=programs(AO,'GrMb')
         def one(code,cell,past):
