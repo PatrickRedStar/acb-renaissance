@@ -25,7 +25,6 @@ typedef struct {
     DWORD key;
     float amplitude,distance;
     SwU8 map[SW_SIDE*SW_SIDE];
-    int mapOK;
     float scale;
 } SwSlot;
 static struct {
@@ -41,6 +40,9 @@ static struct {
     int doorSteps;
     int tilt,lit[2],eaves;
     unsigned seenKeys, drawnKeys, litKeys;
+    unsigned badMaps;
+    DWORD stagedKey;
+    SwU8 stagedMap[SW_SIDE*SW_SIDE];
     unsigned drawn, attempted;
 } sw;
 typedef struct {
@@ -82,7 +84,7 @@ static void swPace(int k,int event,float weight) {
 static void swFreeSlot(SwSlot *c) {
     if(c->vb) IDirect3DVertexBuffer9_Release(c->vb);
     if(c->ib) IDirect3DIndexBuffer9_Release(c->ib);
-    c->vb=0; c->ib=0; c->done=0; c->input.count=0; c->mapOK=0;
+    c->vb=0; c->ib=0; c->done=0; c->input.count=0;
 }
 static void swRelease(void) {
     swTimeClose();
@@ -210,19 +212,38 @@ static int swVS(Dev *d, SwOld *o) {
     }
     sw.error=1; return 0;
 }
-static int swMapRead(SwSlot *c,IDirect3DTexture9 *tex) {
-    if(c->mapOK) return 1;
+/* Read into staging before evicting or fading an existing placement.
+   One candidate can be promoted over several frames. Keep the CPU copy
+   by immutable material key, never a borrowed D3D texture pointer. */
+static int swMapRead(IDirect3DTexture9 *tex) {
     D3DSURFACE_DESC desc; D3DLOCKED_RECT r;
-    if(!tex || IDirect3DTexture9_GetLevelDesc(tex,2,&desc) ||
-       desc.Format!=D3DFMT_L8 || desc.Pool!=D3DPOOL_MANAGED ||
-       desc.Width!=SW_SIDE || desc.Height!=SW_SIDE ||
-       IDirect3DTexture9_LockRect(tex,2,&r,0,D3DLOCK_READONLY)) return 0;
+    if(!tex || IDirect3DTexture9_GetLevelDesc(tex,2,&desc)) return 1;
+    if(desc.Format!=D3DFMT_L8 || desc.Pool!=D3DPOOL_MANAGED) return 2;
+    if(desc.Width!=SW_SIDE || desc.Height!=SW_SIDE) return 3;
+    if(IDirect3DTexture9_LockRect(tex,2,&r,0,D3DLOCK_READONLY)) return 4;
     int valid=r.pBits && r.Pitch>=SW_SIDE && r.Pitch<=65536;
     if(valid) for(int j=0;j<SW_SIDE;j++)
-        memcpy(c->map+j*SW_SIDE,(BYTE*)r.pBits+j*r.Pitch,SW_SIDE);
-    if(IDirect3DTexture9_UnlockRect(tex,2) || !valid) return 0;
-    swPrepareMap(c->key,c->map);
-    c->mapOK=1; return 1;
+        memcpy(sw.stagedMap+j*SW_SIDE,(BYTE*)r.pBits+j*r.Pitch,SW_SIDE);
+    if(IDirect3DTexture9_UnlockRect(tex,2)) return 6;
+    return valid?0:5;
+}
+static const SwU8 *swHeight(DWORD key,IDirect3DTexture9 *tex) {
+    if(sw.stagedKey==key) return sw.stagedMap;
+    for(int i=0;i<SW_SLOTS;i++) {
+        SwSlot *s=sw.slot+i;
+        if(s->input.count && s->key==key) return s->map;
+    }
+    sw.stagedKey=0;
+    int reason=swMapRead(tex);
+    if(reason) {
+        sw.badMaps|=1u<<sw.kind;
+        sw.stats[sw.kind].invalid++;
+        Log("STONE code=14 frame=%d a=%d b=%d key=%08x",frameNo,sw.kind,reason,key);
+        return 0;
+    }
+    swPrepareMap(key,sw.stagedMap);
+    sw.stagedKey=key;
+    return sw.stagedMap;
 }
 static int swSpan(UINT ofs,UINT stride,UINT size,UINT start,UINT num,UINT *at) {
     if(!stride || ofs>size || start>(size-ofs)/stride) return 0;
@@ -324,7 +345,7 @@ static int swEqualInput(const SwInput *a,const SwInput *b) {
     for(unsigned j=0;j<a->faces*3;j++) if(a->ix[j]!=b->ix[j]) return 0;
     return 1;
 }
-static SwSlot *swFind(const SwInput *in,const SwOld *o,DWORD key,float *weight,int probe) {
+static SwSlot *swFind(const SwInput *in,const SwOld *o,DWORD key,float *weight,int probe,IDirect3DTexture9 *tex) {
     SwStat *z=sw.stats+sw.kind;
     const SwMaterial *m=swMat+sw.kind;
     SwSlot *c=0,*vacant=0;
@@ -354,6 +375,10 @@ static SwSlot *swFind(const SwInput *in,const SwOld *o,DWORD key,float *weight,i
     *weight=swEase((m->outer-dist)/m->ramp);
     if(*weight<=0) { z->distant++; return 0; }
     if(sw.mode==1) { z->pending++; return 0; }
+    /* A weak challenger cannot pass swConfirm. Do not fetch it. */
+    if(probe==SW_SCAN && !swCanChallenge(*weight)) { z->budget++; return 0; }
+    const SwU8 *height=c?c->map:swHeight(key,tex);
+    if(!height) return 0;
     if(probe==SW_SCAN){
         swConfirm(&sw.budget,&o->id,*weight);
         z->budget++; return 0;
@@ -361,6 +386,7 @@ static SwSlot *swFind(const SwInput *in,const SwOld *o,DWORD key,float *weight,i
     if(!c) {
         if(!vacant) { swLog(8,SW_SLOTS,0); return 0; }
         c=vacant; swFreeSlot(c);
+        if(height!=c->map) memcpy(c->map,height,sizeof(c->map));
         swForgetBuild(&sw.builds,(int)(c-sw.slot));
         c->scale=o->scale; c->key=key;
         c->amplitude=m->height;
@@ -451,7 +477,7 @@ static int swDraw(Dev *d,IDirect3DTexture9 *tex,INT b,UINT mi,UINT nv,UINT s,UIN
     float weight=0; int done=0;
     int k=0;
     while(k<SW_KINDS && swMat[k].key!=key) k++;
-    if(k==SW_KINDS || (!sw.doors && swMat[k].form==SW_DOOR) ||
+    if(k==SW_KINDS || (sw.badMaps&(1u<<k)) || (!sw.doors && swMat[k].form==SW_DOOR) ||
        (!sw.trim && (swMat[k].form==SW_TRIM || swMat[k].form==SW_ORNAMENT ||
                      swMat[k].form==SW_CASTLE || swMat[k].form==SW_CORNICE))) return 0;
     sw.kind=k;
@@ -466,7 +492,7 @@ static int swDraw(Dev *d,IDirect3DTexture9 *tex,INT b,UINT mi,UINT nv,UINT s,UIN
     if(probe<0) { z->budget++; goto end; }
     if(!swVS(d,&o)) { z->shader++; swLog(5,sw.error,0); goto end; }
     if(!swSource(d,&o,b,mi,nv,s,faces,&input)) { z->source++; swLog(9,(int)o.stride[0],(int)o.stride[1]); goto end; }
-    SwSlot *c=swFind(&input,&o,key,&weight,probe);
+    SwSlot *c=swFind(&input,&o,key,&weight,probe,tex);
     if(!c) goto end;
     if(!swAdmit(&sw.budget,&o.id,probe,(int)(c-sw.slot),weight)) { z->budget++; goto end; }
     swPace(k,SW_ADMITTED,0);
@@ -474,7 +500,6 @@ static int swDraw(Dev *d,IDirect3DTexture9 *tex,INT b,UINT mi,UINT nv,UINT s,UIN
        (sw.budget.promoted==1 || !(sw.budget.promoted%128)))
         Log("RELIEF priority=%x frame=%d scans=%d promoted=%d",key,frameNo,
             sw.budget.scans,sw.budget.promoted);
-    if(!swMapRead(c,tex)) { z->invalid++; swLog(14,0,0); sw.error=1; goto end; }
     if(!swBuild(d,c)) { z->pending++; goto end; }
     float meshGain=swEase((frameNo-c->start)/18.f),placeGain=swGain(&sw.budget,probe);
     weight*=meshGain<placeGain?meshGain:placeGain;

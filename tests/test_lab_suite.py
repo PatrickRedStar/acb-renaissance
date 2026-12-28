@@ -5,6 +5,19 @@ from pathlib import Path
 import tempfile
 import lab_suite as suite
 from test_lab import MAPS, PROGRAMS
+import pack_guard
+
+class HostVisibility(unittest.TestCase):
+    def test_nested_worker_cannot_certify_idle(self):
+        with patch.object(Path,'read_text',return_value='codex\n'), patch.object(
+                pack_guard.subprocess,'run') as check:
+            self.assertFalse(suite.idle())
+            check.assert_not_called()
+        with patch.object(Path,'read_text',return_value='systemd\n'), patch.object(
+                pack_guard.subprocess,'run') as check:
+            for status in (0,1,2):
+                check.return_value.returncode=status
+                self.assertEqual(suite.idle(),status==1)
 
 REPORT="""DEPTH frame=0 raised=0 lower=104000 cut_mm=10
 SLOPE frame=1 changed=0
@@ -18,7 +31,26 @@ WALL frames=80 mesh=35 parallax=15 warmup=30 restored=80
 PASS
 """
 
+ISOLATE='ISOLATE bad=5df42f6c good=c28cbda0 reason=3 rejected=2 reports=1 resumed=2 raised=24527 reinit=1'
+RTRIM=REPORT.replace('cut_mm=10','cut_mm=1').replace('cut_um=10000','cut_um=1000').replace(
+    'LOCAL frame',ISOLATE+'\nLOCAL frame')
+
+
 class TestLab(unittest.TestCase):
+    def test_map_isolation(self):
+        self.assertEqual(suite.interpret('rtrim',RTRIM)['map_isolation'],
+                         dict(rejected=2,reports=1,resumed=2,raised=24527,reinit=True))
+        self.assertNotIn('map_isolation',suite.interpret('rtrimc',REPORT))
+        for bad in ('',ISOLATE+'\n'+ISOLATE,ISOLATE.replace('5df42f6c','c28cbda0'),
+                    ISOLATE.replace('good=c28cbda0','good=5df42f6c'),ISOLATE.replace('reason=3','reason=2'),
+                    ISOLATE.replace('rejected=2','rejected=1'),ISOLATE.replace('reports=1','reports=2'),
+                    ISOLATE.replace('resumed=2','resumed=1'),ISOLATE.replace('raised=24527','raised=24526'),
+                    ISOLATE.replace('reinit=1','reinit=0')):
+            with self.assertRaises(ValueError): suite.interpret('rtrim',RTRIM.replace(ISOLATE,bad))
+        for token,value in (('lower=79473','lower=0'),('cut_mm=1','cut_mm=2'),
+                            ('changed=50000','changed=0'),('raised=24527','raised=9999')):
+            with self.assertRaises(ValueError): suite.interpret('rtrim',RTRIM.replace(token,value))
+
     def test_panels(self):
         for name in ('door','door2'):
             data='PANEL old=43000 stepped=22000 repeat=22000\n'+REPORT
@@ -58,9 +90,10 @@ class TestLab(unittest.TestCase):
             self.assertIn(name+'.exe',suite.FILES)
             self.assertIn('gfx_hd/w_'+key+'.tex',suite.FILES)
             self.assertEqual(dict(PROGRAMS)[name+'.exe'],['-D'+name.upper()+'_TEST=1'])
-            self.assertEqual(suite.interpret(name,REPORT)['wall_mesh'],35)
+            data=RTRIM if name=='rtrim' else REPORT
+            self.assertEqual(suite.interpret(name,data)['wall_mesh'],35)
             with self.assertRaises(ValueError):
-                suite.interpret(name,REPORT.replace('DEPTH frame=78 raised=24527','DEPTH frame=78 raised=0'))
+                suite.interpret(name,data.replace('DEPTH frame=78 raised=24527','DEPTH frame=78 raised=0'))
     def test_surface(self):
         self.assertEqual(suite.interpret('stone',REPORT)['wall_mesh'],35)
         for x in ('REJECT EQUAL','SUMMARY','DEPTH frame=78','WALL','PASS','rejected=2','mesh=35'):

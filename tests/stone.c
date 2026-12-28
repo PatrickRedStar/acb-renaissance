@@ -543,6 +543,13 @@ int main(void) {
     shaders();
     RS(ZENABLE,D3DZB_TRUE); RS(ZWRITEENABLE,TRUE); RS(ZFUNC,D3DCMP_LESSEQUAL);
     RS(ALPHATESTENABLE,FALSE); RS(ALPHABLENDENABLE,FALSE); RS(CULLMODE,D3DCULL_CCW);
+#ifdef RTRIM_TEST
+    extern int stone_bad_height(IDirect3DDevice9 *,IDirect3DTexture9 *,int,UINT);
+    IDirect3DTexture9 *bad=NULL;
+    int rejected=0,resumed=0,raised=0;
+    /* Managed L8, but mip 2 is 128x128 instead of the required 256x256. */
+    OK(IDirect3DDevice9_CreateTexture(d,512,512,10,0,D3DFMT_L8,D3DPOOL_MANAGED,&bad,NULL));
+#endif
     int drawn=0, fallback=0;
     for (frame=0;frame<=80;frame++) {
         MSG msg;
@@ -558,8 +565,21 @@ int main(void) {
             HRESULT result=E_FAIL;
             if (frame==79) RS(ZFUNC,D3DCMP_EQUAL);
             if (frame==80) RS(ALPHABLENDENABLE,TRUE);
+#ifdef RTRIM_TEST
+            if(frame==77 || frame==78) {
+                REQUIRE(stone_bad_height(d,bad,frame,NV));
+                restored();
+                rejected++;
+            }
+#endif
             int hit=stone_test(d,height,frame,NV,&result);
             restored();
+#ifdef RTRIM_TEST
+            if(frame==77 || frame==78) {
+                REQUIRE(hit==1);
+                resumed++;
+            }
+#endif
             REQUIRE(hit==0 || hit==1);
             if(measure) REQUIRE(hit==(frame==77));
             if (frame>=79) {
@@ -580,11 +600,23 @@ int main(void) {
             ps=save;
             OK(IDirect3DDevice9_SetPixelShader(d,ps));
         } else if (inspect) readback(frame ? "adapter+depth" : "baseline+depth");
-        if(frame==0 || frame==78) slice_test();
+        if(frame==0 || frame==78) {
+#ifdef RTRIM_TEST
+            raised=slice_test();
+#else
+            slice_test();
+#endif
+        }
         OK(IDirect3DDevice9_Present(d,NULL,NULL,NULL,NULL));
     }
     fprintf(out,"SUMMARY frames=80 drawn=%d fallback=%d rejected=2 restored=80\n",drawn,fallback);
     REQUIRE(drawn>0);
+#ifdef RTRIM_TEST
+    IDirect3DTexture9_Release(bad);
+    REQUIRE(rejected==2 && resumed==2 && raised>10000);
+    fprintf(out,"ISOLATE bad=5df42f6c good=c28cbda0 reason=3 rejected=%d reports=1 resumed=%d raised=%d reinit=1\n",
+            rejected,resumed,raised);
+#endif
 #if defined(ROOF_TEST)
     check_rim();
 #endif

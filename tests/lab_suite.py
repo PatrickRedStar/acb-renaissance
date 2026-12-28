@@ -2,12 +2,15 @@
 import argparse, hashlib, json, os, re, struct, subprocess, sys
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1]
+sys.path.insert(0,str(ROOT/'tools'))
+from pack_guard import idle
 FIXTURES=('stone','roof','basestone','marble','eaves','door','trim2','trim1','door2','ornament',
           'castle','wooddoor','rdoor','cornice','cornicec','deco','decoc','fronton','frontonc','rtrim','rtrimc','atmos','paving','dressing')
 SOURCES=('tests/stone.c','tests/dressing_gpu.c','tests/paving_gpu.c','tests/test_paving.py','tests/adapter.c','tests/bridge.c','tests/atmos.c',
          'tests/run.sh','tests/launch.sh','tests/test_lab.py','tests/lab_suite.py','tests/test_basis.py','tests/profiles.c','tests/test_lineage.py',
          'tests/panels.c','tests/profile_grid.h','tests/cornice.c','tests/front_angles.c',
-         'tools/next.py','tools/build.py','tools/baseline.py','stable/release.json','stable/gfx_hd.tsv')
+         'tools/next.py','tools/build.py','tools/baseline.py','tools/pack_guard.py',
+         'stable/release.json','stable/gfx_hd.tsv')
 FILES=tuple(n+'.exe' for n in FIXTURES)+('wide.ps','soft.ps','test.ps','test.vs','gfx_lab.dll','run.sh','launch.sh',
     '3ca97557.vs','4d76bef0.vs','6ee815b7.vs','90aab900.ps','gfx_hd/grit.tex')+tuple(
     'gfx_hd/w_'+key+'.tex' for key in ('0ee03349','fc1f7b74','8cf6cf8c','4ca101b6','a9ad9535','f1349b86',
@@ -85,6 +88,17 @@ def interpret(name,text):
     require(0<low<=104000 and high==0 and 0<=mid<=low and 0<cut<40000,
             'Invalid depth from local height map for '+name)
     rim={'local_depth':dict(low=low,mid=mid,high=high,cut_um=cut)}
+    if name=='rtrim':
+        require(sum(x.startswith('ISOLATE ') for x in rows)==1,'Expected one map isolation result')
+        rejected,reports,resumed,raised,reinit=numbers(
+            r'^ISOLATE bad=5df42f6c good=c28cbda0 reason=3 rejected=(\d+) reports=(\d+) '
+            r'resumed=(\d+) raised=(\d+) reinit=(\d+)$')
+        pixels,lower=numbers(r'^DEPTH frame=78 raised=(\d+) lower=(\d+) cut_mm=1$')
+        require((rejected,reports,resumed,reinit)==(2,1,2,1) and draw>=resumed and
+                10000<raised==pixels and lower>500 and pixels+lower==104000,
+                'Height failure affected the healthy mesh')
+        rim['map_isolation']=dict(rejected=rejected,reports=reports,resumed=resumed,
+                                  raised=raised,reinit=bool(reinit))
     if name in ('door','door2'):
         old,stepped,repeat=numbers(r'^PANEL old=(\d+) stepped=(\d+) repeat=(\d+)$')
         require(104000>old>stepped>10000 and stepped==repeat,'Invalid door depth result')
@@ -94,10 +108,6 @@ def interpret(name,text):
         require(0<pixels<=240*24,'Invalid projected eaves silhouette')
         rim['rim_pixels']=pixels
     return {**rim,'adapter_draws':draw,'wall_mesh':mesh,'parallax':parallax,'warmup':warmup,'tilt_pixels':slope}
-
-def idle():
-    return subprocess.run(['pgrep','-ix',r'ACBSP\.exe|ACRSP\.exe|test\.exe|probe\.exe|strandtest\.exe'],
-                          stdout=subprocess.DEVNULL).returncode==1
 
 def check_chunks(lab,name):
     p=lab/'acbw-mesh.bin'

@@ -54,5 +54,6 @@ python3 -BS tests/test_stream_archive.py
 python3 -B tests/test_architecture_extra.py
 python3 -B tests/test_paving.py
 python3 -B tests/test_activation.py
+python3 -B tests/test_map_isolation.py
 python3 -B tests/test_lab_suite.py
 echo 'CPU suite OK'

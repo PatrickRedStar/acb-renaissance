@@ -1,8 +1,81 @@
 from pathlib import Path
 import sys,unittest
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'tools'))
-from activation import report
+from activation import report, PROFILE_KEYS
 class Activation(unittest.TestCase):
+    def test_profile_order_matches_dll(self):
+        import re
+        h=(Path(__file__).resolve().parents[1]/'next/surfaces/stone_budget.h').read_text()
+        table=h.split('static const SwMaterial swMat[]=',1)[1].split('};',1)[0]
+        self.assertEqual(tuple(re.findall(r'\{0x[0-9a-f]{8}u,0x([0-9a-f]{8})u,',table)),PROFILE_KEYS)
+    def test_height_failure_is_local_and_other_mesh_draws(self):
+        r=report(['STONE code=0 frame=1 a=2 b=34300\n',
+                  'STONE code=14 frame=10 a=16 b=4 key=C28CBDA0\n',
+                  'RELIEF draw=ee03349 faces=28 out=64512 color=0\n'])
+        self.assertEqual((r['bad_rows'],r['errors'],r['mode']),(0,[],2))
+        self.assertEqual(r['height_failures'],{'c28cbda0':dict(
+            profile=16,material='RMA_A_Trim_02A',frame=10,reason_code=4,reason='lock')})
+        self.assertTrue(r['materials']['0ee03349']['submitted'])
+        self.assertNotIn('OldStone',r['missing_evidence'])
+        self.assertIn('RMA_A_Trim_02A',r['missing_evidence'])
+
+    def test_height_failure_reason_codes_and_key_order(self):
+        # Colour keys in swMat order. Include profile zero and a leading zero.
+        keys=('fc1f7b74','0ee03349','8cf6cf8c','4ca101b6','a9ad9535','f1349b86',
+              '9f798707','8e294ee9','0567e7f1','b1ac1478','3d35fdda','56fe7441',
+              '8737c7d1','99ec77c0','0c66edee','5df42f6c','c28cbda0')
+        reasons=('desc_or_null','format_or_pool','size','lock','pitch_or_pointer','unlock')
+        rows=[f'STONE code=14 frame={n} a={n} b={1+n%6} key={key}\n'
+              for n,key in enumerate(keys)]
+        r=report(rows)
+        self.assertEqual((r['errors'],r['bad_rows']),([],0))
+        self.assertEqual(set(r['height_failures']),set(keys))
+        for n,key in enumerate(keys):
+            event=r['height_failures'][key]
+            self.assertEqual((event['profile'],event['reason']),(n,reasons[n%6]))
+
+    def test_height_legacy_and_reset(self):
+        legacy='STONE code=14 frame=77 a=0 b=0\n'
+        r=report([legacy,'STONE code=11 frame=79 a=50 b=0\n'])
+        self.assertEqual(r['errors'],[14,11])
+        self.assertNotIn('height_failures',r)
+        rows=[legacy,'module gfx_roma01.dll: init\n',
+              'RELIEF draw=fc1f7b74 faces=216 out=54000 color=0\n',
+              'STONE code=14 frame=88 a=0 b=1 key=fc1f7b74\n',
+              'STONE code=14 frame=99 a=0 b=6 key=fc1f7b74\n']
+        r=report(rows)
+        self.assertTrue(r['materials']['fc1f7b74']['submitted'])
+        self.assertEqual(r['height_failures']['fc1f7b74']['frame'],88)
+        self.assertEqual(r['errors'],[])
+        self.assertNotIn('height_failures',report(rows+['модуль gfx_y9.dll: init\n']))
+
+    def test_height_reject_corruption_without_global_or_local_fault(self):
+        fields=['frame=1 a=1 b=1 key=fc1f7b74',     # index disagrees
+                'frame=1 a=1 b=1 key=37b3f468',     # normal, not colour
+                'frame=1 a=1 b=1 key=ee03349',      # missing leading digit
+                'frame=1 a=1 b=1 key=00ee03349',
+                'frame=1 a=1 b=1 key=0ee0334x',
+                'frame=1 a=1 b=1 key=01234567',
+                'frame=1 a=1 b=1 key=',
+                'frame=1 a=1 b=1',
+                'frame=1 a=0 b=1',
+                'frame=1 a=0 b=0 key=fc1f7b74',
+                'frame=1 a=1 b=7 key=0ee03349',
+                'frame=1 a=-1 b=1 key=c28cbda0',
+                'frame=1 a=17 b=1 key=c28cbda0',
+                'frame=1 a=0_1 b=1 key=0ee03349',
+                'frame=-1 a=1 b=1 key=0ee03349',
+                'frame=2147483648 a=1 b=1 key=0ee03349',
+                'frame=1 a=1 b=1 key=0ee03349 key=0ee03349',
+                'frame=1 a=1 b=1 key=0ee03349 code=13',
+                'frame=1 a=0 b=0 key',
+                'frame=1 a=0']
+        rows=['STONE code=14 '+x+'\n' for x in fields]
+        r=report(rows+['STONE code=14 frame=1 a=1 b=1 key=0ee03349'])
+        self.assertEqual((r['bad_rows'],r['errors']),(len(fields),[]))
+        self.assertNotIn('height_failures',r)
+        self.assertFalse(r['materials'])
+
     def test_skip_recovery(self):
         r=report(['PAVE skip=3 gate=3 frame=10\n','PAVE skip=3 gate=4 frame=70\n',
                   'PAVE skip=3 gate=4 frame=71\n','PAVE skip=3 gate=-1 frame=77\n',

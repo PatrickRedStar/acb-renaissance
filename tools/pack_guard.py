@@ -12,10 +12,15 @@ COMMANDS = {'stream':'../tests/stream_lab.py', 'gaps':'../tests/gap_lab.py', 'ma
             'retention':'../tests/mip_retention.py','architecture':'architecture_extra.py',
             'build':'material_batch.py', 'check':'check_material_pack.py',
             'sample':'material_view.py', 'bundle':'material_bundle.py',
-            'roundtrip':'../tests/pack_roundtrip.py'}
+            'roundtrip':'../tests/pack_roundtrip.py','module':'next.py',
+            'prepare':'../tests/test_lab.py','cpu':'../tests/cpu.sh'}
 
 
 def idle():
+    # A nested Codex PID namespace only sees the worker, not a game
+    # launched on the desktop. An empty pgrep there cannot certify idle.
+    if Path('/proc/1/comm').read_text().strip()=='codex':
+        return False
     return subprocess.run(['pgrep','-ix',BLOCKERS],stdout=subprocess.DEVNULL).returncode == 1
 
 
@@ -51,7 +56,8 @@ def main(argv):
         if argv[0]=='gaps':env['ACB_GAP_GUARD']='active'
         if argv[0]=='stream':env['ACB_STREAM_GUARD']='active'
         if argv[0]=='matrix':env['ACB_MATRIX_GUARD']='active'
-        p=subprocess.Popen(['nice','-n','15',sys.executable,'-I','-B',str(program),*argv[1:]],
+        runner=['bash'] if argv[0]=='cpu' else [sys.executable,'-I','-B']
+        p=subprocess.Popen(['nice','-n','15',*runner,str(program),*argv[1:]],
                            env=env,start_new_session=True)
         try:
             while True:

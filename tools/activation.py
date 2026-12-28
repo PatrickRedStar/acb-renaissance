@@ -7,6 +7,10 @@ KEYS={'fc1f7b74':'Roof_Tiles','0ee03349':'OldStone','8cf6cf8c':'BaseStone','4ca1
       '3d35fdda':'TrimsCastel_01A','56fe7441':'WoodDoor_01A','8737c7d1':'R_Door_01A',
       '99ec77c0':'A_Trim_01A','0c66edee':'R_Deco_01A','5df42f6c':'TrimFronton_01',
       'c28cbda0':'RMA_A_Trim_02A'}
+# swMat[] order in stone_budget.h. The decimal profile is a zero-based
+# index. The final field independently identifies its eight-digit colour key.
+PROFILE_KEYS=tuple(KEYS)
+HEIGHT_FAILURES=(None,'desc_or_null','format_or_pool','size','lock','pitch_or_pointer','unlock')
 COUNT=('frame','seen','gate','state','vs','source','budget','far','invalid','full','pending','drawn')
 DETAIL={0:'pixel_shader_and_layers',1:'depth_func_and_states',2:'vs_size_and_hash',
         4:'stream0_pool_usage',5:'stream1_pool_usage',6:'index_pool_usage'}
@@ -53,6 +57,30 @@ def paving(out,values):
     else:
         family.setdefault('first_draw',sample)
         family['submitted']=True
+def height_failure(out,parts,values):
+    # Reject duplicate fields, extra tokens and damaged keyed records before
+    # mutating the report. An omitted key alone is not proof of a legacy error.
+    expected={'code','frame','a','b'}
+    if 'key' in values:expected.add('key')
+    if set(values)!=expected or len(parts)!=1+len(expected) or values['code']!='14':
+        raise ValueError()
+    if any(not re.fullmatch(r'0|[1-9][0-9]{0,9}',values[k]) for k in ('frame','a','b')):
+        raise ValueError()
+    frame,profile,reason=(int(values[k]) for k in ('frame','a','b'))
+    if frame>0x7fffffff:raise ValueError()
+    if 'key' not in values:
+        # Legacy swLog(14,0,0) disabled the entire layer.
+        if profile or reason:raise ValueError()
+        out['errors'].append(14)
+        return
+    key=values['key'].lower()
+    if (not re.fullmatch(r'[0-9a-f]{8}',key) or profile>=len(PROFILE_KEYS)
+            or PROFILE_KEYS[profile]!=key or not 1<=reason<len(HEIGHT_FAILURES)):
+        raise ValueError()
+    sample=dict(profile=profile,material=KEYS[key],frame=frame,reason_code=reason,
+                reason=HEIGHT_FAILURES[reason])
+    out.setdefault('height_failures',{}).setdefault(key,sample)
+
 def report(lines):
     out=fresh()
     for line in lines:
@@ -67,7 +95,11 @@ def report(lines):
         try:
             values=dict(x.split('=',1) for x in parts[1:] if '=' in x)
             if parts[0]=='STONE':
+                if sum(x.startswith('code=') for x in parts)>1:raise ValueError()
                 code=int(values.get('code','-1'))
+                if code==14:
+                    height_failure(out,parts,values)
+                    continue
                 if code==0:
                     out['mode']=int(values['a'])
                 if code in (15,16):
@@ -76,7 +108,7 @@ def report(lines):
                     state='built' if code==15 else 'submitted'
                     out.setdefault('roof_edges',{})[state]=dict(frame=sample['frame'],
                            raised_samples=sample['a'],mesh_vertices=sample['b'])
-                if code in (11,12,13,14):out['errors'].append(code)
+                if code in (11,12,13):out['errors'].append(code)
                 if code in (18,19):
                     frame,protruding,vertices=(int(values[k]) for k in ('frame','a','b'))
                     if not 0<protruding<=vertices or frame<0:raise ValueError()

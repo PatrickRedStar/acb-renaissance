@@ -87,6 +87,9 @@ enum { faces=28, expected_vertices=34300, expected_faces=64512, expected_bit=2 }
 #define TARGET_KEY 0x0ee03349u
 #endif
 static unsigned submits;
+#ifdef RTRIM_TEST
+static unsigned badReports, badSize;
+#endif
 static HRESULT base(Dev*d,D3DPRIMITIVETYPE t,INT b,UINT mi,UINT nv,UINT s,UINT n) {
     if(t!=D3DPT_TRIANGLELIST || b || mi || nv!=expected_vertices || s || n!=expected_faces) return E_FAIL;
     submits++;
@@ -95,6 +98,17 @@ static HRESULT base(Dev*d,D3DPRIMITIVETYPE t,INT b,UINT mi,UINT nv,UINT s,UINT n
 static void Log(const char *fmt,...) {
     va_list args;
     va_start(args,fmt);
+#ifdef RTRIM_TEST
+    char row[160];
+    va_list copy;
+    va_copy(copy,args);
+    vsnprintf(row,sizeof row,fmt,copy);
+    va_end(copy);
+    if(!strncmp(row,"STONE code=14 ",14)) {
+        badReports++;
+        badSize=!strcmp(row,"STONE code=14 frame=77 a=15 b=3 key=5df42f6c");
+    }
+#endif
     vprintf(fmt,args);
     va_end(args);
     puts("");
@@ -102,6 +116,30 @@ static void Log(const char *fmt,...) {
 }
 static char dir[MAX_PATH];
 #include "../next/surfaces/stone_d9.h"
+#ifdef RTRIM_TEST
+/* Only the standalone adapter is faulted. The later DLL wall pass keeps
+   its normal height file, mesh key and dedicated timing ring. */
+int stone_bad_height(Dev *d, IDirect3DTexture9 *bad, int frame, UINT nv) {
+    const DWORD key=0x5df42f6cu;
+    int k=swClass(0xa6ad4fdbu,key);
+    if(k!=15 || sw.badMaps!=(frame==77 ? 0u : (1u<<k))) return 0;
+    SwSlot *ready=NULL;
+    for(int i=0;i<SW_SLOTS;i++)
+        if(sw.slot[i].input.count && sw.slot[i].key==TARGET_KEY) ready=sw.slot+i;
+    if(!ready || !ready->vb || !ready->ib || ready->done!=faces ||
+       sw.drawnKeys!=expected_bit || ready->seen!=frame-1) return 0;
+    IDirect3DVertexBuffer9 *vb=ready->vb;
+    IDirect3DIndexBuffer9 *ib=ready->ib;
+    unsigned before=submits;
+    HRESULT result=E_FAIL;
+    frameNo=frame;
+    if(swDraw(d,bad,0,0,nv,0,faces,key,&result) || result!=E_FAIL || submits!=before) return 0;
+    const SwStat *z=sw.stats+k;
+    return !sw.error && sw.badMaps==(1u<<k) && z->invalid==1 && z->candidate==1 &&
+           !z->drawn && badReports==1 && badSize && ready->key==TARGET_KEY &&
+           ready->vb==vb && ready->ib==ib && ready->input.count && ready->done==faces;
+}
+#endif
 int stone_test(Dev *d, IDirect3DTexture9 *height, int frame, UINT nv, HRESULT *result) {
     frameNo=frame;
     if(frame==1) {
@@ -121,6 +159,11 @@ int stone_test(Dev *d, IDirect3DTexture9 *height, int frame, UINT nv, HRESULT *r
         if((sw.logged&0x18000)!=0x18000) hit=-1;
 #else
         if(sw.logged&0x18000) hit=-1;
+#endif
+#ifdef RTRIM_TEST
+        if(sw.badMaps!=(1u<<15) || badReports!=1 || !badSize) hit=-1;
+        swInit(d);
+        if(sw.dev!=d || sw.mode!=2 || sw.badMaps || sw.stagedKey || sw.error) hit=-1;
 #endif
         swRelease();
     }

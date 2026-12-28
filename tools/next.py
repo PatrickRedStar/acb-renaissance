@@ -1,8 +1,10 @@
 """Build the experimental module in an isolated folder. Does not install it."""
-import argparse, json, re, runpy, shutil
+import argparse, json, re, runpy, shutil, sys
+from pathlib import Path
+if __name__=='__main__':
+    sys.path.insert(0,str(Path(__file__).resolve().parent))
 from build import ROOT, FLAGS, plugin, sha
 from baseline import BASES, DEFAULT, prepare
-from pathlib import Path
 LAYERS=('surfaces','dressing','light','paving','pools')
 
 def surface_files(source):

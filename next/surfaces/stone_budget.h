@@ -241,8 +241,9 @@ static int swProbe(SwBudget *b,const SwPlace *p,unsigned frame) {
     if(!vacancy){ b->scans++; return SW_SCAN; }
     return SW_ACTIVE;
 }
+static int swCanChallenge(float weight) { return weight>=.80f && weight<=1.f; }
 static void swConfirm(SwBudget *b,const SwPlace *p,float weight) {
-    if(weight<.80f || !(weight<=1.f)) return;
+    if(!swCanChallenge(weight)) return;
     if(!b->retire && b->weak){
         b->retire=b->weak;
         b->next=*p;
