@@ -143,6 +143,12 @@ if __name__=='__main__':
     elif sys.argv[1:2] == ['cliff']:
         from cliff_lab import main as cliff_main
         cliff_main(sys.argv[2:])
+    elif sys.argv[1:2] == ['zinc-replay']:
+        from zinc_replay import main as replay_main
+        replay_main(sys.argv[2:])
+    elif sys.argv[1:2] == ['zinc']:
+        from zinc_lab import main as zinc_main
+        zinc_main(sys.argv[2:])
     elif sys.argv[1:2] == ['metal']:
         from metal_lab import main as metal_main
         metal_main(sys.argv[2:])

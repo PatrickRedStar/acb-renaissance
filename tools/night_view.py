@@ -230,7 +230,27 @@ def render(where,bundle):
             and metal['reference']==mixed['reference'] and not any(metal['tail']['changed'])
             and not metal['archive']['live_constants'] and len(metal['sweeps'])==48):
         raise ValueError('Different atlas motion studies')
-    links=[('atlas','Сравнить материалы под тремя углами света'),
+    zinc=latest('zinc')
+    refit=latest('zinc-fit')
+    replay=latest('zinc-replay')
+    roof_view=data('zinc-view')
+    if not (all(r['lab_only'] and r['release_pairs_added']==0 for r in (zinc,refit,replay))
+            and zinc['fit']==replay['fit']==sha(ROOT/'docs/zinc-fit-01.json')
+            and zinc['calls']==sha(ROOT/'docs/zinc-calls.json')
+            and zinc['fixture']==sha(ROOT/'tests/zinc_motion.h')
+            and zinc['shader']==sha(ROOT/'tests/zinc.hlsl')
+            and refit['solver']==sha(ROOT/'tools/zinc_lod.cpp')
+            and replay['control']==sha(ROOT/'docs/metal-01.json')
+            and replay['fixture']==sha(ROOT/'tests/metal_motion.h')
+            and replay['shader']==sha(ROOT/'tests/metal.hlsl')
+            and roof_view['source']==sha(ROOT/'docs/zinc-01.json')
+            and roof_view['replay']==sha(ROOT/'docs/zinc-replay-01.json')
+            and roof_view['template']==sha(ROOT/'tools/zinc_view.html')
+            and roof_view['viewer']==sha(where/'zinc.html')
+            and all(zinc[k]['combined']['changed_vs_initial']==0 for k in ('top','tail'))):
+        raise ValueError('Different folded metal evidence')
+    links=[('zinc','Сравнить блики на сгибах кровли'),
+           ('atlas','Сравнить материалы под тремя углами света'),
            ('film','Сравнить отражения при движении камеры'),
            ('courses','Сравнить ряды черепицы при скользящем свете'),
            ('pebble','Повернуть камень и сравнить силуэты'),
@@ -298,6 +318,11 @@ def render(where,bundle):
                          r[1]>r[0] for g in chart['lights'].values() for r in g['count_grid']),
                      metal_worse=sum(r['stats'][3][0]>r['stats'][0][0] for r in metal['sweeps']),
                      metal_tests=metal['active']['rows'])
+    response=zinc['active']
+    arguments.update(zinc_from=num(response['initial'][0]),zinc_to=num(response['filtered'][0]),
+                     zinc_tests=response['sweeps'],zinc_better=response['vs_initial']['better'],
+                     zinc_worse=response['vs_initial']['worse'],zinc_changes=num(refit['additional_texels']),
+                     zinc_replay=sum(r['filtered'][0]<r['initial'][0] for r in replay['sweeps']))
     plots=dict(cliffgrid=chart_grid(chart),edge=edge_plot(edge,4),far=edge_plot(edge,8),
                phase=edge_plot(second,4),distant=edge_plot(second,8))
     html=dict(rows=rows,grid=grid,pulses=pulse_table(points),tones=tone_rows(bundle),

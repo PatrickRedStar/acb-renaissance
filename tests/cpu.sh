@@ -44,6 +44,10 @@ python3 -B tests/test_material_batch.py
 python3 -B tests/test_atlas.py
 python3 -B tests/test_atlas_mix.py
 python3 -B tests/test_metal.py
+python3 -B tests/test_zinc_calls.py
+python3 -B tests/test_zinc.py
+clang++ -std=c++17 -Wall -Wextra -Werror -fsanitize=address,undefined -fno-sanitize-recover=all -O1 tests/zinc.cpp -o "$T/zinc"
+"$T/zinc"
 clang++ -std=c++17 -Wall -Wextra -Werror -fsanitize=address,undefined -fno-sanitize-recover=all -O1 tests/cliff.cpp -o "$T/cliff"
 "$T/cliff"
 clang++ -std=c++17 -Wall -Wextra -Werror -fsanitize=address,undefined -fno-sanitize-recover=all -O1 tests/atlas.cpp -o "$T/atlas"

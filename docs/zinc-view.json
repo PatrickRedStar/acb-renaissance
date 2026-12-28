@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "lab_only": true,
+  "frames": 384,
+  "distinct": 264,
+  "source": "777ccd01dcd9df76517ec9573f9048012967c997ef4611069ccfecf422248e04",
+  "replay": "0c94024de494c54c4c52f9ec65e8fcd907bb1eeee102dd2154891feb2cea0041",
+  "template": "c9003b1539eb07d21b2a53133d509e335d5cb488b824bb27cfff183ee4ad59a9",
+  "viewer": "d3f74e2bef6d94b7b4bfe6259fa64c3a3cfda8d671f8ae70fe9dad6907de107c"
+}
