@@ -19,6 +19,7 @@ static int cloth(Dev *d, INT b,'''),
  ('wet.h','IDirect3DPixelShader9_AddRef(ps); Log("лужи: шейдер','KEEP(ps); Log("лужи: шейдер'),
  ('fire.h','if (nfpc == 128) return 0;',SWEPT%dict(n='nfpc',max=128,t='Fpc',r=' 0')),
  ('fire.h','IDirect3DPixelShader9_AddRef(ps); Fpc[nfpc].ps = ps;','KEEP(ps); Fpc[nfpc].ps = ps;')],
+'effects-2':[('wet.h','aoDone < frameNo - 2 || frameNo - eagleFr < 3) return;','aoDone < frameNo - 2 || aoZf < frameNo - 2 || frameNo - eagleFr < 3) return;')],
 }
 
 
