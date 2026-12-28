@@ -288,7 +288,21 @@ def render(where,bundle):
             all(route['inputs'].get(k)==v for k,v in road['inputs'].items() if k.endswith(('.tex','.vs'))) and
             route['comparisons']==396 and not route['installed'] and not route['city_verified']):
         raise ValueError('Different mixed road adapter')
-    links=[('route','Пролистать цвет и глубину мостовой с WIDE'),
+    fade=latest('road-fade')
+    if not (fade['control']==sha(ROOT/'docs/road-route-01.json') and
+            fade['vs']==route['vs'] and fade['ps']==route['ps'] and
+            fade['template']==sha(ROOT/'tools/fade_view.html') and
+            fade['viewer']==sha(where/'fade.html') and
+            all(sha(ROOT/k)==v for group in ('sources','review') for k,v in fade[group].items()) and
+            all(route['inputs'].get(k)==v for k,v in fade['inputs'].items() if k!='fade.exe') and
+            fade['frames']==99 and fade['distance_frames']==579 and
+            [r['family'] for r in fade['cases']]==[1,2,3] and
+            all(r['asymmetric']==0 and r['max_spent']<=2600 and r['shader']=='912e5cc4' and
+                r['cpu_vs_gpu']==[[0,0,0]]*5 for r in fade['cases']) and
+            not fade['installed'] and not fade['city_verified']):
+        raise ValueError('Different paving transition test')
+    links=[('fade','Сравнить резкое и плавное появление камней'),
+           ('route','Пролистать цвет и глубину мостовой с WIDE'),
            ('road','Сравнить рельеф мостовой в первом опыте'),
            ('trim-motion','Сравнить поворот камеры над кладкой'),
            ('moulding','Проверить шесть блоков и профиль каменных поясов'),
@@ -321,6 +335,9 @@ def render(where,bundle):
                    package=h[:12],lab=tested,seen=batch['observed'],pauses=pauses,
                    chunks=mesh['chunks']['n'],p95=str(round(mesh['chunks']['p95_ms'],3)).replace('.',','))
     template=(ROOT/'tools/night_view.html').read_text()
+    jumps=[row['activation']['ge8'] for row in fade['cases']]
+    arguments.update(fade_pairs=', '.join(num(r['abrupt'])+' → '+num(r['peak']) for r in jumps),
+                     fade_ramp=num(fade['moving_ge8']['ramp']),fade_hard=num(fade['moving_ge8']['switch']))
     measure=route['scores']['all']['ge8']
     arguments.update(route_before=num(measure['native']),route_after=num(measure['adapter']),
                      route_worse=measure['worse'],route_frames=route['comparisons'])
