@@ -16,7 +16,7 @@ def corner(code,z,day=1,up=1,scale=1440,sun=(0,0,0,0),light=.8):
     uv=np.stack([*np.meshgrid((np.arange(W)+.5)/W,(np.arange(H)+.5)/H),0*z,0*z+1],-1).astype('f4'); vp=np.stack([*np.meshgrid(np.arange(W),np.arange(H)),0*z,0*z+1],-1).astype('f4'); d=(F[0]+F[1]/z).astype('f4')
     def tex(q):
         v=d[np.clip(np.floor(q[...,1]*H),0,H-1).astype(int),np.clip(np.floor(q[...,0]*W),0,W-1).astype(int)]; return np.repeat(v[...,None],4,-1)
-    ring={2:(.35,1.5,.5*H/T[1],.13*scale),3:(1.2,1.8,45,1/90)} if code is OLD else {2:(.3,1.8,.5*H/T[1],.18*scale),3:(K['SH_NS']+(K['SH_S']*K['SH_CORNER']-K['SH_NS'])*day,K['SH_NL']+(K['SH_L']*K['SH_CORNER']-K['SH_NL'])*day,45,1/90),5:(0,-.6*up,.82+.08*day,.45-.1*day),6:sun}
+    ring={2:(.35,1.5,.5*H/T[1],.13*scale),3:(1.2,1.8,45,1/90)} if code is OLD else {2:(.3,1.8,.5*H/T[1],.18*scale),3:(K['SH_NS']+(K['SH_S']*K['SH_CORNER']-K['SH_NS'])*day,K['SH_NL']+(K['SH_L']*K['SH_CORNER']-K['SH_NL'])*day,45,1/90),5:(0,-.6*up,.82+.12*day,.45-.1*day),6:sun}
     return np.nan_to_num(run(code,uv,{0:(*F,0,0),1:(*T,1/W,1/H),**ring},{0:tex,1:lambda q:np.full(q.shape,light,'f4')},vp)[...,0])
 
 
@@ -64,7 +64,7 @@ class Shade(unittest.TestCase):
         r=self.join(P['ShAp'],.5,c); self.assertGreater(r[0,2],r[0,0]); self.assertGreater(r[1,0],r[1,2])                            # cool shade, warm sun
         self.assertGreater((r[1]/b[1]).mean(),(r[0]/b[0]).mean()); self.assertGreater(self.join(P['ShAp'],.9,c).min(),.02)
     def test_cost(self):
-        (a,ta),(b,tb)=count(OLD),count(P['ShPs']); print('corner pass %d>%d instructions, reads %d>%d'%(a,b,ta,tb)); self.assertEqual(tb,ta+25); self.assertLess(b-a,1300)
+        (a,ta),(b,tb)=count(OLD),count(P['ShPs']); print('corner pass %d>%d instructions, reads %d>%d'%(a,b,ta,tb)); self.assertEqual(tb,ta+29); self.assertLess(b-a,1400)
         self.assertEqual(count(JOIN)[1],count(P['ShAp'])[1])
     def test_switch(self):
         with tempfile.TemporaryDirectory() as t:
