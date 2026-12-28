@@ -15,6 +15,7 @@ HOLD=('blades.c','static struct { void *p; int n; } Hl[8192];','static struct { 
 RIPE=('blades.c','static struct { void *sh; int fr; } Rp[2048];','static IDirect3DVertexShader9 *wind(')
 CASES={
 'cloth-nature-1':('cloth.c',[('blades.c','static int vbFits(','\n'),('cloth.h','static float hrP[3];','#include "cape_ezio.h"'),('cloth.h','/* буфер игры лежит','#ifdef CLREC'),('cloth.h','        cl_target(c, a, s0); IDirect3DVertexBuffer9_Unlock(v0); DWORD t','\0')]),
+'cloth-nature-5':('cloth.c',[('blades.c','static int vbFits(','\n'),('cloth.h','static float hrP[3];','#include "cape_ezio.h"'),('cloth.h','/* буфер игры лежит','#ifdef CLREC'),('cloth.h','        cl_target(c, a, s0); IDirect3DVertexBuffer9_Unlock(v0); DWORD t','\0')]),
 }
 with tempfile.TemporaryDirectory(prefix='mend-') as name:
     base=Path(name)/'base'; shutil.copytree(ROOT/'upstream/gfx',base)

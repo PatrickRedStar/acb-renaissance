@@ -6,6 +6,11 @@ FIXES={
 static int clothSane(const BYTE *a, UINT st, UINT nv) { const float *o = (const float *)a; for (UINT i = 0; i < nv; i++) for (int j = 0; j < 3; j++) { float p = ((const float *)(a + i*st))[j], q = p - o[j]; if (!(p > -1e5f && p < 1e5f && q > -8 && q < 8)) return 0; } return 1; }
 static int cloth(Dev *d, INT b,'''),
  ('cloth.h','        if (!c->ready) { WORD *x;','        if (!clothSane(a, s0, nv)) { IDirect3DVertexBuffer9_Unlock(v0); goto out; }\n        if (!c->ready) { WORD *x;')],
+'cloth-nature-5':[
+ ('cloth.h','static int cloth(Dev *d, INT b,','''/* Does this pass read stream 1 at all? The game leaves foreign buffers in it, and a copy made without the layout smears the cape in the passes that do */
+static int clothTwo(IDirect3DVertexDeclaration9 *dc) { D3DVERTEXELEMENT9 e[MAXD3DDECLLENGTH + 1]; UINT ne = MAXD3DDECLLENGTH + 1; if (IDirect3DVertexDeclaration9_GetDeclaration(dc, e, &ne)) return 1; for (UINT i = 0; i < ne && e[i].Stream != 0xFF; i++) if (e[i].Stream == 1) return 1; return 0; }
+static int cloth(Dev *d, INT b,'''),
+ ('cloth.h','if (v1 && s1 && !(u = clothUv(','if (v1 && s1 && clothTwo(dc) && !(u = clothUv(')],
 }
 
 
