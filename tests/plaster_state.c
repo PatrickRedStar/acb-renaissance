@@ -9,21 +9,22 @@
 #define CHECK(v) do { if(!(v)) { fprintf(stderr,"line %d: %s\n",__LINE__,#v); exit(1); } } while(0)
 typedef uint32_t DWORD,UINT; typedef int32_t INT,HRESULT; typedef uint8_t BYTE; typedef uint16_t WORD;
 typedef struct { int refs,size; BYTE *data; } Obj;
-typedef Obj IDirect3DVertexBuffer9,IDirect3DVertexDeclaration9,IDirect3DPixelShader9,IDirect3DBaseTexture9,IDirect3DTexture9;
+typedef Obj IDirect3DVertexBuffer9,IDirect3DIndexBuffer9,IDirect3DVertexDeclaration9,IDirect3DPixelShader9,IDirect3DBaseTexture9,IDirect3DTexture9;
 typedef struct { WORD Stream,Offset; BYTE Type,Method,Usage,UsageIndex; } D3DVERTEXELEMENT9;
 typedef struct { int Pitch; void *pBits; } D3DLOCKED_RECT;
-typedef int D3DSAMPLERSTATETYPE;
+typedef int D3DSAMPLERSTATETYPE; typedef struct { int Pool; UINT Size; } D3DVERTEXBUFFER_DESC; typedef struct { int Format,Pool; UINT Size; } D3DINDEXBUFFER_DESC;
 enum { D3DSAMP_ADDRESSU,D3DSAMP_ADDRESSV,D3DSAMP_MINFILTER,D3DSAMP_MAGFILTER,D3DSAMP_MIPFILTER,D3DSAMP_SRGBTEXTURE,D3DSAMP_MIPMAPLODBIAS,NS,
-       D3DTADDRESS_WRAP=1,D3DTEXF_LINEAR=2,D3DFMT_A8R8G8B8=21,D3DPOOL_MANAGED=1,MAXD3DDECLLENGTH=64,D3DDECLUSAGE_POSITION=0,D3DDECLTYPE_SHORT4=7,
+       D3DTADDRESS_WRAP=1,D3DTADDRESS_CLAMP=3,D3DTEXF_NONE=0,D3DFMT_A8L8=51,D3DFMT_INDEX16=101,D3DTEXF_LINEAR=2,D3DFMT_A8R8G8B8=21,D3DPOOL_MANAGED=1,MAXD3DDECLLENGTH=64,D3DDECLUSAGE_POSITION=0,D3DDECLTYPE_SHORT4=7,
        D3DLOCK_READONLY=16,D3DLOCK_NOOVERWRITE=4096,MAX_PATH=260,E_FAIL=-1 };
 #define INVALID_FILE_ATTRIBUTES 0xFFFFFFFFu
 typedef struct { float vc[16][4],pc[224][4]; Obj *tx[16]; DWORD sm[16][NS]; } State;
-typedef struct { State s; Obj *vb,*dc; int calls,fail; } Dev;
+typedef struct { State s; Obj *vb,*ib,*dc; int calls,fail; } Dev;
 static int hit(Dev *d) { return ++d->calls==d->fail ? -1 : 0; }
 static Obj *ref(Obj *o) { if(o) o->refs++; return o; }
 #define DROP(x) do { if(x) (x)->refs--; } while(0)
 static void IDirect3DBaseTexture9_Release(Obj *o) { o->refs--; }
 static void IDirect3DVertexBuffer9_Release(Obj *o) { o->refs--; }
+static void IDirect3DIndexBuffer9_Release(Obj *o) { o->refs--; }
 static void IDirect3DVertexDeclaration9_Release(Obj *o) { o->refs--; }
 static int IDirect3DDevice9_GetTexture(Dev *d,int i,Obj **v) { if(hit(d)) return -1; *v=ref(d->s.tx[i]); return 0; }
 static int IDirect3DDevice9_SetTexture(Dev *d,int i,Obj *v) { if(hit(d)) return -1; d->s.tx[i]=v; return 0; }
@@ -38,8 +39,14 @@ static int IDirect3DVertexDeclaration9_GetDeclaration(Obj *o,D3DVERTEXELEMENT9 *
 static int locks; static int lockV(Obj *o,UINT at,UINT n,void **p) { CHECK(at+n<=(UINT)o->size); locks++; *p=o->data+at; return 0; }
 #define IDirect3DVertexBuffer9_Lock(o,a,n,p,f) lockV(o,a,n,p)
 static void IDirect3DVertexBuffer9_Unlock(Obj *o) { (void)o; locks--; }
+static int pool=1; static int IDirect3DDevice9_GetIndices(Dev *d,Obj **v) { *v=ref(d->ib); return 0; }
+static int IDirect3DVertexBuffer9_GetDesc(Obj *o,D3DVERTEXBUFFER_DESC *e) { e->Pool=pool; e->Size=o->size; return 0; }
+static int IDirect3DIndexBuffer9_GetDesc(Obj *o,D3DINDEXBUFFER_DESC *e) { e->Format=101; e->Pool=1; e->Size=o->size; return 0; }
+#define IDirect3DIndexBuffer9_Lock(o,a,n,p,f) lockV(o,a,n,p)
+static void IDirect3DIndexBuffer9_Unlock(Obj *o) { (void)o; locks--; }
+static int skinned; static int skinDecl(Dev *d) { (void)d; return skinned; }
 static Obj *mk(int z) { Obj *o=calloc(1,sizeof *o); o->refs=1; o->size=z; o->data=calloc(1,z); return o; }
-static int IDirect3DDevice9_CreateTexture(Dev *d,int w,int h,int l,int u,int f,int p,Obj **t,void *x) { (void)d;(void)u;(void)f;(void)p;(void)x; CHECK(w==256 && h==256 && l==9); *t=mk(256*256*4); return 0; }
+static int IDirect3DDevice9_CreateTexture(Dev *d,int w,int h,int l,int u,int f,int p,Obj **t,void *x) { (void)d;(void)u;(void)f;(void)p;(void)x; CHECK(w==256 && h==256 && (f==21 ? l==9 : f==51 && l==1)); *t=mk(256*256*4); return 0; }
 static int IDirect3DTexture9_LockRect(Obj *t,int l,D3DLOCKED_RECT *r,void *a,int f) { (void)a;(void)f; r->Pitch=(256>>l)*4; r->pBits=t->data; return 0; }
 static int IDirect3DTexture9_UnlockRect(Obj *t,int l) { (void)t;(void)l; return 0; }
 static int program; static int IDirect3DPixelShader9_GetFunction(Obj *p,DWORD *a,UINT *z) { (void)p; const DWORD c[]={0xFFFF0300,0x0200001F,0x90000000,0xA00F0802,0xFFFF}; memcpy(a,c,sizeof c); *z=sizeof c; return program; }
@@ -64,8 +71,11 @@ static Wsh plain,holes; static int wanted; static Wsh *wallOf(Dev *d,Obj *ps,int
 
 static Dev D; static Obj ps,a,b;
 static const DWORD key[4]={0xf24cd70cu,0xf7b6c587u,0x0b0e13b5u,0x570fea68u};
-static Wsh *ask(const DWORD *k,int lay,int *on) { return plWall(&D,&ps,3,k,lay,0,0,4,on); }
-static void ready(void) { int on; for(int i=0;i<4;i++) { frameNo++; ask(key,4,&on); } }
+static Wsh *ask(const DWORD *k,int lay,int *on) { return plWall(&D,&ps,3,k,lay,0,0,4,0,2,on); }
+static const DWORD ledge[4]={1,2,0xb1ac1478u,0};
+static Obj *wallV,*ledgeV;
+static void neighbour(void) { D.vb=ledgeV; plNeighbour(&D,ledge,0,0,4,0,2); D.vb=wallV; }
+static void ready(void) { int on; for(int i=0;i<30;i++) { frameNo++; neighbour(); ask(key,4,&on); } }
 
 int main(void) {
     int on; PlOld o;
@@ -73,15 +83,24 @@ int main(void) {
     for(int i=0;i<224;i++) for(int j=0;j<4;j++) D.s.pc[i][j]=1+i*.01f+j;
     const float W[12]={0,-1,0,50, 1,0,0,60, 0,0,1,7}; memcpy(D.s.vc[8],W,sizeof W);
     short v[4][6]={{-4,0,3,1},{8,0,3,1},{8,2,9,1},{-4,2,9,1}}; for(int i=0;i<4;i++) v[i][3]=(short)26214;      /* scale .1 */
-    D.vb=mk(sizeof v); memcpy(D.vb->data,v,sizeof v); D.dc=mk(4);
+    wallV=mk(sizeof v); memcpy(wallV->data,v,sizeof v); for(int i=0;i<4;i++) v[i][2]=(short)(i<2?5:6); ledgeV=mk(sizeof v); memcpy(ledgeV->data,v,sizeof v);
+    const WORD x[6]={0,1,2,0,2,3}; D.vb=wallV; D.ib=mk(sizeof x); memcpy(D.ib->data,x,sizeof x); D.dc=mk(4);
     plain=(Wsh){&ps,&a,3,0,4,1,0,{7,5,4}}; holes=(Wsh){&ps,&b,19,0,4,1,0,{7,5,4}};
     /* Off by the switch, and off without maps. */
     env="0"; plInit(); CHECK(!strcmp(lastLog,"PLASTER mode=0") && ask(key,4,&on)==&plain && !on);
     env=0; plInit(); files=0; ready(); CHECK(ask(key,4,&on)==&plain && !on && pl.missing);
     plInit(); files=1; ready(); CHECK(!strncmp(asked,"gfx_hd",6)); plInit(); files=2; ready(); CHECK(!strncmp(asked,"gfx_r01",7) && ask(key,4,&on)==&holes && on && wanted==19);
-    CHECK(!locks && D.vb->refs==1 && D.dc->refs==1);
-    /* Foot of the mesh and its footprint. */
-    CHECK(fabsf(pl.near_[0].low-7.3f)<.01f && fabsf(pl.near_[0].box[0]+.4f)<.01f && fabsf(pl.near_[0].box[1]-.8f)<.01f);
+    CHECK(!locks && wallV->refs==1 && ledgeV->refs==1 && D.ib->refs==1 && D.dc->refs==1);
+    /* House metres are free of the placement: x -0.4..0.8, height 7.3..7.9 in the world. The ledge was read once and marked. */
+    PlMesh *m=pl.near_; CHECK(pl.nm==1 && m->parts==1 && m->held==1 && fabsf(m->frame.lo[2]-7.3f)<.01f && fabsf(m->frame.lo[0]+.4f)<.01f && fabsf(m->frame.hi[0]-.8f)<.01f);
+    int marks=0; for(int t=0;t<4;t++) for(int y=0;y<PLH_N;y++) for(int k=0;k<PLH_N/8;k++) marks+=pl.bits[0][t][y][k]!=0; CHECK(marks>0 && m->map && m->built);
+    /* A house without a known hold, or with an unreadable one, stays whole. So does one behind a lost buffer. */
+    plRelease(); plInit(); for(int i=0;i<60;i++) { frameNo++; CHECK(ask(key,4,&on)==&plain && !on); }
+    pool=0; ready(); CHECK(ask(key,4,&on)==&plain && pl.near_[0].blind); pool=1;
+    plRelease(); plInit(); skinned=1; ready(); CHECK(!pl.near_[0].parts && ask(key,4,&on)==&plain); skinned=0;
+    /* An object standing elsewhere is no part of this house, one on its wall is. */
+    ready(); D.s.vc[8][3]+=30; neighbour(); CHECK(pl.near_[0].parts==1); D.s.vc[8][3]-=30; D.s.vc[8][3]+=.2f; frameNo++; neighbour(); CHECK(pl.near_[0].parts==2 && pl.near_[0].held==1); D.s.vc[8][3]-=.2f;
+    D.s.vc[8][3]=50; ready(); CHECK(ask(key,4,&on)==&holes && on);
     /* Which layer: second, first, the only one. Other walls stay as they were. */
     const DWORD first[4]={1,2,0xe8cd95dau,0x5ac31a88u},one[4]={1,0xf3b755f5u,0,0},none[4]={1,2,3,4};
     CHECK(ask(first,4,&on)==&holes && on && wanted==11 && ask(one,1,&on)==&holes && on && wanted==11);
@@ -93,9 +112,9 @@ int main(void) {
     frameNo+=31; ask(key,4,&on); CHECK(on && pl.c[3]==0); for(int i=0;i<20;i++) { frameNo++; ask(key,4,&on); } CHECK(fabsf(pl.c[3]-.5f)<1e-5f);
     /* State: bound as planned, then restored exactly. Then the same with each call failing once. */
     State before=D.s; int refs=a.refs;
-    CHECK(!plBind(&D,&holes,4,key,&o) && D.s.tx[11]==pl.tex[0] && D.s.tx[8]==pl.tex[1] && D.s.tx[9]==pl.tex[2]);
+    CHECK(!plBind(&D,&holes,4,key,&o) && D.s.tx[11]==pl.tex[0] && D.s.tx[8]==pl.tex[1] && D.s.tx[9]==pl.tex[2] && D.s.tx[10]==pl.near_[0].map && D.s.sm[10][0]==3);
     CHECK(D.s.sm[11][D3DSAMP_SRGBTEXTURE]==305 && D.s.sm[8][D3DSAMP_SRGBTEXTURE]==105 && !D.s.sm[9][D3DSAMP_SRGBTEXTURE] && D.s.sm[11][0]==1);
-    for(int i=0;i<224;i++) if(i!=199 && i!=206 && i!=207 && i!=210 && i!=211) CHECK(!memcmp(D.s.pc[i],before.pc[i],16));
+    for(int i=0;i<224;i++) if(i!=197 && i!=199 && i!=206 && i!=207 && i!=210 && i!=211) CHECK(!memcmp(D.s.pc[i],before.pc[i],16));
     D.calls=0; CHECK(!plUnbind(&D,&o) && !memcmp(&before,&D.s,sizeof before) && a.refs==refs && !pl.bad);
     D.calls=0; plBind(&D,&holes,4,key,&o); int n=D.calls; plUnbind(&D,&o);
     for(int i=1;i<=n;i++) {

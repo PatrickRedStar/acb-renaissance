@@ -18,6 +18,7 @@ typedef int HRESULT,Dev,IDirect3DPixelShader9;
 static DWORD raw[8192],middle[12288],final[16384];
 static UINT words,used;
 static float sq(float x){return __builtin_sqrtf(x);}
+static float ab(float x){return __builtin_fabsf(x);}
 #define IDirect3DPixelShader9_GetFunction(p,a,z) (memcpy((a),raw,words*4),*(z)=words*4,0)
 #define IDirect3DDevice9_CreatePixelShader(d,code,dst) (assert(m<=12288), memcpy(middle,(code),m*4),used=m,*(dst)=ps,0)
 #define Log(...) ((void)0)
@@ -26,12 +27,17 @@ MAIN=r"""
 static void put(const void *p,UINT n){assert(fwrite(&n,4,1,stdout)==1 && fwrite(p,4,n,stdout)==n);}
 int main(int argc,char **argv){
     if(argc==2 && argv[1][0]=='t'){static DWORD t[PL_TEXELS]; plTexture(t); put(t,PL_TEXELS); return 0;}
-    if(argc==22 && argv[1][0]=='n'){
-        float v[20],c[20]={0};
-        for(int i=0;i<20;i++) v[i]=strtof(argv[2+i],0);
-        c[0]=NAN; int ok=plNumbers(v,v[12],v+16,v+13,1,c); put(c,ok?20:0); return 0;
+    if(argc==2 && argv[1][0]=='h'){      /* frame, then triangles: own flag and nine floats */
+        PlFrame f; float t[10]; static PlBits bits; static unsigned short out[4*PLH_N*PLH_N];
+        assert(fread(&f,4,6,stdin)==6); while(fread(t,4,10,stdin)==10) plHold(bits,&f,(const float(*)[3])(t+1),t[0]>0);
+        plHoldMap(bits,&f,out); put(out,sizeof out/4); return 0;
     }
-    int ps=1,in[16],pos,sl[3],sp[3]={-1,-1,-1},col,have=atoi(argv[1]),sun=0; UINT first,temps,smp; DWORD mask[16];
+    if(argc==23 && argv[1][0]=='n'){
+        float v[21],c[24]={0};
+        for(int i=0;i<21;i++) v[i]=strtof(argv[2+i],0);
+        c[0]=NAN; int ok=plNumbers(v,v[12],v[13],v+17,v+14,1,c); put(c,ok?24:0); return 0;
+    }
+    int ps=1,in[16],pos,sl[3],sp[4]={-1,-1,-1,-1},col,have=atoi(argv[1]),sun=0; UINT first,temps,smp; DWORD mask[16];
     words=(UINT)fread(raw,4,8192,stdin); assert(words>8 && words<8192);
     int lay=wallScan(raw,words,&first,&temps,in,mask,&pos);
     wallSlots(mask[15],sl);
@@ -44,8 +50,8 @@ int main(int argc,char **argv){
     if(plSource(raw,words,&col,&smp)) plSamplers(smp,sl,sp);
     int ok=lay && wallPS(NULL,&ps,have,lay,sun)==&ps;
     UINT n=ok?sunCut(middle,used,final,16384):0;
-    int info[8]={lay,sl[0],sl[1],sl[2],sp[0],sp[1],sp[2],(int)temps};
-    put(info,8); put(middle,ok?used:0); put(final,n); return 0;
+    int info[9]={lay,sl[0],sl[1],sl[2],sp[0],sp[1],sp[2],sp[3],(int)temps};
+    put(info,9); put(middle,ok?used:0); put(final,n); return 0;
 }
 """
 
@@ -59,7 +65,7 @@ def build(gfx,exe):
     code+=defines(sun,'#define SUN_T(','#define SUN_K(')+sun[begin:sun.index('\n}',begin)+2]+'\n'
     code+=defines(blades,'#define SW(','enum { XYZW =','#define OP2(','#define OP3(','#define OP4(')
     code+=defines(lit,'#define LITA ')+lit[lit.index('static int litFind('):]+'\n'+defines(walls,'#define W')
-    code+=walls[walls.index('static int wallSlots('):walls.index('static Wsh *wallOf(')]+MAIN
+    code+=walls[walls.index('static int wallSlots('):walls.index('static Wsh *wallOf(')]+'#include "plaster_holds.h"\n'+MAIN
     sp.run(['clang','-O1','-std=c11','-Wno-everything','-fsanitize=address,undefined','-fno-sanitize-recover=all','-I',gfx,'-x','c','-','-lm','-o',exe],
            input=code.encode(),check=True,timeout=60)
 
@@ -73,8 +79,8 @@ def blocks(data):
 
 def variant(exe,raw,have):
     info,middle,final=blocks(sp.check_output([exe,str(have)],input=raw,timeout=20))
-    info=struct.unpack('<8i',info)
-    return dict(lay=info[0],walls=info[1:4],plaster=info[4:7],temps=info[7],code=middle,shadow=final)
+    info=struct.unpack('<9i',info)
+    return dict(lay=info[0],walls=info[1:4],plaster=info[4:8],temps=info[8],code=middle,shadow=final)
 
 
 def mask_mips(exe):
@@ -85,10 +91,17 @@ def mask_mips(exe):
     return out
 
 
-def numbers(exe,world,low,tint,box=(0,0,0,0)):
-    v=[*world,low,*tint,*box]
+def holds(exe,frame,tris,own=0):
+    """Hold map of a house: frame = low and high corner, tris = (n,3,3) in house metres."""
+    t=np.asarray(tris,np.float32).reshape(-1,9); t=np.concatenate([np.broadcast_to(np.float32(own),(len(t),))[:,None],t],1).astype(np.float32)
+    a=np.frombuffer(blocks(sp.check_output([exe,'h'],input=np.float32(frame).tobytes()+t.tobytes(),timeout=60))[0],np.uint16).reshape(256,256)
+    l=(a&255).astype(np.float32)/255; return [np.stack([l,l,l,(a>>8).astype(np.float32)/255],2)]
+
+
+def numbers(exe,world,low,tint,box=(0,0,0,0),high=1e6):
+    v=[*world,low,high,*tint,*box]
     b=blocks(sp.check_output([exe,'n',*('%.9g'%x for x in v)],timeout=20))[0]
-    return np.frombuffer(b,np.float32).reshape(5,4) if b else None
+    return np.frombuffer(b,np.float32).reshape(6,4) if b else None
 
 
 def count(code):

@@ -11,7 +11,7 @@ def patch_walls(s):
         s=s.replace(a,b)
     # Bits 3 and 4 of have name the plaster layer. The rest of the program sees the old value.
     a='wallSlots(mk[15], sl); int gt = WGRT > 0 && sl[2] >= 0;'
-    edit(a,a+'\n    int pw = have >> 3, pc = -1, ps3[3], pn = 0; UINT pu = 0; have &= 7; if (pw && (T + 7 + PL_REGS > 31 || !plSource(a, n, &pc, &pu) || !plSamplers(pu, sl, ps3))) return 0; DWORD PK = T + 7;')
+    edit(a,a+'\n    int pw = have >> 3, pc = -1, ps3[4], pn = 0; UINT pu = 0; have &= 7; if (pw && (T + 7 + PL_REGS > 31 || !plSource(a, n, &pc, &pu) || !plSamplers(pu, sl, ps3))) return 0; DWORD PK = T + 7;')
     a='    if (mk[0] & 12) OP2(1, A | mZ | mW, SW(uv, XYZW))\n'
     edit(a,a+'    if (pw) m = plMask(o, m, PK, in, us, pc, sun, ps3);\n')
     a='    static const float SK[3][4]'
@@ -27,7 +27,9 @@ def patch_walls(s):
     edit(a,'#include "plaster.h"\n'+a)
     a='static int wall(Dev *d, const DWORD *key,'
     edit(a,'#include "plaster_d9.h"\n'+a)
-    edit('wallOf(d, ps, have))','plWall(d, ps, have, key, lay, b, mi, nv, &pon))')
+    edit('wallOf(d, ps, have))','plWall(d, ps, have, key, lay, b, mi, nv, s, n, &pon))')
+    a='    int k[4], any = 0;'
+    edit(a,'    if (pl.mode && t == D3DPT_TRIANGLELIST) plNeighbour(d, key, b, mi, nv, s, n);\n'+a)
     edit('int have = (ta ? 1 : 0) | (tb ? 2 : 0);','int pon = 0, have = (ta ? 1 : 0) | (tb ? 2 : 0); PlOld pold; pold.n = 0;')
     a='    if (!h && !IDirect3DDevice9_SetPixelShader(d, q->sh)) {'
     edit(a,'    if (!h && pon) h = plBind(d, q, lay, key, &pold);\n'+a)
@@ -38,7 +40,7 @@ def patch_walls(s):
 
 def apply(g):
     if not (g/'stone_d9.h').exists():raise ValueError('The plaster layer needs the surfaces layer')
-    for name in ('plaster.h','plaster_d9.h'):
+    for name in ('plaster.h','plaster_d9.h','plaster_holds.h'):
         if (g/name).exists():raise ValueError('Already patched')
         shutil.copyfile(HERE/name,g/name)
     f=g/'walls.h'

@@ -4,30 +4,37 @@
 #ifndef PLASTER_D9_H
 #define PLASTER_D9_H
 #include "plaster.h"
+#include "plaster_holds.h"
+enum { PL_MESHES=96, PL_PARTS=64 };
+typedef struct { IDirect3DVertexBuffer9 *vb; INT b; UINT start,n; float at[3]; } PlPart;      /* vb: identity only, never dereferenced */
 typedef struct {
-    IDirect3DVertexBuffer9 *vb;      /* identity only, never dereferenced */
-    UINT ofs,first,nv;
-    float row[4],low,box[4];
-    int born,seen;
+    PlPart part,part_[PL_PARTS];
+    float w[12],axis[2][4];
+    PlFrame frame;
+    IDirect3DTexture9 *map;
+    int born,seen,change,built,held,parts,blind;
 } PlMesh;
-typedef struct { IDirect3DPixelShader9 *ps,*sh; int sl[3]; } PlSlot;
+typedef struct { IDirect3DPixelShader9 *ps,*sh; int sl[4]; } PlSlot;
 static struct {
-    int mode,bad,sl[3],drawn,missing,ns;
+    int mode,bad,mapFrame,sl[4],drawn,missing,ns;
     PlSlot slot[16];
     unsigned said;
     IDirect3DTexture9 *tex[3];      /* brick colour, brick normal, mask */
-    PlMesh near_[256];
+    PlMesh near_[PL_MESHES];
+    PlBits bits[PL_MESHES];
     int nm,readFrame,reads;
-    float c[20];
+    float c[24];
+    IDirect3DTexture9 *hold;
 } pl;
 /* Codes, each logged once: 1 brick map missing, 2 mask texture, 3 program not supported,
-   4 world matrix, 5 restore, 6 bind, 7 samplers, 8 state. 5 to 8 turn the layer off. */
+   4 world matrix, 5 restore, 6 bind, 7 samplers, 8 state. 5 to 8 turn the layer off.
+   9 unreadable mesh, 10 too many parts, 11 hold map: that house stays whole. */
 static void plSay(int id,int a,int b) {
     if(pl.said>>id&1) return;
     pl.said|=1u<<id;
     Log("PLASTER code=%d frame=%d a=%x b=%x",id,frameNo,a,b);
 }
-static void plRelease(void) { for(int i=0;i<3;i++) DROP(pl.tex[i]); memset(&pl,0,sizeof pl); }
+static void plRelease(void) { for(int i=0;i<3;i++) DROP(pl.tex[i]); for(int i=0;i<pl.nm;i++) DROP(pl.near_[i].map); memset(&pl,0,sizeof pl); }
 static void plInit(void) {
     char v[8]={0};
     plRelease();
@@ -74,54 +81,124 @@ static int plTextures(Dev *d) {
     if(h) { DROP(t); pl.missing=1; plSay(2,h,0); } else pl.tex[2]=t;
     return 0;
 }
-/* Lowest world point and footprint of the drawn vertices: a building's submesh
-   starts at its foot. Unreadable meshes simply get no ground or corner bonus. */
-static float plLow(Dev *d,IDirect3DVertexBuffer9 *vb,UINT at,UINT st,UINT nv,const float *row,float *box) {
-    IDirect3DVertexDeclaration9 *dc=0; D3DVERTEXELEMENT9 el[MAXD3DDECLLENGTH+1]; UINT n=MAXD3DDECLLENGTH+1;
-    int pos=-1; float low=1e9f; BYTE *p=0;
-    for(int i=0;i<4;i++) box[i]=0;
-    if(IDirect3DDevice9_GetVertexDeclaration(d,&dc) || !dc) return -1e9f;
-    if(!IDirect3DVertexDeclaration9_GetDeclaration(dc,el,&n) && n<=MAXD3DDECLLENGTH+1)
-        for(UINT i=0;i<n && el[i].Stream!=0xff;i++)
+static int plSame(const float *a,const float *b,int n) { for(int i=0;i<n;i++) if(a[i]!=b[i]) return 0; return 1; }
+/* Reads the bound triangles. own: the plastered mesh, which also sets the frame
+   of the house. Otherwise a neighbour which may be a hold. 0 = unreadable. */
+static int plRead(Dev *d,PlMesh *m,const float *w,INT b,UINT mi,UINT nv,UINT s,UINT n,int own) {
+    IDirect3DVertexBuffer9 *vb=0; IDirect3DIndexBuffer9 *ib=0; IDirect3DVertexDeclaration9 *dc=0;
+    D3DVERTEXELEMENT9 el[MAXD3DDECLLENGTH+1]; D3DVERTEXBUFFER_DESC vd; D3DINDEXBUFFER_DESC id;
+    UINT ne=MAXD3DDECLLENGTH+1,ofs=0,st=0; int pos=-1,ok=0; BYTE *v=0; WORD *x=0; float T[12];
+    if(nv<3 || nv>20000 || !n || n>8000 || b<-(INT)mi) return 0;
+    if(IDirect3DDevice9_GetVertexDeclaration(d,&dc) || !dc) return 0;
+    if(!IDirect3DVertexDeclaration9_GetDeclaration(dc,el,&ne) && ne<=MAXD3DDECLLENGTH+1)
+        for(UINT i=0;i<ne && el[i].Stream!=0xff;i++)
             if(!el[i].Stream && el[i].Usage==D3DDECLUSAGE_POSITION && !el[i].UsageIndex && el[i].Type==D3DDECLTYPE_SHORT4) pos=el[i].Offset;
     IDirect3DVertexDeclaration9_Release(dc);
-    if(pos<0 || (UINT)pos+8>st || nv>20000 || !vbFits(vb,at,nv*st) ||
-       IDirect3DVertexBuffer9_Lock(vb,at,nv*st,(void**)&p,D3DLOCK_READONLY|D3DLOCK_NOOVERWRITE)) return -1e9f;
-    for(UINT i=0;p && i<nv;i++) {
-        short q[4]; memcpy(q,p+i*st+pos,8);
-        float s=ab((float)q[3])*3.81481368e-6f,z=(q[0]*row[0]+q[1]*row[1]+q[2]*row[2])*s+row[3];
-        if(z<low) low=z;
-        for(int a=0;a<2;a++) { float v=q[a]*s; if(!i || v<box[2*a]) box[2*a]=v; if(!i || v>box[2*a+1]) box[2*a+1]=v; }
+    if(pos<0) return 0;
+    if(IDirect3DDevice9_GetStreamSource(d,0,&vb,&ofs,&st) || !vb) return 0;
+    UINT at=ofs+(UINT)(b+(INT)mi)*st;
+    if(IDirect3DDevice9_GetIndices(d,&ib) || !ib || (UINT)pos+8>st || st>64 || IDirect3DVertexBuffer9_GetDesc(vb,&vd) || vd.Pool!=D3DPOOL_MANAGED || !vbFits(vb,at,nv*st) ||
+       IDirect3DIndexBuffer9_GetDesc(ib,&id) || id.Format!=D3DFMT_INDEX16 || id.Pool!=D3DPOOL_MANAGED || s>id.Size/2 || n*3>id.Size/2-s) goto end;
+    /* House metres: the two level axes of the house, then world height. */
+    for(int k=0;k<4;k++) {
+        for(int a=0;a<2;a++) { float t=0; for(int i=0;i<3;i++) t+=m->axis[a][i]*w[4*i+k]; T[4*a+k]=t-(k==3?m->axis[a][3]:0); }
+        T[8+k]=w[8+k];
     }
-    IDirect3DVertexBuffer9_Unlock(vb);
-    return p ? low : -1e9f;
-}
-static PlMesh *plMesh(Dev *d,INT b,UINT mi,UINT nv,const float *row) {
-    IDirect3DVertexBuffer9 *vb=0; UINT ofs=0,st=0;
-    if(b<-(INT)mi || IDirect3DDevice9_GetStreamSource(d,0,&vb,&ofs,&st) || !vb) return 0;
-    UINT first=(UINT)(b+(INT)mi);
-    PlMesh *old=pl.near_,*r=0;
-    for(int i=0;i<pl.nm && !r;i++) {
-        PlMesh *q=pl.near_+i;
-        if(q->vb==vb && q->ofs==ofs && q->first==first && q->nv==nv && q->row[0]==row[0] && q->row[1]==row[1] && q->row[2]==row[2] && q->row[3]==row[3]) r=q;
-        else if(q->seen<old->seen) old=q;
-    }
-    if(!r && (pl.nm<256 || frameNo-old->seen>60)) {
-        if(pl.readFrame!=frameNo) { pl.readFrame=frameNo; pl.reads=0; }
-        if(pl.reads<2) {
-            pl.reads++;
-            r=pl.nm<256 ? pl.near_+pl.nm++ : old;
-            r->vb=vb; r->ofs=ofs; r->first=first; r->nv=nv; memcpy(r->row,row,16);
-            r->low=plLow(d,vb,ofs+first*st,st,nv,row,r->box); r->born=frameNo;
+    if(IDirect3DVertexBuffer9_Lock(vb,at,nv*st,(void**)&v,D3DLOCK_READONLY|D3DLOCK_NOOVERWRITE)) goto end;
+    if(IDirect3DIndexBuffer9_Lock(ib,s*2,n*6,(void**)&x,D3DLOCK_READONLY|D3DLOCK_NOOVERWRITE)) { IDirect3DVertexBuffer9_Unlock(vb); goto end; }
+    #define PL_POINT(i,o) { short q[4]; memcpy(q,v+(i)*st+pos,8); float g=ab((float)q[3])*3.81481368e-6f; for(int r=0;r<3;r++) (o)[r]=(T[4*r]*q[0]+T[4*r+1]*q[1]+T[4*r+2]*q[2])*g+T[4*r+3]; }
+    if(v && x) {
+        ok=1;
+        if(own) for(UINT i=0;i<nv;i++) {
+            float o[3]; PL_POINT(i,o)
+            for(int r=0;r<3;r++) { if(!i || o[r]<m->frame.lo[r]) m->frame.lo[r]=o[r]; if(!i || o[r]>m->frame.hi[r]) m->frame.hi[r]=o[r]; }
+        }
+        for(int r=0;r<3;r++) if(!(m->frame.hi[r]-m->frame.lo[r]>.1f)) m->frame.hi[r]=m->frame.lo[r]+.1f;
+        for(UINT i=0;i<n && ok;i++) {
+            float o[3][3];
+            for(int k=0;k<3;k++) { UINT j=x[3*i+k]; if(j<mi || j>=mi+nv) { ok=0; break; } PL_POINT(j-mi,o[k]) }
+            if(ok) plHold(pl.bits[m-pl.near_],&m->frame,(const float(*)[3])o,own);
         }
     }
+    #undef PL_POINT
+    IDirect3DIndexBuffer9_Unlock(ib); IDirect3DVertexBuffer9_Unlock(vb);
+end:
+    if(ib) IDirect3DIndexBuffer9_Release(ib);
     IDirect3DVertexBuffer9_Release(vb);
+    return ok;
+}
+static int plBudget(void) {
+    if(pl.readFrame!=frameNo) { pl.readFrame=frameNo; pl.reads=0; }
+    return pl.reads++<2;
+}
+static PlMesh *plMesh(Dev *d,INT b,UINT mi,UINT nv,UINT s,UINT n,const float *w) {
+    IDirect3DVertexBuffer9 *vb=0; UINT ofs=0,st=0; PlMesh *old=pl.near_,*r=0;
+    if(IDirect3DDevice9_GetStreamSource(d,0,&vb,&ofs,&st) || !vb) return 0;
+    IDirect3DVertexBuffer9_Release(vb);
+    for(int i=0;i<pl.nm && !r;i++) {
+        PlMesh *q=pl.near_+i;
+        if(q->part.vb==vb && q->part.b==b && q->part.start==s && q->part.n==n && plSame(q->w,w,12)) r=q;
+        else if(q->seen<old->seen) old=q;
+    }
+    if(!r && (pl.nm<PL_MESHES || frameNo-old->seen>60) && plBudget()) {
+        float len=w[0]*w[0]+w[4]*w[4]+w[8]*w[8];
+        if(!(len>.0625f && len<16)) { plSay(4,(int)(w[0]*1000),(int)(w[4]*1000)); return 0; }
+        r=pl.nm<PL_MESHES ? pl.near_+pl.nm++ : old;
+        IDirect3DTexture9 *keep=r->map;
+        memset(r,0,sizeof *r); memset(pl.bits[r-pl.near_],0,sizeof *pl.bits);
+        r->map=keep; r->part.vb=vb; r->part.b=b; r->part.start=s; r->part.n=n; memcpy(r->w,w,48);
+        for(int a=0;a<2;a++) for(int i=0;i<3;i++) { r->axis[a][i]=w[4*i+a]*(1/sq(len)); r->axis[a][3]+=r->axis[a][i]*w[4*i+3]; }
+        r->blind=!plRead(d,r,w,b,mi,nv,s,n,1); r->born=r->change=frameNo;
+        if(r->blind) plSay(9,nv,n);
+    }
     /* A wall which was out of sight grows its patches again from zero. */
     if(r) { if(frameNo-r->seen>30) r->born=frameNo; r->seen=frameNo; }
     return r;
 }
+/* Every opaque draw which is not plaster: part of a house in view, or an object placed on it? */
+static void plNeighbour(Dev *d,const DWORD *key,INT b,UINT mi,UINT nv,UINT s,UINT n) {
+    if(!pl.nm || pl.bad || plKey(key[1]) || plKey(key[2]) || plKey(key[3])) return;
+    IDirect3DVertexBuffer9 *vb=0; UINT ofs,st; float w[12]; int skin=-1;
+    if(IDirect3DDevice9_GetVertexShaderConstantF(d,8,w,3)) return;
+    for(int i=0;i<pl.nm;i++) {
+        PlMesh *m=pl.near_+i; int same=w[3]==m->w[3] && w[7]==m->w[7] && plSame(w,m->w,12),k=0;
+        if(m->blind || frameNo-m->seen>60) continue;
+        if(!same) {
+            float o[3]; for(int a=0;a<2;a++) o[a]=m->axis[a][0]*w[3]+m->axis[a][1]*w[7]+m->axis[a][2]*w[11]-m->axis[a][3]; o[2]=w[11];
+            for(int a=0;a<3;a++) if(!(o[a]>m->frame.lo[a]-.5f && o[a]<m->frame.hi[a]+.5f)) k=1;
+            if(k || m->parts>=PL_PARTS/2) continue;      /* moving things may not fill the list */
+        }
+        if(!vb) { if(IDirect3DDevice9_GetStreamSource(d,0,&vb,&ofs,&st) || !vb) return; IDirect3DVertexBuffer9_Release(vb); }
+        for(k=0;k<m->parts;k++) { const PlPart *q=m->part_+k; if(q->vb==vb && q->b==b && q->start==s && q->n==n && q->at[0]==w[3] && q->at[1]==w[7] && q->at[2]==w[11]) break; }
+        if(k<m->parts) continue;
+        if(skin<0) skin=skinDecl(d);
+        if(skin) return;
+        if(k==PL_PARTS) { m->blind=1; plSay(10,k,0); continue; }
+        if(!plBudget()) return;
+        PlPart *q=m->part_+m->parts++;
+        q->vb=vb; q->b=b; q->start=s; q->n=n; q->at[0]=w[3]; q->at[1]=w[7]; q->at[2]=w[11];
+        if(plRead(d,m,w,b,mi,nv,s,n,0)) { m->change=frameNo; m->held+=same; }
+        else if(same) { m->blind=1; plSay(9,nv,n); }
+    }
+}
+/* No holes until the holds of the house are known: some were read and none new for a while. */
+static int plKnown(Dev *d,PlMesh *m) {
+    if(m->blind || !m->held) return 0;
+    if(m->built>m->change) return 1;
+    if(frameNo-m->change<20 || pl.mapFrame==frameNo) return m->built>0;
+    pl.mapFrame=frameNo;
+    static unsigned short out[4*PLH_N*PLH_N]; D3DLOCKED_RECT r;
+    if(!m->map && IDirect3DDevice9_CreateTexture(d,2*PLH_N,2*PLH_N,1,0,D3DFMT_A8L8,D3DPOOL_MANAGED,&m->map,0)) m->map=0;
+    if(!m->map || IDirect3DTexture9_LockRect(m->map,0,&r,0,0)) { m->blind=1; plSay(11,0,0); return 0; }
+    plHoldMap(pl.bits[m-pl.near_],&m->frame,out);
+    for(int y=0;y<2*PLH_N;y++) memcpy((BYTE*)r.pBits+y*r.Pitch,out+y*2*PLH_N,4*PLH_N);
+    IDirect3DTexture9_UnlockRect(m->map,0);
+    if(!m->built) m->born=frameNo;
+    m->built=frameNo;
+    return 1;
+}
 /* The plaster variant when all of it is ready, else the ordinary program. */
-static Wsh *plWall(Dev *d,IDirect3DPixelShader9 *ps,int have,const DWORD *key,int lay,INT b,UINT mi,UINT nv,int *on) {
+static Wsh *plWall(Dev *d,IDirect3DPixelShader9 *ps,int have,const DWORD *key,int lay,INT b,UINT mi,UINT nv,UINT s,UINT n,int *on) {
     int layer=pl.mode && !pl.bad ? plLayer(key,lay) : 0;
     *on=0;
     if(layer && plTextures(d)) {
@@ -132,16 +209,18 @@ static Wsh *plWall(Dev *d,IDirect3DPixelShader9 *ps,int have,const DWORD *key,in
             PlMesh *m;
             if(!IDirect3DDevice9_GetVertexShaderConstantF(d,8,w,3) &&
                !IDirect3DDevice9_GetPixelShaderConstantF(d,lay==1?128:layer==1?131:132,tint,1) &&
-               (m=plMesh(d,b,mi,nv,w+8))) {
+               (m=plMesh(d,b,mi,nv,s,n,w)) && plKnown(d,m)) {
+                const float box[4]={m->frame.lo[0],m->frame.hi[0],m->frame.lo[1],m->frame.hi[1]};
                 float f=(float)(frameNo-m->born)*(1.f/40);
-                if(plNumbers(w,m->low,m->box,tint,f>1?1:f,pl.c)) { *on=1; return q; }
+                if(plNumbers(w,m->frame.lo[2],m->frame.hi[2],box,tint,f>1?1:f,pl.c)) { pl.hold=m->map; *on=1; return q; }
                 plSay(4,(int)(w[0]*1000),(int)(w[4]*1000));
             }
         }
     }
     return wallOf(d,ps,have);
 }
-typedef struct { IDirect3DBaseTexture9 *tex[3]; DWORD state[3][7]; float c[20]; int n; } PlOld;
+typedef struct { IDirect3DBaseTexture9 *tex[4]; DWORD state[4][7]; float c[24]; int n; } PlOld;
+static const int plConst[4][3]={{PL_TINT,0,2},{PL_AXIS,8,2},{PL_EDGE,16,1},{PL_HOLD,20,1}};      /* register, first float, count */
 static const D3DSAMPLERSTATETYPE plState[7]={D3DSAMP_ADDRESSU,D3DSAMP_ADDRESSV,D3DSAMP_MINFILTER,D3DSAMP_MAGFILTER,D3DSAMP_MIPFILTER,D3DSAMP_SRGBTEXTURE,D3DSAMP_MIPMAPLODBIAS};
 static HRESULT plUnbind(Dev *d,PlOld *o) {
     HRESULT h=0;
@@ -150,7 +229,7 @@ static HRESULT plUnbind(Dev *d,PlOld *o) {
         if(o->tex[i]) IDirect3DBaseTexture9_Release(o->tex[i]);
         for(int j=0;j<7;j++) h|=IDirect3DDevice9_SetSamplerState(d,pl.sl[i],plState[j],o->state[i][j]);
     }
-    if(o->n) { h|=IDirect3DDevice9_SetPixelShaderConstantF(d,PL_TINT,o->c,2); h|=IDirect3DDevice9_SetPixelShaderConstantF(d,PL_AXIS,o->c+8,2); h|=IDirect3DDevice9_SetPixelShaderConstantF(d,PL_EDGE,o->c+16,1); }
+    if(o->n) for(int i=0;i<4;i++) h|=IDirect3DDevice9_SetPixelShaderConstantF(d,plConst[i][0],o->c+plConst[i][1],plConst[i][2]);
     o->n=0;
     if(h) { pl.bad=1; plSay(5,h,0); }
     return h;
@@ -176,20 +255,18 @@ static HRESULT plBind(Dev *d,const Wsh *q,int lay,const DWORD *key,PlOld *o) {
     memcpy(pl.sl,sl,sizeof pl.sl);
     int colour=lay==1 ? 1 : plLayer(key,lay)+1,normal=lay==1 ? 0 : plLayer(key,lay)-1;
     for(int j=0;j<7;j++) if(IDirect3DDevice9_GetSamplerState(d,colour,plState[j],&as[0][j]) || IDirect3DDevice9_GetSamplerState(d,normal,plState[j],&as[1][j])) { pl.bad=1; plSay(8,0,0); return E_FAIL; }
-    if(IDirect3DDevice9_GetPixelShaderConstantF(d,PL_TINT,o->c,2) || IDirect3DDevice9_GetPixelShaderConstantF(d,PL_AXIS,o->c+8,2) || IDirect3DDevice9_GetPixelShaderConstantF(d,PL_EDGE,o->c+16,1)) { pl.bad=1; plSay(8,1,0); return E_FAIL; }
+    for(int i=0;i<4;i++) if(IDirect3DDevice9_GetPixelShaderConstantF(d,plConst[i][0],o->c+plConst[i][1],plConst[i][2])) { pl.bad=1; plSay(8,1,0); return E_FAIL; }
     HRESULT h=0;
-    for(int i=0;i<3 && !h;i++) {
+    for(int i=0;i<4 && !h;i++) {
         for(int j=0;j<7 && !h;j++) h=IDirect3DDevice9_GetSamplerState(d,sl[i],plState[j],&o->state[i][j]);
         if(!h) h=IDirect3DDevice9_GetTexture(d,sl[i],&o->tex[i]);
         if(h) break;
         o->n=i+1;
-        static const DWORD plain[7]={D3DTADDRESS_WRAP,D3DTADDRESS_WRAP,D3DTEXF_LINEAR,D3DTEXF_LINEAR,D3DTEXF_LINEAR,0,0};
-        h=IDirect3DDevice9_SetTexture(d,sl[i],(IDirect3DBaseTexture9*)pl.tex[i]);
-        for(int j=0;j<7 && !h;j++) h=IDirect3DDevice9_SetSamplerState(d,sl[i],plState[j],i==2||j<2?plain[j]:as[i][j]);
+        static const DWORD plain[2][7]={{D3DTADDRESS_WRAP,D3DTADDRESS_WRAP,D3DTEXF_LINEAR,D3DTEXF_LINEAR,D3DTEXF_LINEAR,0,0},{D3DTADDRESS_CLAMP,D3DTADDRESS_CLAMP,D3DTEXF_LINEAR,D3DTEXF_LINEAR,D3DTEXF_NONE,0,0}};
+        h=IDirect3DDevice9_SetTexture(d,sl[i],(IDirect3DBaseTexture9*)(i==3?pl.hold:pl.tex[i]));
+        for(int j=0;j<7 && !h;j++) h=IDirect3DDevice9_SetSamplerState(d,sl[i],plState[j],i>1||j<2?plain[i==3][j]:as[i][j]);
     }
-    if(!h) h=IDirect3DDevice9_SetPixelShaderConstantF(d,PL_TINT,pl.c,2);
-    if(!h) h=IDirect3DDevice9_SetPixelShaderConstantF(d,PL_AXIS,pl.c+8,2);
-    if(!h) h=IDirect3DDevice9_SetPixelShaderConstantF(d,PL_EDGE,pl.c+16,1);
+    for(int i=0;i<4 && !h;i++) h=IDirect3DDevice9_SetPixelShaderConstantF(d,plConst[i][0],pl.c+plConst[i][1],plConst[i][2]);
     if(h) { plSay(6,h,0); pl.bad=1; plUnbind(d,o); }
     return h;
 }

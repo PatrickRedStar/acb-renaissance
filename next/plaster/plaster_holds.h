@@ -1,0 +1,77 @@
+/* Where a climber can hold on. Ledges, frames and rustication are other draws of
+   the same house, so their footprint on the plastered wall is collected here.
+   No D3D calls. Four tiles of 128 x 128: axis x or y of the house, seen from
+   its positive or negative side. Red = calm plaster margin, alpha = zone below. */
+#ifndef PLASTER_HOLDS_H
+#define PLASTER_HOLDS_H
+#define PLH_N 128
+#define PLH_KEEP .28f      /* full margin, metres */
+#define PLH_SLOPE .55f     /* then a slope, long enough for a ragged edge: a straight one looks like a ledge */
+typedef struct { float lo[3],hi[3]; } PlFrame;      /* house metres: along x, along y, height */
+typedef BYTE PlBits[4][PLH_N][PLH_N/8];
+static float plMin3(const float *a) { float m=a[0]<a[1]?a[0]:a[1]; return m<a[2]?m:a[2]; }
+static float plMax3(const float *a) { float m=a[0]>a[1]?a[0]:a[1]; return m>a[2]?m:a[2]; }
+static int plCell(float v,float lo,float hi) { v=(v-lo)/(hi-lo)*PLH_N; return v<0?-1:v>=PLH_N?PLH_N:(int)v; }
+/* One triangle, p in house metres. own = part of the plastered mesh itself:
+   only its level faces, the tops of ledges and walls, can be held. */
+static void plHold(PlBits bits,const PlFrame *f,const float p[3][3],int own) {
+    float a[3],b[3],n[3];
+    for(int i=0;i<3;i++) { a[i]=p[1][i]-p[0][i]; b[i]=p[2][i]-p[0][i]; }
+    n[0]=a[1]*b[2]-a[2]*b[1]; n[1]=a[2]*b[0]-a[0]*b[2]; n[2]=a[0]*b[1]-a[1]*b[0];
+    float l=sq(n[0]*n[0]+n[1]*n[1]+n[2]*n[2]);
+    if(!(l>1e-7f) || (own && ab(n[2])<.7f*l)) return;
+    for(int t=0;t<4;t++) {
+        int u=t>>1,o=!u; float side=(t&1)?-n[o]:n[o];
+        if(!own && side<.25f*l) continue;
+        float x[3]={p[0][u],p[1][u],p[2][u]},z[3]={p[0][2],p[1][2],p[2][2]};
+        int x0=plCell(plMin3(x),f->lo[u],f->hi[u]),x1=plCell(plMax3(x),f->lo[u],f->hi[u]);
+        int z0=plCell(plMin3(z),f->lo[2],f->hi[2]),z1=plCell(plMax3(z),f->lo[2],f->hi[2]);
+        if(x1<0 || x0>=PLH_N || z1<0 || z0>=PLH_N) continue;
+        x0=x0<0?0:x0; z0=z0<0?0:z0; x1=x1>=PLH_N?PLH_N-1:x1; z1=z1>=PLH_N?PLH_N-1:z1;
+        float cx=(f->hi[u]-f->lo[u])/PLH_N,cz=(f->hi[2]-f->lo[2])/PLH_N;
+        for(int j=z0;j<=z1;j++) for(int i=x0;i<=x1;i++) {
+            float q=f->lo[u]+(i+.5f)*cx,r=f->lo[2]+(j+.5f)*cz; int in=1;
+            /* Conservative: the cell is outside only when an edge clears all of it. */
+            float s=(x[1]-x[0])*(z[2]-z[0])-(x[2]-x[0])*(z[1]-z[0])<0?-1.f:1.f;
+            for(int k=0;k<3 && in;k++) {
+                int m=(k+1)%3; float ex=(x[m]-x[k])*s,ez=(z[m]-z[k])*s;
+                if(ex*(r-z[k])-ez*(q-x[k])+.5f*(ab(ex)*cz+ab(ez)*cx)<0) in=0;
+            }
+            if(in) bits[t][j][i>>3]|=(BYTE)(1<<(i&7));
+        }
+    }
+}
+/* out = 256 x 256 A8L8, tile t at column t&1, row t>>1. */
+static void plHoldMap(PlBits bits,const PlFrame *f,unsigned short *out) {
+    static BYTE row[PLH_N][PLH_N];
+    for(int t=0;t<4;t++) {
+        float cx=(f->hi[t>>1]-f->lo[t>>1])/PLH_N,cz=(f->hi[2]-f->lo[2])/PLH_N;
+        #define PLH_RAMP(d) ((d)<=PLH_KEEP ? 255.f : (d)>=PLH_KEEP+PLH_SLOPE ? 0.f : 255*(1-((d)-PLH_KEEP)/PLH_SLOPE))
+        int rx=(int)((PLH_KEEP+PLH_SLOPE)/cx)+1,rz=(int)((PLH_KEEP+PLH_SLOPE)/cz)+1;
+        for(int j=0;j<PLH_N;j++) for(int i=0;i<PLH_N;i++) {
+            float v=0;
+            for(int k=i<rx?-i:-rx;k<=rx && i+k<PLH_N;k++) if(bits[t][j][(i+k)>>3]>>((i+k)&7)&1) {
+                float d=((k<0?-k:k)-1)*cx,r=PLH_RAMP(d); if(r>v) v=r;
+            }
+            row[j][i]=(BYTE)v;
+        }
+        for(int i=0;i<PLH_N;i++) {
+            int last=-1;
+            for(int j=PLH_N-1;j>=0;j--) {
+                float v=0,under=0;
+                for(int k=j<rz?-j:-rz;k<=rz && j+k<PLH_N;k++) {
+                    float d=((k<0?-k:k)-1)*cz,r=PLH_RAMP(d); r=r<row[j+k][i]?r:row[j+k][i]; if(r>v) v=r;
+                }
+                if(v>0 && v<255) {      /* the slope wanders by about 30 cm, the full margin and the far end stay */
+                    float q=v*(1.f/255),r=1-q,k=plValue(2*i,2*j,23,40+t); k=k*k*(3-2*k);
+                    v=255*(q*q*q*(1-k)+(1-r*r*r)*k);
+                }
+                if(bits[t][j][i>>3]>>(i&7)&1) last=j;
+                if(last>=0) { float d=(last-j)*cz; under=d<.6f || d>2.2f ? 0 : 255*(1-(d-.6f)*(1/1.6f)); }
+                out[((t>>1)*PLH_N+j)*2*PLH_N+(t&1)*PLH_N+i]=(unsigned short)((int)v|(int)under<<8);
+            }
+        }
+        #undef PLH_RAMP
+    }
+}
+#endif

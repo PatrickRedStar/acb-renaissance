@@ -95,16 +95,18 @@ enum { SW_STONE,SW_TILES,SW_DOOR,SW_TRIM,SW_ORNAMENT,SW_CASTLE,SW_CORNICE };
 typedef struct { unsigned normal, key; float height, outer, ramp; int form; } SwMaterial;
 static const SwMaterial swMat[]={
     /* At 1440 lines and a 45 degree field a rise of h covers 1738*h/d
-       pixels. Every carved row fades out where that reaches about three. */
+       pixels. Every carved row fades out where that reaches about three.
+       A climber must still see real ledges: no row rises more than half of the
+       protrusion which nine in ten of the game's own holds have on that wall. */
     {0xc3e1033cu,0xfc1f7b74u,.045f,26.f,13.f,SW_TILES},
     {0x37b3f468u,0x0ee03349u,.040f,23.f,12.f,SW_STONE},
-    {0xf56101c5u,0x8cf6cf8cu,.032f,18.f,9.f,SW_STONE},
+    {0xf56101c5u,0x8cf6cf8cu,.020f,12.f,6.f,SW_STONE},
     {0x600bb116u,0x4ca101b6u,.012f, 8.f,4.f,SW_STONE},
     {0xc0998276u,0xa9ad9535u,.025f,14.f,7.f,SW_STONE},
-    {0x678e2727u,0xf1349b86u,.022f,12.f,6.f,SW_DOOR},
-    {0xd8486d16u,0x9f798707u,.030f,17.f,8.f,SW_TRIM},
+    {0x678e2727u,0xf1349b86u,.020f,11.f,6.f,SW_DOOR},
+    {0xd8486d16u,0x9f798707u,.020f,12.f,6.f,SW_TRIM},
     {0x6bd034a2u,0x8e294ee9u,.024f,14.f,7.f,SW_TRIM},
-    {0xaa5cbaedu,0x0567e7f1u,.020f,11.f,6.f,SW_DOOR},
+    {0xaa5cbaedu,0x0567e7f1u,.018f,10.f,5.f,SW_DOOR},
     {0xde07949bu,0xb1ac1478u,.018f,10.f,5.f,SW_ORNAMENT},
     {0x54413647u,0x3d35fddau,.034f,19.f,9.f,SW_CASTLE},
     {0x46be990du,0x56fe7441u,.022f,12.f,6.f,SW_DOOR},
@@ -117,7 +119,7 @@ static const SwMaterial swMat[]={
     {0xa1afe833u,0xc28cbda0u,.004f, 7.f,3.5f,SW_CORNICE},
     /* Marble_01A ashlar and EmbossStone_01A rustication. The game draws
        them as the first layer of the two-layer program. */
-    {0x92030ac5u,0x2b8ea71fu,.035f,20.f,10.f,SW_STONE},
+    {0x92030ac5u,0x2b8ea71fu,.022f,13.f,7.f,SW_STONE},
     {0xc2d95c6cu,0x97e85d8bu,.030f,17.f,9.f,SW_STONE}
 };
 enum { SW_KINDS=sizeof(swMat)/sizeof(*swMat) };
