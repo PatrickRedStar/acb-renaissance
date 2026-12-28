@@ -345,34 +345,35 @@ static void hwSubmit(Dev *d,HwSlot *c,const SwOld *o) {
     shown=d;
 }
 /* The game fades a house by a constant blend factor, with this same program and
-   depth written, and a stencil test that changes nothing. The parts drawn in that
-   state fade with it. Only the guard is asked without blending and stencil; the
-   state is the game's again before any draw. */
+   depth written, a depth bias and a stencil test that changes nothing. The parts drawn
+   in that state fade with it. Only the guard is asked without these four; the state is
+   the game's again before any draw, so the parts have the bias of their house. */
 static int hwPass(Dev *d,SwOld *o) {
-    static const D3DRENDERSTATETYPE q[]={D3DRS_ALPHABLENDENABLE,D3DRS_STENCILENABLE,D3DRS_SRCBLEND,D3DRS_DESTBLEND,
-        D3DRS_TWOSIDEDSTENCILMODE,D3DRS_STENCILFAIL,D3DRS_STENCILZFAIL,D3DRS_STENCILPASS};
-    DWORD r[8];
-    for(int i=0;i<8;i++) if(IDirect3DDevice9_GetRenderState(d,q[i],r+i)) return 0;
-    if(!r[0] || r[2]!=D3DBLEND_BLENDFACTOR || r[3]!=D3DBLEND_INVBLENDFACTOR ||
-       (r[1] && (r[4] || r[5]!=D3DSTENCILOP_KEEP || r[6]!=D3DSTENCILOP_KEEP || r[7]!=D3DSTENCILOP_KEEP))) return swPass(d,o);
+    static const D3DRENDERSTATETYPE q[]={D3DRS_ALPHABLENDENABLE,D3DRS_STENCILENABLE,D3DRS_DEPTHBIAS,D3DRS_SLOPESCALEDEPTHBIAS,
+        D3DRS_SRCBLEND,D3DRS_DESTBLEND,D3DRS_TWOSIDEDSTENCILMODE,D3DRS_STENCILFAIL,D3DRS_STENCILZFAIL,D3DRS_STENCILPASS};
+    DWORD r[10];
+    for(int i=0;i<10;i++) if(IDirect3DDevice9_GetRenderState(d,q[i],r+i)) return 0;
+    if(!r[0] || r[4]!=D3DBLEND_BLENDFACTOR || r[5]!=D3DBLEND_INVBLENDFACTOR ||
+       (r[1] && (r[6] || r[7]!=D3DSTENCILOP_KEEP || r[8]!=D3DSTENCILOP_KEEP || r[9]!=D3DSTENCILOP_KEEP))) return swPass(d,o);
     int ok=1,back=1;
-    for(int i=0;i<2;i++) ok&=!IDirect3DDevice9_SetRenderState(d,q[i],0);
+    for(int i=0;i<4;i++) ok&=!IDirect3DDevice9_SetRenderState(d,q[i],0);
     ok=ok && swPass(d,o);
-    for(int i=0;i<2;i++) back&=!IDirect3DDevice9_SetRenderState(d,q[i],r[i]);
+    for(int i=0;i<4;i++) back&=!IDirect3DDevice9_SetRenderState(d,q[i],r[i]);
     if(!back) hw.error=1;
     return ok && back;
 }
 /* The states behind a refusal, each combination once. */
 static void hwRefused(Dev *d,DWORD key,DWORD ps) {
     static const D3DRENDERSTATETYPE q[]={D3DRS_ZENABLE,D3DRS_ZWRITEENABLE,D3DRS_ZFUNC,D3DRS_ALPHABLENDENABLE,D3DRS_ALPHATESTENABLE,
-        D3DRS_COLORWRITEENABLE,D3DRS_STENCILENABLE,D3DRS_STENCILFUNC,D3DRS_STENCILZFAIL,D3DRS_STENCILPASS,D3DRS_SRCBLEND,D3DRS_DESTBLEND,D3DRS_STENCILFAIL};
-    DWORD r[13]={0},h=key^ps;
+        D3DRS_COLORWRITEENABLE,D3DRS_STENCILENABLE,D3DRS_STENCILFUNC,D3DRS_STENCILZFAIL,D3DRS_STENCILPASS,D3DRS_SRCBLEND,D3DRS_DESTBLEND,D3DRS_STENCILFAIL,
+        D3DRS_DEPTHBIAS,D3DRS_SLOPESCALEDEPTHBIAS,D3DRS_TWOSIDEDSTENCILMODE};
+    DWORD r[16]={0},h=key^ps;
     if(hw.told>=8) return;
-    for(int i=0;i<13;i++) { IDirect3DDevice9_GetRenderState(d,q[i],r+i); h=(h^r[i])*16777619u; }
+    for(int i=0;i<16;i++) { IDirect3DDevice9_GetRenderState(d,q[i],r+i); h=(h^r[i])*16777619u; }
     for(int i=0;i<hw.told;i++) if(hw.refused[i]==h) return;
     hw.refused[hw.told++]=h;
-    Log("HOUSE refused key=%08x ps=%x z=%d write=%d func=%d blend=%d(%d,%d) atest=%d mask=%x stencil=%d func=%d fail=%d zfail=%d pass=%d",
-        key,ps,r[0],r[1],r[2],r[3],r[10],r[11],r[4],r[5],r[6],r[7],r[12],r[8],r[9]);
+    Log("HOUSE refused key=%08x ps=%x z=%d write=%d func=%d blend=%d(%d,%d) atest=%d mask=%x stencil=%d func=%d fail=%d zfail=%d pass=%d bias=%x slope=%x two=%d",
+        key,ps,r[0],r[1],r[2],r[3],r[10],r[11],r[4],r[5],r[6],r[7],r[12],r[8],r[9],r[13],r[14],r[15]);
 }
 static void hwReport(void) {
     if(frameNo-hw.stamp<600) return;

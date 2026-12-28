@@ -39,7 +39,7 @@ static DWORD HdKey(void *p) { (void)p; return texKey; }
 typedef int D3DRENDERSTATETYPE;
 enum { D3DRS_ZENABLE,D3DRS_ZWRITEENABLE,D3DRS_ZFUNC,D3DRS_ALPHABLENDENABLE,D3DRS_ALPHATESTENABLE,D3DRS_COLORWRITEENABLE,D3DRS_STENCILENABLE,
     D3DRS_STENCILFUNC,D3DRS_STENCILZFAIL,D3DRS_STENCILPASS,D3DRS_SRCBLEND,D3DRS_DESTBLEND,
-    D3DRS_STENCILFAIL,D3DRS_TWOSIDEDSTENCILMODE,D3DRS_COUNT };
+    D3DRS_STENCILFAIL,D3DRS_TWOSIDEDSTENCILMODE,D3DRS_DEPTHBIAS,D3DRS_SLOPESCALEDEPTHBIAS,D3DRS_COUNT };
 enum { D3DBLEND_ONE=2,D3DBLEND_BLENDFACTOR=14,D3DBLEND_INVBLENDFACTOR=15 };
 enum { D3DSTENCILOP_KEEP=1 };
 static DWORD state[D3DRS_COUNT];
@@ -53,7 +53,8 @@ static int swPass(Dev *d,SwOld *o) {
     (void)d; if(!pass) sw.stats[0].view+=mirrored;
     assert(sw.kind==0 && sw.mode==1 && sw.stats[0].details==~0u);
     const float w[12]={1,0,0,placeX,0,1,0,0,0,0,1,0},e[4]={0,eyeY,3,1};
-    memcpy(o->id.world,w,sizeof w); memcpy(o->eye,e,sizeof e); o->scale=1; return pass && !state[D3DRS_ALPHABLENDENABLE] && !state[D3DRS_STENCILENABLE]; }
+    memcpy(o->id.world,w,sizeof w); memcpy(o->eye,e,sizeof e); o->scale=1; return pass && !state[D3DRS_ALPHABLENDENABLE] && !state[D3DRS_STENCILENABLE] &&
+        !(state[D3DRS_DEPTHBIAS]&0x7fffffff) && !(state[D3DRS_SLOPESCALEDEPTHBIAS]&0x7fffffff); }
 static int swVS(Dev *d,SwOld *o) { (void)d; o->colored=1; o->program=layered?3:1; return 1; }
 static void drop(int *r) { assert(*r>0); --*r; }
 static void swDrop(SwOld *o) { if(o->decl) drop(&o->decl->refs); if(o->vb[0]) drop(&o->vb[0]->refs); if(o->ib) drop(&o->ib->refs); }
@@ -110,6 +111,7 @@ static HRESULT base(Dev *d,int t,INT b,UINT mi,UINT nv,UINT s,UINT n) {
     assert(d->tone[0]==.5f);
     if(mi) { planted++; return 0; }
     assert(!s && state[D3DRS_ALPHABLENDENABLE]==faded && state[D3DRS_STENCILENABLE]==faded);
+    assert(state[D3DRS_DEPTHBIAS]==(faded?0xb8d1b717u:0) && state[D3DRS_SLOPESCALEDEPTHBIAS]==(faded?0xbf800000u:0));      /* as the house itself */
     draws++; lastFaces=n; return failDraw?E_FAIL:0; }
 #include "../next/houses/window_d9.h"
 static Object decl,ps,tex,nor; static Buffer vb,ib;
@@ -163,9 +165,11 @@ int main(void) {
     DWORD fade[D3DRS_COUNT]={0},plain[D3DRS_COUNT]={0};
     fade[D3DRS_ALPHABLENDENABLE]=fade[D3DRS_STENCILENABLE]=1; fade[D3DRS_SRCBLEND]=D3DBLEND_BLENDFACTOR; fade[D3DRS_DESTBLEND]=D3DBLEND_INVBLENDFACTOR;
     fade[D3DRS_STENCILFAIL]=fade[D3DRS_STENCILZFAIL]=fade[D3DRS_STENCILPASS]=D3DSTENCILOP_KEEP;
+    fade[D3DRS_DEPTHBIAS]=0xb8d1b717u; fade[D3DRS_SLOPESCALEDEPTHBIAS]=0xbf800000u;      /* -.0001 and -1: the game never fades without a bias */
     memcpy(state,fade,sizeof state); faded=1; frame(1); assert(draws==before+1 && !memcmp(state,fade,sizeof state));
     fade[D3DRS_SRCBLEND]=D3DBLEND_ONE; memcpy(state,fade,sizeof state); frame(1); assert(draws==before+1);
     fade[D3DRS_SRCBLEND]=D3DBLEND_BLENDFACTOR; fade[D3DRS_STENCILPASS]=3; memcpy(state,fade,sizeof state); frame(1); assert(draws==before+1);
+    memcpy(state,plain,sizeof state); state[D3DRS_DEPTHBIAS]=0xb8d1b717u; frame(1); assert(draws==before+1);      /* a bias without the fade: a decal */
     memcpy(state,plain,sizeof state); faded=0;
     eyeY=-34; frame(1); assert(uploads==u+1 && lastFaces<=2*HW_QUADS); int n=draws;
     eyeY=-41; frame(1); assert(draws==n);                   /* faded out completely */
