@@ -169,12 +169,19 @@ def render(where,bundle):
             and f"ROME 01 · {stones['candidate'][:12]}" in (where/'pebble.html').read_text()):
         raise ValueError('Different ground geometry in pebble report')
     roof=latest('courses')
-    if not (roof['candidate']==h and roof['mesh_sha256']==sha(ROOT/'next/surfaces/stone_mesh.h')
+    if not (roof['candidate']==data('bench-17')['candidate']
+            and roof['mesh_sha256']==sha(ROOT/'next/surfaces/stone_mesh.h')
             and roof['colour_sha256']==sha(bundle/'gfx_r01/fc1f7b74.tex')
             and roof['candidate_depth']==bench['fixtures']['roof']['local_depth']
             and json.dumps(roof,allow_nan=False) in (where/'courses.html').read_text()):
         raise ValueError('Different roof geometry in course report')
-    links=[('courses','Сравнить ряды черепицы при скользящем свете'),
+    film=latest('film')
+    if not (film['candidate']==h and film['viewer_sha256']==sha(where/'film.html')
+            and film['fixture']['film_d9.h']==sha(ROOT/'next/pools/film_d9.h')
+            and all(row['changed_coverage']==0 for group in film['groups'].values() for row in group['paths'])):
+        raise ValueError('Different puddle evidence')
+    links=[('film','Сравнить отражения при движении камеры'),
+           ('courses','Сравнить ряды черепицы при скользящем свете'),
            ('pebble','Повернуть камень и сравнить силуэты'),
            ('coarse','Сравнить восемь фактур под двумя углами света'),
            ('cornice','Рассмотреть выступ карниза в разрезе'),
@@ -199,6 +206,11 @@ def render(where,bundle):
                    chunks=mesh['chunks']['n'],p95=str(round(mesh['chunks']['p95_ms'],3)).replace('.',','))
     template=(ROOT/'tools/night_view.html').read_text()
     arguments['remaining']=data('coarse-review')['three_views']
+    directions=film['groups']['main']
+    arguments['wet_before'],arguments['wet_after']=map(num,directions['totals']['returns8'])
+    arguments['night_before'],arguments['night_after']=[num(directions['paths'][2][v]['returns8'])
+                                                       for v in ('before','after')]
+    arguments['film_frames']=num(film['frames']*sum(len(g['paths']) for g in film['groups'].values()))
     arguments.update(course_before=f"{roof['main']['before']['contrast_mm']:.2f}".replace('.',','),
                      course_after=f"{roof['main']['after']['contrast_mm']:.2f}".replace('.',','),
                      course_changed=num(roof['main']['over5']),course_samples=num(roof['samples']))

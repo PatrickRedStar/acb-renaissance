@@ -97,10 +97,14 @@ def prepare(work, game, lab):
     for name in ("waft.h", "waft_code.h", "waft_math.h", "post_state.h"):
         if sha(g / name) != sha(ROOT / "next/light" / name):
             raise ValueError("Atmosphere sources changed. Rebuild next first.")
-    for layer, headers in (("paving", ("paving_d9.h", "paving_shader.h", "rp_observe.h")), ("pools", ("pools.h",))):
+    for layer, headers in (("paving", ("paving_d9.h", "paving_shader.h", "rp_observe.h")), ("pools", ("pools.h","film_d9.h"))):
         for name in headers:
             if layer in info["layers"] and sha(g / name) != sha(ROOT / "next" / layer / name):
                 raise ValueError(f"{layer} sources changed. Rebuild next first.")
+    if "pools" in info["layers"]:
+        film=runpy.run_path(str(ROOT/'next/pools/apply.py'))
+        if film['variant'](g)!=(g/'film_code.h').read_text():
+            raise ValueError("Reflection shader changed. Rebuild next first.")
     if sha(g / "plug.sh") != sha(ROOT / "upstream/gfx/plug.sh"):
         raise ValueError("Unexpected plugin build script")
     lab.mkdir(mode=0o700,parents=True)

@@ -172,7 +172,7 @@ def report(lines):
                 except (ValueError,KeyError):
                     out['bad_rows']+=1
             continue
-        if not parts or parts[0] not in ('STONE','RELIEF','ATMOS','DRESS','PAVE','POOL','WAFT','POST'):continue
+        if not parts or parts[0] not in ('STONE','RELIEF','ATMOS','DRESS','PAVE','POOL','FILM','WAFT','POST'):continue
         if not line.endswith('\n'):continue # a live writer may be halfway through
         try:
             values=dict(x.split('=',1) for x in parts[1:] if '=' in x)
@@ -258,6 +258,16 @@ def report(lines):
                         or not 0<=hot<=min(n//2,10) or (hot>0)!=bool(source)):
                     raise ValueError()
                 out.setdefault('light_sources',{}).setdefault(('lamp','fire')[source],sample)
+            elif parts[0]=='FILM':
+                frame,pos=int(values['frame']),int(values['input'])
+                if (frame<0 or pos not in (1,2,3) or len(parts)!=1+len(values)
+                        or not line.endswith('\n')):raise ValueError()
+                row=dict(frame=frame,input=pos)
+                if set(values)=={'failed','frame','input'} and values['failed']=='1':
+                    out.setdefault('film_failed',{}).setdefault(str(pos),row)
+                elif set(values)=={'draw','frame','input','faces'} and values['draw']=='1' and int(values['faces'])>0:
+                    out['effects'].setdefault('FILM',dict(row,draw=1,triangles=int(values['faces'])))
+                else:raise ValueError()
             elif parts[0]=='POOL':
                 frame,faces=int(values['frame']),int(values['faces'])
                 if values['draw']!='1' or faces<1 or frame<0:raise ValueError()

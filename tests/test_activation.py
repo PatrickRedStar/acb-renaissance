@@ -3,6 +3,19 @@ import sys,unittest
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'tools'))
 from activation import report, PROFILE_KEYS
 class Activation(unittest.TestCase):
+    def test_reflection_fallback_is_not_an_active_variant(self):
+        x=report(['POOL draw=1 frame=34 faces=104\n','FILM failed=1 frame=37 input=2\n'])
+        self.assertIn('POOL',x['effects'])
+        self.assertNotIn('FILM',x['effects'])
+        self.assertEqual(x['film_failed'],{'2':dict(frame=37,input=2)})
+    def test_reflection_draw(self):
+        ok='FILM draw=1 frame=40 input=1 faces=139\n'
+        x=report([ok,ok.replace('40','60')])
+        self.assertEqual(x['effects']['FILM'],dict(draw=1,frame=40,input=1,triangles=139))
+        for bad in [ok.rstrip(),ok.replace('input=1','input=0'),ok.replace('139','0'),
+                    ok.replace('1 faces','1 input=1 faces'),ok.replace('draw=1','failed=1')]:
+            self.assertNotIn('FILM',report([bad])['effects'])
+        self.assertNotIn('FILM',report([ok,'module gfx_y9.dll: init\n'])['effects'])
     head='PAVEMESH family=1 frame=1 nv=4 faces=2 vs=eccbb5a1 bytes=1832 b15=0 fail=0 decl=700,508,50c,910,10400,414 uv=12500,-5000 mix=20000,7500,31250,-1250\n'
     tail='PAVEBUF family=1 frame=1 v0=96,64,6,0,1,24,1 v1=16,64,6,0,1,4,1 ib=12,65,7,0,1 span=7 full=7\n'
     def test_pave_mesh(self):

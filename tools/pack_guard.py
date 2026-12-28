@@ -13,7 +13,8 @@ COMMANDS = {'stream':'../tests/stream_lab.py', 'gaps':'../tests/gap_lab.py', 'ma
             'build':'material_batch.py', 'check':'check_material_pack.py',
             'sample':'material_view.py', 'bundle':'material_bundle.py',
             'roundtrip':'../tests/pack_roundtrip.py','module':'next.py',
-            'prepare':'../tests/test_lab.py','cpu':'../tests/cpu.sh'}
+            'prepare':'../tests/test_lab.py','cpu':'../tests/cpu.sh',
+            'film':'../tests/film_lab.py','film-summary':'../tests/film_summary.py'}
 
 
 def idle():
@@ -56,6 +57,7 @@ def main(argv):
         if argv[0]=='gaps':env['ACB_GAP_GUARD']='active'
         if argv[0]=='stream':env['ACB_STREAM_GUARD']='active'
         if argv[0]=='matrix':env['ACB_MATRIX_GUARD']='active'
+        if argv[0] in ('film','film-summary'):env['ACB_FILM_GUARD']='active'
         runner=['bash'] if argv[0]=='cpu' else [sys.executable,'-I','-B']
         p=subprocess.Popen(['nice','-n','15',*runner,str(program),*argv[1:]],
                            env=env,start_new_session=True)
