@@ -13,8 +13,9 @@ HERE=Path(__file__).resolve().parent
 # Under a roof by day a neutral lift (GD_ROOF) keeps dark corners readable.
 # At night (Nt.z) moonlit surfaces go down, a little deeper in their shade and cooler; what fire and
 # lamps light rises. Fire light is told by its hue (red over green over blue) in the mean of a disc 40
-# pixels wide, taken from the quarter frame (s4): pixel by pixel every brown brick was a torch. The sky
-# stays, it is nearly black.
+# pixels wide, taken from the quarter frame (s4), which is empty beyond 400 m: there the pixel itself
+# decides. Pixel by pixel up close every brown brick was a torch. The sky stays, it is nearly black. The
+# night has its own depth (s5): s3 is empty whenever the volumetric clouds are drawn, that is always.
 # GrMb: y of the 1x1 tint was always 1, now it is "open sky": the share of sky on screen (full
 # at a fifth, next to nothing for a tunnel mouth) raises it within a second, without any it fades
 # in about 20 s, so turning the camera changes nothing.
@@ -26,10 +27,10 @@ SHADERS={'GrPs':('grade',[(' r *= y/max(dot(r, LW), 1e-10);',''' float4 I4 = tex
     r *= lerp(1, lerp(float3(.95, 1, 1.05), float3(1.04, 1, .9), smoothstep(.3, .6, v)), e*Pz.z); r += (y - r)*(e*(.35 + .3*smoothstep(.45, .7, v))*saturate(1.8 - 3*r.z/max(r.y, 1e-5))); r *= y/max(dot(r, LW), 1e-10);
     v += ((e*.34 + (G.w - o)*.68*Pz.w)*saturate(8 - 7*I4.w)*saturate(1.7 - 1.7*v) + e*Pz.z*.7*min(v - .4, 0)*(1 - v))*v*saturate(2 - 2*max(r.x, max(r.y, r.z))); v = v*v/max(y, 1e-10); r *= v; x *= v; y *= v;
     v = G.w*saturate(I4.y)*.2*saturate(z/1200 - .125); r = lerp(r, float3(.61, .48, .36), v); y = lerp(y, .5, v);
-    v = Nt.z*(1 - a); [branch] if (v > 0) { float3 b = tex2Dlod(Qr, float4(uv, 0, 0)).xyz; [unroll] for (int i = 0; i < 12; i++) { float2 cs; sincos(i*2.39996, cs.y, cs.x); b += tex2Dlod(Qr, float4(uv + cs*float2(.0156, .0278)*sqrt((i + .5)/12), 0, 0)).xyz; }
-        b = sqrt(max(b/13, 0)); b = lin(lerp(b, tex3Dlod(L, float4(b*k0.xyz + k1.xyz, 0)).xyz, G.x*(1 - smoothstep(.55, .95, dot(b, LW))))); float h = max(dot(b, LW), 1e-4), f = smoothstep(.12, .45, min(b.x - b.y, 1.4*(b.y - b.z))/h)*smoothstep(.008, .05, h), m = v*(1 - f);
+    [branch] if (Nt.z > 0) { z = Pz.y/min(tex2Dlod(Dn, float4(uv, 0, 0)).x - Pz.x, -1e-6); v = Nt.z*(1 - saturate(z*.001 - 1.5)); float3 b = tex2Dlod(Qr, float4(uv, 0, 0)).xyz; [unroll] for (int i = 0; i < 12; i++) { float2 cs; sincos(i*2.39996, cs.y, cs.x); b += tex2Dlod(Qr, float4(uv + cs*float2(.0156, .0278)*sqrt((i + .5)/12), 0, 0)).xyz; }
+        b = z > 390 ? c : sqrt(max(b/13, 0)); b = lin(lerp(b, tex3Dlod(L, float4(b*k0.xyz + k1.xyz, 0)).xyz, G.x*(1 - smoothstep(.55, .95, dot(b, LW))))); float h = max(dot(b, LW), 1e-4), f = smoothstep(.12, .45, min(b.x - b.y, 1.4*(b.y - b.z))/h)*smoothstep(.008, .05, h), m = v*(1 - f);
         h = (1 - .48*m)*(1 - .25*m*(1 - smoothstep(0, .45, sqrt(y))))*(1 + .22*v*f*(1 - y)); r *= float3(1 - .1*m, 1, 1 + .18*m); r *= y*h/max(dot(r, LW), 1e-10); y *= h; }'''),
-        ('float4 Pz : register(c201);','float4 Pz : register(c201); float4 Nt : register(c202); sampler2D Qr : register(s4);')]),
+        ('float4 Pz : register(c201);','float4 Pz : register(c201); float4 Nt : register(c202); sampler2D Qr : register(s4); sampler2D Dn : register(s5);')]),
     'GrMb':('grmb',[('float4 Rt : register(c202);','float4 Rt : register(c202); sampler2D Dp : register(s3); float4 Pz : register(c201);'),
         ('return float4(lerp(o.xyz, m, r), max(o.w, step(.99, r)));','''float sky = 0; [unroll] for (int k = 0; k < 12; k++) [unroll] for (int n = 0; n < 8; n++) sky += step(1500, Pz.y/min(tex2Dlod(Dp, float4((k + .5)/12, (n + .5)/8, 0, 0)).x - Pz.x, -1e-6))/96;
     float up = smoothstep(.02, .2, sky); return float4(lerp(o.x, m.x, r), up > o.y ? lerp(o.y, up, .02) : max(o.y - .0008, up), lerp(o.z, m.z, r), lerp(o.w, 1 + s.w, r)*max(step(.5, o.w), step(.99, r)));''')]),
@@ -42,13 +43,13 @@ EDITS={'blades.c':[('#include "ao.h"\n','#include "grade_state.h"\n#include "ao.
         ('static int blurCut(','static int gdFlash(const float *, float *);\nstatic int blurCut('),
         ('{ if (psHash(ps) != 0x111bda61) return 0;','{ if (psHash(ps) == 0xa80dd309) { IDirect3DDevice9_GetPixelShaderConstantF(d, 3, o, 1); float c[4]; if (!gdFlash(o, c)) return 0; IDirect3DDevice9_SetPixelShaderConstantF(d, 3, c, 1); return 3; } if (psHash(ps) != 0x111bda61) return 0;'),
         ('if (blk) IDirect3DDevice9_SetPixelShaderConstantF(d, 2, blc, 1);','if (blk) IDirect3DDevice9_SetPixelShaderConstantF(d, blk == 3 ? 3 : 2, blc, 1);')],
-    'grade.h':[('{ .003f, .06f }','{ .003f, .06f, q4 ? gdNight() : 0 }'),('IDirect3DBaseTexture9 *o[4] = { 0 };','IDirect3DBaseTexture9 *o[5] = { 0 };'),
-        ('ok; IDirect3DDevice9_GetRenderTarget(d, 0, &rt);','ok, q4 = z && giR && giR->r[gQ] && giF == frameNo; IDirect3DDevice9_GetRenderTarget(d, 0, &rt);'),
-        ('DWORD q[7], m[2][9];','DWORD q[7], m[3][9];'),
-        ('for (int i = 0; i < 2; i++) { IDirect3DDevice9_GetTexture(d, 2 + i, &o[2 + i]);','for (int i = 0; i < 3; i++) { IDirect3DDevice9_GetTexture(d, 2 + i, &o[2 + i]);'),
-        ('for (int i = 0; i < 2; i++) { IDirect3DDevice9_SetTexture(d, 2 + i, o[2 + i]);','for (int i = 0; i < 3; i++) { IDirect3DDevice9_SetTexture(d, 2 + i, o[2 + i]);'),
-        ('for (int i = 0; i < 4; i++) if (o[i])','for (int i = 0; i < 5; i++) if (o[i])'),
-        ('IDirect3DDevice9_SetPixelShader(d, (void *)r[cPF]);','giTex(d, 4, q4 ? giR->r[gQ] : 0, 1); IDirect3DDevice9_SetPixelShader(d, (void *)r[cPF]);'),('z ? GRSKY : 0 }, { aoP[0], aoP[1] }','z ? GRSKY : 0, gdForce() }, { aoP[0], aoP[1], GD_SPLIT, GD_ROOF }'),
+    'grade.h':[('{ .003f, .06f }','{ .003f, .06f, q4 ? gdNight() : 0 }'),('IDirect3DBaseTexture9 *o[4] = { 0 };','IDirect3DBaseTexture9 *o[6] = { 0 };'),
+        ('ok; IDirect3DDevice9_GetRenderTarget(d, 0, &rt);','ok, q4 = aoR && aoR->r[aZ] && aoZf == frameNo && giR && giR->r[gQ] && !giBad; IDirect3DDevice9_GetRenderTarget(d, 0, &rt);'),
+        ('DWORD q[7], m[2][9];','DWORD q[7], m[4][9];'),
+        ('for (int i = 0; i < 2; i++) { IDirect3DDevice9_GetTexture(d, 2 + i, &o[2 + i]);','for (int i = 0; i < 4; i++) { IDirect3DDevice9_GetTexture(d, 2 + i, &o[2 + i]);'),
+        ('for (int i = 0; i < 2; i++) { IDirect3DDevice9_SetTexture(d, 2 + i, o[2 + i]);','for (int i = 0; i < 4; i++) { IDirect3DDevice9_SetTexture(d, 2 + i, o[2 + i]);'),
+        ('for (int i = 0; i < 4; i++) if (o[i])','for (int i = 0; i < 6; i++) if (o[i])'),
+        ('IDirect3DDevice9_SetPixelShader(d, (void *)r[cPF]);','giTex(d, 4, q4 ? giR->r[gQ] : 0, 1); giTex(d, 5, q4 ? aoR->r[aZ] : 0, 0); IDirect3DDevice9_SetPixelShader(d, (void *)r[cPF]);'),('z ? GRSKY : 0 }, { aoP[0], aoP[1] }','z ? GRSKY : 0, gdForce() }, { aoP[0], aoP[1], GD_SPLIT, GD_ROOF }'),
         ('giTex(d, 3, 0, 0);','giTex(d, 3, z ? aoR->r[aZ] : 0, 0);')],
     # The tint texture of the last frame: the repeated definitions are the ones ao.h and grade.h make later.
     'gi.h':[('static void clar(Dev *d, IDirect3DSurface9 *dst) {','static AoR *cgR; static int cgB;\nstatic void clar(Dev *d, IDirect3DSurface9 *dst) {'),
