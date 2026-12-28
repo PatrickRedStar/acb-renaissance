@@ -61,6 +61,7 @@ static float sinf_(float x) { return sinf(x); } static float sq(float x) { retur
 static void unit(DWORD c, float *o) { for (int i = 0; i < 3; i++) o[i] = ((int)(c >> 8*i & 255) - 127)*.00787402f; }
 static void wpos(const float *W, const float *q, float *o) { for (int i = 0; i < 3; i++) o[i] = W[4*i]*q[0] + W[4*i+1]*q[1] + W[4*i+2]*q[2] + W[4*i+3]; }
 static int vbFits(Obj *v, UINT o, UINT n) { return o <= (UINT)v->size && n <= v->size - o; }
+#define MS 1000
 static unsigned long long tsc(void) { return 0; }
 static int mainPass = 1; static int inMain(Dev *d) { (void)d; return mainPass; }
 static DWORD samples(Obj *p) { (void)p; return 3; } static Obj hostPS, lastPS, otherPS; static DWORD psHash(Obj *p) { return p == &hostPS ? 0x90aab900u : p == &lastPS ? 0xc1463849u : 7; }

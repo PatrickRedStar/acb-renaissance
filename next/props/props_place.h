@@ -37,6 +37,7 @@ static int prRay(const PrFace *f, int n, const float *o, const float *d, float m
         float a = prDot(w, q)*D; prCross(r, w, u); float b = prDot(d, r)*D, t = prDot(v, r)*D; if (a < -1e-4f || b < -1e-4f || a + b > 1.0002f || t < 0 || t >= *dist) continue; *dist = t; hit = i; }
     return hit;
 }
+#define PR_SEED 6.f      /* низ домов сложен из мелких камней, поэтому место задаёт и треугольник стены выше; что внизу, решают лучи с улицы */
 static const float prDown[3] = { 0, 0, -1 };
 /* Верхняя поверхность в столбе на 1,9 м над полом. */
 static int prColumn(const PrFace *f, int n, float x, float y, float z, float *h) { float o[3] = { x, y, z + 1.9f }, d; int i = prRay(f, n, o, prDown, 2.2f, &d); *h = 1.9f - d; return i; }
@@ -46,19 +47,22 @@ static int prPlace(const PrFace *f, int nf, const PrSlot *s, PrSpot *o) {
     float roll = (s->h & 0xFFFF)*(1/65536.f), d; unsigned r2 = prHash(s->h ^ 0x51u); if (roll > .75f) return PR_RARE;
     int kind = o->kind = (int)(r2 % 11u); kind = o->kind = kind < 3 ? PR_BARREL : kind < 5 ? PR_CRATE : kind < 8 ? PR_PLANT : kind < 10 ? PR_SACK : PR_ROPE;
     const float *n = s->n; float r = prSize[kind].r, g = r + .03f, t[3] = { -n[1], n[0], 0 }, b[3] = { -n[0], -n[1], 0 }, c[3] = { s->x[0] + n[0]*g, s->x[1] + n[1]*g, 0 }, z = -1e9f;
-    int fi = -1; for (int i = 0; i < nf; i++) if (f[i].flag & PR_FGROUND) { float a[3] = { c[0], c[1], s->top }, q; int k = prRay(f + i, 1, a, prDown, s->top - s->bottom + 1.2f, &q); if (k >= 0 && s->top - q > z) { z = s->top - q; fi = i; } }
-    if (fi < 0) return PR_NODATA; if (s->top - z < .3f) return PR_FLOOR; if (ab(f[fi].n[2]) < .985f) return PR_STEP;
-    for (int i = 0; i < nf; i++) if (f[i].flag & PR_FDOOR) { const float *p = f[i].p; int away = 0; for (int k = 0; k < 2; k++) away |= prMax3(p[k], p[3+k], p[6+k]) < c[k] - 1.3f || prMin3(p[k], p[3+k], p[6+k]) > c[k] + 1.3f; if (!away && prMax3(p[2], p[5], p[8]) > z - .1f && prMin3(p[2], p[5], p[8]) < z + 2.2f) return PR_DOORWAY; }
+    int fi = -1; for (int i = 0; i < nf; i++) if (f[i].flag & PR_FGROUND) { float a[3] = { c[0], c[1], s->top }, q; int k = prRay(f + i, 1, a, prDown, s->top - s->bottom + PR_SEED, &q); if (k >= 0 && s->top - q > z) { z = s->top - q; fi = i; } }
+    if (fi < 0) return PR_NODATA; if (ab(f[fi].n[2]) < .985f) return PR_STEP;
+    /* у домов есть цоколь, а верхний этаж нависает: предмет стоит вплотную к тому, что найдено у земли */
+    float front = -9; for (int i = 0; i < 9; i++) { static const float H[3] = { .12f, .45f, .80f }; float w = (i%3 - 1)*r, a[3] = { s->x[0] + n[0]*1.7f + t[0]*w, s->x[1] + n[1]*1.7f + t[1]*w, z + H[i/3] }; if (prRay(f, nf, a, b, 2.9f, &d) >= 0 && 1.7f - d > front) front = 1.7f - d; }
+    if (front < -2) return PR_OPEN; if (front > 1.1f) return PR_VOLUME; c[0] += n[0]*front; c[1] += n[1]*front;
+    for (int i = 0; i < nf; i++) if (f[i].flag & PR_FDOOR && ab(f[i].n[2]) < .3f) { const float *p = f[i].p; int away = 0; for (int k = 0; k < 2; k++) { const float *e = k ? n : t; float u[3], m = k ? 1.5f : r + .45f; for (int j = 0; j < 3; j++) u[j] = (p[3*j] - c[0])*e[0] + (p[3*j+1] - c[1])*e[1]; away |= prMax3(u[0], u[1], u[2]) < -m || prMin3(u[0], u[1], u[2]) > m; } if (!away && prMax3(p[2], p[5], p[8]) > z - .1f && prMin3(p[2], p[5], p[8]) < z + 2.2f) return PR_DOORWAY; }
     /* пол ровный под предметом и перед ним, сверху и на его месте пусто */
-    o->g[0] = o->g[1] = 0; for (int i = 0; i < 14; i++) { float x = c[0], y = c[1], h, tol = .035f; if (i < 9) { if (i) { float a = i*(PR_PI/4); x += r*prCos(a)*.98f; y += r*sinf_(a)*.98f; } } else { static const float F[5][2] = { { .7f, 0 }, { 1.2f, 0 }, { .5f, .6f }, { .5f, -.6f }, { 1.8f, 0 } }; x += n[0]*F[i-9][0] + t[0]*F[i-9][1]; y += n[1]*F[i-9][0] + t[1]*F[i-9][1]; tol = .09f; }
+    o->g[0] = o->g[1] = 0; for (int i = 0; i < 14; i++) { float x = c[0], y = c[1], h, tol = .035f; if (i < 9) { if (i) { float a = i*(PR_PI/4); x += r*prCos(a)*.98f; y += r*sinf_(a)*.98f; } } else { static const float F[5][2] = { { .7f, 0 }, { 1.2f, 0 }, { .5f, .6f }, { .5f, -.6f }, { 1.8f, 0 } }; x += n[0]*F[i-9][0] + t[0]*F[i-9][1]; y += n[1]*F[i-9][0] + t[1]*F[i-9][1]; tol = F[i-9][0] > 1 ? .3f : .09f; }      /* край тротуара дальше метра не мешает */
         if (prColumn(f, nf, x, y, z, &h) < 0) return PR_NODATA; if (ab(h) > tol) return h > .25f ? PR_VOLUME : PR_STEP; if (i && i < 9) { float a = i*(PR_PI/4); o->g[0] += h*prCos(a)/(4*.98f*r); o->g[1] += h*sinf_(a)/(4*.98f*r); } }
-    int flush = 0; for (int i = 0; i < 9; i++) { static const float H[3] = { .12f, .45f, .80f }; float w = (i%3 - 1)*r, a[3] = { c[0] + t[0]*w, c[1] + t[1]*w, z + H[i/3] }; int k = prRay(f, nf, a, b, g + .5f, &d); if (k < 0) return PR_OPEN; if (f[k].flag & PR_FDOOR) return PR_DOORWAY; d -= g; if (d < -.01f || d > .16f) return PR_WALL; flush += d < .03f; }
+    int flush = 0; for (int i = 0; i < 9; i++) { static const float H[3] = { .12f, .45f, .80f }; float w = (i%3 - 1)*r, a[3] = { c[0] + t[0]*w, c[1] + t[1]*w, z + H[i/3] }; int k = prRay(f, nf, a, b, g + .5f, &d); if (k < 0) return PR_OPEN; if (f[k].flag & PR_FDOOR) return PR_DOORWAY; d -= g; if (d < -.01f || d > .35f) return PR_WALL; flush += d < .03f; }
     if (flush < 3) return PR_WALL;
-    /* бока: либо стена тянется ещё на метр, либо это внутренний угол */
+    /* бока: либо стена тянется ещё на 40 см, либо это внутренний угол */
     int corner = 0; for (int e = -1; e < 2; e += 2) { float q[3] = { t[0]*e, t[1]*e, 0 }; int side = -1; for (int j = 0; j < 2; j++) { float a[3] = { c[0], c[1], z + .3f + .8f*j }; int k = prRay(f, nf, a, q, 1.05f, &d); if (k < 0) continue; if (f[k].flag & PR_FDOOR) return PR_DOORWAY; if (d < r + .02f) return PR_VOLUME; side = k; }
         if (side >= 0) { if (ab(f[side].n[2]) > .2f) return PR_VOLUME; if (!prAbove(n, f[side].n)) return PR_CORNER; corner = 1; continue; }      /* в углу место одной из двух стен */
-        for (int j = 0; j < 4; j++) { float w = e*(j & 1 ? 1.05f : .65f), a[3] = { c[0] + t[0]*w, c[1] + t[1]*w, z + (j & 2 ? 1.4f : .5f) }; int k = prRay(f, nf, a, b, g + .3f, &d); if (k < 0) return PR_OPEN; if (f[k].flag & PR_FDOOR) return PR_DOORWAY; } }
-    if (!corner && roll > .34f) return PR_RARE;
+        for (int j = 0; j < 4; j++) { float w = e*(j & 1 ? .75f : .55f), a[3] = { c[0] + t[0]*w, c[1] + t[1]*w, z + (j & 2 ? 1.4f : .5f) }; int k = prRay(f, nf, a, b, g + .3f, &d); if (k < 0) return PR_OPEN; if (f[k].flag & PR_FDOOR) return PR_DOORWAY; } }
+    if (!corner && roll > .45f) return PR_RARE;
     for (int i = 0; i < 6; i++) { float w = (i%3 - 1)*.5f, a[3] = { c[0] + t[0]*w, c[1] + t[1]*w, z + (i < 3 ? .5f : 1.2f) }; if (prRay(f, nf, a, n, r + 2.4f, &d) >= 0) return PR_NARROW; }
     for (int i = 0; i < 16; i++) { float a = (i & 7)*(PR_PI/4) + .2f, q[3] = { prCos(a), sinf_(a), 0 }, p[3] = { c[0], c[1], z + prSize[kind].h*(i < 8 ? .3f : .8f) }; if (prRay(f, nf, p, q, r - .02f, &d) >= 0) return PR_VOLUME; }
     float turn = kind == PR_CRATE ? (((r2 >> 8 & 255)/255.f) - .5f)*.24f : (r2 >> 8 & 255)*(2*PR_PI/256), cs = prCos(turn), sn = sinf_(turn);
@@ -68,7 +72,7 @@ static int prPlace(const PrFace *f, int nf, const PrSlot *s, PrSpot *o) {
 static int prShadow(V *v, const PrSpot *p, const PrSlot *w, const float *eye, float g, float lift) {
     static const float base[PR_KINDS] = { .25f, .30f, .15f, .23f, .24f }; float R = base[p->kind] + .34f, H = prSize[p->kind].h, W = prSize[p->kind].r + .14f, t[2] = { -w->n[1], w->n[0] }; int n = 0;
     for (int e = 0; e < 2; e++) for (int i = 0; i < 6; i++, n++) { static const float Q[6][2] = { { -1, -1 }, { 1, -1 }, { 1, 1 }, { -1, -1 }, { 1, 1 }, { -1, 1 } }; float a = Q[i][0], b = Q[i][1], q[3];
-        if (e) { q[0] = w->x[0] + t[0]*a*W; q[1] = w->x[1] + t[1]*a*W; q[2] = p->p[2] + H*(.48f + .62f*b); } else { q[0] = p->p[0] + a*R; q[1] = p->p[1] + b*R; q[2] = p->p[2] + p->g[0]*a*R + p->g[1]*b*R; }
+        if (e) { q[0] = p->p[0] - w->n[0]*(prSize[p->kind].r + .03f) + t[0]*a*W; q[1] = p->p[1] - w->n[1]*(prSize[p->kind].r + .03f) + t[1]*a*W; q[2] = p->p[2] + H*(.48f + .62f*b); } else { q[0] = p->p[0] + a*R; q[1] = p->p[1] + b*R; q[2] = p->p[2] + p->g[0]*a*R + p->g[1]*b*R; }
         for (int k = 0; k < 3; k++) q[k] -= eye[k]; float l = sq(prDot(q, q)), m = l > 4*lift ? .994f - lift/l : .75f; for (int k = 0; k < 3; k++) v[n].p[k] = q[k]*m*PR_SC;
         v[n].n = 0xFF7F7Fu; v[n].t = 0x7F7FFFu; v[n].ao = 0xFF0000u; v[n].c = (DWORD)(int)(255*g*(e ? .45f : .92f)) << 24; v[n].uv = (DWORD)(unsigned short)(short)(int)(a*2047.9f) | (DWORD)(unsigned short)(short)(int)(b*2047.9f) << 16; }
     return n; }

@@ -4,7 +4,7 @@
 #define PROPS_HANG_H
 enum { PR_LANTERN = PR_KINDS, PR_LINEN, PR_DRAPE, PR_IVY, PR_ALL };      /* с PR_DRAPE сетка своя у каждого предмета: она лежит на его стене */
 enum { PR_FWINDOW = 4 };
-#define PR_NEAR_FACES 4000
+#define PR_NEAR_FACES 12000
 #define PR_CLEAR 3.05f      /* ниже этого над землёй торчать нечему: там руки и места хвата */
 /* Полуширина вдоль стены, вылет, верх и низ от точки крепления. Сетка не выходит за них. */
 static const struct { float s, o, up, down; } prHung[PR_ALL - PR_KINDS] = { { .17f, .43f, .10f, .80f }, { 1.02f, .24f, .06f, 1.12f }, { .52f, .48f, .05f, 1.15f }, { .80f, .60f, 2.95f, .20f } };

@@ -71,7 +71,7 @@ static int fill(int back, int *why) {
     return m;
 }
 static void placement(void) {
-    int why[PR_REASONS], kinds = 0; street(); int n = fill(0, why); printf("street 64 m: %d props\n", n); CHECK(n >= 8 && n <= 36);
+    int why[PR_REASONS], kinds = 0; street(); int n = fill(0, why); printf("street 64 m: %d props\n", n); CHECK(n >= 8 && n <= 44);
     static PrSpot a[400]; memcpy(a, S, sizeof a);
     for (int i = 0; i < n; i++) { float r = prSize[a[i].kind].r; kinds |= 1 << a[i].kind; CHECK(fabsf(a[i].p[0] - (OX + .5f + r + .03f)) < .002f && fabsf(a[i].p[2] - 5) < .001f && fabsf(a[i].c*a[i].c + a[i].s*a[i].s - 1) < .01f); for (int j = 0; j < i; j++) CHECK(hypotf(a[i].p[0] - a[j].p[0], a[i].p[1] - a[j].p[1]) > r + prSize[a[j].kind].r); }
     CHECK(kinds == (1 << PR_KINDS) - 1);
@@ -84,8 +84,8 @@ static void placement(void) {
     street(); memmove(F, F + 2, 2*sizeof *F); nf = 2; CHECK(!fill(0, why) && why[PR_NODATA] > 0);      /* стена без пола */
     street(); F[0].flag = F[1].flag = 0; CHECK(!fill(0, why) && why[PR_NODATA] > 0);      /* пол без признака земли: крыша, телега */
     street(); wallX(OX + .45f, y + .5f, y + 1.6f, 5, 7.2f, PR_FDOOR); GONE(PR_DOORWAY);
-    street(); wallX(OX + .3f, y - 1.9f, y - 1.0f, 5, 7.2f, PR_FDOOR); GONE(PR_DOORWAY);      /* дверь в нише */
-    for (int k = 0; k < 2; k++) { street(); nf -= 2; float e = k ? .8f : 1.0f; if (k) { wallX(OX + .5f, OY, y - e, 4.8f, 11, 0); wallX(OX + .5f, y - e + 1.5f + 1, OY + 64, 4.8f, 11, 0); wallX(OX + .5f, y - .5f, y + .4f, 4.8f, 11, 0); } else { wallX(OX + .5f, OY, y + e, 4.8f, 11, 0); wallX(OX + .5f, y + e + 1.6f, OY + 64, 4.8f, 11, 0); } GONE(PR_OPEN); }      /* проём без створки */
+    street(); wallX(OX + .3f, y - 1.5f, y - .6f, 5, 7.2f, PR_FDOOR); GONE(PR_DOORWAY);      /* дверь в нише */
+    for (int k = 0; k < 2; k++) { street(); nf -= 2; float e = .65f; if (k) { wallX(OX + .5f, OY, y - e, 4.8f, 11, 0); wallX(OX + .5f, y - e + 1.5f + 1, OY + 64, 4.8f, 11, 0); wallX(OX + .5f, y - .5f, y + .4f, 4.8f, 11, 0); } else { wallX(OX + .5f, OY, y + e, 4.8f, 11, 0); wallX(OX + .5f, y + e + 1.6f, OY + 64, 4.8f, 11, 0); } GONE(PR_OPEN); }      /* проём без створки */
     for (float w = 1.2f; w < 3; w += .4f) { street(); float g = b.p[0] + w; quad(g, OY, 5, g, OY + 64, 5, g, OY + 64, 9, (float[3]){ -1, 0, 0 }, 0); int m = fill(0, why); if (w < 2.7f) { CHECK(why[PR_NARROW] + why[PR_STEP] + why[PR_VOLUME] > 0); for (int i = 0; i < m; i++) CHECK(g - S[i].p[0] > 2.3f); } }      /* узкий проход */
     street(); quad(OX + 1.3f, OY, 5.16f, OX + 12, OY, 5.16f, OX + 12, OY + 64, 5.16f, UP, PR_FGROUND); CHECK(!fill(0, why) && why[PR_STEP] > 0);      /* ступень */
     nf = 0; quad(OX - 1, OY, 5, OX + 12, OY, 5, OX + 12, OY + 64, 5 + 64*.25f, (float[3]){ 0, -.2425f, .9701f }, PR_FGROUND); wallX(OX + .5f, OY, OY + 64, 4.8f, 30, 0); CHECK(!fill(0, why) && why[PR_STEP] > 0);      /* пандус */
