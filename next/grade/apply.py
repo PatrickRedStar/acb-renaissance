@@ -27,7 +27,12 @@ SHADERS={'GrPs':('grade',[(' r *= y/max(dot(r, LW), 1e-10);',''' float4 I4 = tex
     'ClPs':('clar',[('float4 G : register(c4);','float4 G : register(c4); float4 Z : register(c5); sampler2D Im : register(s3);'),
         ('float hi = max(t - .72, 0);','''float2 wide = float2(a, w)*.25; [unroll] for (int p = 0; p < 8; p++) { float2 cs; sincos(p*.7854 + .4, cs.y, cs.x); float4 q = tex2Dlod(Q, float4(uv + cs*T.zw*(p & 1 ? 75 : 125), 0, 0)); float k = saturate(1.4 - abs(q.w - z)*h*.4); wide += float2(sqrt(max(lm(q.xyz), 0)), 1)*k; }
     float lo = lerp(n, wide.x/wide.y, saturate(wide.y)), g = max(lo - .42, 0); float u = Z.x*(1 - saturate(tex2Dlod(Im, float4(.5, .5, 0, 0)).y))*saturate(2.6 - c.x/max(c.z, .01)), e = max(lo - .25, 0); t *= 1 - (Z.x*g*g/(g + .12) + u*e*e/(e + .15))/max(lo, .01); u = G.w*(1 - u*smoothstep(.2, .5, lo)); float hi = max(t - .72, 0);'''),('r = lerp(lm(r).xxx, r, G.w);','r = lerp(lm(r).xxx, r, u);')])}
-EDITS={'blades.c':[('#include "ao.h"\n','#include "grade_state.h"\n#include "ao.h"\n')],
+# a80dd309 is the game's own zoom blur after a hit or a cannon shot, drawn after the colour pass: it
+# multiplies the frame by up to c3.w towards the edges, which burnt half of a bright sea to white.
+EDITS={'blades.c':[('#include "ao.h"\n','#include "grade_state.h"\n#include "ao.h"\n'),
+        ('static int blurCut(','static int gdFlash(const float *, float *);\nstatic int blurCut('),
+        ('{ if (psHash(ps) != 0x111bda61) return 0;','{ if (psHash(ps) == 0xa80dd309) { IDirect3DDevice9_GetPixelShaderConstantF(d, 3, o, 1); float c[4]; if (!gdFlash(o, c)) return 0; IDirect3DDevice9_SetPixelShaderConstantF(d, 3, c, 1); return 3; } if (psHash(ps) != 0x111bda61) return 0;'),
+        ('if (blk) IDirect3DDevice9_SetPixelShaderConstantF(d, 2, blc, 1);','if (blk) IDirect3DDevice9_SetPixelShaderConstantF(d, blk == 3 ? 3 : 2, blc, 1);')],
     'grade.h':[('z ? GRSKY : 0 }, { aoP[0], aoP[1] }','z ? GRSKY : 0, gdForce() }, { aoP[0], aoP[1], GD_SPLIT, GD_ROOF }'),
         ('giTex(d, 3, 0, 0);','giTex(d, 3, z ? aoR->r[aZ] : 0, 0);')],
     # The tint texture of the last frame: the repeated definitions are the ones ao.h and grade.h make later.

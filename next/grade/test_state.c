@@ -18,5 +18,7 @@ int main(int argc, char **argv) {
     CHECK(settle(9, 21) == 0 && settle(9, 0) == 0 && settle(9, 5) == 0);
     CHECK(on ? settle(9, 12) > .99f*GD_K : 1); indoors = 1; CHECK(settle(9, 12) == 0);
     skTod[0] = 0.f/0.f; CHECK(gdDay(1, 0, skTod[0]) == 0 && gdDay(1, 0, 2) == 0);
+    float dark[4] = { 2, .1f, .2f, 1 }, flash[4] = { -3, -.1f, .9f, 4 }, c[4] = { 7, 7, 7, 7 };      /* the dark story version stays, a burning one is held to 1 */
+    CHECK(!gdFlash(dark, c) && c[3] == 7); CHECK(gdFlash(flash, c) == on); CHECK(on ? c[0] == -3 && c[1] == -.1f && c[2] == .9f && c[3] == 1 : c[3] == 7); logs -= on;
     CHECK(logs == 1 + on); return 0;
 }
