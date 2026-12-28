@@ -75,15 +75,15 @@ static int prFlat(const PrWall *q, float s0, float s1, float z0, float z1) {
     for (int i = 0; i < ns; i++) for (int j = 0; j < nz; j++) { prOnWall(q, s0 + (s1 - s0)*i/(ns - 1), .3f, z0 + (z1 - z0)*j/(nz - 1), p); int k = prRay(q->f, q->n, p, in, .7f, &d); if (k < 0) return PR_OPEN; if (q->f[k].flag & PR_FDOOR) return PR_DOORWAY; if (q->f[k].flag & PR_FWINDOW) return PR_GLAZED; if (ab(d - .3f) > .035f || ab(q->f[k].n[2]) > .1f) return PR_WALL; }
     return PR_OK; }
 /* Голая стена: в прямоугольнике с полями нет ни выступа, ни проёма, ни края. a, b — поля слева и справа, плющ у угла берёт одно нулевым. */
-static int prBare(const PrWall *q, float s0, float s1, float z0, float z1, float a, float b) {
+static int prBare(const PrWall *q, float s0, float s1, float z0, float z1, float a, float b, float lip) {
     if (prInBox(q, s0 - (a > 0 ? .45f : 0), s1 + (b > 0 ? .45f : 0), -1, 1.2f, z0 - PR_HOLD, z1 + PR_HOLD, PR_FDOOR | PR_FWINDOW)) return PR_GLAZED;
-    if (prInBox(q, s0 - a, s1 + b, .012f, 1.2f, z0, z1, 0)) return PR_VOLUME;      /* у игры есть зацепы с выступом всего 1,5 см */
+    if (prInBox(q, s0 - a, s1 + b, lip, 1.2f, z0, z1, 0)) return PR_VOLUME;      /* у игры есть зацепы с выступом всего 1,5 см */
     return prFlat(q, s0 - a, s1 + b, z0, z1); }
 /* Уличный предмет: на него нельзя встать, поэтому не ставим туда, откуда начинают подъём. Над ним стена голая на 3 м. */
 static int prStreet(const PrFace *f, int nf, const PrSlot *s, PrSpot *o) {
     int r = prPlace(f, nf, s, o); if (r) return r; PrWall q = { f, nf, s->x, s->n, { -s->n[1], s->n[0] } }; float w = prSize[o->kind].r, a = PR_HOLD, b = PR_HOLD, e[3], p[3], d;
     for (int i = 0; i < 2; i++) { for (int k = 0; k < 3; k++) e[k] = k == 2 ? 0 : i ? q.t[k] : -q.t[k]; prOnWall(&q, 0, w + .03f, o->p[2] + .3f, p); if (prRay(f, nf, p, e, w + .35f, &d) >= 0) *(i ? &b : &a) = 0; }      /* внутренний угол: соседняя стена не выступ */
-    return (r = prBare(&q, a ? -w : -w*.9f, b ? w : w*.9f, o->p[2] + .85f, o->p[2] + 3, a, b)) ? PR_CLIMB : PR_OK; }
+    return (r = prBare(&q, a ? -w : -w*.9f, b ? w : w*.9f, o->p[2] + .85f, o->p[2] + 3, a, b, .035f)) ? PR_CLIMB : PR_OK; }
 /* ---- поверхность стены ---- */
 enum { PR_PTS = 170, PR_COLS = 9 };
 typedef struct { int n; float o[PR_PTS], z[PR_PTS], a[PR_PTS]; } PrLine;      /* профиль снизу вверх: вынос, высота, длина пути */
@@ -91,6 +91,7 @@ static float prDepth(const PrWall *q, float s, float z) { float in[3] = { -q->w[
 static int prAdd(PrLine *l, float o, float z) { if (l->n == PR_PTS) return 0; int i = l->n++; l->o[i] = o; l->z[i] = z; l->a[i] = i ? l->a[i-1] + sq((o - l->o[i-1])*(o - l->o[i-1]) + (z - l->z[i-1])*(z - l->z[i-1])) : 0; return 1; }
 /* Вверх по стене, под выступом наружу, по его лицу и по верху обратно. 0 — стена прервалась или выступ глубже 42 см. */
 static int prTrace(const PrWall *q, float s, float z0, float z1, PrLine *l) {
+    static PrFace f[PR_NEAR_FACES]; PrWall c = { f, 0, q->x, q->w, { q->t[0], q->t[1] } }; for (int i = 0; i < q->n; i++) { const float *p = q->f[i].p; float u[3]; for (int k = 0; k < 3; k++) u[k] = (p[3*k] - q->x[0])*q->t[0] + (p[3*k+1] - q->x[1])*q->t[1]; if (prMin3(u[0], u[1], u[2]) < s + .01f && prMax3(u[0], u[1], u[2]) > s - .01f) f[c.n++] = q->f[i]; } q = &c;      /* лучей десятки, а столбец узкий */
     l->n = 0; float was = 0; for (int i = 0; ; i++) { float z = z0 + .05f*i; if (z > z1) return l->n > 2; float d = prDepth(q, s, z); if (d < -.08f || d > .42f) return 0;
         if (i && ab(d - was) > .02f) { float a = z - .05f, b = z; for (int k = 0; k < 4; k++) { float c = (a + b)*.5f, e = prDepth(q, s, c); if (ab(e - was) < ab(e - d)) a = c; else b = c; } if (!prAdd(l, was, (a + b)*.5f) || !prAdd(l, d, (a + b)*.5f)) return 0; }
         if (!prAdd(l, d, z)) return 0; was = d; } }
@@ -145,7 +146,7 @@ static int prHang(const PrFace *all, int na, const PrSlot *s, PrSpot *o, PrMesh 
     for (int i = 0; i < na; i++) if (all[i].flag & PR_FGROUND && ab(all[i].n[2]) > .94f) { prOnWall(&q, 0, .35f, s->top, p); if (prRay(all + i, 1, p, prDown, 14, &d) >= 0 && s->top - d > z) z = s->top - d; }
     if (z < -1e8f) return PR_NODATA;
     for (int i = 0; i < na; i++) { PrWall one = { all + i, 1, s->x, s->n, { t[0], t[1] } }; if (prInBox(&one, -3, 3, -1, 1.3f, z - .3f, z + 7.5f, 0)) f[nf++] = all[i]; } q.f = f; q.n = nf;      /* лучей много, поэтому сначала отбор */
-    if (kind == PR_IVY) { static PrLine col[PR_COLS]; if (s->bottom > z + .5f) return PR_FLOOR; unsigned h = s->h >> 9; int form = 0; at = z;
+    if (kind == PR_IVY) { static PrLine col[PR_COLS]; if (s->bottom > z + 3) return PR_FLOOR; unsigned h = s->h >> 9; int form = 0; at = z;
         for (int i = 0; r && i < 18; i++) { int e = i < 2 ? -1 : 1; float S; if (i < 4) { float out[3] = { t[0]*e, t[1]*e, 0 }, edge = 9; form = (h + i) & 1; prOnWall(&q, 0, .1f, z + 1.2f, p); if (prRay(f, nf, p, out, 1, &d) >= 0) edge = d; else for (int j = 1; j <= 20 && edge > 8; j++) if (prDepth(&q, e*.05f*j, z + 1.2f) < -.05f) edge = .05f*(j - 1); if (edge > 1) continue; S = prForm[form].s; shift = e*(edge - S - .02f); }      /* угол ближе метра: узкая форма вплотную к нему */
             else { int j = (i - 4) % 7; form = i < 11 ? 2 + (int)(h & 3) : (int)(h & 1); S = prForm[form].s; shift = (j & 1 ? .35f : -.35f)*((j + 1)/2); }
             float H = prForm[form].h; if (prInBox(&q, shift - S - .12f, shift + S + .12f, -1, 1.2f, z, z + H + .1f, PR_FDOOR | PR_FWINDOW)) { r = PR_GLAZED; continue; } if (prInBox(&q, shift - S, shift + S, .43f, 1.2f, z + .12f, z + H + .1f, 0)) { r = PR_VOLUME; continue; }
@@ -156,7 +157,7 @@ static int prHang(const PrFace *all, int na, const PrSlot *s, PrSpot *o, PrMesh 
         if (r && kind == PR_DRAPE) return r;
         const float S = prHung[kind - PR_KINDS].s, U = prHung[kind - PR_KINDS].up, D = prHung[kind - PR_KINDS].down, base = z + 4.05f + .35f*((s->h >> 17 & 255)/255.f);
         /* окно или карниз мешает — ищем рядом. Порядок один и тот же, поэтому место не зависит от камеры. */
-        for (int i = 0; r && i < 55; i++) { static const float up[5] = { 0, .4f, -.2f, .8f, 1.3f }; int j = i % 11; at = base + up[i/11]; shift = (j & 1 ? .35f : -.35f)*((j + 1)/2); if (at - D < z + PR_CLEAR || s->top < at - .6f) continue; r = prBare(&q, shift - S, shift + S, at - D - PR_HOLD, at + U + PR_HOLD, PR_HOLD, PR_HOLD); } }
+        for (int i = 0; r && i < 55; i++) { static const float up[5] = { 0, .4f, -.2f, .8f, 1.3f }; int j = i % 11; at = base + up[i/11]; shift = (j & 1 ? .35f : -.35f)*((j + 1)/2); if (at - D < z + PR_CLEAR || s->top < at - .6f) continue; r = prBare(&q, shift - S, shift + S, at - D - PR_HOLD, at + U + PR_HOLD, PR_HOLD, PR_HOLD, .012f); } }
     if (r) return r;
     for (int i = kind != PR_IVY; i < 3; i++) { float y = i ? at > z + 1 ? at : z + 1 : z + .25f; prOnWall(&w, shift, i ? .55f*i : .05f, y, p); if (prRay(all, na, p, prDown, y + .3f - z, &d) < 0) return PR_NODATA; if (ab(y - d - z) > (i ? .15f : .08f)) return PR_VOLUME; }      /* под местом улица, а не балкон */
     prOnWall(&w, shift, 0, at, o->p); o->c = t[0]; o->s = t[1]; o->g[0] = o->g[1] = 0; o->kind = kind; return PR_OK; }
