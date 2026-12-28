@@ -24,9 +24,32 @@ static void wall(float uv) {
     assert(!plan.layered && swCover(&plan,255)==1);
 }
 static void build(void) {
-    for(unsigned f=0;f<mesh.faces;f++) swFace(&mesh,&plan,map,(int)f,.035f,out+f*plan.vpf,idx+f*plan.ipf);
+    for(unsigned f=0;f<mesh.faces;f++) swFace(&mesh,&plan,map,(int)f,.020f,out+f*plan.vpf,idx+f*plan.ipf);
+}
+/* The underside bevel of a low wall in the game: 2.2 cm by 2 m, pinned all
+   round. It must not stand up as a fin, and a wide face keeps its height. */
+static void bevel(void) {
+    memset(map,255,sizeof map);
+    float top[2]={0};
+    for(int wide=0;wide<2;wide++) {
+        float h=wide ? 3 : .022f;
+        memset(&mesh,0,sizeof mesh);
+        for(int i=0;i<4;i++) mesh.v[mesh.count++]=(SwVertex){
+            {i&1 ? 2.f : 0,i&2 ? h : 0,0,1},{(i&1)*.04f,(i>>1)*h*.02f},1,{127,127,254,0},{254,127,127,9},{0},{255,255,255,255}};
+        SwU16 t[]={0,1,2,2,1,3};
+        memcpy(mesh.ix,t,sizeof t); mesh.faces=2;
+        assert(swPlan(&mesh,&plan));
+        build();
+        for(int i=0;i<plan.vertices;i++) {
+            float up=out[i].delta[2],y=out[i].p[1],edge=y<h-y ? y : h-y;
+            assert(up<=1.6f*edge+1e-6f);
+            if(up>top[wide]) top[wide]=up;
+        }
+    }
+    assert(top[0]<.002f && top[1]>.0199f);
 }
 int main(void) {
+    bevel();
     wall(1/16.f);
     memset(map,255,sizeof map);
     plan.layered=1;
@@ -41,7 +64,7 @@ int main(void) {
         assert(v->tangent[3]==9);
         assert(abs((int)v->normal[3]-(int)(v->p[0]*255/4))<=1); /* weight kept, no slope written */
         if(v->p[0]>2.5f) { assert(v->delta[2]==0); hidden++; }
-        if(v->delta[2]>.034f) { assert(v->p[0]<1.8f); high++; }
+        if(v->delta[2]>.0195f) { assert(v->p[0]<1.8f); high++; }
         /* A shared edge gets one height from either side. */
         for(int j=0;j<i;j+=7) if(!memcmp(v->p,out[j].p,sizeof v->p)) assert(!memcmp(v->delta,out[j].delta,12));
     }

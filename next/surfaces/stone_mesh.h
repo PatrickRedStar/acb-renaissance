@@ -87,6 +87,10 @@ typedef struct {
     /* Length in model units which bounds the tile lip: a face of at least
        four of it, a shift of 16/35. 0 follows the relief height. */
     float lip;
+    /* Highest rise at each input vertex. A face climbs to full height within
+       two rows of a pinned edge. On a bevel two centimetres wide that stood
+       up as a steep fin, so the climb is held to 45 degrees. */
+    float room[SW_LIMIT];
     float lo[3], hi[3];
     int div,vpf,ipf,vertices,indices;
 } SwPlan;
@@ -116,6 +120,15 @@ static int swResolution(unsigned faces,SwPlan *p) {
     p->div=d; p->vpf=(d+1)*(d+2)/2; p->ipf=3*d*d;
     p->vertices=faces*p->vpf; p->indices=faces*p->ipf;
     return p->vertices<=SW_NV && p->indices<=SW_NI;
+}
+static float swRoot(float x) {
+    if(!(x>0)) return 0;
+#if defined(_WIN32) && defined(__i386__)
+    __asm__("fsqrt" : "+t"(x));
+    return x;
+#else
+    return __builtin_sqrtf(x);
+#endif
 }
 static int swPlan(const SwInput *in, SwPlan *p) {
     static struct SwEdge { unsigned key; int id; } edges[8192];
@@ -189,6 +202,17 @@ static int swPlan(const SwInput *in, SwPlan *p) {
         unsigned mask=0;
         for(int j=0;j<3;j++) mask|=(unsigned)boundary[in->ix[3*f+j]]<<j;
         p->pinned[f]=(SwU8)mask;
+    }
+    for(unsigned i=0;i<in->count;i++) p->room[i]=1e6f;
+    for(unsigned f=0;f<in->faces;f++) {
+        const SwU16 *t=in->ix+3*f;
+        for(int j=0;j<3;j++) if((p->border[f]|p->pinned[f])>>j&1) {
+            const float *a=in->v[t[j]].p,*b=in->v[t[(j+1)%3]].p,*c=in->v[t[(j+2)%3]].p;
+            float ll=0,hh=0,bc=0;
+            for(int k=0;k<3;k++) { float x=c[k]-b[k],y=a[k]-b[k]; ll+=x*x; hh+=y*y; bc+=x*y; }
+            float r=swRoot(hh-bc*bc/ll)*2/p->div;
+            for(int k=0;k<3;k++) if(r<p->room[t[k]]) p->room[t[k]]=r;
+        }
     }
     return 1;
 }
@@ -376,11 +400,7 @@ static int swEavesVector(const SwInput *in,const SwPlan *p,int f,int edge,
             if(pair<13500)return 0;
         }
     }
-#if defined(_WIN32) && defined(__i386__)
-    __asm__("fsqrt" : "+t"(hh));
-#else
-    hh=__builtin_sqrtf(hh);
-#endif
+    hh=swRoot(hh);
     *inset=hh*(.125f/p->div);
     if(!(*inset<.26f*reach))return 0;
     for(int k=0;k<3;k++)dir[k]/=hh;
@@ -392,7 +412,9 @@ static int swFace(const SwInput *in,const SwPlan *p,const SwU8 *map,
                    int f,float amp,SwVertex *out,SwU16 *idx) {
     const SwU16 *ix=in->ix+3*f;
     const SwVertex *a=in->v+ix[0],*b=in->v+ix[1],*c=in->v+ix[2];
-    float inv=1.f/p->div;
+    float inv=1.f/p->div,room[3];
+    /* Tiles, the castle cornice and cornices bring their own edge profile. */
+    for(int j=0;j<3;j++) room[j]=p->courses || p->cornice || p->trim==3 || p->room[ix[j]]>amp ? amp : p->room[ix[j]];
     int row=f*p->vpf, border=p->border[f], pinned=p->pinned[f];
     float reach=p->lip>0 ? p->lip : amp;
     int edge=swLipEdge(in,p,f,reach),raised=0;
@@ -440,7 +462,8 @@ static int swFace(const SwInput *in,const SwPlan *p,const SwU8 *map,
             /* Keep the original surface at mortar level, including seams. */
             float shape=swShape(p,h,out->uv[1]),falloff=swEase(.5f*ramp);
             float rise=shape*falloff*swCover(p,SW_BLEND(normal[3]));
-            if(p->grad) swTilt(p,map,ix,bary,inv,amp*falloff,out);
+            float tall=swMix(room[0],room[1],room[2],bary[0],bary[1],bary[2],inv);
+            if(p->grad) swTilt(p,map,ix,bary,inv,tall*falloff,out);
             if(lip && p->cornice) {
                 /* The anchored strip turns back to the original boundary.
                    Fade its height with the same support as the footprint. */
@@ -468,7 +491,7 @@ static int swFace(const SwInput *in,const SwPlan *p,const SwU8 *map,
                 }
                 raised+=rise>.12f;
             }
-            float d=rise*amp*(1.f/127);
+            float d=rise*tall*(1.f/127);
             for(int u=0;u<3;u++) out->delta[u]=(SW_BLEND(normal[u])-127)*d;
             if(project && lip && rise>.12f) {
                 /* As the load factor changes the shader scales this vector
