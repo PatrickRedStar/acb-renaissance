@@ -1,6 +1,6 @@
 /* Бочки, ящики, горшки с растениями, мешки и верёвки у стен, на стенах фонари, бельё и плющ. Только рисование: столкновений нет.
    Стену, пол и двери берём из неподвижных сеток, которые игра рисует рядом. Рисуем один раз за кадр вслед за
-   первым подходящим камнем, его же парой шейдеров: свет, тени и туман считает игра. ACB_PROPS=0 выключает уличное, ACB_HANGING=0 — висящее. */
+   первым подходящим камнем, его же парой шейдеров: свет, тени и туман считает игра. уличное включает только ACB_PROPS=1, ACB_HANGING=0 — висящее. */
 #ifndef PROPS_D9_H
 #define PROPS_D9_H
 #include "props_keys.h"
@@ -47,7 +47,7 @@ static void prRelease(void) {
     memset(&pr, 0, sizeof pr); memset(prRec, 0, sizeof prRec); memset(prItem, 0, sizeof prItem); memset(prTried, 0, sizeof prTried);
 }
 static int prOn(void) {
-    if (!pr.init) { char e[4]; DWORD n = GetEnvironmentVariableA("ACB_PROPS", e, sizeof e); pr.init = 1; pr.on = !(n == 1 && e[0] == '0'); n = GetEnvironmentVariableA("ACB_HANGING", e, sizeof e); pr.hang = !(n == 1 && e[0] == '0'); pr.keep = PR_KEEP; pr.late = pr.hostF = pr.full = pr.shF = pr.seenF = pr.seekF = -9999; pr.want = 3; Log("PROPS on=%d", pr.on); Log("HANGING on=%d", pr.hang); }
+    if (!pr.init) { char e[4]; DWORD n = GetEnvironmentVariableA("ACB_PROPS", e, sizeof e); pr.init = 1; pr.on = n == 1 && e[0] == '1';   /* street items stay off unless asked for: the owner walks through them, they cannot be made solid */ n = GetEnvironmentVariableA("ACB_HANGING", e, sizeof e); pr.hang = !(n == 1 && e[0] == '0'); pr.keep = PR_KEEP; pr.late = pr.hostF = pr.full = pr.shF = pr.seenF = pr.seekF = -9999; pr.want = 3; Log("PROPS on=%d", pr.on); Log("HANGING on=%d", pr.hang); }
     return (pr.on || pr.hang) && !pr.error;
 }
 static int prFar(const PrFace *f, const float *cam, float R) { for (int k = 0; k < 2; k++) if (prMax3(f->p[k], f->p[3+k], f->p[6+k]) < cam[k] - R || prMin3(f->p[k], f->p[3+k], f->p[6+k]) > cam[k] + R) return 1; return 0; }
