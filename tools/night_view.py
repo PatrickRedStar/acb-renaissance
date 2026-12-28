@@ -184,8 +184,8 @@ def render(where,bundle):
             and stream['proxy_sha256']==gaps['proxy_sha256']):
         raise ValueError('Light or upload test for another release')
     batch=data('material-checks')['batch']
-    motion=data('motion-trim')
-    cross=data('motion-trim-cross')
+    motion=data('motion-relit')
+    cross=data('motion-relit-cross')
     if not (batch==json.loads((bundle/'materials.json').read_text())['summary']
             and motion['pairs']==cross['pairs']==batch['pairs']):
         raise ValueError('Pack changed')
@@ -312,7 +312,18 @@ def render(where,bundle):
             len(ember['cases'])==144 and ember['gallery_frames']==63 and
             not ember['installed'] and not ember['city_verified']):
         raise ValueError('Different night particle comparison')
-    links=[('ember','Рассмотреть движение частиц на трёх материалах'),
+    relit=latest('relit')
+    combined=data('relit-motion')
+    if not (relit['control']==combined['control']==sha(ROOT/'docs/ember-01.json') and
+            combined['bench']==sha(ROOT/'docs/relit-01.json') and combined['next']==sha(ROOT/'docs/ember-02.json') and
+            combined['summary']==sha(bundle/'materials.json') and combined['package']==sha(bundle/'pack.json') and
+            all(sha(ROOT/k)==v for group in ('sources','review') for k,v in relit[group].items()) and
+            relit['template']==sha(ROOT/'tools/relit_view.html') and relit['viewer']==sha(where/'relit.html') and
+            len(relit['candidate'])==4 and all(ember['maps'][k]==v for k,v in relit['candidate'].items()) and
+            relit['totals']['aba16']['improved']==24 and not relit['installed'] and not relit['city_verified']):
+        raise ValueError('Different material light evidence')
+    links=[('relit','Сравнить камень и дерево при движении'),
+           ('ember','Рассмотреть движение частиц на трёх материалах'),
            ('fade','Сравнить резкое и плавное появление камней'),
            ('route','Пролистать цвет и глубину мостовой с WIDE'),
            ('road','Сравнить рельеф мостовой в первом опыте'),
@@ -347,6 +358,9 @@ def render(where,bundle):
                    package=h[:12],lab=tested,seen=batch['observed'],pauses=pauses,
                    chunks=mesh['chunks']['n'],p95=str(round(mesh['chunks']['p95_ms'],3)).replace('.',','))
     template=(ROOT/'tools/night_view.html').read_text()
+    mixed=combined['particles']['all'][1]
+    arguments.update(relit_before=num(mixed['before']),relit_after=num(mixed['after']),
+                     relit_better=mixed['lower'],relit_worse=mixed['higher'],relit_equal=mixed['same'])
     ember_stats=ember['totals']['all']
     arguments.update(ember_before=num(ember_stats['net16'][0]),ember_after=num(ember_stats['net16'][1]),
                      ember_worse=ember_stats['aba16_cases'][2],ember_frames=num(ember_stats['frames']))
@@ -363,7 +377,7 @@ def render(where,bundle):
     raw,chosen=samples(0),samples(road['chosen'])
     arguments['road_less']=sum(y<x for x,y in zip(raw,chosen))
     arguments['road_paths']=len(raw)
-    arguments['remaining']=data('trim-review')['three_views']
+    arguments['remaining']=data('relit-review')['three_views']
     for k in ('primary','other'):
         seq=sweep[k]['total']
         arguments['reduction_'+k]=f"{100*(1-seq[3]['ge8']/seq[1]['ge8']):.2f}".replace('.',',')

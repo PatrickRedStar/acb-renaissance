@@ -60,12 +60,30 @@ def shortlist(batch, qc):
     return accepted,pairs
 
 
+def validate_relit(doc):
+    changed=[i for i in doc['items'] if 'relit' in i]
+    if not changed and 'relit_solver' not in doc:
+        return
+    probe=read(ROOT/'docs/relit-01.json')
+    require(doc['relit_solver']==probe['sources']['tools/relit_lod.cpp']==sha(ROOT/'tools/relit_lod.cpp')
+            and doc['relit_qc']==probe['results']['qc.json'],'Stale compressed light study')
+    require(len(changed)==2 and {(i['diffuse'],i['normal']) for i in changed}==
+            {('0ee03349','37b3f468'),('09b78fe1','53d5ce92')},'Unexpected light study pairs')
+    for item in changed:
+        require(item['status']=='encoded' and set(item['relit'])==set(item['files']),'Partial light study')
+        for k,r in item['relit'].items():
+            require(r['before']==probe['maps'][k] and r['blocks']==probe['blocks'][k] and
+                    item['files'][k]['result']==probe['candidate'][k] and
+                    item['files'][k]['source']==probe['origin'][k],'Different light study inputs')
+
+
 def build(batch,checks,proxy,out):
     inputs=[p.resolve() for p in (batch,checks,proxy,ROOT)]
     require(not os.path.lexists(out) and not any(out.resolve().is_relative_to(p) for p in inputs),
             'Choose a new local destination outside Git and inputs')
     doc=read(batch/'batch.json')
     require(not doc.get('lab_only'),'Lab profiles have no verified game bindings')
+    validate_relit(doc)
     for row in doc['items']:
         if 'trim_lod' in row:
             require(row['diffuse']=='9f798707' and row['normal']=='d8486d16' and

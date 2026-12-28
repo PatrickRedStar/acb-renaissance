@@ -1,0 +1,450 @@
+{
+  "schema": 1,
+  "scene": "D3D9 fixed plane",
+  "batches": 24,
+  "pairs": 360,
+  "seen": 30,
+  "frames": 5,
+  "triples": 3,
+  "threshold": 8,
+  "paths": {
+    "near": {
+      "pairs": 360,
+      "samples": 70778880,
+      "base": {
+        "count": 1036534,
+        "sum": 38608712,
+        "peak": 88,
+        "mean": 0.5454835114655672,
+        "events_per_million": 14644.67931676794
+      },
+      "trial": {
+        "count": 958173,
+        "sum": 36775122,
+        "peak": 90,
+        "mean": 0.51957761976454,
+        "events_per_million": 13537.555270724826
+      },
+      "added": 181434,
+      "removed": 259795,
+      "delta_count": -78361,
+      "added_per_million": 2563.391791449653,
+      "removed_per_million": 3670.5158374927664,
+      "repeat_changed": 0,
+      "top_growth": [
+        {
+          "diffuse": "6e5878d7",
+          "normal": "bfd9f6bb",
+          "kind": "ground",
+          "seen": false,
+          "base_count": 3593,
+          "trial_count": 3663,
+          "delta_count": 70,
+          "added": 823,
+          "removed": 753,
+          "added_per_million": 4185.994466145833
+        },
+        {
+          "diffuse": "0854c490",
+          "normal": "16bc63b2",
+          "kind": "profile",
+          "seen": true,
+          "base_count": 1810,
+          "trial_count": 1879,
+          "delta_count": 69,
+          "added": 613,
+          "removed": 544,
+          "added_per_million": 3117.8792317708335
+        },
+        {
+          "diffuse": "f93aa86f",
+          "normal": "5bab020a",
+          "kind": "masonry",
+          "seen": false,
+          "base_count": 1212,
+          "trial_count": 1280,
+          "delta_count": 68,
+          "added": 452,
+          "removed": 384,
+          "added_per_million": 2298.9908854166665
+        },
+        {
+          "diffuse": "bdd91b14",
+          "normal": "0c458f32",
+          "kind": "metal",
+          "seen": false,
+          "base_count": 4910,
+          "trial_count": 4973,
+          "delta_count": 63,
+          "added": 377,
+          "removed": 314,
+          "added_per_million": 1917.5211588541667
+        },
+        {
+          "diffuse": "e10761db",
+          "normal": "9c017c5a",
+          "kind": "wood",
+          "seen": false,
+          "base_count": 906,
+          "trial_count": 945,
+          "delta_count": 39,
+          "added": 319,
+          "removed": 280,
+          "added_per_million": 1622.5179036458333
+        },
+        {
+          "diffuse": "0d8cfabf",
+          "normal": "fb044ecc",
+          "kind": "wood",
+          "seen": false,
+          "base_count": 1741,
+          "trial_count": 1778,
+          "delta_count": 37,
+          "added": 390,
+          "removed": 353,
+          "added_per_million": 1983.642578125
+        },
+        {
+          "diffuse": "2619adc5",
+          "normal": "e7005feb",
+          "kind": "metal",
+          "seen": false,
+          "base_count": 535,
+          "trial_count": 572,
+          "delta_count": 37,
+          "added": 73,
+          "removed": 36,
+          "added_per_million": 371.2972005208333
+        },
+        {
+          "diffuse": "17131e14",
+          "normal": "6c899dea",
+          "kind": "metal",
+          "seen": false,
+          "base_count": 1040,
+          "trial_count": 1076,
+          "delta_count": 36,
+          "added": 93,
+          "removed": 57,
+          "added_per_million": 473.0224609375
+        },
+        {
+          "diffuse": "982d372f",
+          "normal": "41b73b96",
+          "kind": "metal",
+          "seen": false,
+          "base_count": 1107,
+          "trial_count": 1136,
+          "delta_count": 29,
+          "added": 82,
+          "removed": 53,
+          "added_per_million": 417.0735677083333
+        },
+        {
+          "diffuse": "f81b6a2a",
+          "normal": "b7b96cc2",
+          "kind": "stone",
+          "seen": false,
+          "base_count": 179,
+          "trial_count": 207,
+          "delta_count": 28,
+          "added": 74,
+          "removed": 46,
+          "added_per_million": 376.3834635416667
+        }
+      ]
+    },
+    "mid": {
+      "pairs": 360,
+      "samples": 70778880,
+      "base": {
+        "count": 629026,
+        "sum": 37294992,
+        "peak": 76,
+        "mean": 0.526922607421875,
+        "events_per_million": 8887.1991192853
+      },
+      "trial": {
+        "count": 399477,
+        "sum": 29675427,
+        "peak": 76,
+        "mean": 0.4192695193820529,
+        "events_per_million": 5644.014146592882
+      },
+      "added": 58750,
+      "removed": 288299,
+      "delta_count": -229549,
+      "added_per_million": 830.0498679832176,
+      "removed_per_million": 4073.2348406756364,
+      "repeat_changed": 0,
+      "top_growth": [
+        {
+          "diffuse": "eae79f77",
+          "normal": "7715e84d",
+          "kind": "metal",
+          "seen": false,
+          "base_count": 716,
+          "trial_count": 740,
+          "delta_count": 24,
+          "added": 35,
+          "removed": 11,
+          "added_per_million": 178.01920572916666
+        },
+        {
+          "diffuse": "bdd91b14",
+          "normal": "0c458f32",
+          "kind": "metal",
+          "seen": false,
+          "base_count": 1099,
+          "trial_count": 1113,
+          "delta_count": 14,
+          "added": 142,
+          "removed": 128,
+          "added_per_million": 722.2493489583334
+        },
+        {
+          "diffuse": "eec7ac25",
+          "normal": "6a06e11e",
+          "kind": "metal",
+          "seen": false,
+          "base_count": 2050,
+          "trial_count": 2063,
+          "delta_count": 13,
+          "added": 51,
+          "removed": 38,
+          "added_per_million": 259.3994140625
+        },
+        {
+          "diffuse": "e65fb22f",
+          "normal": "32032e9d",
+          "kind": "marble",
+          "seen": false,
+          "base_count": 122,
+          "trial_count": 131,
+          "delta_count": 9,
+          "added": 9,
+          "removed": 0,
+          "added_per_million": 45.7763671875
+        },
+        {
+          "diffuse": "8d1b2677",
+          "normal": "c8d52762",
+          "kind": "metal",
+          "seen": false,
+          "base_count": 128,
+          "trial_count": 136,
+          "delta_count": 8,
+          "added": 14,
+          "removed": 6,
+          "added_per_million": 71.20768229166667
+        },
+        {
+          "diffuse": "9ca7ec4b",
+          "normal": "3577ce0f",
+          "kind": "metal",
+          "seen": false,
+          "base_count": 591,
+          "trial_count": 598,
+          "delta_count": 7,
+          "added": 25,
+          "removed": 18,
+          "added_per_million": 127.15657552083333
+        },
+        {
+          "diffuse": "32bf5d29",
+          "normal": "11a3a3d8",
+          "kind": "metal",
+          "seen": false,
+          "base_count": 1859,
+          "trial_count": 1865,
+          "delta_count": 6,
+          "added": 53,
+          "removed": 47,
+          "added_per_million": 269.5719401041667
+        },
+        {
+          "diffuse": "79763125",
+          "normal": "1b8d60ca",
+          "kind": "metal",
+          "seen": false,
+          "base_count": 196,
+          "trial_count": 202,
+          "delta_count": 6,
+          "added": 15,
+          "removed": 9,
+          "added_per_million": 76.2939453125
+        },
+        {
+          "diffuse": "6022c129",
+          "normal": "667028eb",
+          "kind": "ground",
+          "seen": false,
+          "base_count": 51,
+          "trial_count": 56,
+          "delta_count": 5,
+          "added": 15,
+          "removed": 10,
+          "added_per_million": 76.2939453125
+        },
+        {
+          "diffuse": "718a5fca",
+          "normal": "6bb8518e",
+          "kind": "stone",
+          "seen": false,
+          "base_count": 257,
+          "trial_count": 261,
+          "delta_count": 4,
+          "added": 47,
+          "removed": 43,
+          "added_per_million": 239.05436197916666
+        }
+      ]
+    },
+    "mip": {
+      "pairs": 360,
+      "samples": 70778880,
+      "base": {
+        "count": 476273,
+        "sum": 36363611,
+        "peak": 108,
+        "mean": 0.5137635831479673,
+        "events_per_million": 6729.027077003761
+      },
+      "trial": {
+        "count": 423374,
+        "sum": 34511459,
+        "peak": 107,
+        "mean": 0.4875954380741826,
+        "events_per_million": 5981.643111617477
+      },
+      "added": 96730,
+      "removed": 149629,
+      "delta_count": -52899,
+      "added_per_million": 1366.6506166811344,
+      "removed_per_million": 2114.034582067419,
+      "repeat_changed": 0,
+      "top_growth": [
+        {
+          "diffuse": "1d3fe977",
+          "normal": "6a1869d2",
+          "kind": "wood",
+          "seen": false,
+          "base_count": 2259,
+          "trial_count": 2403,
+          "delta_count": 144,
+          "added": 590,
+          "removed": 446,
+          "added_per_million": 3000.8951822916665
+        },
+        {
+          "diffuse": "b28c3704",
+          "normal": "9e745fc0",
+          "kind": "wood",
+          "seen": false,
+          "base_count": 916,
+          "trial_count": 1020,
+          "delta_count": 104,
+          "added": 280,
+          "removed": 176,
+          "added_per_million": 1424.1536458333333
+        },
+        {
+          "diffuse": "6b590bb2",
+          "normal": "4f5aa023",
+          "kind": "wood",
+          "seen": false,
+          "base_count": 361,
+          "trial_count": 458,
+          "delta_count": 97,
+          "added": 155,
+          "removed": 58,
+          "added_per_million": 788.3707682291666
+        },
+        {
+          "diffuse": "88ea060a",
+          "normal": "521a57f3",
+          "kind": "plaster",
+          "seen": false,
+          "base_count": 1733,
+          "trial_count": 1824,
+          "delta_count": 91,
+          "added": 237,
+          "removed": 146,
+          "added_per_million": 1205.4443359375
+        },
+        {
+          "diffuse": "87301718",
+          "normal": "90f64738",
+          "kind": "masonry",
+          "seen": false,
+          "base_count": 3615,
+          "trial_count": 3705,
+          "delta_count": 90,
+          "added": 1018,
+          "removed": 928,
+          "added_per_million": 5177.815755208333
+        },
+        {
+          "diffuse": "f85e39d8",
+          "normal": "47753c95",
+          "kind": "ground",
+          "seen": true,
+          "base_count": 323,
+          "trial_count": 408,
+          "delta_count": 85,
+          "added": 195,
+          "removed": 110,
+          "added_per_million": 991.8212890625
+        },
+        {
+          "diffuse": "a6a0346b",
+          "normal": "8755aa99",
+          "kind": "wood",
+          "seen": false,
+          "base_count": 1182,
+          "trial_count": 1261,
+          "delta_count": 79,
+          "added": 329,
+          "removed": 250,
+          "added_per_million": 1673.3805338541667
+        },
+        {
+          "diffuse": "c4a5f15f",
+          "normal": "4d080008",
+          "kind": "wood",
+          "seen": false,
+          "base_count": 3487,
+          "trial_count": 3542,
+          "delta_count": 55,
+          "added": 616,
+          "removed": 561,
+          "added_per_million": 3133.1380208333335
+        },
+        {
+          "diffuse": "46062e95",
+          "normal": "f5269d67",
+          "kind": "wood",
+          "seen": false,
+          "base_count": 873,
+          "trial_count": 928,
+          "delta_count": 55,
+          "added": 253,
+          "removed": 198,
+          "added_per_million": 1286.8245442708333
+        },
+        {
+          "diffuse": "5202293d",
+          "normal": "d5260a6e",
+          "kind": "stone",
+          "seen": false,
+          "base_count": 1868,
+          "trial_count": 1910,
+          "delta_count": 42,
+          "added": 182,
+          "removed": 140,
+          "added_per_million": 925.6998697916666
+        }
+      ]
+    }
+  }
+}
