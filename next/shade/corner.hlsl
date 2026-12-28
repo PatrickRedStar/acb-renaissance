@@ -10,9 +10,9 @@ float4 main(float2 uv : TEXCOORD0, float2 vp : VPOS) : COLOR {
     RING(11, R.x, o.x, .7) RING(17, R.y, o.y, 0)      /* малый круг гуще у самой точки: отсюда тёмная линия на стыке */
     float2 e = T.zw*6; float4 q = float4(at(uv - float2(e.x, 0)).z, at(uv + float2(e.x, 0)).z, at(uv - float2(0, e.y)).z, at(uv + float2(0, e.y)).z) - c.z, m = abs(q);
     float4 bp = float4(dot(at(uv - float2(e.x, 0)) - c, n), dot(at(uv + float2(e.x, 0)) - c, n), dot(at(uv - float2(0, e.y)) - c, n), dot(at(uv + float2(0, e.y)) - c, n));
-    /* край предмета перед ровной землёй или стеной — не листва: с каждой стороны та же плоскость либо сплошной предмет ближе к глазу, и через 18 точек он ещё там. Иначе у силуэта оставалась светлая кайма */
-    e *= 3; float4 far = float4(dot(at(uv - float2(e.x, 0)) - c, n), dot(at(uv + float2(e.x, 0)) - c, n), dot(at(uv - float2(0, e.y)) - c, n), dot(at(uv + float2(0, e.y)) - c, n));
-    float tol = .0015*c.z + .003; float4 k4 = saturate(step(abs(bp), 2.5*tol)*step(abs(far), 6*tol) + step(2.5*tol, bp)*step(.7*bp, far)*step(far, 1.6*bp + .1));      /* допуск на булыжник: при .6*tol рельеф мостовой сходил за листву, и у ступней оставался светлый поясок */
+    /* край предмета перед ровной землёй или стеной — не листва: с каждой стороны та же плоскость либо сплошной предмет ближе к глазу, и через 10 точек он ещё там (дальше проба проскакивала стопу). Иначе у силуэта оставалась светлая кайма */
+    e *= 1.67; float4 far = float4(dot(at(uv - float2(e.x, 0)) - c, n), dot(at(uv + float2(e.x, 0)) - c, n), dot(at(uv - float2(0, e.y)) - c, n), dot(at(uv + float2(0, e.y)) - c, n));
+    float tol = .0015*c.z + .003; float4 k4 = saturate(step(abs(bp), 2.5*tol)*step(-4*tol, far) + step(2.5*tol, bp)*step(.4*bp, far)*step(far, 1.4*bp + .04));      /* допуск на булыжник: при .6*tol рельеф мостовой сходил за листву, и у ступней оставался светлый поясок */
     float2 leaf = 1 - k4.xz*k4.yw;
     float ro = min(abs(q.x + q.y), 2.5*min(m.x, m.y))*leaf.x + min(abs(q.z + q.w), 2.5*min(m.z, m.w))*leaf.y;
     float body = saturate(-(min(max(bp.x, bp.y), 0) + min(max(bp.z, bp.w), 0))/(1.2*T.y*T.w*c.z) - .2);      /* выпуклое тело, а не стена: людям прежняя сила, иначе проваливаются лица */
