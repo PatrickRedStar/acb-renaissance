@@ -1,27 +1,40 @@
-"""Warm daylight, lifted shade and light haze in the existing final colour pass. Recompiles GrPs and GrMb.
+"""Calmer sunlit surfaces, sun parted from shade and light far haze. Recompiles GrPs, GrMb and ClPs.
 
-The pass replaces the game's own colour table draw, before the interface, and is
-already skipped in eagle vision. No new pass, target or texture read: the 1x1 frame
-tint it already reads now also carries mean brightness. Bounce light and the middle
-detail band only get larger constants."""
+The colour pass replaces the game's own colour table draw, before the interface, and is already
+skipped in eagle vision. No new pass or target; eight more reads per pixel in ClPs. Tunnels get no tint
+and no added haze, only a neutral lift."""
 from pathlib import Path
 import re, shutil, struct, subprocess
 HERE=Path(__file__).resolve().parent
 
-# v is sqrt(linear Y). In order: slightly cool shade and warm sun, calmer orange and green (low blue
-# against green, so red cloth is left alone), a lift that favours shade, grows in dark frames
-# like an eye getting used to them and stops where the strongest channel has no headroom,
-# then a light golden haze with distance.
-SHADERS={'GrPs':('grade',[(' r *= y/max(dot(r, LW), 1e-10);',''' float v = sqrt(y), a = saturate(z*.001 - 1.5), e = G.w*(1 - a);
-    r *= lerp(1, lerp(float3(.98, 1, 1.02), float3(1.03, 1, .88), t), e); r += (y - r)*(e*.35*saturate(1.8 - 3*r.z/max(r.y, 1e-5))); r *= y/max(dot(r, LW), 1e-10);
-    v += e*(.08 + .6*saturate(8 - 7*tex2Dlod(Im, float4(.5, .5, 0, 0)).w))*v*saturate(1.7 - 1.7*v)*saturate(2 - 2*max(r.x, max(r.y, r.z))); v = v*v/max(y, 1e-10); r *= v; x *= v; y *= v;
-    v = G.w*lerp(.25*z/(z + 600), .2, a); r = lerp(r, float3(.61, .48, .36), v); y = lerp(y, .5, v);''')]),
-    'GrMb':('grmb',[('max(o.w, step(.99, r))','lerp(o.w, 1 + s.w, r)*max(step(.5, o.w), step(.99, r))')])}
+# v is sqrt(linear Y). GrPs, all of it only under open sky (I.y below): slightly cool shade and
+# warm sun, calmer orange and green (low blue against green, so red cloth is left alone), most in
+# bright places, shade a little deeper but lifted in dark frames, and a light haze past 150 m.
+# Under a roof by day a neutral lift (GD_ROOF) keeps dark corners readable.
+# GrMb: y of the 1x1 tint was always 1, now it is "open sky": the share of sky on screen (full
+# at a fifth, next to nothing for a tunnel mouth) raises it within a second, without any it fades
+# in about 20 s, so turning the camera changes nothing.
+# ClPs: a shoulder for glaring sunlit surfaces, taken from the local mean, so relief and edges keep
+# their contrast. Under a roof it also holds down and greys the game's pale glowing haze; the
+# saturated light of a torch is left as it is.
+SHADERS={'GrPs':('grade',[(' r *= y/max(dot(r, LW), 1e-10);',''' float4 I4 = tex2Dlod(Im, float4(.5, .5, 0, 0)); float v = sqrt(y), a = saturate(z*.001 - 1.5), o = G.w*saturate(I4.y), e = o*(1 - a);
+    r *= lerp(1, lerp(float3(.95, 1, 1.05), float3(1.04, 1, .9), smoothstep(.3, .6, v)), e*Pz.z); r += (y - r)*(e*(.35 + .3*smoothstep(.45, .7, v))*saturate(1.8 - 3*r.z/max(r.y, 1e-5))); r *= y/max(dot(r, LW), 1e-10);
+    v += ((e*.34 + (G.w - o)*.68*Pz.w)*saturate(8 - 7*I4.w)*saturate(1.7 - 1.7*v) + e*Pz.z*.7*min(v - .4, 0)*(1 - v))*v*saturate(2 - 2*max(r.x, max(r.y, r.z))); v = v*v/max(y, 1e-10); r *= v; x *= v; y *= v;
+    v = G.w*saturate(I4.y)*.2*saturate(z/1200 - .125); r = lerp(r, float3(.61, .48, .36), v); y = lerp(y, .5, v);''')]),
+    'GrMb':('grmb',[('float4 Rt : register(c202);','float4 Rt : register(c202); sampler2D Dp : register(s3); float4 Pz : register(c201);'),
+        ('return float4(lerp(o.xyz, m, r), max(o.w, step(.99, r)));','''float sky = 0; [unroll] for (int k = 0; k < 12; k++) [unroll] for (int n = 0; n < 8; n++) sky += step(1500, Pz.y/min(tex2Dlod(Dp, float4((k + .5)/12, (n + .5)/8, 0, 0)).x - Pz.x, -1e-6))/96;
+    float up = smoothstep(.02, .2, sky); return float4(lerp(o.x, m.x, r), up > o.y ? lerp(o.y, up, .02) : max(o.y - .0008, up), lerp(o.z, m.z, r), lerp(o.w, 1 + s.w, r)*max(step(.5, o.w), step(.99, r)));''')]),
+    'ClPs':('clar',[('float4 G : register(c4);','float4 G : register(c4); float4 Z : register(c5); sampler2D Im : register(s3);'),
+        ('float hi = max(t - .72, 0);','''float2 wide = float2(a, w)*.25; [unroll] for (int p = 0; p < 8; p++) { float2 cs; sincos(p*.7854 + .4, cs.y, cs.x); float4 q = tex2Dlod(Q, float4(uv + cs*T.zw*(p & 1 ? 75 : 125), 0, 0)); float k = saturate(1.4 - abs(q.w - z)*h*.4); wide += float2(sqrt(max(lm(q.xyz), 0)), 1)*k; }
+    float lo = lerp(n, wide.x/wide.y, saturate(wide.y)), g = max(lo - .42, 0); float u = Z.x*(1 - saturate(tex2Dlod(Im, float4(.5, .5, 0, 0)).y))*saturate(2.6 - c.x/max(c.z, .01)), e = max(lo - .25, 0); t *= 1 - (Z.x*g*g/(g + .12) + u*e*e/(e + .15))/max(lo, .01); u = G.w*(1 - u*smoothstep(.2, .5, lo)); float hi = max(t - .72, 0);'''),('r = lerp(lm(r).xxx, r, G.w);','r = lerp(lm(r).xxx, r, u);')])}
 EDITS={'blades.c':[('#include "ao.h"\n','#include "grade_state.h"\n#include "ao.h"\n')],
-    'grade.h':[('z ? GRSKY : 0 }','z ? GRSKY : 0, gdForce() }')],
-    'gi.h':[('float k[4] = { LV(43, CLM), LV(44, CLF)','float k[4] = { LV(43, CLM) + GD_BAND*gdForce(), LV(44, CLF)'),
-        ('k[4][1] = LV(39, GIS)/LV(34, GIK);','k[4][1] = LV(39, GIS)/(LV(34, GIK) + GD_GI*gdForce());'),
-        ('{ LV(34, GIK), LV(35, GIA), LV(36, 2.f),','{ LV(34, GIK) + GD_GI*gdForce(), LV(35, GIA), LV(36, 2.f) + GD_LIM*gdForce(),')]}
+    'grade.h':[('z ? GRSKY : 0 }, { aoP[0], aoP[1] }','z ? GRSKY : 0, gdForce() }, { aoP[0], aoP[1], GD_SPLIT, GD_ROOF }'),
+        ('giTex(d, 3, 0, 0);','giTex(d, 3, z ? aoR->r[aZ] : 0, 0);')],
+    # The tint texture of the last frame: the repeated definitions are the ones ao.h and grade.h make later.
+    'gi.h':[('static void clar(Dev *d, IDirect3DSurface9 *dst) {','static AoR *cgR; static int cgB;\nstatic void clar(Dev *d, IDirect3DSurface9 *dst) {'),
+        ('float k[4] = { LV(43, CLM), LV(44, CLF), LV(45, CLL), LV(46, CLS_) }','float k[8] = { LV(43, CLM) + GD_BAND*gdForce(), LV(44, CLF), LV(45, CLL), LV(46, CLS_), GD_SUN*gdForce() }'),
+        ('IDirect3DDevice9_SetPixelShaderConstantF(d, 4, k, 1); IDirect3DDevice9_SetRenderTarget(d, 0, dst);','IDirect3DDevice9_SetPixelShaderConstantF(d, 4, k, 2); giTex(d, 3, cgR ? cgR->r[1 + cgB] : 0, 0); IDirect3DDevice9_SetRenderTarget(d, 0, dst);'),
+        ('SetRenderState(d, D3DRS_COLORWRITEENABLE, 15); for (int i = 0; i < 3; i++)','SetRenderState(d, D3DRS_COLORWRITEENABLE, 15); for (int i = 0; i < 4; i++)')]}
 
 
 def swap(s,pairs):
