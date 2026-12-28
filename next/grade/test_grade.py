@@ -11,13 +11,13 @@ OLD,NEW=programs(AO,'GrPs')
 LW=np.array([.2126,.7152,.0722],np.float32)
 
 
-def grade(code,rgb,force,mean=.16,G=(0,0,0),far=0,tint=(1.65,.64),sky=1,roof=0):
+def grade(code,rgb,force,mean=.16,G=(0,0,0),far=0,tint=(1.65,.64),sky=1,roof=0,night=0):
     """G defaults isolate the new part: no colour table, no older tint removal."""
     rgb=np.asarray(rgb,np.float32); full=lambda v:lambda q:np.broadcast_to(np.asarray(v,np.float32),q.shape)
     pad=np.concatenate([rgb,np.zeros_like(rgb[...,:1])],-1)
     uv=np.zeros(rgb.shape[:-1]+(4,),np.float32)
     P=(1.0001,-.1); depth=P[0]+P[1]/far if far else 0
-    return run(code,uv,{0:(1,)*4,1:(0,)*4,200:(*G,force),201:(*P,1,roof)},
+    return run(code,uv,{0:(1,)*4,1:(0,)*4,200:(*G,force),201:(*P,1,roof),202:(.003,.06,night,0)},
                {0:lambda q:pad,1:lambda q:q**1.2,2:full((tint[0],sky,tint[1],1+mean)),3:full((depth,)*4)})[...,:3]
 
 
@@ -48,6 +48,12 @@ class Grade(unittest.TestCase):
         up=grade(NEW,self.grey,.65,mean=.03,sky=0,roof=.75); w=np.sqrt(luma(up)); q=(x>.05)&(x<.3)
         self.assertGreater((w-v)[q].min(),.008); self.assertLess(np.ptp(up[q],axis=1).max(),1e-4); self.assertGreater((np.diff(np.log(w[q]))/np.diff(np.log(x[q]))).min(),.95); self.assertTrue((np.diff(w)>-1e-6).all())
         for far in (20,900): self.assertLess(luma(grade(NEW,self.grey[200:201],.65,far=far,sky=0))[0],luma(self.grey[200:201])[0]+1e-4)
+    def test_night_keeps_the_lamps(self):
+        f=lambda c,**k:[np.sqrt(luma(grade(NEW,np.array([c],np.float32),0,night=n,**k)))[0] for n in (0,.32)]
+        for c in ((.58,.62,.58),(.3,.33,.34)): a,b=f(c); self.assertLess(b,.86*a); self.assertGreater(b,.78*a)      # moonlit stone: a little darker, never black
+        for c in ((.85,.62,.36),(.6,.42,.24)): a,b=f(c); self.assertGreater(b,.97*a)      # a wall by a lamp
+        a,b=f((.05,.06,.12),far=5000); self.assertAlmostEqual(a,b,4)      # the sky
+        x=np.sqrt(luma(grade(NEW,self.grey,0,night=.32))); self.assertTrue((np.diff(x)>-1e-6).all())
     def test_tint_and_range(self):
         out=grade(NEW,self.grey,.65); g=self.grey[:,0]; q=(g>.1)&(g<.92)
         dark,sun=q&(g<.4),q&(g>.55)      # shade a touch cool, sun warm

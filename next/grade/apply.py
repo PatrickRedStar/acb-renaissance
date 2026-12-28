@@ -11,6 +11,8 @@ HERE=Path(__file__).resolve().parent
 # warm sun, calmer orange and green (low blue against green, so red cloth is left alone), most in
 # bright places, shade a little deeper but lifted in dark frames, and a light haze past 150 m.
 # Under a roof by day a neutral lift (GD_ROOF) keeps dark corners readable.
+# At night (Nt.z) moonlit surfaces go down, the orange light of fire and lamps (red over green over
+# blue) stays, and so does the sky, which is nearly black.
 # GrMb: y of the 1x1 tint was always 1, now it is "open sky": the share of sky on screen (full
 # at a fifth, next to nothing for a tunnel mouth) raises it within a second, without any it fades
 # in about 20 s, so turning the camera changes nothing.
@@ -21,7 +23,9 @@ HERE=Path(__file__).resolve().parent
 SHADERS={'GrPs':('grade',[(' r *= y/max(dot(r, LW), 1e-10);',''' float4 I4 = tex2Dlod(Im, float4(.5, .5, 0, 0)); float v = sqrt(y), a = saturate(z*.001 - 1.5), o = G.w*saturate(I4.y), e = o*(1 - a);
     r *= lerp(1, lerp(float3(.95, 1, 1.05), float3(1.04, 1, .9), smoothstep(.3, .6, v)), e*Pz.z); r += (y - r)*(e*(.35 + .3*smoothstep(.45, .7, v))*saturate(1.8 - 3*r.z/max(r.y, 1e-5))); r *= y/max(dot(r, LW), 1e-10);
     v += ((e*.34 + (G.w - o)*.68*Pz.w)*saturate(8 - 7*I4.w)*saturate(1.7 - 1.7*v) + e*Pz.z*.7*min(v - .4, 0)*(1 - v))*v*saturate(2 - 2*max(r.x, max(r.y, r.z))); v = v*v/max(y, 1e-10); r *= v; x *= v; y *= v;
-    v = G.w*saturate(I4.y)*.2*saturate(z/1200 - .125); r = lerp(r, float3(.61, .48, .36), v); y = lerp(y, .5, v);''')]),
+    v = G.w*saturate(I4.y)*.2*saturate(z/1200 - .125); r = lerp(r, float3(.61, .48, .36), v); y = lerp(y, .5, v);
+    v = min(r.x - r.y, 1.4*(r.y - r.z))/max(y, 1e-4); v = 1 - Nt.z*(1 - a)*(1 - smoothstep(.12, .45, v)*smoothstep(.01, .06, y)); r *= v; y *= v;'''),
+        ('float4 Pz : register(c201);','float4 Pz : register(c201); float4 Nt : register(c202);')]),
     'GrMb':('grmb',[('float4 Rt : register(c202);','float4 Rt : register(c202); sampler2D Dp : register(s3); float4 Pz : register(c201);'),
         ('return float4(lerp(o.xyz, m, r), max(o.w, step(.99, r)));','''float sky = 0; [unroll] for (int k = 0; k < 12; k++) [unroll] for (int n = 0; n < 8; n++) sky += step(1500, Pz.y/min(tex2Dlod(Dp, float4((k + .5)/12, (n + .5)/8, 0, 0)).x - Pz.x, -1e-6))/96;
     float up = smoothstep(.02, .2, sky); return float4(lerp(o.x, m.x, r), up > o.y ? lerp(o.y, up, .02) : max(o.y - .0008, up), lerp(o.z, m.z, r), lerp(o.w, 1 + s.w, r)*max(step(.5, o.w), step(.99, r)));''')]),
@@ -34,7 +38,7 @@ EDITS={'blades.c':[('#include "ao.h"\n','#include "grade_state.h"\n#include "ao.
         ('static int blurCut(','static int gdFlash(const float *, float *);\nstatic int blurCut('),
         ('{ if (psHash(ps) != 0x111bda61) return 0;','{ if (psHash(ps) == 0xa80dd309) { IDirect3DDevice9_GetPixelShaderConstantF(d, 3, o, 1); float c[4]; if (!gdFlash(o, c)) return 0; IDirect3DDevice9_SetPixelShaderConstantF(d, 3, c, 1); return 3; } if (psHash(ps) != 0x111bda61) return 0;'),
         ('if (blk) IDirect3DDevice9_SetPixelShaderConstantF(d, 2, blc, 1);','if (blk) IDirect3DDevice9_SetPixelShaderConstantF(d, blk == 3 ? 3 : 2, blc, 1);')],
-    'grade.h':[('z ? GRSKY : 0 }, { aoP[0], aoP[1] }','z ? GRSKY : 0, gdForce() }, { aoP[0], aoP[1], GD_SPLIT, GD_ROOF }'),
+    'grade.h':[('{ .003f, .06f }','{ .003f, .06f, gdNight() }'),('z ? GRSKY : 0 }, { aoP[0], aoP[1] }','z ? GRSKY : 0, gdForce() }, { aoP[0], aoP[1], GD_SPLIT, GD_ROOF }'),
         ('giTex(d, 3, 0, 0);','giTex(d, 3, z ? aoR->r[aZ] : 0, 0);')],
     # The tint texture of the last frame: the repeated definitions are the ones ao.h and grade.h make later.
     'gi.h':[('static void clar(Dev *d, IDirect3DSurface9 *dst) {','static AoR *cgR; static int cgB;\nstatic void clar(Dev *d, IDirect3DSurface9 *dst) {'),

@@ -10,10 +10,15 @@
 #define GD_ROOF .75f     /* share of the shade lift kept in tunnels, neutral in colour */
 #define GD_FLASH 1.f     /* most the game's hit blur may multiply the frame by; it asks for more, 1 only blurs */
 #define GD_BAND .1f      /* middle detail band */
+#define GD_NIGHT .32f    /* how much of the moonlight goes: the frame was brighter at night than by day and lamps lit nothing */
 static int skF[2], smF; static float skTod[2]; static float skS(float a, float b, float x);
 static float gdDay(int seen, int shade, float tod) {
     if (seen < 0 || shade > 30 || !(tod >= 0 && tod <= 1)) return 0;
     float hr = tod*24; return skS(5.4f, 6.4f, hr)*(1 - skS(19.5f, 20.75f, hr));
+}
+static float gdDark(int seen, int shade, float tod) {   /* the hours gdDay leaves, under the same open sky */
+    if (seen < 0 || shade > 30 || !(tod >= 0 && tod <= 1)) return 0;
+    return 1 - gdDay(seen, shade, tod);
 }
 static int gdOn(void) {
     static int on = -1;
@@ -31,6 +36,15 @@ static float gdForce(void) {   /* once per frame, eased so a new hour or a doorw
     if (fr != frameNo) {
         fr = frameNo; s += (GD_K*gdDay(skF[0], frameNo - smF, skTod[0]) - s)*.012f; if (s < .001f) s = 0;
         if (!told && s > .5f*GD_K) { told = 1; Log("GRADE draw=1 frame=%d hour=%d permille=%d", frameNo, (int)(skTod[0]*24), (int)(s*1000)); }
+    }
+    return s;
+}
+static float gdNight(void) {   /* once per frame, eased like gdForce */
+    static int fr = -1, told; static float s;
+    if (!gdOn()) return 0;
+    if (fr != frameNo) {
+        fr = frameNo; s += (GD_NIGHT*gdDark(skF[0], frameNo - smF, skTod[0]) - s)*.012f; if (s < .001f) s = 0;
+        if (!told && s > .5f*GD_NIGHT) { told = 1; Log("GRADE night=1 frame=%d hour=%d permille=%d", frameNo, (int)(skTod[0]*24), (int)(s*1000)); }
     }
     return s;
 }
