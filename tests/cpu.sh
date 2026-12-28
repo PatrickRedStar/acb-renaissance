@@ -44,6 +44,7 @@ python3 -B next/light/test_light.py
 python3 -B next/grade/test_grade.py
 python3 -B next/shade/test_shade.py
 python3 -B next/pots/test_pots.py
+python3 -B next/vitals/test_vitals.py
 python3 -B tests/test_flame.py
 python3 -B tests/test_redraw.py
 python3 -B tests/waft_edge.py
