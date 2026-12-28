@@ -13,6 +13,7 @@ DRIVER=r"""
 typedef unsigned DWORD,UINT;
 typedef unsigned char BYTE;
 typedef int HRESULT,Dev,IDirect3DPixelShader9;
+static float sq(float x) { return __builtin_sqrtf(x); } /* for plaster.h */
 #include "sun_ps.h"
 static DWORD raw[1145],middle[12288],final[16384];
 static UINT used;
@@ -68,7 +69,7 @@ def check(gfx,shaders):
     with tempfile.TemporaryDirectory() as tmp:
         exe=Path(tmp)/'lineage'
         sp.run(['clang','-O1','-std=c11','-fsanitize=address,undefined','-fno-sanitize-recover=all',
-                '-I',gfx,'-x','c','-','-o',exe],input=code.encode(),check=True,timeout=20)
+                '-I',gfx,'-x','c','-','-o',exe,'-lm'],input=code.encode(),check=True,timeout=20)
         data=sp.check_output([exe],input=raw,timeout=10)
         values=[]
         for key,part in [('32db17e6',data[:2611*4]),('4ed5e883',data[2611*4:])]:
