@@ -197,6 +197,24 @@ static void check_cornice(void) {
     partial=0;
     swRelease();
 }
+/* Meshes out of use go back, the one still drawn stays, and a wall seen again comes back. */
+static void check_idle(void) {
+    static IDirect3DTexture9 height; int held=0;
+    for(int y=0;y<SW_SIDE;y++) memcpy(height.data[y],plain+y*SW_SIDE,SW_SIDE);
+    frameNo=0; swInit(&a);
+    for(frameNo=1;frameNo<=40;frameNo++) for(int i=0;i<SW_ACTIVE;i++) draw(&a,OLD,&height,i);
+    for(int i=0;i<SW_SLOTS;i++) held+=sw.slot[i].input.count>0;
+    assert(held==SW_ACTIVE && !sw.freed);
+    for(;frameNo<=40+SW_IDLE;frameNo++) draw(&a,OLD,&height,1);
+    assert(!sw.freed);
+    draw(&a,OLD,&height,1); held=0;
+    for(int i=0;i<SW_SLOTS;i++) held+=sw.slot[i].input.count>0;
+    assert(sw.freed==SW_ACTIVE-1 && held==1);
+    frameNo++; assert(draw(&a,OLD,&height,1));
+    for(int i=0;i<30;i++,frameNo++) draw(&a,OLD,&height,5);
+    assert(draw(&a,OLD,&height,5));
+    swRelease();
+}
 int main(void) {
     assert(swClass(0xa1afe833u,0xc28cbda0u)==TRIM);
     assert(swClass(0x37b3f468u,0x0ee03349u)==OLD);
@@ -208,6 +226,7 @@ int main(void) {
         filtered[((y+SW_SIDE)%SW_SIDE)*SW_SIDE+(x+SW_SIDE)%SW_SIDE]=16*(x?1:2)*(y?1:2);
     for(int e=1;e<=6;e++){run(e,1);run(e,SW_ACTIVE);}
     check_cornice();
+    check_idle();
     printf("PASS 12 map isolation cases, reset, filter once, bit 65536, submitted=%d fallback=%d\n",
            submitted,fallbacks);
     return 0;

@@ -12,6 +12,7 @@
 #include "stone_stencil.h"
 #define SW_SLOTS SW_ACTIVE
 enum { SW_KNOWN=256 };
+enum { SW_IDLE=300 };      /* frames, about five seconds: a mesh not drawn for so long is given back */
 typedef struct {
     unsigned candidate, gate, render, shader, source, budget, distant, invalid, busy, pending, drawn;
     unsigned stamp, details, blend, view;
@@ -53,6 +54,7 @@ static struct {
     DWORD stagedKey;
     SwU8 stagedMap[SW_SIDE*SW_SIDE],clayMap[SW_SIDE*SW_SIDE];
     unsigned drawn, attempted;
+    int idleFrame,freed,told;
 } sw;
 typedef struct {
     IDirect3DVertexShader9 *vs;
@@ -96,6 +98,22 @@ static void swFreeSlot(SwSlot *c) {
     if(c->vb) IDirect3DVertexBuffer9_Release(c->vb);
     if(c->ib) IDirect3DIndexBuffer9_Release(c->ib);
     c->vb=0; c->ib=0; c->done=0; c->input.count=0;
+}
+/* Once per frame: return meshes out of use, and say what the buffers really hold. The
+   process has 32 bits of address space, and the managed pool may keep a second copy. */
+static void swIdle(void) {
+    if(sw.idleFrame==frameNo) return;
+    sw.idleFrame=frameNo;
+    int kb=0,used=0;
+    for(int i=0;i<SW_SLOTS;i++) {
+        SwSlot *c=sw.slot+i;
+        if(c->input.count && frameNo-c->seen>SW_IDLE) { swForgetBuild(&sw.builds,i); swFreeSlot(c); sw.freed++; }
+        if(c->vb) { used++; kb+=(c->plan.vertices*(int)sizeof(SwVertex)+c->plan.indices*2)/1024; }
+    }
+    if(kb>sw.told+1024 || (frameNo%3600==0 && used)) {
+        if(kb>sw.told) sw.told=kb;
+        Log("RELIEF memory frame=%d meshes=%d kb=%d peak_kb=%d freed=%d",frameNo,used,kb,sw.told,sw.freed);
+    }
 }
 static void swRelease(void) {
     swTimeClose();
@@ -640,6 +658,7 @@ static int swSubmit(Dev *d,SwSlot *c,SwOld *o,float weight,HRESULT *result) {
 }
 static int swDraw(Dev *d,IDirect3DTexture9 *tex,INT b,UINT mi,UINT nv,UINT s,UINT faces,DWORD key,HRESULT *result) {
     if(!sw.mode || sw.error || sw.dev!=d || !faces || faces>SW_MAXF) return 0;
+    swIdle();
     SwOld o={0}; static SwInput input;
     float weight=0,rank=0; int done=0;
     int k=0;
