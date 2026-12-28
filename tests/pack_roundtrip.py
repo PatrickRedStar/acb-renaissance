@@ -34,7 +34,8 @@ def roundtrip(base,snapshot,bundle):
             shutil.copyfile(base/'gfx'/'out'/f,d/f)
         hdr=d/'gfx_hd'
         hdr.mkdir()
-        entries=json.loads((bundle/'pack.json').read_text())['files']
+        pack=json.loads((bundle/'pack.json').read_text())
+        entries=pack['files']
         names=set(entries)|set(doc['additional'])|{'index.bin','w_0ee03349.tex'}
         for f in sorted(names):
             require(Path(f).name==f and f not in ('.','..'),'Bad input key')
@@ -47,7 +48,7 @@ def roundtrip(base,snapshot,bundle):
             print(step,result,flush=True)
             if step=='enable':
                 require((d/'gfx_auto.txt').read_bytes()==trial.MODULE.encode(),'Selector not active')
-                require(len(list((d/'gfx_r01').iterdir()))==len(entries),'Incomplete trial')
+                require(len(list((d/'gfx_r01').iterdir()))==len(entries)+len(pack.get('extra',{})),'Incomplete trial')
         check_candidate(base,bundle)
         require(before==state(),'Roundtrip changed files')
         print('Rollback identical. All',len(names),'source dependency files checked.')

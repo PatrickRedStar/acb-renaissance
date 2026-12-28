@@ -21,6 +21,7 @@ SAVE, STAGE = '.roma01-backup', '.roma01-stage'
 METADATA = ('manifest.json', 'candidate.json', 'overlay.json')
 DIST = (*METADATA, PROXY, MODULE)
 MAX = 32 << 20
+HOLDS = 'holds.bin'        # the one file beside the maps, for the holds layer
 RESERVED = {n.casefold(): n for n in (CFG, PROXY, MAPS, MODULE, SAVE, STAGE, trial.BACKUP, 'gfx_plug.txt')}
 
 
@@ -94,6 +95,16 @@ class Bundle:
                     type(row['bytes']) is int and 20 < row['bytes'] <= MAX and
                     all(re.fullmatch('[0-9a-f]{64}', row[k]) for k in ('source', 'result')),
                     'Invalid texture entry')
+        self.extra = pack.get('extra', {})
+        require(isinstance(self.extra, dict) and set(self.extra) <= {HOLDS}, 'Unknown extra file')
+        for row in self.extra.values():
+            require(isinstance(row, dict) and type(row['bytes']) is int and 16 < row['bytes'] <= MAX and
+                    re.fullmatch('[0-9a-f]{64}', row['result']), 'Invalid extra entry')
+
+    def verify_extra(self, folder):
+        for name, row in self.extra.items():
+            require(file(folder / name).stat().st_size == row['bytes'], 'Wrong size ' + name)
+            checked(folder / name, row['result'])
 
     def validate_sources(self, game):
         hd = folder(game / 'gfx_hd')
@@ -109,7 +120,8 @@ class Bundle:
         keys, info = catalog.index_summary(index, set())
         require(keys and not info['trailing_bytes'] and info['strictly_increasing_input_crc'],
                 'Invalid texture index')
-        exactly(self.maps, self.files)
+        exactly(self.maps, {**self.files, **self.extra})
+        self.verify_extra(self.maps)
         for name, row in self.files.items():
             require(name.removeprefix('w_')[:8] in keys, 'Unindexed ' + name)
             src, dst = file(hd / name), file(self.maps / name)
@@ -131,7 +143,8 @@ class Bundle:
         checked(pair / PROXY, self.hashes[PROXY])
         require(file(pair / CFG).read_bytes() == MODULE.encode(), 'Changed overlay selector')
         checked(root / MODULE, self.hashes[MODULE])
-        exactly(root / MAPS, self.files)
+        exactly(root / MAPS, {**self.files, **self.extra})
+        self.verify_extra(root / MAPS)
         for name, row in self.files.items():
             checked(root / MAPS / name, row['result'])
 
@@ -174,7 +187,7 @@ def stage_files(game, stage, bundle, receipt):
         (save / name).chmod(file(game / name).stat().st_mode & 0o777)
     trial.separate(stage / MODULE, file(bundle.dist / MODULE).read_bytes())
     (stage / MAPS).mkdir()
-    for name in bundle.files:
+    for name in (*bundle.files, *bundle.extra):
         trial.separate(stage / MAPS / name, file(bundle.maps / name).read_bytes())
     bundle.payload(stage, save)
 
@@ -268,7 +281,7 @@ def action(game, bundle, command):
         pack.validate_sources(game)
         guard(game, command != 'status')
         if command == 'status':
-            return ('Active' if active else 'Inactive') + f'. Verified {len(pack.files)} maps.'
+            return ('Active' if active else 'Inactive') + f'. Verified {len(pack.files)} maps' + (' and ' + HOLDS if pack.extra else '') + '.'
         switch(game, pack, receipt, command == 'enable')
         return 'Selected for next launch.' if command == 'enable' else 'Restored ' + pack.base
 

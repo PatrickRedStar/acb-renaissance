@@ -141,6 +141,56 @@ class Trial(unittest.TestCase):
         self.assertEqual(snapshot(self.bundle), package)
         self.refused('undo')
 
+    def test_holds_list_is_carried_verified_and_removed(self):
+        body = b'ACBH' + b'x' * 40
+        inside = self.bundle / app.MAPS / 'holds.bin'
+        inside.write_bytes(body)
+        self.refused('enable')                              # present but not listed
+        row = {'bytes': len(body), 'result': digest(body)}
+        def listed(extra):
+            write(self.bundle / 'pack.json', {**self.pack, 'extra': extra})
+        for bad in ({'other.bin': row}, {'../holds.bin': row}, {'holds.bin': {**row, 'bytes': 9}}, {'holds.bin': {**row, 'bytes': 45}},
+                    {'holds.bin': {**row, 'result': '0' * 64}}, {'holds.bin': {'bytes': 44}}, ['holds.bin']):
+            listed(bad)
+            self.refused('enable')
+        listed({'holds.bin': row})
+        inside.unlink()
+        self.refused('enable')                              # listed but absent
+        inside.write_bytes(body)
+        self.act('enable')
+        self.assertIn('holds.bin', self.act('status'))
+        placed = self.game / app.MAPS / 'holds.bin'
+        self.assertEqual(placed.read_bytes(), body)
+        placed.write_bytes(body[:-1] + b'y')
+        for cmd in ('status', 'undo'):
+            self.refused(cmd)
+        placed.write_bytes(body)
+        self.act('undo')
+        self.assertEqual(snapshot(self.game), self.before)
+
+    def test_bundle_tool_adds_replaces_and_drops_the_holds_list(self):
+        root = self.bundle.parent
+        (root / 'maps').mkdir()
+        lists = [root / 'a.bin', root / 'b.bin']
+        for n, f in enumerate(lists):
+            f.write_bytes(b'ACBH' + struct.pack('<I', 2) + bytes([n]) * 40)
+        def make(base, out, *more):
+            return subprocess.run([sys.executable, '-B', app.ROOT / 'tools/redraw/bundle.py', '--base', base, '--maps', root / 'maps', '--game', self.game,
+                '--build', self.bundle / 'dist', '--proxy', self.bundle / 'dist', '--out', root / out, *more], capture_output=True).returncode
+        self.assertEqual(make(self.bundle, 'one', '--holds', lists[0]), 0)
+        self.assertEqual(make(root / 'one', 'two', '--holds', lists[1]), 0)
+        self.assertEqual(make(root / 'two', 'three'), 0)
+        self.assertNotEqual(make(self.bundle, 'four', '--holds', self.source), 0)
+        for name, want in (('one', lists[0]), ('two', lists[1]), ('three', None)):
+            self.bundle = root / name
+            self.assertEqual((self.bundle / app.MAPS / 'holds.bin').exists(), want is not None)
+            self.act('enable')
+            self.assertEqual('holds.bin' in self.act('status'), want is not None)
+            if want:
+                self.assertEqual((self.game / app.MAPS / 'holds.bin').read_bytes(), want.read_bytes())
+            self.act('undo')
+            self.assertEqual(snapshot(self.game), self.before)
+
     def test_stale_pending_running_and_links(self):
         for name in (app.SAVE, app.STAGE, app.MAPS):
             f = self.game / name
