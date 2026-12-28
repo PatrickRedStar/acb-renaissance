@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="ru"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Рим · Камни в траве</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0 auto;background:#151816;color:#f1eee4;font:16px/1.53 system-ui;max-width:1220px;padding:2rem clamp(14px,4vw,58px)}
+header,footer,.head{display:flex;justify-content:space-between;align-items:baseline;gap:14px;flex-wrap:wrap}
+header,footer{font-size:.8rem;color:#c6bb9d;letter-spacing:.06em;padding-bottom:15px}
+a{color:#ebc995;text-underline-offset:5px}
+h1,h2,.head{font:normal clamp(38px,5vw,68px)/1.07 Georgia;letter-spacing:-.03em;margin:12px 0}
+h2,.head{font-size:clamp(21px,3vw,32px)}
+.head span{font:14px system-ui;letter-spacing:normal;color:#e3c698}
+p{color:#c3cabf;margin:.6rem 0 1.15rem;max-width:80ch}
+form,.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+form{grid-template-columns:repeat(3,minmax(0,1fr));border-block:1px solid #444d42;padding:16px 0;margin:20px 0}
+select,input{font:inherit;width:100%;margin-top:5px;color:inherit;accent-color:#e4b782}
+select{appearance:auto;background:#222922;border:1px solid #646f5e;border-radius:4px;padding:8px}
+label,small{font-size:.87rem;color:#cbd2c8}output{color:#f3cf95;float:right;font-variant-numeric:tabular-nums}
+canvas{display:block;width:100%;background:#272c26}
+figure{margin:0;min-width:0}figcaption{color:#a7afa1;font-size:.81rem;padding-top:6px}
+footer{padding-top:18px;border-top:1px solid #444d42;margin-top:32px}
+@media(max-width:680px){form{grid-template-columns:1fr 1fr}.pair{gap:9px}.head{display:block}.head span{display:block;margin:7px 0}.distance{grid-column:span 2}input{min-height:26px}}
+</style></head>
+<body>
+<header><a href="progress.html">← Общий отчёт</a><span>ROME 01 · @@SHA@@</span></header>
+<h1>Камни в траве</h1>
+<p>У каждого камня теперь есть скол, низкая сторона и приподнятая кромка. Поверни свет, чтобы рассмотреть грани. Нижняя пара изображений показывает, что действительно отрисовал стенд D3D9 при выбранном расстоянии.</p>
+<form onsubmit="return false">
+<label>Образец<select id="key"></select></label>
+<label>Направление<select id="axis"></select></label>
+<label>Уклон грунта<select id="grade"><option value="0">Ровный</option><option value="1">Подъём 32 %</option><option value="2">Спуск 32 %</option></select></label>
+<label>Свет <output id="sunLabel" for="sun"></output><input type="range" min="-180" max="180" id="sun" value="-42"></label>
+<label>Высота камеры <output id="pitchLabel" for="pitch"></output><input type="range" min="0" max="75" id="pitch" value="28"></label>
+<label class="distance">Расстояние <output id="distanceLabel" for="distance"></output><input type="range" min="0" max="65" id="distance" value="0"></label>
+</form>
+<div class="pair">
+<figure><div class="head">Раньше <span id="oldSize"></span></div><canvas id="oldMesh" width="640" height="360" aria-label="Старая сетка"></canvas></figure>
+<figure><div class="head">Сейчас <span id="newSize"></span></div><canvas id="newMesh" width="640" height="360" aria-label="Новая сетка"></canvas></figure>
+</div>
+<p>Сверху увеличенная модель из 25 вершин, переданных на стенд. Цвет вершин и нормали взяты из буфера. Освещение условное, без текстур города. Масштаб одинаковый для обоих вариантов.</p>
+<h2>Силуэт с уровня земли</h2>
+<div class="pair">
+<figure><canvas id="oldMask" width="640" height="360" aria-label="Силуэт до изменения"></canvas><figcaption id="oldCount"></figcaption></figure>
+<figure><canvas id="newMask" width="640" height="360" aria-label="Силуэт после изменения"></canvas><figcaption id="newCount"></figcaption></figure>
+</div>
+<p id="info"></p>
+<p>Внизу показаны реальные пиксели маски, увеличенные в четыре раза. Свет и высота камеры влияют только на верхнюю иллюстрацию. Точка 1,125 м снята отдельно. Остальные замеры идут от 4 до 8 м с шагом 6,25 см.</p>
+<footer><span>Две серии по 12 камней · Восемь направлений · Три уклона</span><span>Стенд вне игры</span></footer>
+<script id="data" type="application/json">@@DATA@@</script>
+<script>
+const $=id=>document.getElementById(id);
+const sites=JSON.parse($('data').textContent);
+const turn=[[.8,.6],[-.6,.8],[.141421356,.989949494],[-.989949494,.141421356],
+  [.509493567,.860474465],[-.860474465,.509493567],[-.248180974,.968713686],[-.968713686,-.248180974],
+  [.667574031,.744543426],[-.744543426,.667574031],[-.054425581,.998517830],[-.998517830,-.054425581],
+  [.331833551,.943337953],[-.943337953,.331833551],[-.432398911,.901682418],[-.901682418,-.432398911]];
+const mode=i=>i<12?'Основная серия':'Проверочная серия';
+const fmt=(x,k=2)=>x.toLocaleString('ru-RU',{maximumFractionDigits:k});
+sites.forEach((s,i)=>$('key').add(new Option((i+1)+' · '+s.tag,i)));
+for(let i=0;i<8;i++)$('axis').add(new Option('Ракурс '+(i+1),i));
+function mesh(canvas,vertices,dir,grade,sun,pitch,fade,frameScale){
+  const [dx,dy]=dir,c=Math.cos(pitch),s=Math.sin(pitch);
+  const xLight=.84*Math.sin(sun),yLight=.84*Math.cos(sun);
+  const ctx=canvas.getContext('2d'),w=canvas.width,h=canvas.height;
+  const frame=ctx.createImageData(w,h),pixels=frame.data,depth=new Float32Array(w*h).fill(-Infinity);
+  for(let i=0;i<pixels.length;i+=4){pixels[i]=38;pixels[i+1]=44;pixels[i+2]=38;pixels[i+3]=255}
+  const points=vertices.map(([x,y,z,nx,ny,nz,r,g,b,travel])=>{
+    z-=fade*415*travel/255;
+    const u=dx*x+dy*y,v=dy*x-dx*y,d=z*s+v*c;
+    const power=.43+.81*Math.max(0,(nx*xLight+ny*yLight+nz*.543)/127);
+    return [w/2+frameScale.scale*u,frameScale.base+frameScale.scale*(v*s-z*c),d,z-u*grade,r*power,g*power,b*power]
+  });
+  function face(a,b,c){
+    const den=(b[1]-c[1])*(a[0]-c[0])+(c[0]-b[0])*(a[1]-c[1]);
+    if(Math.abs(den)<1e-6)return;
+    const x0=Math.max(0,Math.floor(Math.min(a[0],b[0],c[0]))),x1=Math.min(w-1,Math.ceil(Math.max(a[0],b[0],c[0])));
+    const y0=Math.max(0,Math.floor(Math.min(a[1],b[1],c[1]))),y1=Math.min(h-1,Math.ceil(Math.max(a[1],b[1],c[1])));
+    for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){
+      const u=((b[1]-c[1])*(x-c[0])+(c[0]-b[0])*(y-c[1]))/den;
+      const v=((c[1]-a[1])*(x-c[0])+(a[0]-c[0])*(y-c[1]))/den,t=1-u-v;
+      if(u<0||v<0||t<0||a[3]*u+b[3]*v+c[3]*t<0)continue;
+      const i=y*w+x,d=a[2]*u+b[2]*v+c[2]*t;
+      if(d<depth[i])continue;
+      depth[i]=d;
+      for(let k=0;k<3;k++)pixels[4*i+k]=a[4+k]*u+b[4+k]*v+c[4+k]*t;
+    }
+  }
+  for(let i=0;i<25;i+=5)for(let k=0;k<3;k++)face(points[i+k],points[i+k+1],points[i+k+2]);
+  ctx.putImageData(frame,0,0);
+}
+function mask(canvas,encoded){
+  const ctx=canvas.getContext('2d'),raw=atob(encoded);
+  ctx.fillStyle='#20251f';ctx.fillRect(0,0,640,360);
+  ctx.fillStyle='#e2d7be';
+  let count=0;
+  for(let i=0;i<raw.length;i+=3){
+    const x=raw.charCodeAt(i),y=raw.charCodeAt(i+1),n=raw.charCodeAt(i+2);
+    ctx.fillRect(x*4,(y-40)*4,n*4,4);count+=n;
+  }
+  return count;
+}
+function update(){
+  const k=+$('key').value,axis=+$('axis').value,g=+$('grade').value;
+  const site=sites[k],angle=turn[axis+(k<12?0:8)],grade=[0,.32,-.32][g];
+  const sun=+$('sun').value,pitch=+$('pitch').value,step=+$('distance').value;
+  const distance=step===0?1.125:4+(step-1)/16;
+  const t=Math.max(0,Math.min(1,(distance-4)/(k<12?4:2.6)));
+  $('sunLabel').textContent=sun+'°';$('pitchLabel').textContent=pitch+'°';
+  $('distanceLabel').textContent=fmt(distance,4)+' м';
+  // Both meshes share a fixed frame throughout the sweep, including full burial.
+  const ns=[],bounds=[],rad=pitch*Math.PI/180;
+  for(const [x,y,z] of site.before.concat(site.after)){
+    const u=x*angle[0]+y*angle[1],v=x*angle[1]-y*angle[0];
+    bounds.push(v*Math.sin(rad)-Math.max(z,grade*u)*Math.cos(rad),v*Math.sin(rad)-grade*u*Math.cos(rad));
+  }
+  const lo=Math.min(...bounds),hi=Math.max(...bounds),scale=Math.min(5.35,316/(hi-lo));
+  const frameScale={scale,base:180-scale*(lo+hi)/2};
+  for(const [side,key,i] of [['old','before',0],['new','after',1]]){
+    const vertices=site[key],max=Math.max(...vertices.map(v=>v[2]));
+    $(side+'Size').textContent=fmt(max,1)+' мм · 15 треугольников';
+    mesh($(side+'Mesh'),vertices,angle,grade,sun*Math.PI/180,rad,t*t*(3-2*t),frameScale);
+    const n=mask($(side+'Mask'),site.masks[3*axis+g][i][step]);
+    $(side+'Count').textContent=fmt(n)+' пикс. в исходной маске';ns.push(n);
+  }
+  const delta=ns[1]-ns[0];
+  $('info').textContent=mode(k)+' · Детализация '+(k<12?'100':'40')+' % · Изменение площади '+(delta>0?'+':'')+fmt(delta)+' пикс.';
+}
+for(const id of ['key','axis','grade','sun','pitch','distance'])$(id).oninput=update;
+update();
+</script></body></html>

@@ -82,6 +82,27 @@ def height_failure(out,parts,values):
                 reason=HEIGHT_FAILURES[reason])
     out.setdefault('height_failures',{}).setdefault(key,sample)
 
+def dressing(out,parts,values):
+    """Bound the contents of recorded submissions for the five and fourteen strip layout."""
+    if len(parts)!=4 or set(values)!={'draw','frame','triangles'}:raise ValueError()
+    row={k:int(values[k]) for k in ('draw','frame','triangles')}
+    draw,frame,faces=row.values()
+    if draw<1 or frame<0 or faces<1:raise ValueError()
+    if (out['module'] or '').lower()=='gfx_roma01.dll':
+        # 210 faces fit either 14 stones or 5 plants. Keep every solution.
+        options=[dict(stones=s,plants=p) for s in range(17) for p in range(17-s)
+                 if 15*s+42*p==faces]
+        if not options:raise ValueError()
+        evidence=out.setdefault('dressing',dict(samples=0,ambiguous=0,confirmed=0))
+        if evidence['samples'] and draw<=evidence['latest']['draw']:raise ValueError()
+        evidence['samples']+=1
+        evidence['ambiguous']+=int(len(options)>1)
+        evidence['latest']=dict(**row,possibilities=options)
+        if options[0]['stones']>0:
+            evidence['confirmed']+=1
+            evidence.setdefault('first_stone_draw',evidence['latest'])
+    out['effects']['DRESS']=row
+
 def report(lines):
     out=fresh()
     for line in lines:
@@ -183,6 +204,8 @@ def report(lines):
                 out['effects'].setdefault('POOL',dict(draw=1,frame=frame,triangles=faces))
             elif parts[0]=='PAVE':
                 paving(out,values)
+            elif parts[0]=='DRESS':
+                dressing(out,parts,values)
             elif 'draw' in values:
                 out['effects'][parts[0]]={k:int(values[k]) for k in ('draw','frame','triangles')}
         except (ValueError,KeyError):

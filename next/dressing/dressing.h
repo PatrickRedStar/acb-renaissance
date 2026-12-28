@@ -46,32 +46,87 @@ static void ndVertex(V *v,const NdRoot *r,float x,float y,float z,
        entire object into the ground. No sideways motion on stones. */
     float bury=.036f;
     if (!r->blossom && z>0) {
-        /* At half fade a 36 mm anchor swallows even a 40 mm pebble.
-           The shoulder reaches .69 radii and the crown <.14. Allow
-           a .32 downhill grade plus 3 mm for packing and clearance.
-           The buried rim and all plant vertices retain the old travel. */
-        bury=.003f+r->radius*(z>.75f*r->height ? .05f:.225f);
+        /* A high shoulder can be farther from the root than the tip.
+           Bound hypot(x,y) by the chord through the axial and diagonal
+           directions. Allow .32 downhill grade and 4 mm for packing. */
+        float u=x<0?-x:x,w=y<0?-y:y;
+        bury=.0040f+.32f*(u>w ? u+.415f*w:w+.415f*u);
     }
     v->ao=(v->ao&0xffff0000u) | (DWORD)ndByte((z+bury)*(255.f/.40f))<<8;
 }
-/* Five polygon sectors. Each sector has the same 0,1,2 / 2,1,3 / 2,3,4
-   indexing as one near grass blade. The final sector closes exactly. */
+/* Five strips leave fifteen triangles. A high broken rim, a cut corner
+   and a low toe share one off-centre summit. One rock uses one stable
+   orientation of the fracture, independent of the order of the roots. */
+static void ndPebble(V *v,const NdRoot *r,float rx,float ry,float h,float a,DWORD tint) {
+    DWORD seed=ndHash(r->hash^0xb2e87153u);
+    int edge=(int)(seed%5);
+    float tilt=ndRatio(seed,16),chip=ndRatio(seed,8);
+    float px[5],py[5],sx[5],sy[5],sz[5],ux[5],uy[5];
+    for(int i=0;i<5;i++){
+        int side=(i+5-edge)%5;
+        float t=a+1.25663706f*i;
+        ux[i]=sinf_(t); uy[i]=sinf_(t+1.57079633f);
+        float foot=.84f+.16f*ndRatio(r->hash,4*i);
+        float shoulder=.71f+.085f*ndRatio(seed,4*i);
+        float lift=.61f+.08f*ndRatio(seed,3*i);
+        if(side<=1){
+            shoulder+=.053f;
+            lift+=.12f+.115f*tilt;
+        }else if(side==2){
+            foot*=.81f+.11f*chip;
+            shoulder-=.13f;
+            lift-=.17f*chip;
+        }else if(side==3){
+            shoulder-=.075f*tilt;
+            lift-=.075f+.10f*tilt;
+        }
+        px[i]=ux[i]*rx*foot; py[i]=uy[i]*ry*foot;
+        sx[i]=px[i]*shoulder; sy[i]=py[i]*shoulder; sz[i]=h*lift;
+    }
+    float peak=.050f+.035f*chip;
+    float tx=rx*peak*(ux[edge]+ux[(edge+1)%5]);
+    float ty=ry*peak*(uy[edge]+uy[(edge+1)%5]);
+    for(int i=0;i<5;i++,v+=5){
+        int k=(i+1)%5;
+        /* The two shoulder vectors are clockwise. Reverse the cross
+           product to give the split faces upward normals. */
+        float ax=sx[i]-tx,ay=sy[i]-ty,az=sz[i]-h;
+        float bx=sx[k]-tx,by=sy[k]-ty,bz=sz[k]-h;
+        float nx=by*az-bz*ay,ny=bz*ax-bx*az,nz=bx*ay-by*ax;
+        float len=nx*nx+ny*ny+nz*nz;
+#if defined(__i386__) && defined(__GNUC__)
+        __asm__("fsqrt" : "+t"(len));
+#else
+        len=__builtin_sqrtf(len);
+#endif
+        float s=1.f/len;
+        nx*=s; ny*=s; nz*=s;
+        float gain=.96f+.08f*ndRatio(seed,5*i);
+        for(int j=0;j<2;j++){
+            int p=j?k:i;
+            ndVertex(v+j,r,px[p],py[p],-.019f,tint,.56f,
+                     .78f*ux[p],.78f*uy[p],.625f);
+            ndVertex(v+2+j,r,sx[p],sy[p],sz[p],tint,gain*(.72f+.30f*sz[p]/h),nx,ny,nz);
+        }
+        ndVertex(v+4,r,tx,ty,h,tint,1.05f*gain,nx,ny,nz);
+    }
+}
+/* The five sectors of the centre of a flower are unchanged. */
 static void ndDome(V *v,const NdRoot *r,float cx,float cy,float z,
-                   float rx,float ry,float h,float a,DWORD tint,int stone) {
-    float x[6],y[6],s[6];
+                   float rx,float ry,float h,float a,DWORD tint) {
+    float x[6],y[6];
     for(int i=0;i<5;i++) {
         float t=a+1.25663706f*i;
         x[i]=sinf_(t); y[i]=sinf_(t+1.57079633f);
-        s[i]=stone ? .79f+.21f*ndRatio(r->hash,4*i):1;
     }
-    x[5]=x[0]; y[5]=y[0]; s[5]=s[0];
+    x[5]=x[0]; y[5]=y[0];
     for(int i=0;i<5;i++,v+=5) {
         for(int j=0;j<2;j++) {
             int k=i+j;
-            float dx=x[k]*rx*s[k],dy=y[k]*ry*s[k];
-            ndVertex(v+j,r,cx+dx,cy+dy,z-(stone?.019f:.0025f),tint,.56f,
+            float dx=x[k]*rx,dy=y[k]*ry;
+            ndVertex(v+j,r,cx+dx,cy+dy,z-.0025f,tint,.56f,
                      .78f*x[k],.78f*y[k],.625f);
-            ndVertex(v+2+j,r,cx+.69f*dx,cy+.69f*dy,z+h*(.45f+.21f*s[k]),tint,.92f,
+            ndVertex(v+2+j,r,cx+.69f*dx,cy+.69f*dy,z+h*(.45f+.21f),tint,.92f,
                      .60f*x[k],.60f*y[k],.80f);
         }
         ndVertex(v+4,r,cx+.08f*rx,cy-.12f*ry,z+h,tint,1.08f,0,0,1);
@@ -177,7 +232,7 @@ static void ndFlower(V *v,const NdRoot *r,float a) {
         ndBud(v+35,r,x,y,z,a+.68f,petal);
     } else {
         ndCrown(v,r,cx,cy,h,.93f*radius,a,petal,0,r->hash);
-        ndDome(v+25,r,cx,cy,h,.34f*radius,.34f*radius,.008f,a,0xdf7826u,0);
+        ndDome(v+25,r,cx,cy,h,.34f*radius,.34f*radius,.008f,a,0xdf7826u);
     }
 }
 /* Two staggered whorls share a root. The narrow upright leaves keep
@@ -283,8 +338,8 @@ static int ndBuild(V *buf,int capacity,int count,int cellX,int cellY,const float
         float a=ndRatio(r.hash,12)*6.28318531f;
         if (ndIsHerb(&r)) ndHerb(out,&r,a);
         else if (r.blossom) ndFlower(out,&r,a);
-        else ndDome(out,&r,0,0,0,r.radius,r.radius*(.65f+.27f*ndRatio(r.hash,10)),
-                    r.height,a,(r.hash&0x10000u)?0xd8b69cu:0xc2b8ccu,1);
+        else ndPebble(out,&r,r.radius,r.radius*(.65f+.27f*ndRatio(r.hash,10)),
+                      r.height,a,(r.hash&0x10000u)?0xd8b69cu:0xc2b8ccu);
         rows+=n;
         filled|=1u<<k;
     }

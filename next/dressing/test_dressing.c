@@ -136,8 +136,8 @@ static void pebble_fade(void) {
         r.radius=.029f+.025f*w/32.f;
         r.height=.019f+.021f*h/32.f;
         V v[5*ND_PEBBLE];
-        ndDome(v,&r,0,0,0,r.radius,.92f*r.radius,r.height,
-               ndRatio(r.hash,12)*6.28318531f,0xc2b8ccu,1);
+        ndPebble(v,&r,r.radius,.92f*r.radius,r.height,
+                 ndRatio(r.hash,12)*6.28318531f,0xc2b8ccu);
         for(int i=0;i<5*ND_PEBBLE;i++){
             float z=v[i].p[2]/262136.f;
             float radius=hypotf(v[i].p[0],v[i].p[1])/262136.f;
@@ -148,6 +148,48 @@ static void pebble_fade(void) {
                 CHECK(z-.5f*dz>.28f*z && z-.5f*dz<.50f*z);
             }
         }
+    }
+}
+/* Verify contact and the actual packed normal on all five facets, even
+   for narrow stones whose summit is close to an edge in projection. */
+static void fracture(void) {
+    for(unsigned u=0;u<16384;u++){
+        NdRoot r={0};
+        r.hash=ndHash(u*2654435761u);
+        r.radius=u&1?.054f:.029f;
+        r.height=u&2?.019f:.040f;
+        V v[ND_PEBBLE*5];
+        ndPebble(v,&r,r.radius,(u&4?.65f:.92f)*r.radius,r.height,
+                 ndRatio(r.hash,12)*6.28318531f,0xd8b69cu);
+        float low=1,high=0;
+        for(int i=0;i<5;i++){
+            V *q=v+5*i,*next=v+5*((i+1)%5);
+            for(int j=0;j<3;j++){
+                V *left=q+(j==2?4:2*j+1),*right=next+2*j;
+                CHECK(!memcmp(left->p,right->p,sizeof left->p) && left->ao==right->ao);
+            }
+            float s=q[2].p[2]/262136.f;
+            low=fminf(s,low); high=fmaxf(s,high);
+            CHECK(q[2].n==q[3].n && q[2].n==q[4].n);
+            float dot=0,area=0;
+            for(int j=0;j<3;j++){
+                int k=(j+1)%3,l=(j+2)%3;
+                float a=(q[3].p[k]-q[4].p[k])*(q[2].p[l]-q[4].p[l])-
+                        (q[3].p[l]-q[4].p[l])*(q[2].p[k]-q[4].p[k]);
+                if(j==2)CHECK(a>0);
+                dot+=a*((float)((q[4].n>>(8*j))&255)-127.f)/127.f;
+                area+=a*a;
+            }
+            CHECK(fabsf(dot/sqrtf(area)-1.f)<.008f);
+            for(int j=0;j<5;j++){
+                float z=q[j].p[2]/262136.f,dz=((q[j].ao>>8)&255)*(.415f/255.f);
+                float grade=.32f*hypotf(q[j].p[0],q[j].p[1])/262136.f;
+                if(j<2)CHECK(z+grade<-.001f);
+                if(j==4)CHECK(z>grade && z-.5f*dz>.28f*z);
+                CHECK(z-dz+grade<-.001f);
+            }
+        }
+        CHECK(low>.30f*r.height && high<r.height && high-low>.105f*r.height);
     }
 }
 /* Match the L0 visibility test in grassy(), including truncation. */
@@ -383,6 +425,7 @@ int main(void) {
     meadow();
     variants();
     pebble_fade();
+    fracture();
     pressure();
     ring_bounds();
     permutations();

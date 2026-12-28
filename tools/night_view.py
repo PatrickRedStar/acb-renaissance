@@ -160,7 +160,13 @@ def render(where,bundle):
         raise ValueError('Pack changed')
     if where.is_relative_to(ROOT) or not (where/'210433.jpg').is_file():
         raise ValueError('Expected the private reference gallery')
-    links=[('coarse','Сравнить восемь фактур под двумя углами света'),
+    stones=latest('pebble')
+    if not (stones['candidate']==h and stones['after']==sha(ROOT/'next/dressing/dressing.h')
+            and stones['fixture']==sha(ROOT/'tests/pebble_gpu.c')
+            and f'ROME 01 · {h[:12]}' in (where/'pebble.html').read_text()):
+        raise ValueError('Different ground geometry in pebble report')
+    links=[('pebble','Повернуть камень и сравнить силуэты'),
+           ('coarse','Сравнить восемь фактур под двумя углами света'),
            ('cornice','Рассмотреть выступ карниза в разрезе'),
            ('mix','Проверить мерцание двери и карниза'),('points','Посмотреть отдельную искру по кадрам'),('rtrim','Сравнить рельеф отделки руин'),('fronton','Повернуть свет на фронтоне'),('meadow','Сравнить геометрию растений'),('materials','Сравнить материалы'),
            ('motion','Найти мерцание по ключу'),
@@ -183,6 +189,12 @@ def render(where,bundle):
                    chunks=mesh['chunks']['n'],p95=str(round(mesh['chunks']['p95_ms'],3)).replace('.',','))
     template=(ROOT/'tools/night_view.html').read_text()
     arguments['remaining']=data('coarse-review')['three_views']
+    first,second_sweep=stones['primary'],stones['holdout']
+    arguments.update(rock_views_changed=sum(row['close_changed'] for group in (first,second_sweep)
+                                    for row in group.values()),rock_views=stones['trajectories'],
+                     rock_before=num(sum(row['before']['pulses'] for row in first.values())),
+                     rock_after=num(sum(row['after']['pulses'] for row in first.values())),
+                     rock_returns=sum(row['after']['returns'] for row in first.values()))
     changes=data('coarse-light')['combined']['total']
     arguments.update(prev_count=num(changes['previous'][0]),next_count=num(changes['next'][0]),
                      worse=changes['trials_vs_previous']['count']['worse'],trials=changes['trials'])

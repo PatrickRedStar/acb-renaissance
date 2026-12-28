@@ -220,6 +220,40 @@ class Activation(unittest.TestCase):
         self.assertEqual(r['light_sources']['lamp']['embers'],0)
         self.assertEqual(r['light_sources']['fire'],dict(frame=5,embers=7,triangles=60))
         self.assertNotIn('ATMOS',r['effects'])
+    def test_dressing_layout(self):
+        import re
+        h=(Path(__file__).resolve().parents[1]/'next/dressing/dressing.h').read_text()
+        constants=[int(re.search(key+r'\s*=\s*(\d+)',h)[1]) for key in ('ND_PEBBLE','ND_FLOWER','ND_LIMIT')]
+        self.assertEqual(constants,[5,14,16])
+        combos={}
+        for stones in range(17):
+            for plants in range(17-stones):
+                if plants+stones:
+                    combos.setdefault(15*stones+42*plants,[]).append(dict(stones=stones,plants=plants))
+        for triangles,expected in combos.items():
+            r=report(['module gfx_roma01.dll: init\n',f'DRESS draw=1 frame=23 triangles={triangles}\n'])
+            self.assertEqual(r['dressing']['latest']['possibilities'],expected)
+            self.assertEqual(r['dressing']['confirmed'],int(all(x['stones'] for x in expected)))
+            self.assertEqual(r['dressing']['ambiguous'],int(len(expected)>1))
+    def test_dressing_samples(self):
+        log=['модуль gfx_roma01.dll: init\n','DRESS draw=1 frame=2 triangles=210\n',
+             'DRESS draw=7200 frame=33 triangles=57\n','DRESS draw=14400 frame=61 triangles=42\n']
+        r=report(log)
+        d=r['dressing']
+        self.assertEqual((d['samples'],d['ambiguous'],d['confirmed']),(3,1,1))
+        self.assertEqual(d['first_stone_draw']['frame'],33)
+        self.assertEqual(d['latest']['frame'],61)
+        self.assertNotIn('dressing',report(log+['module gfx_y9.dll: init\n',log[1]]))
+        self.assertNotIn('dressing',report(log[1:]))
+    def test_dressing_rejects_bad_samples(self):
+        row='DRESS draw=1 frame=7 triangles=30\n'
+        log=['module gfx_roma01.dll: init\n',row,row,'DRESS draw=2 frame=-1 triangles=30\n',
+             'DRESS draw=2 frame=5 triangles=15 triangles=42\n','DRESS draw=3 frame=9 triangles=6\n',
+             'DRESS draw=4 frame=11 triangles=687\n','DRESS draw=5 frame=13 triangles=15']
+        r=report(log)
+        self.assertEqual(r['bad_rows'],5)
+        self.assertEqual(r['dressing']['samples'],1)
+        self.assertEqual(r['effects']['DRESS']['draw'],1)
     def test_counts(self):
         r=report(['STONE code=0 frame=1 a=2 b=34300\n','RELIEF draw=ee03349 faces=28 out=64512 color=0\n',
                   'RELIEF count=ee03349 frame=1 seen=1 gate=0 state=0 vs=0 source=0 budget=0 far=0 invalid=0 full=0 pending=1 drawn=0\n',
