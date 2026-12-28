@@ -86,14 +86,14 @@ def render(where,bundle):
             and stream['proxy_sha256']==gaps['proxy_sha256']):
         raise ValueError('Light or upload test for another release')
     batch=data('material-checks')['batch']
-    motion=data('motion-after')
-    cross=data('motion-cross')
+    motion=data('motion-panels')
+    cross=data('motion-panels-cross')
     if not (batch==json.loads((bundle/'materials.json').read_text())['summary']
             and motion['pairs']==cross['pairs']==batch['pairs']):
         raise ValueError('Pack changed')
     if where.is_relative_to(ROOT) or not (where/'210433.jpg').is_file():
         raise ValueError('Expected the private reference gallery')
-    links=[('points','Посмотреть отдельную искру по кадрам'),('rtrim','Сравнить рельеф отделки руин'),('fronton','Повернуть свет на фронтоне'),('meadow','Сравнить геометрию растений'),('materials','Сравнить материалы'),
+    links=[('mix','Проверить мерцание двери и карниза'),('points','Посмотреть отдельную искру по кадрам'),('rtrim','Сравнить рельеф отделки руин'),('fronton','Повернуть свет на фронтоне'),('meadow','Сравнить геометрию растений'),('materials','Сравнить материалы'),
            ('motion','Найти мерцание по ключу'),
            ('lights','Посмотреть смену огней'),('panels','Проверить глубину дверей'),
            ('eaves','Проверить свес крыши'),('index','Открыть архив y6')]

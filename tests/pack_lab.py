@@ -127,7 +127,20 @@ def inspect_map(folder, base, overlay, key, role, index):
                 changed=changed, original_sha256=digest(a), overlay_sha256=digest(b))
 
 
-def prepare(base, overlay, out, pairs, inventory):
+def lighting(direction):
+    if direction is None:
+        direction = (.90, -.30, .32)
+    require(len(direction)==3 and all(type(v) in (float,int) and -1<=v<=1 for v in direction)
+            and .99 <= sum(v*v for v in direction) <= 1.01, 'Expected a unit light direction')
+    text = ', '.join(map(str,direction))
+    pattern = 'float3(0.90, -0.30, 0.32)'
+    require(PS.count(pattern)==1, 'Expected one fixed direction in the fixture')
+    # Bind the raw-readback CPU check to the same light as the shader.
+    defines = ''.join('#define SUN_%s (%s)\n' % (k,v) for k,v in zip('XYZ',direction))
+    return defines, PS.replace(pattern, 'float3('+text+')')
+
+
+def prepare(base, overlay, out, pairs, inventory, *, mix=False, direction=None):
     require(not out.exists() and not out.is_symlink(), 'Choose a new private lab directory')
     require(all(p.is_dir() and not p.is_symlink() for p in (base, overlay)), 'Invalid inputs')
     base, overlay, out = base.resolve(), overlay.resolve(), out.resolve()
@@ -159,14 +172,16 @@ def prepare(base, overlay, out, pairs, inventory):
             cases.append(dict(diffuse=d, normal=n, tail=tail))
             init.append('    {0x%su, 0x%su, %d},' % (dk, nk, tail))
         (folder / 'overlay_layer.h').write_bytes(loader)
-        shaders = shader(folder, 'vs', VS) + shader(folder, 'ps', PS)
+        sun, pixel = lighting(direction)
+        shaders = sun + shader(folder, 'vs', VS) + shader(folder, 'ps', pixel)
         (folder / 'fixture.h').write_text('#define SIDE %d\n' % SIDE + shaders
             + 'static const Pair cases[] = {\n' + '\n'.join(init) + '\n};\n')
         (folder / 'gfx_auto.txt').write_text('gfx_roma01.dll\n')
         for script in ('run.sh', 'launch.sh'):
             shutil.copyfile(HERE / script, folder / script)
         env = dict(os.environ, TMPDIR=str(folder), TMP=str(folder), TEMP=str(folder))
-        subprocess.run(['i686-w64-mingw32-gcc', '-std=c11', '-O2', '-Wall', '-Wextra', '-Werror',
+        flags = ['-DMATERIAL_MIX', '-Wl,--no-insert-timestamp'] if mix else []
+        subprocess.run(['i686-w64-mingw32-gcc', '-std=c11', '-O2', '-Wall', '-Wextra', '-Werror', *flags,
                         '-static-libgcc', '-I.', str(HERE / 'pack_gpu.c'), '-o', 'pack.exe',
                         '-ld3d9', '-luser32', '-lm'], cwd=folder, env=env, check=True)
         exe = (folder / 'pack.exe').read_bytes()
@@ -174,6 +189,10 @@ def prepare(base, overlay, out, pairs, inventory):
         require(exe[:2] == b'MZ' and exe[pe:pe+6] == b'PE\x00\x00\x4c\x01', 'Expected i386 PE')
         manifest = dict(private=True, side=SIDE, layer_sha256=digest(loader),
                         exe_sha256=digest(exe), cases=cases)
+        if mix:
+            manifest['mix'] = {name:digest((HERE/name).read_bytes())
+                               for name in ('pack_gpu.c','motion_metric.h','mix_motion.h','pack_lab.py')}
+            manifest['fixture_sha256'] = digest((folder/'fixture.h').read_bytes())
         (folder / 'inputs.json').write_text(json.dumps(manifest, indent=2) + '\n')
         # Publish no links to the originals. The isolated launcher only sees this copy.
         require(not out.exists() and not out.is_symlink(), 'Lab path was taken')

@@ -262,9 +262,11 @@ static void integratePanelXY(Surface& field){
 }
 int main(int argc,char** argv){
     try{
-        check(argc==6||(argc==7&&std::string(argv[6])=="--strong-mips"),
-              "Expected gfx_hd, new pair directory, diffuse, normal, kind and optional --strong-mips");
+        bool panels=argc==7&&std::string(argv[6])=="--panel-mips";
+        bool strong=argc==7&&std::string(argv[6])=="--strong-mips";
+        check(argc==6||strong||panels,"Expected one optional mip policy");
         std::string color=argv[3],normal=argv[4]; bool contour=std::string(argv[5])=="contour";
+        check(!panels||contour,"Panel filtering requires a verified contour");
         Kind kind=contour?Profile:kindOf(argv[5]);
         U32 seed=key(color);key(normal);check(color!=normal,"Identical keys");
         fs::path src=fs::canonical(argv[1]),out=fs::canonical(argv[2]);
@@ -286,8 +288,19 @@ int main(int argc,char** argv){
                 if(std::min(field.w,field.h)<16)break;
                 field.reduce();
             }
-            if(level<=a)apply(c,c.match(level),field,false,sc,kind,false);
-            if(level<=b)apply(n,n.match(level),field,true,sn,kind,!contour,argc==7);
+            // Integrate small color features out as their footprint shrinks.
+            // Scale a copy to keep the normal field and next reduction intact.
+            // The close view and the common distant tail stay byte-identical.
+            bool reduced=panels&&level<a;
+            if(reduced){
+                float gain=level==2048?.55f:level==1024?.35f:level==512?.20f:0.f;
+                if(gain>0){
+                    Surface tone=field;
+                    for(auto& d:tone.residual)d=d*gain;
+                    apply(c,c.match(level),tone,false,sc,kind,false);
+                }
+            }else if(level<=a)apply(c,c.match(level),field,false,sc,kind,false);
+            if(level<=b)apply(n,n.match(level),field,true,sn,kind,!contour||reduced,strong||reduced);
         }
         check(sc.modified>=8&&sn.modified>=8,"Too few recoverable blocks");
         c.store(out/(color+".tex"));n.store(out/(normal+".tex"));

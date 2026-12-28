@@ -126,4 +126,11 @@ def main():
         print('Verified',idx,report['probes'],'probes',flush=True)
 
 if __name__=='__main__':
-    main()
+    if sys.argv[1:2] == ['light']:
+        from mix_light import main as light_main
+        light_main(sys.argv[2:])
+    elif sys.argv[1:2] == ['mix']:
+        from mix_matrix import main as mix_main
+        mix_main(sys.argv[2:])
+    else:
+        main()

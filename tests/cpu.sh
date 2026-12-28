@@ -40,6 +40,10 @@ clang++ -std=c++17 -Wall -Wextra -Werror -fsanitize=address,undefined -fno-sanit
 python3 -B tests/test_check_material_pack.py
 python3 -B tests/test_pack_lab.py
 python3 -B tests/test_pack_matrix.py
+python3 -B tests/test_mix_summary.py
+python3 -B tests/test_mix_matrix.py
+python3 -B tests/test_mix_view.py
+python3 -B tests/test_panel_mips.py
 python3 -B tests/test_motion_summary.py
 python3 -B tests/test_mip_retention.py
 python3 -B tests/test_select_mips.py

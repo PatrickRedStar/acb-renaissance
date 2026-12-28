@@ -19,7 +19,7 @@
     "adjacent_calls": 6136
   },
   "decoded": {
-    "changed_pixels": 2240010838,
+    "changed_pixels": 2241169071,
     "checked": 720,
     "expected": 720,
     "reasons": {},
@@ -34,7 +34,8 @@
     "new_wrap_edges": 0,
     "xy_outside_added": 0,
     "outliers": 0,
-    "opposing_xy": 0
+    "opposing_xy": 0,
+    "new_block_edges": 0
   },
   "gpu": [
     {

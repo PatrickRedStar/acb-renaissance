@@ -5,7 +5,7 @@ import subprocess
 import tempfile
 import unittest
 
-from pack_lab import SIDE, compatible_grid
+from pack_lab import SIDE, compatible_grid, lighting
 
 
 HERE = Path(__file__).resolve().parent
@@ -98,6 +98,17 @@ int main(void) {
 
 
 class TestPackLab(unittest.TestCase):
+    def test_motion_light_matches_cpu_readback(self):
+        for sun in ((.9,-.3,.32),(-.9,.3,.32),(.28,.64,.71)):
+            constants, shader = lighting(sun)
+            for axis, value in zip('XYZ',sun):
+                self.assertIn(f'#define SUN_{axis} ({value})\n', constants)
+            self.assertIn('dot(n, float3('+', '.join(map(str,sun))+'))', shader)
+        self.assertEqual(lighting(None),lighting((.9,-.3,.32)))
+        for invalid in ((0,0,0),(1,1,1),('1',0,0),(1,0),(1,0,float('nan'))):
+            with self.assertRaises(ValueError):
+                lighting(invalid)
+
     def test_allowed_grids(self):
         diffuse = dict(width=2048, height=2048)
         self.assertTrue(compatible_grid(diffuse, diffuse))

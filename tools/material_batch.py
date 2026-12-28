@@ -20,6 +20,12 @@ TOKEN=re.compile('[a-f0-9]{8}')
 # without relying on an import search path or accepting arbitrary queue labels.
 QUEUE=runpy.run_path(str(ROOT/'tools/material_queue.py'))
 MIP_TOKEN=runpy.run_path(str(ROOT/'tools/select_mips.py'))['token']
+# Signatures of the two contour pairs with a repeated mid-distance
+# regression. Include both roles, kind and both source digests.
+PANEL_MIPS=frozenset({
+    '4e6a332f5c25b3e5ab5e5b21461c6892f7fb5a88d330019e400fe64b44356bd9',
+    '3023281b749f42c99e096a42d97ef19754f0bc1f55d1758d1064d9ddcfcbaf91',
+})
 
 
 def sha(path):
@@ -64,7 +70,8 @@ def prepare(job,src,hashes,folder,policy='base',selection=None):
     with tempfile.TemporaryDirectory(dir=folder/'scratch') as temp:
         signature=MIP_TOKEN(job['diffuse'],job['normal'],job['kind'],*(hashes[n][1] for n in files))
         strong=not contour and (policy=='strong' or (policy=='tuned' and selection.get(job['diffuse'])==signature))
-        extra=['--strong-mips'] if strong else []
+        panel=contour and policy=='tuned' and signature in PANEL_MIPS
+        extra=['--panel-mips'] if panel else ['--strong-mips'] if strong else []
         run=subprocess.run([folder/'worker',src,temp,job['diffuse'],job['normal'],job['kind'],*extra],
                            text=True,capture_output=True,timeout=140)
         if run.returncode:
@@ -89,6 +96,8 @@ def prepare(job,src,hashes,folder,policy='base',selection=None):
             output[name]=dict(source=hashes[name][1],result=digest,bytes=p.stat().st_size)
         for name in files:
             os.link(Path(temp)/name,folder/'gfx_r01'/name)
+        if panel:
+            metrics['panel_mips']=True
         return dict(job,status='encoded',files=output,strong_mips=strong,**metrics)
 
 

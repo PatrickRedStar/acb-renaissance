@@ -228,7 +228,7 @@ static void capture(const Map maps[2], DWORD level, Frame *f) {
         double x = channel(n,ag ? 24 : 16)/127.5-1, y = channel(n,8)/127.5-1;
         double z2 = 1-x*x-y*y;
         if (z2 < .20) continue;
-        double dot = .90*x - .30*y + .32*sqrt(z2);
+        double dot = SUN_X*x + SUN_Y*y + SUN_Z*sqrt(z2);
         double gain = .27 + 1.15*(dot<0 ? 0 : dot>1 ? 1 : dot);
         for (int k=0; k<=16; k+=8) {
             int v = (int)(channel(col,k)*gain+.5);
@@ -259,6 +259,9 @@ static void preview(DWORD key) {
    at lower mip can be tested without crossing a clamp boundary. */
 #include "motion_metric.h"
 enum { MSIDE=256, MAREA=MSIDE*MSIDE, MEASURED=3*MAREA };
+#ifdef MATERIAL_MIX
+#include "mix_motion.h"
+#else
 static void run_motion(Pair pair, Map maps[2][2], FILE *report,int cross) {
     static const char *names[]={"near","mid","mip"};
     static BYTE y[5][MAREA],baseline[MEASURED];
@@ -327,6 +330,7 @@ static void run_motion(Pair pair, Map maps[2][2], FILE *report,int cross) {
         OK(IDirect3DDevice9_SetSamplerState(dev,j,D3DSAMP_MIPFILTER,D3DTEXF_POINT));
     }
 }
+#endif
 
 
 static void exercise(Pair pair, FILE *log, FILE *motion,FILE *cross) {
@@ -374,8 +378,13 @@ static void exercise(Pair pair, FILE *log, FILE *motion,FILE *cross) {
         "\"lit_rgb_mae\":%.6f,\"peak\":%u,\"alpha_changed\":0,\"far_changed\":0,\"repeat_changed\":0}\n",
         pair.diffuse,pair.normal,ag?"AG":"RG",pair.tail,PIXELS,color,normal,lit,total/(3.*PIXELS),peak)>0);
     REQUIRE(fflush(log)==0);
+#ifdef MATERIAL_MIX
+    (void)motion; (void)cross;
+    run_mix(pair,maps);
+#else
     run_motion(pair,maps,motion,0);
     run_motion(pair,maps,cross,1);
+#endif
     for (int j=0; j<2; ++j) {
         OK(IDirect3DDevice9_SetTexture(dev,j,NULL));
         for (int b=0; b<2; ++b) {
