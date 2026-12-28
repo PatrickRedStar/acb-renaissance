@@ -114,7 +114,11 @@ def prepare(work, game, lab):
         film=runpy.run_path(str(ROOT/'next/pools/apply.py'))
         if film['variant'](g)!=(g/'film_code.h').read_text():
             raise ValueError("Reflection shader changed. Rebuild next first.")
-    if sha(g / "plug.sh") != sha(ROOT / "upstream/gfx/plug.sh"):
+    script = (ROOT / "upstream/gfx/plug.sh").read_text()
+    if "vitals" in info["layers"]:      # this layer adds imports to the script
+        for name, old, new in runpy.run_path(str(ROOT / "next/vitals/apply.py"))["EDITS"]:
+            if name == "plug.sh": script = script.replace(old, new)
+    if (g / "plug.sh").read_text() != script:
         raise ValueError("Unexpected plugin build script")
     lab.mkdir(mode=0o700,parents=True)
     local_data(game, lab)
