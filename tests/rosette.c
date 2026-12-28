@@ -1,4 +1,5 @@
-/* Compile twice using -I for the baseline and the candidate. Pure C, no D3D.
+/* Compile with -Inext/dressing. For a header predating spikes, pass
+   -DND_LEGACY_ROSETTE as well. Pure C, no D3D.
    This uses the same sine approximation as the 32-bit test. */
 #include <stdio.h>
 #include <stdlib.h>
@@ -30,6 +31,9 @@ static double maximum,extent,minimum=1.,height,pitch,margin=1.,area,minarea=1.;
 static double gap2,lo=10.,hi,outerdrop,curvature,small=1.,average_width;
 static unsigned groups[15],outside;
 static uint32_t signature=2166136261u;
+#ifndef ND_LEGACY_ROSETTE
+#include "spikes_cpu.h"
+#endif
 static void check(unsigned ix,unsigned iy,int probe) {
     float x=(ix+.25f)/256.f,y=(iy+.25f)/256.f;
     V buf[END+1],safe[END+1];
@@ -51,6 +55,9 @@ static void check(unsigned ix,unsigned iy,int probe) {
     assert(!memcmp(safe,buf,sizeof buf));
     for(int i=5;i<PREFIX;i++) assert(!memcmp(buf+i,buf+i%5,sizeof(V)));
     for(unsigned i=0;i<sizeof(V);i++) assert(((unsigned char*)(buf+END))[i]==0x52);
+#ifndef ND_LEGACY_ROSETTE
+    if(!probe)check_spikes(&r,buf);
+#endif
     double peak=-1.,azimuth[14],surface=0;
     int outer=0;
     for(int j=0;j<14;j++){
@@ -112,6 +119,9 @@ static void check(unsigned ix,unsigned iy,int probe) {
     if(probe)printf("fixture peak %.2f mm area %.1f cm2\n",peak*1e3,surface*1e4);
 }
 int main(void){
+#ifndef ND_LEGACY_ROSETTE
+    ndSpikesEnabled=0; /* Preserve the original 4096-rosette control. */
+#endif
     int n=0;
     for(unsigned i=0;i<1024*1024 && n<N;i++){
         unsigned pos=(i*174317u+8401u)&1048575u;
@@ -123,6 +133,9 @@ int main(void){
         }
     }
     assert(n==N);
+#ifndef ND_LEGACY_ROSETTE
+    report_spikes();
+#endif
     printf("roots=%d signature=%08x 7+7=%u 8+6=%u peak mm min/avg/max=%.2f/%.2f/%.2f avg_fraction=%.3f radial max mm=%.2f full-fade min mm=%.3f\n",n,signature,groups[7],groups[8],minimum*1000,height*1000/N,maximum*1000,pitch/N,extent*1000,margin*1000);
     printf("gap RMS degrees=%.2f range=%.2f..%.2f bow mm=%.2f outer drop mm=%.2f mean width mm=%.2f area cm2 min/avg=%.2f/%.2f min_triangle_mm2=%.2f\n",sqrt(gap2/(14*N)),lo*57.2958,hi*57.2958,1e3*curvature/(14*N),1e3*outerdrop/outside,1e3*average_width/(14*N),small*1e4,area*1e4/N,minarea*1e6);
     check(968,20,1);

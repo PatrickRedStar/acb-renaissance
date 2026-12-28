@@ -98,6 +98,7 @@ python3 -B tests/test_series_compare.py
 python3 -B tests/test_adjacent_stage.py
 python3 -B tests/test_botany_summary.py
 python3 -IB tests/test_pebble_summary.py
+python3 -IB tests/test_spikes_summary.py
 clang -std=c11 -O1 -g -fsanitize=address,undefined -fno-sanitize-recover=all -Wall -Wextra -Werror -Inext/dressing tests/pebble_cpu.c -lm -o "$T/pebble"
 "$T/pebble" --write "$T/pebble.bin"
 "$T/pebble" --compare "$T/pebble.bin"

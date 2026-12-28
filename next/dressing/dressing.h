@@ -279,6 +279,94 @@ static void ndHerb(V *v,const NdRoot *r,float a) {
         }
     }
 }
+/* Ribwort-like spikes above a basal rosette. Use a second mix of the
+   accepted root, so the 8-bit density gate cannot pick the silhouette.
+   8 basal leaves + one ripe spike, or 3 leaves + two different spikes. */
+static int ndSpikesEnabled=1;
+static int ndSpikes(const NdRoot *r) {
+    if(!ndSpikesEnabled || !ndIsHerb(r)) return 0;
+    DWORD k=ndHash(r->hash^0x5bc23ad4u)>>29;
+    return k<2 ? 1:k==2 ? 2:0;
+}
+static void ndSpike(V *v,const NdRoot *r,float a,DWORD seed,int second) {
+    float dx=sinf_(a),dy=sinf_(a+1.57079633f);
+    float h=r->height*(second?.74f+.10f*ndRatio(seed,8):.91f+.08f*ndRatio(seed,8));
+    float lean=r->radius*(second?.40f+.16f*ndRatio(seed,16):.18f+.21f*ndRatio(seed,16));
+    float len=h*((second?.20f:.26f)+.08f*ndRatio(seed,24));
+    float width=(.0095f+.0035f*ndRatio(seed,0))*(second?.84f:1.f);
+    float x=dx*lean,y=dy*lean,z=h-len;
+    float bend=.16f*lean;
+    /* Sink the narrow collar inside the two stem strips. Keep the three
+       shoulders shared across the seam even under packed wind fade. */
+    ndStem(v,r,dx,dy,0,0,-.009f,x,y,z+.002f,.0033f);
+    v+=10;
+    float ux[4],uy[4];
+    for(int j=0;j<3;j++) {
+        float t=a+.73f+2.0943951f*j;
+        ux[j]=sinf_(t);uy[j]=sinf_(t+1.57079633f);
+    }
+    ux[3]=ux[0];uy[3]=uy[0];
+    /* Each ripe side strip starts at the collar, crosses the lower
+       shoulder and ends at the upper one. A fourth strip closes the cap
+       with the same three vertices. The younger ear has no upper ring. */
+    DWORD grain=(seed&0x800u)?0xeace85u:0xccba65u;
+    if(second) grain=0xb3c36cu;
+    V lower[3],upper[3],tip;
+    ndVertex(&tip,r,x+dx*bend,y+dy*bend,h,grain,1.10f,0,0,1);
+    for(int j=0;j<3;j++){
+        float u=ux[j],w=uy[j];
+        float f=second?.52f:.19f;
+        ndVertex(lower+j,r,x+dx*f*bend+width*u,y+dy*f*bend+width*w,
+                 z+f*len,grain,.82f,.98f*u,.98f*w,.20f);
+        if(!second)
+            ndVertex(upper+j,r,x+dx*.84f*bend+.84f*width*u,y+dy*.84f*bend+.84f*width*w,
+                     z+.78f*len,grain,1.03f,.87f*u,.87f*w,.493f);
+    }
+    for(int j=0;j<3;j++,v+=5) {
+        int k=(j+1)%3;
+        if(!second) {
+            ndVertex(v,r,x,y,z,0x93af4cu,.64f,0,0,1);
+            v[1]=lower[j]; v[2]=lower[k];
+            v[3]=upper[j]; v[4]=upper[k];
+        } else {
+            /* Open the seam into a collar for the three-strip bud. */
+            for(int i=0;i<2;i++)
+                ndVertex(v+i,r,x+.0014f*ux[j+i],y+.0014f*uy[j+i],z,
+                         0x93af4cu,.64f,.96f*ux[j+i],.96f*uy[j+i],.28f);
+            v[2]=lower[j]; v[3]=lower[k]; v[4]=tip;
+        }
+    }
+    if(!second) {
+        v[0]=upper[0];v[1]=upper[1];v[2]=tip;v[3]=upper[2];v[4]=upper[0];
+    }
+}
+static void ndPlantain(V *v,const NdRoot *r,float a,int heads) {
+    int leaves=ND_FLOWER-1-5*heads;
+    float step=6.28318531f/leaves;
+    for(int j=0;j<leaves;j++,v+=5) {
+        DWORD leaf=ndHash(r->hash^((DWORD)(j+1)*0xf37a981du));
+        float t=a+step*(j+.22f+.34f*ndRatio(leaf,0));
+        float dx=sinf_(t),dy=sinf_(t+1.57079633f);
+        float span=r->radius*(.68f+.23f*ndRatio(leaf,8));
+        float rise=r->height*(.26f+.21f*ndRatio(leaf,16));
+        float waist=r->radius*((heads==2?.29f:.20f)+.065f*ndRatio(leaf,24));
+        float twist=(ndRatio(leaf,4)-.5f)*.38f;
+        for(int i=0;i<5;i++) {
+            int tip=i==4,mid=i==2 || i==3;
+            float b=span*(tip?1.f:mid?.52f:.018f);
+            float across=(i&1?1.f:-1.f)*(tip?0.f:mid?waist:.003f);
+            float side=across+(tip?.24f:mid?-.19f:0.f)*span*twist;
+            float z=tip?rise*(.62f+.25f*ndRatio(leaf,12)):mid?rise+across*twist:-.009f;
+            float l=tip?.30f:mid?-.11f:-.50f,w=mid?-.5f*twist:0.f;
+            float s=2.f/(1.f+l*l+w*w);
+            ndVertex(v+i,r,dx*b-dy*side,dy*b+dx*side,z,0x9fc882u,
+                     tip?.96f:mid?.78f:.44f,s*(dx*l-dy*w),s*(dy*l+dx*w),s-1.f);
+        }
+    }
+    ndSpike(v,r,a,ndHash(r->hash^0x847291a9u),0);
+    if(heads==2)
+        ndSpike(v+30,r,a+2.49f+.61f*ndRatio(r->hash,16),ndHash(r->hash^0x8791cfadu),1);
+}
 static int ndRoot(NdRoot *r,const V *grass,int cellX,int cellY) {
     /* First two vertices straddle the original barycentric point.
        Y6 buries them 15 mm below that point to hide the grass seam. */
@@ -336,7 +424,9 @@ static int ndBuild(V *buf,int capacity,int count,int cellX,int cellY,const float
         if (rows+n>limit || (nbn && covered(world,r.x,r.y,r.z,r.height+.020f))) continue;
         V *out=buf+(count+rows)*5;
         float a=ndRatio(r.hash,12)*6.28318531f;
-        if (ndIsHerb(&r)) ndHerb(out,&r,a);
+        int heads=ndSpikes(&r);
+        if (heads) ndPlantain(out,&r,a,heads);
+        else if (ndIsHerb(&r)) ndHerb(out,&r,a);
         else if (r.blossom) ndFlower(out,&r,a);
         else ndPebble(out,&r,r.radius,r.radius*(.65f+.27f*ndRatio(r.hash,10)),
                       r.height,a,(r.hash&0x10000u)?0xd8b69cu:0xc2b8ccu);
@@ -382,7 +472,11 @@ static void ndInit(void) {
     if (!i || i==MAX_PATH) { ndEnabled=0; return; }
     memcpy(path+i,flag,sizeof flag);
     ndEnabled=GetFileAttributesA(path)==INVALID_FILE_ATTRIBUTES;
+    static const char spikes[]="spikes.off";
+    memcpy(path+i,spikes,sizeof spikes);
+    ndSpikesEnabled=ndEnabled && GetFileAttributesA(path)==INVALID_FILE_ATTRIBUTES;
     Log("dressing: %s",ndEnabled ? "on":"off");
+    Log("spikes: %s",ndSpikesEnabled ? "on":"off");
 }
 #endif
 #endif

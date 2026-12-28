@@ -170,6 +170,26 @@ def render(where,bundle):
     h=sha(bundle/'dist'/dll)
     if not (h==sha(ROOT/'dist'/dll)==mesh['candidate']==bench['candidate']==gaps['module_sha256']):
         raise ValueError('Evidence is for different releases')
+    # Spikes only change the dressing generator. Keep the original material
+    # and light experiments tied to their measured module and separately
+    # require the new build's fixture, code, shader and pack comparisons.
+    spikes=latest('spikes')
+    control=data('bench-20')
+    before=control['candidate']
+    pack=json.loads((bundle/'pack.json').read_text())
+    legacy=dict(pack,module_sha256=before)
+    baseline_package=hashlib.sha256((json.dumps(legacy,sort_keys=True,indent=2)+'\n').encode()).hexdigest()
+    def proof(name,report):
+        encoded=json.dumps(report,sort_keys=True,allow_nan=False).encode()
+        return spikes['proof'][name]==hashlib.sha256(encoded).hexdigest()
+    if not (spikes['candidate']==h==pack['module_sha256'] and spikes['control']==before and
+            spikes['package']==sha(bundle/'pack.json') and spikes['only_changed_source']=='dressing.h' and
+            spikes['root_counts']==[2549,1035,512] and spikes['frames']==4160 and
+            spikes['all']['changed']==32 and spikes['all']['new']['returns']==0 and
+            bench['fixtures']==control['fixtures'] and
+            all(sha(ROOT/k)==v for k,v in spikes['inputs'].items()) and
+            spikes['viewer']==sha(where/'spikes.html') and not spikes['city_verified'] and not spikes['installed']):
+        raise ValueError('Different spike or release evidence')
     lip=latest('cornice-lip')
     first=bench['fixtures']['cornice']['cornice_lip']
     if not (lip['candidate']==h and first==bench['fixtures']['cornicec']['cornice_lip']
@@ -177,7 +197,10 @@ def render(where,bundle):
         raise ValueError('Cornice evidence differs')
     if sha(bundle/'dist'/'d3d9.dll')!=gaps['proxy_sha256'] or not gaps['telemetry']['ok']:
         raise ValueError('Proxy check failed')
-    if not (points['candidate']==edge['candidate']==h==second['candidate']==stream['module_sha256']
+    if not (points['candidate']==edge['candidate']==before==second['candidate'] and h==stream['module_sha256']
+            and proof('point-motion',dict(points,candidate=h))
+            and proof('edge-light-09',dict(edge,candidate=h))
+            and proof('edge-holdout-09',dict(second,candidate=h))
             and points['math_headers'][1]==sha(ROOT/'next/light/waft_math.h')
             and edge['pixel_sha256']==second['pixel_sha256']
             and (edge['first_angle'],second['first_angle'])==(0,5.625)
@@ -192,10 +215,12 @@ def render(where,bundle):
     if where.is_relative_to(ROOT) or not (where/'210433.jpg').is_file():
         raise ValueError('Expected the private reference gallery')
     stones=latest('pebble')
+    repeated={k:v for k,v in stones.items() if k not in ('candidate','control')}
+    repeated['after']=sha(ROOT/'next/dressing/dressing.h')
     stone_reference=data('bench-16')
     if not (stones['candidate']==stone_reference['candidate']
             and bench['fixtures']['dressing']==stone_reference['fixtures']['dressing']
-            and stones['after']==sha(ROOT/'next/dressing/dressing.h')
+            and stones['after']==spikes['control_header'] and proof('pebble-01',repeated)
             and stones['fixture']==sha(ROOT/'tests/pebble_gpu.c')
             and f"ROME 01 · {stones['candidate'][:12]}" in (where/'pebble.html').read_text()):
         raise ValueError('Different ground geometry in pebble report')
@@ -252,14 +277,14 @@ def render(where,bundle):
         raise ValueError('Different folded metal evidence')
     mould=latest('moulding')
     sweep=latest('trim-motion')
-    if not (sweep['candidate']==h and sweep['previous']==mould['normal']
+    if not (sweep['candidate']==before and sweep['previous']==mould['normal']
             and sweep['colour']==mould['colour'] and sweep['normal']==sha(bundle/'gfx_r01/d8486d16.tex')
             and sweep['fit_source']==sha(ROOT/'tools/trim_lod.cpp')
             and all(sha(ROOT/'tests'/filename)==value for filename,value in sweep['sources'].items())
             and sweep['template']==sha(ROOT/'tools/trim_motion.html')
             and sweep['viewer']==sha(where/'trim-motion.html')):
         raise ValueError('Different trim measurements')
-    if not (mould['candidate']==h and mould['depth']==bench['fixtures']['trim2']['moulding']
+    if not (mould['candidate']==before and mould['depth']==bench['fixtures']['trim2']['moulding']
             and mould['profile']==sha(ROOT/'next/surfaces/stone_moulding.h')
             and mould['mesh']==sha(ROOT/'next/surfaces/stone_mesh.h')
             and mould['fixture']==sha(ROOT/'tests/moulding.c')
@@ -303,7 +328,7 @@ def render(where,bundle):
         raise ValueError('Different paving transition test')
     ember=latest('ember')
     if not (ember['control']==sha(ROOT/'docs/point-motion.json') and
-            ember['module']==h and ember['preview']!=h and
+            ember['module']==before and ember['preview'] not in (before,h) and
             ember['template']==sha(ROOT/'tools/ember_view.html') and
             ember['viewer']==sha(where/'ember.html') and
             all(sha(ROOT/k)==v for group in ('sources','review') for k,v in ember[group].items()) and
@@ -316,13 +341,13 @@ def render(where,bundle):
     combined=data('relit-motion')
     if not (relit['control']==combined['control']==sha(ROOT/'docs/ember-01.json') and
             combined['bench']==sha(ROOT/'docs/relit-01.json') and combined['next']==sha(ROOT/'docs/ember-02.json') and
-            combined['summary']==sha(bundle/'materials.json') and combined['package']==sha(bundle/'pack.json') and
+            combined['summary']==sha(bundle/'materials.json') and combined['package']==baseline_package and
             all(sha(ROOT/k)==v for group in ('sources','review') for k,v in relit[group].items()) and
             relit['template']==sha(ROOT/'tools/relit_view.html') and relit['viewer']==sha(where/'relit.html') and
             len(relit['candidate'])==4 and all(ember['maps'][k]==v for k,v in relit['candidate'].items()) and
             relit['totals']['aba16']['improved']==24 and not relit['installed'] and not relit['city_verified']):
         raise ValueError('Different material light evidence')
-    links=[('relit','Сравнить камень и дерево при движении'),
+    links=[('spikes','Сравнить розетки травы и колосья'),('relit','Сравнить камень и дерево при движении'),
            ('ember','Рассмотреть движение частиц на трёх материалах'),
            ('fade','Сравнить резкое и плавное появление камней'),
            ('route','Пролистать цвет и глубину мостовой с WIDE'),
@@ -359,6 +384,8 @@ def render(where,bundle):
                    chunks=mesh['chunks']['n'],p95=str(round(mesh['chunks']['p95_ms'],3)).replace('.',','))
     template=(ROOT/'tools/night_view.html').read_text()
     mixed=combined['particles']['all'][1]
+    arguments.update(spikes_before=num(spikes['all']['old']['pulses']),
+                     spikes_after=num(spikes['all']['new']['pulses']),spikes_rate_worse=spikes['all']['rate_increased'])
     arguments.update(relit_before=num(mixed['before']),relit_after=num(mixed['after']),
                      relit_better=mixed['lower'],relit_worse=mixed['higher'],relit_equal=mixed['same'])
     ember_stats=ember['totals']['all']
