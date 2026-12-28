@@ -30,7 +30,7 @@ static struct {
     IDirect3DTexture9 *t[PR_TEX];
     PrGpu g[PR_DRAPE][2];
 } pr;
-static PrRec prRec[PR_MESHES]; static PrItem prItem[PR_ACTIVE]; static struct { unsigned key; int until; } prTried[PR_TRIED]; static V prSh[12*PR_ACTIVE];
+static PrRec prRec[PR_MESHES]; static PrItem prItem[PR_ACTIVE]; static struct { unsigned key; int until; } prTried[PR_TRIED]; static V prSh[6*PR_ACTIVE];
 /* рельеф и цвет: доски, ящик, глина, ткань, рельеф верёвки, листва, цвет верёвки, железо, плющ. */
 static const DWORD prTex[PR_TEX] = { 0x4e8ba9eau, 0x22ed1b1du, 0x59f46c5fu, 0x2ad49864u, 0x60ce713bu, 0x9fa29af2u, 0x1bb4e1c3u, 0x570e5e63u, 0x3c525312u, 0xb702a80cu, 0x5309fd24u, 0x0973bfdcu, 0x8480020eu, 0xaa762694u, 0xa2398d5fu, 0xd4c240b2u, 0x11c86c9cu, 0x75edb025u, 0xf7ea57beu, 0x401fef72u };
 static const BYTE prMat[PR_ALL][4] = { { 0, 1, 6, 9 }, { 2, 3, 16, 17 }, { 4, 5, 6, 9 }, { 14, 15, 6, 9 }, { 8, 10, 6, 9 }, { 18, 19, 6, 9 }, { 4, 5, 6, 9 }, { 0, 1, 6, 9 }, { 11, 12, 11, 12 }, { 11, 12, 6, 7 }, { 6, 7, 6, 7 }, { 6, 13, 6, 13 } };      /* рельеф и цвет закрытой части, потом остальной: листва, стекло, ткань */
@@ -197,7 +197,7 @@ static void prReport(void) {
     for (int i = 0; i < 2; i++) Log("%s places noground=%d upper=%d late=%d settle=%d crowd=%d", i ? "HANGING" : "PROPS", pr.wait[i][PR_WNONE], pr.wait[i][PR_WHIGH], pr.wait[i][PR_WLATE], pr.wait[i][PR_WSETTLE], pr.wait[i][PR_WCROWD]);
     int gm = 0, gf = 0, all = 0; for (int i = 0; i < PR_MESHES; i++) if (prRec[i].st == 1 && prRec[i].n) { all++; if (prRec[i].flag & PR_FGROUND) { gm++; gf += prRec[i].n; } }
     Log("PROPS meshes=%d ground=%d ground_faces=%d reads=%d blend=%d low=%d decl=%d skin=%d pool=%d lock=%d packs=%d lost=%d read_us=%d keep_cm=%d", all, gm, gf, pr.got, pr.skip[PR_XBLEND], pr.skip[PR_XLOW], pr.skip[PR_XDECL], pr.skip[PR_XSKIN], pr.skip[PR_XPOOL], pr.skip[PR_XLOCK], pr.packs, pr.lost, pr.readUs, (int)(pr.keep*100));
-    Log("PROPS shadows=%d batches=%d missed=%d", pr.nsh/12, pr.shCalls, pr.shLost); pr.shCalls = pr.shLost = 0;
+    Log("PROPS shadows=%d batches=%d missed=%d", pr.nsh/6, pr.shCalls, pr.shLost); pr.shCalls = pr.shLost = 0;
     Log("PROPS worst load_us=%d search_us=%d draw_us=%d maps=%d", pr.lap[0], pr.lap[1], pr.lap[2], pr.tex); memset(pr.lap, 0, sizeof pr.lap);
     pr.nohost = pr.us = pr.readUs = 0; pr.spread = 0;
 }
@@ -242,7 +242,7 @@ static void prDraw(Dev *d, D3DPRIMITIVETYPE t) {
             r |= IDirect3DDevice9_SetPixelShaderConstantF(d, 128, half[c[1] == 7 ? 2 : c[1] == 3 || c[1] == 5 || c[1] == 10], 1);      /* карты ящика, горшка и верёвки темнее соседних в полтора раза, бельё светлое */
             for (int j = 0; leaf && j < 3; j++) r |= IDirect3DDevice9_SetRenderState(d, cutK[j], cutN[j]);
             if (lit) { r |= IDirect3DDevice9_SetPixelShaderConstantF(d, 0, glow, 1); r |= baseSP(d, pr.ps[1]); } if (!r) { r = base0(d, D3DPT_TRIANGLELIST, 0, 0, m->nv, 3*from, n); pr.calls++; } if (lit) { r |= baseSP(d, own); r |= IDirect3DDevice9_SetPixelShaderConstantF(d, 0, c0, 1); } for (int j = 0; leaf && j < 3; j++) r |= IDirect3DDevice9_SetRenderState(d, cutK[j], cut[j]); }
-        if (!r) { pr.drawn++; pr.hungDrawn += hung; pr.tris += m->nt; if (!hung) pr.nsh += prShadow(prSh + pr.nsh, &q->spot, &q->slot, cam, g, .03f); } }
+        if (!r) { pr.drawn++; pr.hungDrawn += hung; pr.tris += m->nt; if (!hung) pr.nsh += prShadow(prSh + pr.nsh, &q->spot, cam, g, .03f); } }
     if (!r && pr.nsh) { PrSpot eye = { { cam[0], cam[1], cam[2] }, 1, 0, { 0, 0 }, 0 }; prMatrix(P, W, s2, &eye, pr.shP, pr.shW); pr.shF = frameNo; }
     { HRESULT e = r; r = IDirect3DDevice9_SetTexture(d, 0, tx[0]); r |= IDirect3DDevice9_SetTexture(d, 1, tx[1]); for (int i = 0; i < 4; i++) r |= IDirect3DDevice9_SetSamplerState(d, i/2, i & 1 ? D3DSAMP_ADDRESSV : D3DSAMP_ADDRESSU, addr[i]);
       r |= IDirect3DDevice9_SetPixelShaderConstantF(d, 128, tone, 1); r |= IDirect3DDevice9_SetPixelShaderConstantF(d, 24, amb, 6); r |= IDirect3DDevice9_SetVertexShaderConstantF(d, 0, P, 4); r |= IDirect3DDevice9_SetVertexShaderConstantF(d, 8, oldW, 3); r |= IDirect3DDevice9_SetRenderState(d, D3DRS_CULLMODE, cull); for (int i = 0; i < 3; i++) r |= IDirect3DDevice9_SetRenderState(d, cutK[i], cut[i]);

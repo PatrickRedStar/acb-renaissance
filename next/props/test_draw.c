@@ -102,7 +102,7 @@ static HRESULT base0(Dev *d, int t, INT b, UINT mi, UINT nv, UINT s, UINT n) {
     d->s.tx[1]->cut |= d->s.rs[D3DRS_ALPHATESTENABLE] ? 2 : 1; d->draws++; d->tris += n; if (d->s.ps != &hostPS) d->glows++; return 0; }
 #include "props_d9.h"
 static HRESULT baseU(Dev *d, int t, UINT n, const void *v, UINT z) {      /* пятна: места от глаза, цвет не прибавляется, глубина не пишется */
-    const V *q = v; const DWORD *k = d->s.rs; (void)t; CHECK(busy && z == sizeof(V) && n == (UINT)pr.nsh/3 && n <= 4*PR_ACTIVE && d->s.ps == pr.ps[0] && d->s.vs == pr.vs && d->s.dc == bd && !d->s.b[15]);
+    const V *q = v; const DWORD *k = d->s.rs; (void)t; CHECK(busy && z == sizeof(V) && n == (UINT)pr.nsh/3 && n <= 2*PR_ACTIVE && d->s.ps == pr.ps[0] && d->s.vs == pr.vs && d->s.dc == bd && !d->s.b[15]);
     CHECK(k[D3DRS_ZENABLE] && k[D3DRS_ZFUNC] == D3DCMP_LESSEQUAL && !k[D3DRS_ZWRITEENABLE] && k[D3DRS_ALPHABLENDENABLE] && k[D3DRS_SRCBLEND] == D3DBLEND_ZERO && k[D3DRS_DESTBLEND] == D3DBLEND_INVSRCALPHA && k[D3DRS_COLORWRITEENABLE] == 7 && !k[D3DRS_COLORWRITEENABLE1]);
     d->s.vb = 0; d->s.st = 0; if (set(d)) return -1;      /* настоящий вызов сбрасывает поток */
     for (UINT i = 0; i < 3*n; i++) { float w[3], a = 0; for (int r = 0; r < 3; r++) { w[r] = d->s.vc[8+r][3]; a = d->s.vc[r][3]; for (int c = 0; c < 3; c++) { w[r] += d->s.vc[8+r][c]*q[i].p[c]/262136; a += d->s.vc[r][c]*q[i].p[c]/262136; } CHECK(fabsf(a - (w[r] - d->s.pc[12][r])) < .002f); } CHECK(w[2] > 4.8f && w[2] < 6.5f && (q[i].c >> 24) < 240); }

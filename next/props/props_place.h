@@ -72,12 +72,12 @@ static int prPlace(const PrFace *f, int nf, const PrSlot *s, int kind, PrSpot *o
     float turn = kind == PR_CRATE || kind == PR_BOARDS ? (((r2 >> 8 & 255)/255.f) - .5f)*(kind == PR_CRATE ? .24f : .06f) : (r2 >> 8 & 255)*(2*PR_PI/256), cs = prCos(turn), sn = sinf_(turn);
     o->p[0] = c[0]; o->p[1] = c[1]; o->p[2] = z; o->c = t[0]*cs - t[1]*sn; o->s = t[1]*cs + t[0]*sn; return PR_OK;
 }
-/* Пятна тени под предметом и за ним: по 6 вершин, места от глаза. Пятно сдвинуто к глазу на lift вдоль луча: на экране стоит там же, а с землёй не спорит. */
-static int prShadow(V *v, const PrSpot *p, const PrSlot *w, const float *eye, float g, float lift) {
-    static const float base[PR_KINDS] = { .25f, .30f, .15f, .23f, .24f, .18f, .12f, .20f }; float R = base[p->kind] + .34f, H = prSize[p->kind].h > .9f ? .9f : prSize[p->kind].h, W = prSize[p->kind].r + .14f, t[2] = { -w->n[1], w->n[0] }; int n = 0;
-    for (int e = 0; e < 2; e++) for (int i = 0; i < 6; i++, n++) { static const float Q[6][2] = { { -1, -1 }, { 1, -1 }, { 1, 1 }, { -1, -1 }, { 1, 1 }, { -1, 1 } }; float a = Q[i][0], b = Q[i][1], q[3];
-        if (e) { q[0] = p->p[0] - w->n[0]*(prSize[p->kind].r + .03f) + t[0]*a*W; q[1] = p->p[1] - w->n[1]*(prSize[p->kind].r + .03f) + t[1]*a*W; q[2] = p->p[2] + H*(.48f + .62f*b); } else { q[0] = p->p[0] + a*R; q[1] = p->p[1] + b*R; q[2] = p->p[2] + p->g[0]*a*R + p->g[1]*b*R; }
+/* Мягкое пятно у самого дна: 6 вершин, места от глаза. Настоящую тень даёт солнце (next/shadow), углы затемняет next/shade, поэтому пятно гасит меньше четверти света.
+   Оно сдвинуто к глазу на lift вдоль луча: на экране стоит там же, а с землёй не спорит. */
+static int prShadow(V *v, const PrSpot *p, const float *eye, float g, float lift) {
+    static const float base[PR_KINDS] = { .25f, .30f, .15f, .23f, .24f, .18f, .12f, .20f }; float R = base[p->kind] + .13f; int n = 0;
+    for (; n < 6; n++) { static const float Q[6][2] = { { -1, -1 }, { 1, -1 }, { 1, 1 }, { -1, -1 }, { 1, 1 }, { -1, 1 } }; float a = Q[n][0], b = Q[n][1], q[3] = { p->p[0] + a*R, p->p[1] + b*R, p->p[2] + p->g[0]*a*R + p->g[1]*b*R };
         for (int k = 0; k < 3; k++) q[k] -= eye[k]; float l = sq(prDot(q, q)), m = l > 4*lift ? .994f - lift/l : .75f; for (int k = 0; k < 3; k++) v[n].p[k] = q[k]*m*PR_SC;
-        v[n].n = 0xFF7F7Fu; v[n].t = 0x7F7FFFu; v[n].ao = 0xFF0000u; v[n].c = (DWORD)(int)(255*g*(e ? .45f : .92f)) << 24; v[n].uv = (DWORD)(unsigned short)(short)(int)(a*2047.9f) | (DWORD)(unsigned short)(short)(int)(b*2047.9f) << 16; }
+        v[n].n = 0xFF7F7Fu; v[n].t = 0x7F7FFFu; v[n].ao = 0xFF0000u; v[n].c = (DWORD)(int)(255*g*.24f) << 24; v[n].uv = (DWORD)(unsigned short)(short)(int)(a*2047.9f) | (DWORD)(unsigned short)(short)(int)(b*2047.9f) << 16; }
     return n; }
 #endif

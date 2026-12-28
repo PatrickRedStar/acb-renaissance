@@ -148,10 +148,10 @@ static void hanging(void) {
     /* бочка не стоит там, откуда лезут: выступ в 1..3 м над ней убирает её, выше не мешает */
     for (int k = 0; k < 3; k++) { street(); float z = k == 0 ? 6.6f : k == 1 ? 7.8f : 8.6f; quad(OX + .5f, OY, z, OX + .62f, OY, z, OX + .62f, OY + 64, z, UP, 0); PrSlot s[100]; int ok = 0, base = 0; for (int e = 2; e < 4; e++) { int m = prSlots(F + e, s, 100); for (int i = 0; i < m; i++) { PrSpot o; base += !prPlace(F, nf, s + i, PR_BARREL, &o); ok += !prStreet(F, nf, s + i, &o); } } CHECK(k == 0 || base > 0); CHECK(k == 2 ? ok > 0 : !ok); }
 }
-static void shadows(void) {      /* пятно лежит на земле с её наклоном и на экране там же, где без сдвига */
+static void shadows(void) {      /* пятно лежит на земле с её наклоном и на экране там же, где без сдвига. Гасит не больше четверти света и не шире дна на ладонь */
     street(); nf = 0; quad(OX - 1, OY, 5, OX + 12, OY, 5, OX + 12, OY + 64, 5 + 64*.05f, (float[3]){ 0, -.05f, .9987f }, PR_FGROUND); wallX(OX + .5f, OY, OY + 64, 4.8f, 11, 0); int seen_ = 0;
     PrSlot s[100]; int n = prSlots(F + 2, s, 100); for (int i = 0; i < n; i++) { PrSpot o; if (prPlace(F, nf, s + i, prKind(s + i, 0), &o)) continue; seen_++; CHECK(fabsf(o.g[1] - .05f) < .004f && fabsf(o.g[0]) < .004f);
-        const float eye[3] = { o.p[0] + 4, o.p[1] - 3, o.p[2] + 1.7f }; V q[12]; CHECK(prShadow(q, &o, s + i, eye, 1, .03f) == 12);
-        for (int k = 0; k < 12; k++) { float d[3] = { q[k].p[0]/PR_SC, q[k].p[1]/PR_SC, q[k].p[2]/PR_SC }, l = sqrtf(prDot(d, d)), full, h, *e = d; if (k < 6) { full = -eye[2] + o.p[2]; float a = d[2] - (o.g[0]*d[0] + o.g[1]*d[1]), c = full + o.g[0]*(eye[0] - o.p[0]) + o.g[1]*(eye[1] - o.p[1]); h = c/a; } else h = (s[i].x[0] - eye[0])/e[0]; CHECK(h > 1 && (h - 1)*l > .028f && (h - 1)*l < .09f); } }
+        const float eye[3] = { o.p[0] + 4, o.p[1] - 3, o.p[2] + 1.7f }; V q[12]; CHECK(prShadow(q, &o, eye, 1, .03f) == 6); { float w = 0; for (int k = 0; k < 6; k++) { CHECK((q[k].c >> 24) <= 64); for (int j = 0; j < 6; j++) { float t = (q[k].p[0] - q[j].p[0])/PR_SC; if (t > w) w = t; } } CHECK(w < 2*prSize[o.kind].r + .3f); }
+        for (int k = 0; k < 6; k++) { float d[3] = { q[k].p[0]/PR_SC, q[k].p[1]/PR_SC, q[k].p[2]/PR_SC }, l = sqrtf(prDot(d, d)), full, h; full = -eye[2] + o.p[2]; float a = d[2] - (o.g[0]*d[0] + o.g[1]*d[1]), c = full + o.g[0]*(eye[0] - o.p[0]) + o.g[1]*(eye[1] - o.p[1]); h = c/a; CHECK(h > 1 && (h - 1)*l > .028f && (h - 1)*l < .09f); } }
     CHECK(seen_ > 2); }
 int main(void) { setbuf(stdout, 0); meshes(); placement(); mates(); hanging(); shadows(); puts("props OK"); return 0; }
