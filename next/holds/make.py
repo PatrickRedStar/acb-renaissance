@@ -23,18 +23,18 @@ def key(w,faces):
     return int((x*p&0xffffffff).sum()&np.uint64(0xffffffff))
 
 LIP,UNDER,FRONT,PALE=1,2,4,8
-def choose(e,above,below,front):
+def choose(e,above,below,front,out):
     """What helps the edge e: LIP lighter edge, UNDER shade on the wall below, FRONT shade or PALE light on the ledge's front below its lip.
     Brightness of the maps alone. The light is unknown, except that a ledge can only darken the wall under it, so an edge which is
     darker than the wall in the maps may still be the lighter one in the sun: it is never darkened, nor lightened.
     UNDER, FRONT and PALE leave the lip itself alone, so no other border of it loses contrast."""
     if e is None: return 0
-    e+=.005; how=0
+    e+=.005; how=0; sure=1.5 if out<.05 else 1.25      # a shallow moulding casts no shadow: its bevel decides, which the maps do not show
     if below:
         y=e/(below+.005); x=e/(above+.005) if above else 0
-        if y>1.25: how=UNDER
-        if y>1.25 and (x>1.25 or x*y>2.5): return LIP|UNDER      # the upper border may lose only beside a much stronger lower one
-    if front: how|=FRONT if front+.005<e*1.25 else PALE if front+.005>e*1.6 else 0
+        if y>(1.25 if out<.05 else 1.02): how=UNDER
+        if y>sure and (x>sure or x*y>2*sure): return LIP|UNDER      # the upper border may lose only beside a much stronger lower one
+    if front and out>=.025: how|=FRONT if front+.005<e*1.25 else PALE if front+.005>e*1.6 else 0
     return how
 def strips(H,h,tri,owner,how):
     """[(submesh, 4 corners, 4 v)] of one ledge. v 0..1 lightens with the peak at .4, 2..3 shades, strongest at 2."""
@@ -81,7 +81,7 @@ def main():
         by={}; skin=Skin(i)
         for e,h in enumerate(hs):
             q=skin.near(h); front=min(h['front'],.3); look=lambda *z:skin.luma([np.concatenate(x) for x in zip(*(skin.look(h,y,q) for y in z))],maps)[0]
-            c=choose(look(.008,.016,.024),look(-.08,-.2),look(front+.04,front+.08),look(.045,.06,.08) if front>.08 else look(front*.7,front*.9) if front>.05 else None); tally[c]+=1
+            c=choose(look(.008,.016,.024),look(-.08,-.2),look(front+.04,front+.08),look(.045,.06,.08) if front>.08 else look(front*.7,front*.9) if front>.05 else None,h['out']); tally[c]+=1
             for j,p,v in (strips(H,h,tri,own,c) if c else ()): by.setdefault(j,[]).append((p,v,e))
         w=words(b)
         for j,l in by.items():

@@ -129,4 +129,5 @@ python3 -B tests/test_lab_suite.py
 clang -std=c11 -O1 -g -fsanitize=address,undefined -fno-sanitize-recover=all -Wall -Wextra -Werror -Wno-unused-function -Wno-unused-variable -Wno-unused-parameter -Wno-unused-but-set-variable -Wno-unused-const-variable -Wno-misleading-indentation tests/plaster_state.c -lm -o "$T/plaster"
 ASAN_OPTIONS=detect_leaks=0 "$T/plaster"
 python3 -B tests/test_plaster.py
+python3 -B tests/test_holds.py
 echo 'CPU suite OK'
