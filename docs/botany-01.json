@@ -1,0 +1,7673 @@
+{
+  "schema": 1,
+  "candidate": "0a7747a9f92c68bea1f25158fda7a0994e8f5a1ed4439979492620073af9fb3a",
+  "geometry_sha256": [
+    "6ebb29034043123b591e16c0b387994113a130c2ff895a2ca71c4ad66305622d",
+    "025ad883fb4af692d0cfd9da9dbfd94db63c4a2de15960e55497ab062fc24649"
+  ],
+  "full": [
+    {
+      "flower": {
+        "near": 6515,
+        "half": 2913
+      },
+      "stone": {
+        "near": 4950,
+        "half": 1465
+      },
+      "herb": {
+        "near": 19254,
+        "half": 7913
+      }
+    },
+    {
+      "flower": {
+        "near": 6643,
+        "half": 2966
+      },
+      "stone": {
+        "near": 4950,
+        "half": 1465
+      },
+      "herb": {
+        "near": 19254,
+        "half": 7913
+      }
+    }
+  ],
+  "validated_steps_per_crop": 520,
+  "sample": {
+    "schema": 1,
+    "baseline": "3495b8b",
+    "rows": 13260,
+    "reads": 12870,
+    "holdout": false,
+    "rotation_deg": 0,
+    "offsets_xy_eighth_pixel": [
+      [
+        0,
+        0
+      ],
+      [
+        0,
+        0
+      ],
+      [
+        0,
+        0
+      ],
+      [
+        0,
+        0
+      ],
+      [
+        0,
+        0
+      ],
+      [
+        0,
+        0
+      ],
+      [
+        0,
+        0
+      ],
+      [
+        0,
+        0
+      ]
+    ],
+    "columns": [
+      "base",
+      "next",
+      "next_minus_base"
+    ],
+    "common_sha256": {
+      "botany_gpu.c": "3814f04329176e1312c4de64fef73a44f08905a06d02580a19972568191913da",
+      "botany_lab.py": "8e6e6f9f5fffab9a462edb6a0978a7a8f25eb510e9d53ca9f92e06228f2ac58f",
+      "6ee815b7.vs": "d3f68aeab691fc15aec2cf0f4655c77bb337f8e85d56171bb98746481efa9522"
+    },
+    "geometry_sha256": [
+      "6ebb29034043123b591e16c0b387994113a130c2ff895a2ca71c4ad66305622d",
+      "025ad883fb4af692d0cfd9da9dbfd94db63c4a2de15960e55497ab062fc24649"
+    ],
+    "exe_sha256": [
+      "1195a99e8678d9baf3c1de5701ce50d99fe8fadb7e56871865076df4b0a0b788",
+      "9730f4852fa71e1d83ccb046cb3c4d773529c789e547a430149ee96472e4b14e"
+    ],
+    "csv_sha256": [
+      "26f049bcb5dfe8a548abe26ee60e73795560e2d04f8900f8a999020a7c38595a",
+      "f431268136b310cbc22bf6a16253f7bf1c5fbce1bcefbf3899f97da9077e69fd"
+    ],
+    "whole": {
+      "sweeps": 192,
+      "near": [
+        35758,
+        36340,
+        582
+      ],
+      "area": [
+        607191,
+        615200,
+        8009
+      ],
+      "peak_area": [
+        289,
+        296,
+        7
+      ],
+      "peak_area_step": [
+        19,
+        23,
+        4
+      ],
+      "peak_changed": [
+        116,
+        114,
+        -2
+      ],
+      "pulses": [
+        75515,
+        68911,
+        -6604
+      ],
+      "peak_pulses": [
+        42,
+        39,
+        -3
+      ],
+      "exclusive": [
+        0,
+        0,
+        0
+      ],
+      "vital": [
+        0,
+        0,
+        0
+      ],
+      "buried_step": [
+        49,
+        49,
+        0
+      ],
+      "final_visible": [
+        0,
+        0,
+        0
+      ],
+      "area_pct_of_base": 101.319,
+      "near_pct_of_base": 101.6276,
+      "pulses_per_1000_area": [
+        124.36779,
+        112.01398
+      ],
+      "pulses_lower": 190,
+      "pulses_higher": 1,
+      "by_detail": {
+        "100": {
+          "sweeps": 96,
+          "near": [
+            17879,
+            18170,
+            291
+          ],
+          "area": [
+            348503,
+            353121,
+            4618
+          ],
+          "peak_area": [
+            289,
+            296,
+            7
+          ],
+          "peak_area_step": [
+            17,
+            21,
+            4
+          ],
+          "peak_changed": [
+            86,
+            83,
+            -3
+          ],
+          "pulses": [
+            37183,
+            33265,
+            -3918
+          ],
+          "peak_pulses": [
+            27,
+            26,
+            -1
+          ],
+          "exclusive": [
+            0,
+            0,
+            0
+          ],
+          "vital": [
+            0,
+            0,
+            0
+          ],
+          "buried_step": [
+            49,
+            49,
+            0
+          ],
+          "final_visible": [
+            0,
+            0,
+            0
+          ],
+          "area_pct_of_base": 101.3251,
+          "near_pct_of_base": 101.6276,
+          "pulses_per_1000_area": [
+            106.69349,
+            94.20284
+          ],
+          "pulses_lower": 96,
+          "pulses_higher": 0
+        },
+        "40": {
+          "sweeps": 96,
+          "near": [
+            17879,
+            18170,
+            291
+          ],
+          "area": [
+            258688,
+            262079,
+            3391
+          ],
+          "peak_area": [
+            289,
+            296,
+            7
+          ],
+          "peak_area_step": [
+            19,
+            23,
+            4
+          ],
+          "peak_changed": [
+            116,
+            114,
+            -2
+          ],
+          "pulses": [
+            38332,
+            35646,
+            -2686
+          ],
+          "peak_pulses": [
+            42,
+            39,
+            -3
+          ],
+          "exclusive": [
+            0,
+            0,
+            0
+          ],
+          "vital": [
+            0,
+            0,
+            0
+          ],
+          "buried_step": [
+            32,
+            32,
+            0
+          ],
+          "final_visible": [
+            0,
+            0,
+            0
+          ],
+          "area_pct_of_base": 101.3108,
+          "near_pct_of_base": 101.6276,
+          "pulses_per_1000_area": [
+            148.1785,
+            136.01242
+          ],
+          "pulses_lower": 94,
+          "pulses_higher": 1
+        }
+      },
+      "by_view": {
+        "original": {
+          "sweeps": 96,
+          "near": [
+            18040,
+            18378,
+            338
+          ],
+          "area": [
+            306116,
+            310590,
+            4474
+          ],
+          "peak_area": [
+            289,
+            296,
+            7
+          ],
+          "peak_area_step": [
+            19,
+            23,
+            4
+          ],
+          "peak_changed": [
+            115,
+            112,
+            -3
+          ],
+          "pulses": [
+            37935,
+            34593,
+            -3342
+          ],
+          "peak_pulses": [
+            35,
+            34,
+            -1
+          ],
+          "exclusive": [
+            0,
+            0,
+            0
+          ],
+          "vital": [
+            0,
+            0,
+            0
+          ],
+          "buried_step": [
+            49,
+            49,
+            0
+          ],
+          "final_visible": [
+            0,
+            0,
+            0
+          ],
+          "area_pct_of_base": 101.4615,
+          "near_pct_of_base": 101.8736,
+          "pulses_per_1000_area": [
+            123.92361,
+            111.37834
+          ],
+          "pulses_lower": 95,
+          "pulses_higher": 0
+        },
+        "rotated": {
+          "sweeps": 96,
+          "near": [
+            17718,
+            17962,
+            244
+          ],
+          "area": [
+            301075,
+            304610,
+            3535
+          ],
+          "peak_area": [
+            266,
+            265,
+            -1
+          ],
+          "peak_area_step": [
+            18,
+            21,
+            3
+          ],
+          "peak_changed": [
+            116,
+            114,
+            -2
+          ],
+          "pulses": [
+            37580,
+            34318,
+            -3262
+          ],
+          "peak_pulses": [
+            42,
+            39,
+            -3
+          ],
+          "exclusive": [
+            0,
+            0,
+            0
+          ],
+          "vital": [
+            0,
+            0,
+            0
+          ],
+          "buried_step": [
+            49,
+            49,
+            0
+          ],
+          "final_visible": [
+            0,
+            0,
+            0
+          ],
+          "area_pct_of_base": 101.1741,
+          "near_pct_of_base": 101.3771,
+          "pulses_per_1000_area": [
+            124.8194,
+            112.66209
+          ],
+          "pulses_lower": 95,
+          "pulses_higher": 1
+        }
+      },
+      "by_shape": {
+        "fork": {
+          "sweeps": 96,
+          "near": [
+            18464,
+            18870,
+            406
+          ],
+          "area": [
+            312785,
+            319491,
+            6706
+          ],
+          "peak_area": [
+            268,
+            269,
+            1
+          ],
+          "peak_area_step": [
+            18,
+            20,
+            2
+          ],
+          "peak_changed": [
+            104,
+            105,
+            1
+          ],
+          "pulses": [
+            37427,
+            34658,
+            -2769
+          ],
+          "peak_pulses": [
+            35,
+            32,
+            -3
+          ],
+          "exclusive": [
+            0,
+            0,
+            0
+          ],
+          "vital": [
+            0,
+            0,
+            0
+          ],
+          "buried_step": [
+            48,
+            49,
+            1
+          ],
+          "final_visible": [
+            0,
+            0,
+            0
+          ],
+          "area_pct_of_base": 102.144,
+          "near_pct_of_base": 102.1989,
+          "pulses_per_1000_area": [
+            119.65727,
+            108.4788
+          ],
+          "pulses_lower": 95,
+          "pulses_higher": 1
+        },
+        "single": {
+          "sweeps": 96,
+          "near": [
+            17294,
+            17470,
+            176
+          ],
+          "area": [
+            294406,
+            295709,
+            1303
+          ],
+          "peak_area": [
+            289,
+            296,
+            7
+          ],
+          "peak_area_step": [
+            19,
+            23,
+            4
+          ],
+          "peak_changed": [
+            116,
+            114,
+            -2
+          ],
+          "pulses": [
+            38088,
+            34253,
+            -3835
+          ],
+          "peak_pulses": [
+            42,
+            39,
+            -3
+          ],
+          "exclusive": [
+            0,
+            0,
+            0
+          ],
+          "vital": [
+            0,
+            0,
+            0
+          ],
+          "buried_step": [
+            49,
+            49,
+            0
+          ],
+          "final_visible": [
+            0,
+            0,
+            0
+          ],
+          "area_pct_of_base": 100.4426,
+          "near_pct_of_base": 101.0177,
+          "pulses_per_1000_area": [
+            129.37236,
+            115.83347
+          ],
+          "pulses_lower": 95,
+          "pulses_higher": 0
+        }
+      },
+      "by_axis": {
+        "1": {
+          "sweeps": 24,
+          "near": [
+            4496,
+            4570,
+            74
+          ],
+          "area": [
+            76226,
+            77468,
+            1242
+          ],
+          "peak_area": [
+            242,
+            243,
+            1
+          ],
+          "peak_area_step": [
+            17,
+            17,
+            0
+          ],
+          "peak_changed": [
+            115,
+            112,
+            -3
+          ],
+          "pulses": [
+            9626,
+            8732,
+            -894
+          ],
+          "peak_pulses": [
+            34,
+            34,
+            0
+          ],
+          "exclusive": [
+            0,
+            0,
+            0
+          ],
+          "vital": [
+            0,
+            0,
+            0
+          ],
+          "buried_step": [
+            49,
+            49,
+            0
+          ],
+          "final_visible": [
+            0,
+            0,
+            0
+          ],
+          "area_pct_of_base": 101.6294,
+          "near_pct_of_base": 101.6459,
+          "pulses_per_1000_area": [
+            126.28237,
+            112.71751
+          ],
+          "pulses_lower": 24,
+          "pulses_higher": 0
+        },
+        "2": {
+          "sweeps": 24,
+          "near": [
+            4542,
+            4648,
+            106
+          ],
+          "area": [
+            76571,
+            77728,
+            1157
+          ],
+          "peak_area": [
+            289,
+            296,
+            7
+          ],
+          "peak_area_step": [
+            18,
+            23,
+            5
+          ],
+          "peak_changed": [
+            103,
+            97,
+            -6
+          ],
+          "pulses": [
+            9295,
+            8653,
+            -642
+          ],
+          "peak_pulses": [
+            35,
+            33,
+            -2
+          ],
+          "exclusive": [
+            0,
+            0,
+            0
+          ],
+          "vital": [
+            0,
+            0,
+            0
+          ],
+          "buried_step": [
+            49,
+            49,
+            0
+          ],
+          "final_visible": [
+            0,
+            0,
+            0
+          ],
+          "area_pct_of_base": 101.511,
+          "near_pct_of_base": 102.3338,
+          "pulses_per_1000_area": [
+            121.3906,
+            111.3241
+          ],
+          "pulses_lower": 23,
+          "pulses_higher": 0
+        },
+        "3": {
+          "sweeps": 24,
+          "near": [
+            4602,
+            4670,
+            68
+          ],
+          "area": [
+            78147,
+            79152,
+            1005
+          ],
+          "peak_area": [
+            288,
+            287,
+            -1
+          ],
+          "peak_area_step": [
+            19,
+            18,
+            -1
+          ],
+          "peak_changed": [
+            89,
+            87,
+            -2
+          ],
+          "pulses": [
+            9849,
+            9061,
+            -788
+          ],
+          "peak_pulses": [
+            34,
+            34,
+            0
+          ],
+          "exclusive": [
+            0,
+            0,
+            0
+          ],
+          "vital": [
+            0,
+            0,
+            0
+          ],
+          "buried_step": [
+            49,
+            49,
+            0
+          ],
+          "final_visible": [
+            0,
+            0,
+            0
+          ],
+          "area_pct_of_base": 101.286,
+          "near_pct_of_base": 101.4776,
+          "pulses_per_1000_area": [
+            126.03171,
+            114.47595
+          ],
+          "pulses_lower": 24,
+          "pulses_higher": 0
+        },
+        "4": {
+          "sweeps": 24,
+          "near": [
+            4400,
+            4490,
+            90
+          ],
+          "area": [
+            75172,
+            76242,
+            1070
+          ],
+          "peak_area": [
+            264,
+            265,
+            1
+          ],
+          "peak_area_step": [
+            16,
+            18,
+            2
+          ],
+          "peak_changed": [
+            98,
+            93,
+            -5
+          ],
+          "pulses": [
+            9165,
+            8147,
+            -1018
+          ],
+          "peak_pulses": [
+            34,
+            34,
+            0
+          ],
+          "exclusive": [
+            0,
+            0,
+            0
+          ],
+          "vital": [
+            0,
+            0,
+            0
+          ],
+          "buried_step": [
+            49,
+            49,
+            0
+          ],
+          "final_visible": [
+            0,
+            0,
+            0
+          ],
+          "area_pct_of_base": 101.4234,
+          "near_pct_of_base": 102.0455,
+          "pulses_per_1000_area": [
+            121.9204,
+            106.85711
+          ],
+          "pulses_lower": 24,
+          "pulses_higher": 0
+        },
+        "5": {
+          "sweeps": 24,
+          "near": [
+            4460,
+            4512,
+            52
+          ],
+          "area": [
+            75798,
+            76603,
+            805
+          ],
+          "peak_area": [
+            263,
+            263,
+            0
+          ],
+          "peak_area_step": [
+            17,
+            17,
+            0
+          ],
+          "peak_changed": [
+            104,
+            99,
+            -5
+          ],
+          "pulses": [
+            9022,
+            8227,
+            -795
+          ],
+          "peak_pulses": [
+            29,
+            29,
+            0
+          ],
+          "exclusive": [
+            0,
+            0,
+            0
+          ],
+          "vital": [
+            0,
+            0,
+            0
+          ],
+          "buried_step": [
+            49,
+            49,
+            0
+          ],
+          "final_visible": [
+            0,
+            0,
+            0
+          ],
+          "area_pct_of_base": 101.062,
+          "near_pct_of_base": 101.1659,
+          "pulses_per_1000_area": [
+            119.02689,
+            107.39788
+          ],
+          "pulses_lower": 24,
+          "pulses_higher": 0
+        },
+        "6": {
+          "sweeps": 24,
+          "near": [
+            4368,
+            4422,
+            54
+          ],
+          "area": [
+            73696,
+            74572,
+            876
+          ],
+          "peak_area": [
+            255,
+            262,
+            7
+          ],
+          "peak_area_step": [
+            17,
+            21,
+            4
+          ],
+          "peak_changed": [
+            116,
+            114,
+            -2
+          ],
+          "pulses": [
+            9359,
+            8545,
+            -814
+          ],
+          "peak_pulses": [
+            42,
+            39,
+            -3
+          ],
+          "exclusive": [
+            0,
+            0,
+            0
+          ],
+          "vital": [
+            0,
+            0,
+            0
+          ],
+          "buried_step": [
+            49,
+            49,
+            0
+          ],
+          "final_visible": [
+            0,
+            0,
+            0
+          ],
+          "area_pct_of_base": 101.1887,
+          "near_pct_of_base": 101.2363,
+          "pulses_per_1000_area": [
+            126.99468,
+            114.58724
+          ],
+          "pulses_lower": 24,
+          "pulses_higher": 0
+        },
+        "7": {
+          "sweeps": 24,
+          "near": [
+            4430,
+            4490,
+            60
+          ],
+          "area": [
+            76107,
+            76927,
+            820
+          ],
+          "peak_area": [
+            266,
+            265,
+            -1
+          ],
+          "peak_area_step": [
+            18,
+            19,
+            1
+          ],
+          "peak_changed": [
+            100,
+            99,
+            -1
+          ],
+          "pulses": [
+            9604,
+            8822,
+            -782
+          ],
+          "peak_pulses": [
+            34,
+            32,
+            -2
+          ],
+          "exclusive": [
+            0,
+            0,
+            0
+          ],
+          "vital": [
+            0,
+            0,
+            0
+          ],
+          "buried_step": [
+            49,
+            49,
+            0
+          ],
+          "final_visible": [
+            0,
+            0,
+            0
+          ],
+          "area_pct_of_base": 101.0774,
+          "near_pct_of_base": 101.3544,
+          "pulses_per_1000_area": [
+            126.19076,
+            114.68015
+          ],
+          "pulses_lower": 24,
+          "pulses_higher": 0
+        },
+        "8": {
+          "sweeps": 24,
+          "near": [
+            4460,
+            4538,
+            78
+          ],
+          "area": [
+            75474,
+            76508,
+            1034
+          ],
+          "peak_area": [
+            246,
+            249,
+            3
+          ],
+          "peak_area_step": [
+            15,
+            17,
+            2
+          ],
+          "peak_changed": [
+            95,
+            85,
+            -10
+          ],
+          "pulses": [
+            9595,
+            8724,
+            -871
+          ],
+          "peak_pulses": [
+            33,
+            31,
+            -2
+          ],
+          "exclusive": [
+            0,
+            0,
+            0
+          ],
+          "vital": [
+            0,
+            0,
+            0
+          ],
+          "buried_step": [
+            49,
+            49,
+            0
+          ],
+          "final_visible": [
+            0,
+            0,
+            0
+          ],
+          "area_pct_of_base": 101.37,
+          "near_pct_of_base": 101.7489,
+          "pulses_per_1000_area": [
+            127.12987,
+            114.02729
+          ],
+          "pulses_lower": 23,
+          "pulses_higher": 1
+        }
+      },
+      "by_root": {
+        "096eb110": {
+          "sweeps": 16,
+          "near": [
+            3456,
+            3558,
+            102
+          ],
+          "area": [
+            58585,
+            59667,
+            1082
+          ],
+          "peak_area": [
+            242,
+            249,
+            7
+          ],
+          "peak_area_step": [
+            17,
+            18,
+            1
+          ],
+          "peak_changed": [
+            104,
+            105,
+            1
+          ],
+          "pulses": [
+            8029,
+            7338,
+            -691
+          ],
+          "peak_pulses": [
+            35,
+            32,
+            -3
+          ],
+          "exclusive": [
+            0,
+            0,
+            0
+          ],
+          "vital": [
+            0,
+            0,
+            0
+          ],
+          "buried_step": [
+            48,
+            48,
+            0
+          ],
+          "final_visible": [
+            0,
+            0,
+            0
+          ],
+          "area_pct_of_base": 101.8469,
+          "near_pct_of_base": 102.9514,
+          "pulses_per_1000_area": [
+            137.04873,
+            122.98255
+          ],
+          "pulses_lower": 16,
+          "pulses_higher": 0
+        },
+        "23183d17": {
+          "sweeps": 16,
+          "near": [
+            2180,
+            2220,
+            40
+          ],
+          "area": [
+            36822,
+            36879,
+            57
+          ],
+          "peak_area": [
+            158,
+            160,
+            2
+          ],
+          "peak_area_step": [
+            13,
+            15,
+            2
+          ],
+          "peak_changed": [
+            67,
+            62,
+            -5
+          ],
+          "pulses": [
+            4708,
+            4191,
+            -517
+          ],
+          "peak_pulses": [
+            21,
+            22,
+            1
+          ],
+          "exclusive": [
+            0,
+            0,
+            0
+          ],
+          "vital": [
+            0,
+            0,
+            0
+          ],
+          "buried_step": [
+            47,
+            47,
+            0
+          ],
+          "final_visible": [
+            0,
+            0,
+            0
+          ],
+          "area_pct_of_base": 100.1548,
+          "near_pct_of_base": 101.8349,
+          "pulses_per_1000_area": [
+            127.85835,
+            113.64191
+          ],
+          "pulses_lower": 16,
+          "pulses_higher": 0
+        },
+        "d4ee091c": {
+          "sweeps": 16,
+          "near": [
+            3008,
+            3066,
+            58
+          ],
+          "area": [
+            50729,
+            51847,
+            1118
+          ],
+          "peak_area": [
+            222,
+            222,
+            0
+          ],
+          "peak_area_step": [
+            15,
+            18,
+            3
+          ],
+          "peak_changed": [
+            84,
+            88,
+            4
+          ],
+          "pulses": [
+            6431,
+            5856,
+            -575
+          ],
+          "peak_pulses": [
+            27,
+            27,
+            0
+          ],
+          "exclusive": [
+            0,
+            0,
+            0
+          ],
+          "vital": [
+            0,
+            0,
+            0
+          ],
+          "buried_step": [
+            47,
+            47,
+            0
+          ],
+          "final_visible": [
+            0,
+            0,
+            0
+          ],
+          "area_pct_of_base": 102.2039,
+          "near_pct_of_base": 101.9282,
+          "pulses_per_1000_area": [
+            126.77167,
+            112.94771
+          ],
+          "pulses_lower": 16,
+          "pulses_higher": 0
+        },
+        "2dc02112": {
+          "sweeps": 16,
+          "near": [
+            3524,
+            3508,
+            -16
+          ],
+          "area": [
+            60113,
+            60470,
+            357
+          ],
+          "peak_area": [
+            264,
+            265,
+            1
+          ],
+          "peak_area_step": [
+            17,
+            18,
+            1
+          ],
+          "peak_changed": [
+            100,
+            99,
+            -1
+          ],
+          "pulses": [
+            7396,
+            6468,
+            -928
+          ],
+          "peak_pulses": [
+            34,
+            34,
+            0
+          ],
+          "exclusive": [
+            0,
+            0,
+            0
+          ],
+          "vital": [
+            0,
+            0,
+            0
+          ],
+          "buried_step": [
+            49,
+            49,
+            0
+          ],
+          "final_visible": [
+            0,
+            0,
+            0
+          ],
+          "area_pct_of_base": 100.5939,
+          "near_pct_of_base": 99.546,
+          "pulses_per_1000_area": [
+            123.03495,
+            106.96213
+          ],
+          "pulses_lower": 16,
+          "pulses_higher": 0
+        },
+        "943d350f": {
+          "sweeps": 16,
+          "near": [
+            2652,
+            2716,
+            64
+          ],
+          "area": [
+            45216,
+            46174,
+            958
+          ],
+          "peak_area": [
+            198,
+            200,
+            2
+          ],
+          "peak_area_step": [
+            16,
+            17,
+            1
+          ],
+          "peak_changed": [
+            79,
+            78,
+            -1
+          ],
+          "pulses": [
+            5567,
+            5161,
+            -406
+          ],
+          "peak_pulses": [
+            25,
+            23,
+            -2
+          ],
+          "exclusive": [
+            0,
+            0,
+            0
+          ],
+          "vital": [
+            0,
+            0,
+            0
+          ],
+          "buried_step": [
+            47,
+            47,
+            0
+          ],
+          "final_visible": [
+            0,
+            0,
+            0
+          ],
+          "area_pct_of_base": 102.1187,
+          "near_pct_of_base": 102.4133,
+          "pulses_per_1000_area": [
+            123.12013,
+            111.77286
+          ],
+          "pulses_lower": 16,
+          "pulses_higher": 0
+        },
+        "a94c3104": {
+          "sweeps": 16,
+          "near": [
+            2974,
+            2998,
+            24
+          ],
+          "area": [
+            50441,
+            50493,
+            52
+          ],
+          "peak_area": [
+            212,
+            214,
+            2
+          ],
+          "peak_area_step": [
+            18,
+            18,
+            0
+          ],
+          "peak_changed": [
+            96,
+            92,
+            -4
+          ],
+          "pulses": [
+            7274,
+            6463,
+            -811
+          ],
+          "peak_pulses": [
+            34,
+            34,
+            0
+          ],
+          "exclusive": [
+            0,
+            0,
+            0
+          ],
+          "vital": [
+            0,
+            0,
+            0
+          ],
+          "buried_step": [
+            48,
+            48,
+            0
+          ],
+          "final_visible": [
+            0,
+            0,
+            0
+          ],
+          "area_pct_of_base": 100.1031,
+          "near_pct_of_base": 100.807,
+          "pulses_per_1000_area": [
+            144.20808,
+            127.99794
+          ],
+          "pulses_lower": 16,
+          "pulses_higher": 0
+        },
+        "7b436921": {
+          "sweeps": 16,
+          "near": [
+            3566,
+            3590,
+            24
+          ],
+          "area": [
+            60701,
+            61921,
+            1220
+          ],
+          "peak_area": [
+            268,
+            269,
+            1
+          ],
+          "peak_area_step": [
+            18,
+            17,
+            -1
+          ],
+          "peak_changed": [
+            103,
+            104,
+            1
+          ],
+          "pulses": [
+            6864,
+            6479,
+            -385
+          ],
+          "peak_pulses": [
+            32,
+            30,
+            -2
+          ],
+          "exclusive": [
+            0,
+            0,
+            0
+          ],
+          "vital": [
+            0,
+            0,
+            0
+          ],
+          "buried_step": [
+            48,
+            48,
+            0
+          ],
+          "final_visible": [
+            0,
+            0,
+            0
+          ],
+          "area_pct_of_base": 102.0099,
+          "near_pct_of_base": 100.673,
+          "pulses_per_1000_area": [
+            113.07886,
+            104.63332
+          ],
+          "pulses_lower": 16,
+          "pulses_higher": 0
+        },
+        "160bd109": {
+          "sweeps": 16,
+          "near": [
+            2638,
+            2708,
+            70
+          ],
+          "area": [
+            45571,
+            46013,
+            442
+          ],
+          "peak_area": [
+            183,
+            187,
+            4
+          ],
+          "peak_area_step": [
+            15,
+            15,
+            0
+          ],
+          "peak_changed": [
+            76,
+            72,
+            -4
+          ],
+          "pulses": [
+            6081,
+            5615,
+            -466
+          ],
+          "peak_pulses": [
+            28,
+            27,
+            -1
+          ],
+          "exclusive": [
+            0,
+            0,
+            0
+          ],
+          "vital": [
+            0,
+            0,
+            0
+          ],
+          "buried_step": [
+            47,
+            47,
+            0
+          ],
+          "final_visible": [
+            0,
+            0,
+            0
+          ],
+          "area_pct_of_base": 100.9699,
+          "near_pct_of_base": 102.6535,
+          "pulses_per_1000_area": [
+            133.44013,
+            122.03073
+          ],
+          "pulses_lower": 16,
+          "pulses_higher": 0
+        },
+        "70255d17": {
+          "sweeps": 16,
+          "near": [
+            2218,
+            2286,
+            68
+          ],
+          "area": [
+            37086,
+            38094,
+            1008
+          ],
+          "peak_area": [
+            164,
+            168,
+            4
+          ],
+          "peak_area_step": [
+            14,
+            18,
+            4
+          ],
+          "peak_changed": [
+            64,
+            62,
+            -2
+          ],
+          "pulses": [
+            4568,
+            4144,
+            -424
+          ],
+          "peak_pulses": [
+            21,
+            21,
+            0
+          ],
+          "exclusive": [
+            0,
+            0,
+            0
+          ],
+          "vital": [
+            0,
+            0,
+            0
+          ],
+          "buried_step": [
+            46,
+            46,
+            0
+          ],
+          "final_visible": [
+            0,
+            0,
+            0
+          ],
+          "area_pct_of_base": 102.718,
+          "near_pct_of_base": 103.0658,
+          "pulses_per_1000_area": [
+            123.17317,
+            108.78354
+          ],
+          "pulses_lower": 16,
+          "pulses_higher": 0
+        },
+        "4eb3511c": {
+          "sweeps": 16,
+          "near": [
+            3894,
+            3932,
+            38
+          ],
+          "area": [
+            66354,
+            66625,
+            271
+          ],
+          "peak_area": [
+            289,
+            296,
+            7
+          ],
+          "peak_area_step": [
+            19,
+            23,
+            4
+          ],
+          "peak_changed": [
+            116,
+            114,
+            -2
+          ],
+          "pulses": [
+            8190,
+            7489,
+            -701
+          ],
+          "peak_pulses": [
+            42,
+            39,
+            -3
+          ],
+          "exclusive": [
+            0,
+            0,
+            0
+          ],
+          "vital": [
+            0,
+            0,
+            0
+          ],
+          "buried_step": [
+            49,
+            49,
+            0
+          ],
+          "final_visible": [
+            0,
+            0,
+            0
+          ],
+          "area_pct_of_base": 100.4084,
+          "near_pct_of_base": 100.9759,
+          "pulses_per_1000_area": [
+            123.42888,
+            112.40525
+          ],
+          "pulses_lower": 16,
+          "pulses_higher": 0
+        },
+        "2e08c91c": {
+          "sweeps": 16,
+          "near": [
+            3564,
+            3654,
+            90
+          ],
+          "area": [
+            60468,
+            61788,
+            1320
+          ],
+          "peak_area": [
+            255,
+            262,
+            7
+          ],
+          "peak_area_step": [
+            16,
+            20,
+            4
+          ],
+          "peak_changed": [
+            98,
+            96,
+            -2
+          ],
+          "pulses": [
+            5968,
+            5680,
+            -288
+          ],
+          "peak_pulses": [
+            31,
+            32,
+            1
+          ],
+          "exclusive": [
+            0,
+            0,
+            0
+          ],
+          "vital": [
+            0,
+            0,
+            0
+          ],
+          "buried_step": [
+            48,
+            49,
+            1
+          ],
+          "final_visible": [
+            0,
+            0,
+            0
+          ],
+          "area_pct_of_base": 102.183,
+          "near_pct_of_base": 102.5253,
+          "pulses_per_1000_area": [
+            98.69683,
+            91.92724
+          ],
+          "pulses_lower": 15,
+          "pulses_higher": 1
+        },
+        "b1494d1c": {
+          "sweeps": 16,
+          "near": [
+            2084,
+            2104,
+            20
+          ],
+          "area": [
+            35105,
+            35229,
+            124
+          ],
+          "peak_area": [
+            151,
+            151,
+            0
+          ],
+          "peak_area_step": [
+            14,
+            17,
+            3
+          ],
+          "peak_changed": [
+            64,
+            61,
+            -3
+          ],
+          "pulses": [
+            4439,
+            4027,
+            -412
+          ],
+          "peak_pulses": [
+            25,
+            24,
+            -1
+          ],
+          "exclusive": [
+            0,
+            0,
+            0
+          ],
+          "vital": [
+            0,
+            0,
+            0
+          ],
+          "buried_step": [
+            46,
+            46,
+            0
+          ],
+          "final_visible": [
+            0,
+            0,
+            0
+          ],
+          "area_pct_of_base": 100.3532,
+          "near_pct_of_base": 100.9597,
+          "pulses_per_1000_area": [
+            126.44922,
+            114.30923
+          ],
+          "pulses_lower": 15,
+          "pulses_higher": 0
+        }
+      },
+      "groups": [
+        {
+          "view": "original",
+          "shape": "fork",
+          "detail_pct": 100,
+          "sweeps": 24,
+          "near": [
+            4679,
+            4791,
+            112
+          ],
+          "area": [
+            90716,
+            92845,
+            2129
+          ],
+          "peak_area": [
+            268,
+            269,
+            1
+          ],
+          "peak_area_step": [
+            16,
+            18,
+            2
+          ],
+          "peak_changed": [
+            72,
+            74,
+            2
+          ],
+          "pulses": [
+            9063,
+            8214,
+            -849
+          ],
+          "peak_pulses": [
+            22,
+            20,
+            -2
+          ],
+          "exclusive": [
+            0,
+            0,
+            0
+          ],
+          "vital": [
+            0,
+            0,
+            0
+          ],
+          "buried_step": [
+            48,
+            49,
+            1
+          ],
+          "final_visible": [
+            0,
+            0,
+            0
+          ],
+          "area_pct_of_base": 102.3469,
+          "near_pct_of_base": 102.3937,
+          "pulses_per_1000_area": [
+            99.9052,
+            88.47003
+          ],
+          "pulses_lower": 24,
+          "pulses_higher": 0
+        },
+        {
+          "view": "original",
+          "shape": "fork",
+          "detail_pct": 40,
+          "sweeps": 24,
+          "near": [
+            4679,
+            4791,
+            112
+          ],
+          "area": [
+            67621,
+            69165,
+            1544
+          ],
+          "peak_area": [
+            268,
+            269,
+            1
+          ],
+          "peak_area_step": [
+            18,
+            18,
+            0
+          ],
+          "peak_changed": [
+            103,
+            104,
+            1
+          ],
+          "pulses": [
+            9600,
+            9054,
+            -546
+          ],
+          "peak_pulses": [
+            35,
+            32,
+            -3
+          ],
+          "exclusive": [
+            0,
+            0,
+            0
+          ],
+          "vital": [
+            0,
+            0,
+            0
+          ],
+          "buried_step": [
+            32,
+            32,
+            0
+          ],
+          "final_visible": [
+            0,
+            0,
+            0
+          ],
+          "area_pct_of_base": 102.2833,
+          "near_pct_of_base": 102.3937,
+          "pulses_per_1000_area": [
+            141.96773,
+            130.90436
+          ],
+          "pulses_lower": 24,
+          "pulses_higher": 0
+        },
+        {
+          "view": "original",
+          "shape": "single",
+          "detail_pct": 100,
+          "sweeps": 24,
+          "near": [
+            4341,
+            4398,
+            57
+          ],
+          "area": [
+            84899,
+            85325,
+            426
+          ],
+          "peak_area": [
+            289,
+            296,
+            7
+          ],
+          "peak_area_step": [
+            17,
+            17,
+            0
+          ],
+          "peak_changed": [
+            86,
+            82,
+            -4
+          ],
+          "pulses": [
+            9549,
+            8405,
+            -1144
+          ],
+          "peak_pulses": [
+            27,
+            26,
+            -1
+          ],
+          "exclusive": [
+            0,
+            0,
+            0
+          ],
+          "vital": [
+            0,
+            0,
+            0
+          ],
+          "buried_step": [
+            49,
+            49,
+            0
+          ],
+          "final_visible": [
+            0,
+            0,
+            0
+          ],
+          "area_pct_of_base": 100.5018,
+          "near_pct_of_base": 101.3131,
+          "pulses_per_1000_area": [
+            112.47482,
+            98.50571
+          ],
+          "pulses_lower": 24,
+          "pulses_higher": 0
+        },
+        {
+          "view": "original",
+          "shape": "single",
+          "detail_pct": 40,
+          "sweeps": 24,
+          "near": [
+            4341,
+            4398,
+            57
+          ],
+          "area": [
+            62880,
+            63255,
+            375
+          ],
+          "peak_area": [
+            289,
+            296,
+            7
+          ],
+          "peak_area_step": [
+            19,
+            23,
+            4
+          ],
+          "peak_changed": [
+            115,
+            112,
+            -3
+          ],
+          "pulses": [
+            9723,
+            8920,
+            -803
+          ],
+          "peak_pulses": [
+            34,
+            34,
+            0
+          ],
+          "exclusive": [
+            0,
+            0,
+            0
+          ],
+          "vital": [
+            0,
+            0,
+            0
+          ],
+          "buried_step": [
+            32,
+            32,
+            0
+          ],
+          "final_visible": [
+            0,
+            0,
+            0
+          ],
+          "area_pct_of_base": 100.5964,
+          "near_pct_of_base": 101.3131,
+          "pulses_per_1000_area": [
+            154.62786,
+            141.01652
+          ],
+          "pulses_lower": 23,
+          "pulses_higher": 0
+        },
+        {
+          "view": "rotated",
+          "shape": "fork",
+          "detail_pct": 100,
+          "sweeps": 24,
+          "near": [
+            4553,
+            4644,
+            91
+          ],
+          "area": [
+            88687,
+            90425,
+            1738
+          ],
+          "peak_area": [
+            255,
+            262,
+            7
+          ],
+          "peak_area_step": [
+            15,
+            17,
+            2
+          ],
+          "peak_changed": [
+            74,
+            72,
+            -2
+          ],
+          "pulses": [
+            9209,
+            8371,
+            -838
+          ],
+          "peak_pulses": [
+            26,
+            25,
+            -1
+          ],
+          "exclusive": [
+            0,
+            0,
+            0
+          ],
+          "vital": [
+            0,
+            0,
+            0
+          ],
+          "buried_step": [
+            48,
+            49,
+            1
+          ],
+          "final_visible": [
+            0,
+            0,
+            0
+          ],
+          "area_pct_of_base": 101.9597,
+          "near_pct_of_base": 101.9987,
+          "pulses_per_1000_area": [
+            103.83709,
+            92.57396
+          ],
+          "pulses_lower": 24,
+          "pulses_higher": 0
+        },
+        {
+          "view": "rotated",
+          "shape": "fork",
+          "detail_pct": 40,
+          "sweeps": 24,
+          "near": [
+            4553,
+            4644,
+            91
+          ],
+          "area": [
+            65761,
+            67056,
+            1295
+          ],
+          "peak_area": [
+            255,
+            262,
+            7
+          ],
+          "peak_area_step": [
+            17,
+            20,
+            3
+          ],
+          "peak_changed": [
+            104,
+            105,
+            1
+          ],
+          "pulses": [
+            9555,
+            9019,
+            -536
+          ],
+          "peak_pulses": [
+            34,
+            32,
+            -2
+          ],
+          "exclusive": [
+            0,
+            0,
+            0
+          ],
+          "vital": [
+            0,
+            0,
+            0
+          ],
+          "buried_step": [
+            32,
+            32,
+            0
+          ],
+          "final_visible": [
+            0,
+            0,
+            0
+          ],
+          "area_pct_of_base": 101.9693,
+          "near_pct_of_base": 101.9987,
+          "pulses_per_1000_area": [
+            145.29889,
+            134.49952
+          ],
+          "pulses_lower": 23,
+          "pulses_higher": 1
+        },
+        {
+          "view": "rotated",
+          "shape": "single",
+          "detail_pct": 100,
+          "sweeps": 24,
+          "near": [
+            4306,
+            4337,
+            31
+          ],
+          "area": [
+            84201,
+            84526,
+            325
+          ],
+          "peak_area": [
+            266,
+            265,
+            -1
+          ],
+          "peak_area_step": [
+            17,
+            21,
+            4
+          ],
+          "peak_changed": [
+            84,
+            83,
+            -1
+          ],
+          "pulses": [
+            9362,
+            8275,
+            -1087
+          ],
+          "peak_pulses": [
+            25,
+            23,
+            -2
+          ],
+          "exclusive": [
+            0,
+            0,
+            0
+          ],
+          "vital": [
+            0,
+            0,
+            0
+          ],
+          "buried_step": [
+            49,
+            49,
+            0
+          ],
+          "final_visible": [
+            0,
+            0,
+            0
+          ],
+          "area_pct_of_base": 100.386,
+          "near_pct_of_base": 100.7199,
+          "pulses_per_1000_area": [
+            111.18633,
+            97.89887
+          ],
+          "pulses_lower": 24,
+          "pulses_higher": 0
+        },
+        {
+          "view": "rotated",
+          "shape": "single",
+          "detail_pct": 40,
+          "sweeps": 24,
+          "near": [
+            4306,
+            4337,
+            31
+          ],
+          "area": [
+            62426,
+            62603,
+            177
+          ],
+          "peak_area": [
+            266,
+            265,
+            -1
+          ],
+          "peak_area_step": [
+            18,
+            19,
+            1
+          ],
+          "peak_changed": [
+            116,
+            114,
+            -2
+          ],
+          "pulses": [
+            9454,
+            8653,
+            -801
+          ],
+          "peak_pulses": [
+            42,
+            39,
+            -3
+          ],
+          "exclusive": [
+            0,
+            0,
+            0
+          ],
+          "vital": [
+            0,
+            0,
+            0
+          ],
+          "buried_step": [
+            32,
+            32,
+            0
+          ],
+          "final_visible": [
+            0,
+            0,
+            0
+          ],
+          "area_pct_of_base": 100.2835,
+          "near_pct_of_base": 100.7199,
+          "pulses_per_1000_area": [
+            151.44331,
+            138.22021
+          ],
+          "pulses_lower": 24,
+          "pulses_higher": 0
+        }
+      ]
+    },
+    "components": {
+      "root": "096eb110",
+      "axis": 4,
+      "fork": true,
+      "masks": {
+        "all": {
+          "sweeps": 2,
+          "near": [
+            484,
+            486,
+            2
+          ],
+          "area": [
+            8216,
+            8273,
+            57
+          ],
+          "peak_area": [
+            242,
+            243,
+            1
+          ],
+          "peak_area_step": [
+            15,
+            17,
+            2
+          ],
+          "peak_changed": [
+            98,
+            93,
+            -5
+          ],
+          "pulses": [
+            1004,
+            868,
+            -136
+          ],
+          "peak_pulses": [
+            27,
+            24,
+            -3
+          ],
+          "exclusive": [
+            0,
+            0,
+            0
+          ],
+          "vital": [
+            0,
+            0,
+            0
+          ],
+          "buried_step": [
+            48,
+            48,
+            0
+          ],
+          "final_visible": [
+            0,
+            0,
+            0
+          ],
+          "area_pct_of_base": 100.6938,
+          "near_pct_of_base": 100.4132,
+          "pulses_per_1000_area": [
+            122.20058,
+            104.91962
+          ],
+          "pulses_lower": 2,
+          "pulses_higher": 0,
+          "by_detail": {
+            "100": {
+              "sweeps": 1,
+              "near": [
+                242,
+                243,
+                1
+              ],
+              "area": [
+                4685,
+                4717,
+                32
+              ],
+              "peak_area": [
+                242,
+                243,
+                1
+              ],
+              "peak_area_step": [
+                13,
+                12,
+                -1
+              ],
+              "peak_changed": [
+                68,
+                63,
+                -5
+              ],
+              "pulses": [
+                498,
+                411,
+                -87
+              ],
+              "peak_pulses": [
+                21,
+                15,
+                -6
+              ],
+              "exclusive": [
+                0,
+                0,
+                0
+              ],
+              "vital": [
+                0,
+                0,
+                0
+              ],
+              "buried_step": [
+                48,
+                48,
+                0
+              ],
+              "final_visible": [
+                0,
+                0,
+                0
+              ],
+              "area_pct_of_base": 100.683,
+              "near_pct_of_base": 100.4132,
+              "pulses_per_1000_area": [
+                106.29669,
+                87.13165
+              ],
+              "pulses_lower": 1,
+              "pulses_higher": 0
+            },
+            "40": {
+              "sweeps": 1,
+              "near": [
+                242,
+                243,
+                1
+              ],
+              "area": [
+                3531,
+                3556,
+                25
+              ],
+              "peak_area": [
+                242,
+                243,
+                1
+              ],
+              "peak_area_step": [
+                15,
+                17,
+                2
+              ],
+              "peak_changed": [
+                98,
+                93,
+                -5
+              ],
+              "pulses": [
+                506,
+                457,
+                -49
+              ],
+              "peak_pulses": [
+                27,
+                24,
+                -3
+              ],
+              "exclusive": [
+                0,
+                0,
+                0
+              ],
+              "vital": [
+                0,
+                0,
+                0
+              ],
+              "buried_step": [
+                31,
+                31,
+                0
+              ],
+              "final_visible": [
+                0,
+                0,
+                0
+              ],
+              "area_pct_of_base": 100.708,
+              "near_pct_of_base": 100.4132,
+              "pulses_per_1000_area": [
+                143.30218,
+                128.51519
+              ],
+              "pulses_lower": 1,
+              "pulses_higher": 0
+            }
+          }
+        },
+        "stem": {
+          "sweeps": 2,
+          "near": [
+            226,
+            228,
+            2
+          ],
+          "area": [
+            3753,
+            3884,
+            131
+          ],
+          "peak_area": [
+            113,
+            114,
+            1
+          ],
+          "peak_area_step": [
+            9,
+            7,
+            -2
+          ],
+          "peak_changed": [
+            37,
+            38,
+            1
+          ],
+          "pulses": [
+            275,
+            286,
+            11
+          ],
+          "peak_pulses": [
+            10,
+            11,
+            1
+          ],
+          "exclusive": [
+            3387,
+            3496,
+            109
+          ],
+          "vital": [
+            280,
+            278,
+            -2
+          ],
+          "buried_step": [
+            48,
+            48,
+            0
+          ],
+          "final_visible": [
+            0,
+            0,
+            0
+          ],
+          "area_pct_of_base": 103.4905,
+          "near_pct_of_base": 100.885,
+          "pulses_per_1000_area": [
+            73.27471,
+            73.63543
+          ],
+          "pulses_lower": 0,
+          "pulses_higher": 2,
+          "by_detail": {
+            "100": {
+              "sweeps": 1,
+              "near": [
+                113,
+                114,
+                1
+              ],
+              "area": [
+                2143,
+                2219,
+                76
+              ],
+              "peak_area": [
+                113,
+                114,
+                1
+              ],
+              "peak_area_step": [
+                9,
+                6,
+                -3
+              ],
+              "peak_changed": [
+                21,
+                22,
+                1
+              ],
+              "pulses": [
+                118,
+                123,
+                5
+              ],
+              "peak_pulses": [
+                7,
+                8,
+                1
+              ],
+              "exclusive": [
+                1929,
+                1994,
+                65
+              ],
+              "vital": [
+                126,
+                120,
+                -6
+              ],
+              "buried_step": [
+                48,
+                48,
+                0
+              ],
+              "final_visible": [
+                0,
+                0,
+                0
+              ],
+              "area_pct_of_base": 103.5464,
+              "near_pct_of_base": 100.885,
+              "pulses_per_1000_area": [
+                55.063,
+                55.43037
+              ],
+              "pulses_lower": 0,
+              "pulses_higher": 1
+            },
+            "40": {
+              "sweeps": 1,
+              "near": [
+                113,
+                114,
+                1
+              ],
+              "area": [
+                1610,
+                1665,
+                55
+              ],
+              "peak_area": [
+                113,
+                114,
+                1
+              ],
+              "peak_area_step": [
+                7,
+                7,
+                0
+              ],
+              "peak_changed": [
+                37,
+                38,
+                1
+              ],
+              "pulses": [
+                157,
+                163,
+                6
+              ],
+              "peak_pulses": [
+                10,
+                11,
+                1
+              ],
+              "exclusive": [
+                1458,
+                1502,
+                44
+              ],
+              "vital": [
+                154,
+                158,
+                4
+              ],
+              "buried_step": [
+                31,
+                31,
+                0
+              ],
+              "final_visible": [
+                0,
+                0,
+                0
+              ],
+              "area_pct_of_base": 103.4161,
+              "near_pct_of_base": 100.885,
+              "pulses_per_1000_area": [
+                97.51553,
+                97.8979
+              ],
+              "pulses_lower": 0,
+              "pulses_higher": 1
+            }
+          }
+        },
+        "leaf": {
+          "sweeps": 2,
+          "near": [
+            230,
+            230,
+            0
+          ],
+          "area": [
+            3832,
+            3832,
+            0
+          ],
+          "peak_area": [
+            115,
+            115,
+            0
+          ],
+          "peak_area_step": [
+            9,
+            9,
+            0
+          ],
+          "peak_changed": [
+            44,
+            44,
+            0
+          ],
+          "pulses": [
+            153,
+            153,
+            0
+          ],
+          "peak_pulses": [
+            7,
+            7,
+            0
+          ],
+          "exclusive": [
+            3472,
+            3458,
+            -14
+          ],
+          "vital": [
+            152,
+            148,
+            -4
+          ],
+          "buried_step": [
+            44,
+            44,
+            0
+          ],
+          "final_visible": [
+            0,
+            0,
+            0
+          ],
+          "area_pct_of_base": 100.0,
+          "near_pct_of_base": 100.0,
+          "pulses_per_1000_area": [
+            39.92693,
+            39.92693
+          ],
+          "pulses_lower": 0,
+          "pulses_higher": 0,
+          "by_detail": {
+            "100": {
+              "sweeps": 1,
+              "near": [
+                115,
+                115,
+                0
+              ],
+              "area": [
+                2192,
+                2192,
+                0
+              ],
+              "peak_area": [
+                115,
+                115,
+                0
+              ],
+              "peak_area_step": [
+                9,
+                9,
+                0
+              ],
+              "peak_changed": [
+                27,
+                27,
+                0
+              ],
+              "pulses": [
+                63,
+                63,
+                0
+              ],
+              "peak_pulses": [
+                3,
+                3,
+                0
+              ],
+              "exclusive": [
+                1981,
+                1974,
+                -7
+              ],
+              "vital": [
+                66,
+                65,
+                -1
+              ],
+              "buried_step": [
+                44,
+                44,
+                0
+              ],
+              "final_visible": [
+                0,
+                0,
+                0
+              ],
+              "area_pct_of_base": 100.0,
+              "near_pct_of_base": 100.0,
+              "pulses_per_1000_area": [
+                28.74088,
+                28.74088
+              ],
+              "pulses_lower": 0,
+              "pulses_higher": 0
+            },
+            "40": {
+              "sweeps": 1,
+              "near": [
+                115,
+                115,
+                0
+              ],
+              "area": [
+                1640,
+                1640,
+                0
+              ],
+              "peak_area": [
+                115,
+                115,
+                0
+              ],
+              "peak_area_step": [
+                8,
+                8,
+                0
+              ],
+              "peak_changed": [
+                44,
+                44,
+                0
+              ],
+              "pulses": [
+                90,
+                90,
+                0
+              ],
+              "peak_pulses": [
+                7,
+                7,
+                0
+              ],
+              "exclusive": [
+                1491,
+                1484,
+                -7
+              ],
+              "vital": [
+                86,
+                83,
+                -3
+              ],
+              "buried_step": [
+                29,
+                29,
+                0
+              ],
+              "final_visible": [
+                0,
+                0,
+                0
+              ],
+              "area_pct_of_base": 100.0,
+              "near_pct_of_base": 100.0,
+              "pulses_per_1000_area": [
+                54.87805,
+                54.87805
+              ],
+              "pulses_lower": 0,
+              "pulses_higher": 0
+            }
+          }
+        },
+        "bloom": {
+          "sweeps": 2,
+          "near": [
+            56,
+            56,
+            0
+          ],
+          "area": [
+            997,
+            945,
+            -52
+          ],
+          "peak_area": [
+            28,
+            28,
+            0
+          ],
+          "peak_area_step": [
+            6,
+            8,
+            2
+          ],
+          "peak_changed": [
+            40,
+            33,
+            -7
+          ],
+          "pulses": [
+            668,
+            532,
+            -136
+          ],
+          "peak_pulses": [
+            18,
+            15,
+            -3
+          ],
+          "exclusive": [
+            991,
+            931,
+            -60
+          ],
+          "vital": [
+            619,
+            482,
+            -137
+          ],
+          "buried_step": [
+            46,
+            46,
+            0
+          ],
+          "final_visible": [
+            0,
+            0,
+            0
+          ],
+          "area_pct_of_base": 94.7844,
+          "near_pct_of_base": 100.0,
+          "pulses_per_1000_area": [
+            670.01003,
+            562.96296
+          ],
+          "pulses_lower": 2,
+          "pulses_higher": 0,
+          "by_detail": {
+            "100": {
+              "sweeps": 1,
+              "near": [
+                28,
+                28,
+                0
+              ],
+              "area": [
+                564,
+                531,
+                -33
+              ],
+              "peak_area": [
+                28,
+                28,
+                0
+              ],
+              "peak_area_step": [
+                6,
+                6,
+                0
+              ],
+              "peak_changed": [
+                37,
+                32,
+                -5
+              ],
+              "pulses": [
+                349,
+                270,
+                -79
+              ],
+              "peak_pulses": [
+                16,
+                13,
+                -3
+              ],
+              "exclusive": [
+                561,
+                524,
+                -37
+              ],
+              "vital": [
+                332,
+                245,
+                -87
+              ],
+              "buried_step": [
+                46,
+                46,
+                0
+              ],
+              "final_visible": [
+                0,
+                0,
+                0
+              ],
+              "area_pct_of_base": 94.1489,
+              "near_pct_of_base": 100.0,
+              "pulses_per_1000_area": [
+                618.79433,
+                508.47458
+              ],
+              "pulses_lower": 1,
+              "pulses_higher": 0
+            },
+            "40": {
+              "sweeps": 1,
+              "near": [
+                28,
+                28,
+                0
+              ],
+              "area": [
+                433,
+                414,
+                -19
+              ],
+              "peak_area": [
+                28,
+                28,
+                0
+              ],
+              "peak_area_step": [
+                5,
+                8,
+                3
+              ],
+              "peak_changed": [
+                40,
+                33,
+                -7
+              ],
+              "pulses": [
+                319,
+                262,
+                -57
+              ],
+              "peak_pulses": [
+                18,
+                15,
+                -3
+              ],
+              "exclusive": [
+                430,
+                407,
+                -23
+              ],
+              "vital": [
+                287,
+                237,
+                -50
+              ],
+              "buried_step": [
+                29,
+                29,
+                0
+              ],
+              "final_visible": [
+                0,
+                0,
+                0
+              ],
+              "area_pct_of_base": 95.612,
+              "near_pct_of_base": 100.0,
+              "pulses_per_1000_area": [
+                736.72055,
+                632.85024
+              ],
+              "pulses_lower": 1,
+              "pulses_higher": 0
+            }
+          }
+        },
+        "no_stem": {
+          "sweeps": 2,
+          "near": [
+            286,
+            286,
+            0
+          ],
+          "area": [
+            4829,
+            4777,
+            -52
+          ],
+          "peak_area": [
+            143,
+            143,
+            0
+          ],
+          "peak_area_step": [
+            11,
+            13,
+            2
+          ],
+          "peak_changed": [
+            77,
+            72,
+            -5
+          ],
+          "pulses": [
+            821,
+            685,
+            -136
+          ],
+          "peak_pulses": [
+            20,
+            18,
+            -2
+          ],
+          "exclusive": [
+            0,
+            0,
+            0
+          ],
+          "vital": [
+            0,
+            0,
+            0
+          ],
+          "buried_step": [
+            46,
+            46,
+            0
+          ],
+          "final_visible": [
+            0,
+            0,
+            0
+          ],
+          "area_pct_of_base": 98.9232,
+          "near_pct_of_base": 100.0,
+          "pulses_per_1000_area": [
+            170.0145,
+            143.39544
+          ],
+          "pulses_lower": 2,
+          "pulses_higher": 0,
+          "by_detail": {
+            "100": {
+              "sweeps": 1,
+              "near": [
+                143,
+                143,
+                0
+              ],
+              "area": [
+                2756,
+                2723,
+                -33
+              ],
+              "peak_area": [
+                143,
+                143,
+                0
+              ],
+              "peak_area_step": [
+                11,
+                9,
+                -2
+              ],
+              "peak_changed": [
+                59,
+                56,
+                -3
+              ],
+              "pulses": [
+                412,
+                333,
+                -79
+              ],
+              "peak_pulses": [
+                17,
+                15,
+                -2
+              ],
+              "exclusive": [
+                0,
+                0,
+                0
+              ],
+              "vital": [
+                0,
+                0,
+                0
+              ],
+              "buried_step": [
+                46,
+                46,
+                0
+              ],
+              "final_visible": [
+                0,
+                0,
+                0
+              ],
+              "area_pct_of_base": 98.8026,
+              "near_pct_of_base": 100.0,
+              "pulses_per_1000_area": [
+                149.49202,
+                122.29159
+              ],
+              "pulses_lower": 1,
+              "pulses_higher": 0
+            },
+            "40": {
+              "sweeps": 1,
+              "near": [
+                143,
+                143,
+                0
+              ],
+              "area": [
+                2073,
+                2054,
+                -19
+              ],
+              "peak_area": [
+                143,
+                143,
+                0
+              ],
+              "peak_area_step": [
+                9,
+                13,
+                4
+              ],
+              "peak_changed": [
+                77,
+                72,
+                -5
+              ],
+              "pulses": [
+                409,
+                352,
+                -57
+              ],
+              "peak_pulses": [
+                20,
+                18,
+                -2
+              ],
+              "exclusive": [
+                0,
+                0,
+                0
+              ],
+              "vital": [
+                0,
+                0,
+                0
+              ],
+              "buried_step": [
+                29,
+                29,
+                0
+              ],
+              "final_visible": [
+                0,
+                0,
+                0
+              ],
+              "area_pct_of_base": 99.0835,
+              "near_pct_of_base": 100.0,
+              "pulses_per_1000_area": [
+                197.2986,
+                171.37293
+              ],
+              "pulses_lower": 1,
+              "pulses_higher": 0
+            }
+          }
+        },
+        "no_leaf": {
+          "sweeps": 2,
+          "near": [
+            282,
+            284,
+            2
+          ],
+          "area": [
+            4744,
+            4815,
+            71
+          ],
+          "peak_area": [
+            141,
+            142,
+            1
+          ],
+          "peak_area_step": [
+            10,
+            12,
+            2
+          ],
+          "peak_changed": [
+            66,
+            61,
+            -5
+          ],
+          "pulses": [
+            852,
+            720,
+            -132
+          ],
+          "peak_pulses": [
+            24,
+            21,
+            -3
+          ],
+          "exclusive": [
+            0,
+            0,
+            0
+          ],
+          "vital": [
+            0,
+            0,
+            0
+          ],
+          "buried_step": [
+            48,
+            48,
+            0
+          ],
+          "final_visible": [
+            0,
+            0,
+            0
+          ],
+          "area_pct_of_base": 101.4966,
+          "near_pct_of_base": 100.7092,
+          "pulses_per_1000_area": [
+            179.59528,
+            149.53271
+          ],
+          "pulses_lower": 2,
+          "pulses_higher": 0,
+          "by_detail": {
+            "100": {
+              "sweeps": 1,
+              "near": [
+                141,
+                142,
+                1
+              ],
+              "area": [
+                2704,
+                2743,
+                39
+              ],
+              "peak_area": [
+                141,
+                142,
+                1
+              ],
+              "peak_area_step": [
+                10,
+                8,
+                -2
+              ],
+              "peak_changed": [
+                48,
+                42,
+                -6
+              ],
+              "pulses": [
+                432,
+                346,
+                -86
+              ],
+              "peak_pulses": [
+                18,
+                14,
+                -4
+              ],
+              "exclusive": [
+                0,
+                0,
+                0
+              ],
+              "vital": [
+                0,
+                0,
+                0
+              ],
+              "buried_step": [
+                48,
+                48,
+                0
+              ],
+              "final_visible": [
+                0,
+                0,
+                0
+              ],
+              "area_pct_of_base": 101.4423,
+              "near_pct_of_base": 100.7092,
+              "pulses_per_1000_area": [
+                159.76331,
+                126.13926
+              ],
+              "pulses_lower": 1,
+              "pulses_higher": 0
+            },
+            "40": {
+              "sweeps": 1,
+              "near": [
+                141,
+                142,
+                1
+              ],
+              "area": [
+                2040,
+                2072,
+                32
+              ],
+              "peak_area": [
+                141,
+                142,
+                1
+              ],
+              "peak_area_step": [
+                9,
+                12,
+                3
+              ],
+              "peak_changed": [
+                66,
+                61,
+                -5
+              ],
+              "pulses": [
+                420,
+                374,
+                -46
+              ],
+              "peak_pulses": [
+                24,
+                21,
+                -3
+              ],
+              "exclusive": [
+                0,
+                0,
+                0
+              ],
+              "vital": [
+                0,
+                0,
+                0
+              ],
+              "buried_step": [
+                31,
+                31,
+                0
+              ],
+              "final_visible": [
+                0,
+                0,
+                0
+              ],
+              "area_pct_of_base": 101.5686,
+              "near_pct_of_base": 100.7092,
+              "pulses_per_1000_area": [
+                205.88235,
+                180.50193
+              ],
+              "pulses_lower": 1,
+              "pulses_higher": 0
+            }
+          }
+        },
+        "no_bloom": {
+          "sweeps": 2,
+          "near": [
+            428,
+            430,
+            2
+          ],
+          "area": [
+            7225,
+            7342,
+            117
+          ],
+          "peak_area": [
+            214,
+            215,
+            1
+          ],
+          "peak_area_step": [
+            12,
+            13,
+            1
+          ],
+          "peak_changed": [
+            69,
+            70,
+            1
+          ],
+          "pulses": [
+            427,
+            434,
+            7
+          ],
+          "peak_pulses": [
+            14,
+            14,
+            0
+          ],
+          "exclusive": [
+            0,
+            0,
+            0
+          ],
+          "vital": [
+            0,
+            0,
+            0
+          ],
+          "buried_step": [
+            48,
+            48,
+            0
+          ],
+          "final_visible": [
+            0,
+            0,
+            0
+          ],
+          "area_pct_of_base": 101.6194,
+          "near_pct_of_base": 100.4673,
+          "pulses_per_1000_area": [
+            59.10035,
+            59.11196
+          ],
+          "pulses_lower": 0,
+          "pulses_higher": 2,
+          "by_detail": {
+            "100": {
+              "sweeps": 1,
+              "near": [
+                214,
+                215,
+                1
+              ],
+              "area": [
+                4124,
+                4193,
+                69
+              ],
+              "peak_area": [
+                214,
+                215,
+                1
+              ],
+              "peak_area_step": [
+                12,
+                10,
+                -2
+              ],
+              "peak_changed": [
+                43,
+                43,
+                0
+              ],
+              "pulses": [
+                184,
+                188,
+                4
+              ],
+              "peak_pulses": [
+                9,
+                10,
+                1
+              ],
+              "exclusive": [
+                0,
+                0,
+                0
+              ],
+              "vital": [
+                0,
+                0,
+                0
+              ],
+              "buried_step": [
+                48,
+                48,
+                0
+              ],
+              "final_visible": [
+                0,
+                0,
+                0
+              ],
+              "area_pct_of_base": 101.6731,
+              "near_pct_of_base": 100.4673,
+              "pulses_per_1000_area": [
+                44.61688,
+                44.83663
+              ],
+              "pulses_lower": 0,
+              "pulses_higher": 1
+            },
+            "40": {
+              "sweeps": 1,
+              "near": [
+                214,
+                215,
+                1
+              ],
+              "area": [
+                3101,
+                3149,
+                48
+              ],
+              "peak_area": [
+                214,
+                215,
+                1
+              ],
+              "peak_area_step": [
+                12,
+                13,
+                1
+              ],
+              "peak_changed": [
+                69,
+                70,
+                1
+              ],
+              "pulses": [
+                243,
+                246,
+                3
+              ],
+              "peak_pulses": [
+                14,
+                14,
+                0
+              ],
+              "exclusive": [
+                0,
+                0,
+                0
+              ],
+              "vital": [
+                0,
+                0,
+                0
+              ],
+              "buried_step": [
+                31,
+                31,
+                0
+              ],
+              "final_visible": [
+                0,
+                0,
+                0
+              ],
+              "area_pct_of_base": 101.5479,
+              "near_pct_of_base": 100.4673,
+              "pulses_per_1000_area": [
+                78.36182,
+                78.12004
+              ],
+              "pulses_lower": 0,
+              "pulses_higher": 1
+            }
+          }
+        }
+      }
+    }
+  },
+  "holdout": {
+    "schema": 1,
+    "baseline": "3495b8b",
+    "rows": 13260,
+    "reads": 12870,
+    "holdout": true,
+    "rotation_deg": 11.25,
+    "offsets_xy_eighth_pixel": [
+      [
+        1,
+        3
+      ],
+      [
+        -3,
+        1
+      ],
+      [
+        -1,
+        -3
+      ],
+      [
+        3,
+        -1
+      ],
+      [
+        3,
+        1
+      ],
+      [
+        -1,
+        3
+      ],
+      [
+        -3,
+        -1
+      ],
+      [
+        1,
+        -3
+      ]
+    ],
+    "columns": [
+      "base",
+      "next",
+      "next_minus_base"
+    ],
+    "common_sha256": {
+      "botany_gpu.c": "3814f04329176e1312c4de64fef73a44f08905a06d02580a19972568191913da",
+      "botany_lab.py": "8e6e6f9f5fffab9a462edb6a0978a7a8f25eb510e9d53ca9f92e06228f2ac58f",
+      "6ee815b7.vs": "d3f68aeab691fc15aec2cf0f4655c77bb337f8e85d56171bb98746481efa9522"
+    },
+    "geometry_sha256": [
+      "6ebb29034043123b591e16c0b387994113a130c2ff895a2ca71c4ad66305622d",
+      "025ad883fb4af692d0cfd9da9dbfd94db63c4a2de15960e55497ab062fc24649"
+    ],
+    "exe_sha256": [
+      "1195a99e8678d9baf3c1de5701ce50d99fe8fadb7e56871865076df4b0a0b788",
+      "9730f4852fa71e1d83ccb046cb3c4d773529c789e547a430149ee96472e4b14e"
+    ],
+    "csv_sha256": [
+      "f6cc581d29d58090413be0a26fde87abb53ef01c56eb5ee229dd3bdb7b4705b3",
+      "6d67f974510ed8c216921a4db6be20a5d369479ab89c1dac0fb75243a8c4ef69"
+    ],
+    "whole": {
+      "sweeps": 192,
+      "near": [
+        38294,
+        38760,
+        466
+      ],
+      "area": [
+        652801,
+        660510,
+        7709
+      ],
+      "peak_area": [
+        294,
+        298,
+        4
+      ],
+      "peak_area_step": [
+        20,
+        20,
+        0
+      ],
+      "peak_changed": [
+        123,
+        122,
+        -1
+      ],
+      "pulses": [
+        82611,
+        76038,
+        -6573
+      ],
+      "peak_pulses": [
+        41,
+        38,
+        -3
+      ],
+      "exclusive": [
+        0,
+        0,
+        0
+      ],
+      "vital": [
+        0,
+        0,
+        0
+      ],
+      "buried_step": [
+        49,
+        49,
+        0
+      ],
+      "final_visible": [
+        0,
+        0,
+        0
+      ],
+      "area_pct_of_base": 101.1809,
+      "near_pct_of_base": 101.2169,
+      "pulses_per_1000_area": [
+        126.54852,
+        115.12013
+      ],
+      "pulses_lower": 189,
+      "pulses_higher": 3,
+      "by_detail": {
+        "100": {
+          "sweeps": 96,
+          "near": [
+            19147,
+            19380,
+            233
+          ],
+          "area": [
+            374963,
+            379280,
+            4317
+          ],
+          "peak_area": [
+            294,
+            298,
+            4
+          ],
+          "peak_area_step": [
+            18,
+            18,
+            0
+          ],
+          "peak_changed": [
+            86,
+            82,
+            -4
+          ],
+          "pulses": [
+            40599,
+            36879,
+            -3720
+          ],
+          "peak_pulses": [
+            32,
+            32,
+            0
+          ],
+          "exclusive": [
+            0,
+            0,
+            0
+          ],
+          "vital": [
+            0,
+            0,
+            0
+          ],
+          "buried_step": [
+            49,
+            49,
+            0
+          ],
+          "final_visible": [
+            0,
+            0,
+            0
+          ],
+          "area_pct_of_base": 101.1513,
+          "near_pct_of_base": 101.2169,
+          "pulses_per_1000_area": [
+            108.27468,
+            97.23423
+          ],
+          "pulses_lower": 96,
+          "pulses_higher": 0
+        },
+        "40": {
+          "sweeps": 96,
+          "near": [
+            19147,
+            19380,
+            233
+          ],
+          "area": [
+            277838,
+            281230,
+            3392
+          ],
+          "peak_area": [
+            294,
+            298,
+            4
+          ],
+          "peak_area_step": [
+            20,
+            20,
+            0
+          ],
+          "peak_changed": [
+            123,
+            122,
+            -1
+          ],
+          "pulses": [
+            42012,
+            39159,
+            -2853
+          ],
+          "peak_pulses": [
+            41,
+            38,
+            -3
+          ],
+          "exclusive": [
+            0,
+            0,
+            0
+          ],
+          "vital": [
+            0,
+            0,
+            0
+          ],
+          "buried_step": [
+            32,
+            32,
+            0
+          ],
+          "final_visible": [
+            0,
+            0,
+            0
+          ],
+          "area_pct_of_base": 101.2209,
+          "near_pct_of_base": 101.2169,
+          "pulses_per_1000_area": [
+            151.21042,
+            139.2419
+          ],
+          "pulses_lower": 93,
+          "pulses_higher": 3
+        }
+      },
+      "by_view": {
+        "original": {
+          "sweeps": 96,
+          "near": [
+            18936,
+            19168,
+            232
+          ],
+          "area": [
+            323723,
+            327180,
+            3457
+          ],
+          "peak_area": [
+            291,
+            298,
+            7
+          ],
+          "peak_area_step": [
+            20,
+            20,
+            0
+          ],
+          "peak_changed": [
+            110,
+            108,
+            -2
+          ],
+          "pulses": [
+            41625,
+            38252,
+            -3373
+          ],
+          "peak_pulses": [
+            37,
+            37,
+            0
+          ],
+          "exclusive": [
+            0,
+            0,
+            0
+          ],
+          "vital": [
+            0,
+            0,
+            0
+          ],
+          "buried_step": [
+            49,
+            49,
+            0
+          ],
+          "final_visible": [
+            0,
+            0,
+            0
+          ],
+          "area_pct_of_base": 101.0679,
+          "near_pct_of_base": 101.2252,
+          "pulses_per_1000_area": [
+            128.58215,
+            116.91424
+          ],
+          "pulses_lower": 95,
+          "pulses_higher": 1
+        },
+        "rotated": {
+          "sweeps": 96,
+          "near": [
+            19358,
+            19592,
+            234
+          ],
+          "area": [
+            329078,
+            333330,
+            4252
+          ],
+          "peak_area": [
+            294,
+            296,
+            2
+          ],
+          "peak_area_step": [
+            18,
+            20,
+            2
+          ],
+          "peak_changed": [
+            123,
+            122,
+            -1
+          ],
+          "pulses": [
+            40986,
+            37786,
+            -3200
+          ],
+          "peak_pulses": [
+            41,
+            38,
+            -3
+          ],
+          "exclusive": [
+            0,
+            0,
+            0
+          ],
+          "vital": [
+            0,
+            0,
+            0
+          ],
+          "buried_step": [
+            49,
+            49,
+            0
+          ],
+          "final_visible": [
+            0,
+            0,
+            0
+          ],
+          "area_pct_of_base": 101.2921,
+          "near_pct_of_base": 101.2088,
+          "pulses_per_1000_area": [
+            124.54798,
+            113.35913
+          ],
+          "pulses_lower": 94,
+          "pulses_higher": 2
+        }
+      },
+      "by_shape": {
+        "fork": {
+          "sweeps": 96,
+          "near": [
+            19726,
+            20158,
+            432
+          ],
+          "area": [
+            336238,
+            343252,
+            7014
+          ],
+          "peak_area": [
+            291,
+            298,
+            7
+          ],
+          "peak_area_step": [
+            20,
+            20,
+            0
+          ],
+          "peak_changed": [
+            123,
+            122,
+            -1
+          ],
+          "pulses": [
+            39548,
+            37062,
+            -2486
+          ],
+          "peak_pulses": [
+            38,
+            36,
+            -2
+          ],
+          "exclusive": [
+            0,
+            0,
+            0
+          ],
+          "vital": [
+            0,
+            0,
+            0
+          ],
+          "buried_step": [
+            49,
+            49,
+            0
+          ],
+          "final_visible": [
+            0,
+            0,
+            0
+          ],
+          "area_pct_of_base": 102.086,
+          "near_pct_of_base": 102.19,
+          "pulses_per_1000_area": [
+            117.61907,
+            107.97315
+          ],
+          "pulses_lower": 94,
+          "pulses_higher": 2
+        },
+        "single": {
+          "sweeps": 96,
+          "near": [
+            18568,
+            18602,
+            34
+          ],
+          "area": [
+            316563,
+            317258,
+            695
+          ],
+          "peak_area": [
+            294,
+            296,
+            2
+          ],
+          "peak_area_step": [
+            18,
+            20,
+            2
+          ],
+          "peak_changed": [
+            110,
+            108,
+            -2
+          ],
+          "pulses": [
+            43063,
+            38976,
+            -4087
+          ],
+          "peak_pulses": [
+            41,
+            38,
+            -3
+          ],
+          "exclusive": [
+            0,
+            0,
+            0
+          ],
+          "vital": [
+            0,
+            0,
+            0
+          ],
+          "buried_step": [
+            49,
+            49,
+            0
+          ],
+          "final_visible": [
+            0,
+            0,
+            0
+          ],
+          "area_pct_of_base": 100.2195,
+          "near_pct_of_base": 100.1831,
+          "pulses_per_1000_area": [
+            136.03295,
+            122.85269
+          ],
+          "pulses_lower": 95,
+          "pulses_higher": 1
+        }
+      },
+      "by_axis": {
+        "1": {
+          "sweeps": 24,
+          "near": [
+            4702,
+            4774,
+            72
+          ],
+          "area": [
+            80644,
+            81434,
+            790
+          ],
+          "peak_area": [
+            291,
+            298,
+            7
+          ],
+          "peak_area_step": [
+            20,
+            20,
+            0
+          ],
+          "peak_changed": [
+            110,
+            108,
+            -2
+          ],
+          "pulses": [
+            10293,
+            9333,
+            -960
+          ],
+          "peak_pulses": [
+            37,
+            37,
+            0
+          ],
+          "exclusive": [
+            0,
+            0,
+            0
+          ],
+          "vital": [
+            0,
+            0,
+            0
+          ],
+          "buried_step": [
+            49,
+            49,
+            0
+          ],
+          "final_visible": [
+            0,
+            0,
+            0
+          ],
+          "area_pct_of_base": 100.9796,
+          "near_pct_of_base": 101.5313,
+          "pulses_per_1000_area": [
+            127.63504,
+            114.60815
+          ],
+          "pulses_lower": 24,
+          "pulses_higher": 0
+        },
+        "2": {
+          "sweeps": 24,
+          "near": [
+            4844,
+            4914,
+            70
+          ],
+          "area": [
+            83186,
+            84208,
+            1022
+          ],
+          "peak_area": [
+            267,
+            267,
+            0
+          ],
+          "peak_area_step": [
+            17,
+            20,
+            3
+          ],
+          "peak_changed": [
+            89,
+            88,
+            -1
+          ],
+          "pulses": [
+            9683,
+            9011,
+            -672
+          ],
+          "peak_pulses": [
+            33,
+            33,
+            0
+          ],
+          "exclusive": [
+            0,
+            0,
+            0
+          ],
+          "vital": [
+            0,
+            0,
+            0
+          ],
+          "buried_step": [
+            49,
+            49,
+            0
+          ],
+          "final_visible": [
+            0,
+            0,
+            0
+          ],
+          "area_pct_of_base": 101.2286,
+          "near_pct_of_base": 101.4451,
+          "pulses_per_1000_area": [
+            116.4018,
+            107.00884
+          ],
+          "pulses_lower": 23,
+          "pulses_higher": 1
+        },
+        "3": {
+          "sweeps": 24,
+          "near": [
+            4972,
+            5016,
+            44
+          ],
+          "area": [
+            84401,
+            85201,
+            800
+          ],
+          "peak_area": [
+            268,
+            266,
+            -2
+          ],
+          "peak_area_step": [
+            17,
+            18,
+            1
+          ],
+          "peak_changed": [
+            110,
+            108,
+            -2
+          ],
+          "pulses": [
+            10038,
+            9291,
+            -747
+          ],
+          "peak_pulses": [
+            35,
+            34,
+            -1
+          ],
+          "exclusive": [
+            0,
+            0,
+            0
+          ],
+          "vital": [
+            0,
+            0,
+            0
+          ],
+          "buried_step": [
+            49,
+            49,
+            0
+          ],
+          "final_visible": [
+            0,
+            0,
+            0
+          ],
+          "area_pct_of_base": 100.9479,
+          "near_pct_of_base": 100.885,
+          "pulses_per_1000_area": [
+            118.93224,
+            109.04802
+          ],
+          "pulses_lower": 24,
+          "pulses_higher": 0
+        },
+        "4": {
+          "sweeps": 24,
+          "near": [
+            4418,
+            4464,
+            46
+          ],
+          "area": [
+            75492,
+            76337,
+            845
+          ],
+          "peak_area": [
+            267,
+            270,
+            3
+          ],
+          "peak_area_step": [
+            17,
+            17,
+            0
+          ],
+          "peak_changed": [
+            107,
+            107,
+            0
+          ],
+          "pulses": [
+            11611,
+            10617,
+            -994
+          ],
+          "peak_pulses": [
+            36,
+            34,
+            -2
+          ],
+          "exclusive": [
+            0,
+            0,
+            0
+          ],
+          "vital": [
+            0,
+            0,
+            0
+          ],
+          "buried_step": [
+            49,
+            49,
+            0
+          ],
+          "final_visible": [
+            0,
+            0,
+            0
+          ],
+          "area_pct_of_base": 101.1193,
+          "near_pct_of_base": 101.0412,
+          "pulses_per_1000_area": [
+            153.80438,
+            139.08066
+          ],
+          "pulses_lower": 24,
+          "pulses_higher": 0
+        },
+        "5": {
+          "sweeps": 24,
+          "near": [
+            5082,
+            5158,
+            76
+          ],
+          "area": [
+            87928,
+            89175,
+            1247
+          ],
+          "peak_area": [
+            278,
+            285,
+            7
+          ],
+          "peak_area_step": [
+            18,
+            19,
+            1
+          ],
+          "peak_changed": [
+            104,
+            103,
+            -1
+          ],
+          "pulses": [
+            10892,
+            10139,
+            -753
+          ],
+          "peak_pulses": [
+            33,
+            30,
+            -3
+          ],
+          "exclusive": [
+            0,
+            0,
+            0
+          ],
+          "vital": [
+            0,
+            0,
+            0
+          ],
+          "buried_step": [
+            49,
+            49,
+            0
+          ],
+          "final_visible": [
+            0,
+            0,
+            0
+          ],
+          "area_pct_of_base": 101.4182,
+          "near_pct_of_base": 101.4955,
+          "pulses_per_1000_area": [
+            123.87408,
+            113.69779
+          ],
+          "pulses_lower": 24,
+          "pulses_higher": 0
+        },
+        "6": {
+          "sweeps": 24,
+          "near": [
+            4948,
+            5016,
+            68
+          ],
+          "area": [
+            83712,
+            84779,
+            1067
+          ],
+          "peak_area": [
+            255,
+            264,
+            9
+          ],
+          "peak_area_step": [
+            18,
+            19,
+            1
+          ],
+          "peak_changed": [
+            123,
+            122,
+            -1
+          ],
+          "pulses": [
+            10998,
+            10216,
+            -782
+          ],
+          "peak_pulses": [
+            38,
+            37,
+            -1
+          ],
+          "exclusive": [
+            0,
+            0,
+            0
+          ],
+          "vital": [
+            0,
+            0,
+            0
+          ],
+          "buried_step": [
+            49,
+            49,
+            0
+          ],
+          "final_visible": [
+            0,
+            0,
+            0
+          ],
+          "area_pct_of_base": 101.2746,
+          "near_pct_of_base": 101.3743,
+          "pulses_per_1000_area": [
+            131.37901,
+            120.50154
+          ],
+          "pulses_lower": 23,
+          "pulses_higher": 1
+        },
+        "7": {
+          "sweeps": 24,
+          "near": [
+            4824,
+            4870,
+            46
+          ],
+          "area": [
+            81837,
+            82553,
+            716
+          ],
+          "peak_area": [
+            294,
+            296,
+            2
+          ],
+          "peak_area_step": [
+            17,
+            17,
+            0
+          ],
+          "peak_changed": [
+            98,
+            94,
+            -4
+          ],
+          "pulses": [
+            8816,
+            7826,
+            -990
+          ],
+          "peak_pulses": [
+            31,
+            30,
+            -1
+          ],
+          "exclusive": [
+            0,
+            0,
+            0
+          ],
+          "vital": [
+            0,
+            0,
+            0
+          ],
+          "buried_step": [
+            49,
+            49,
+            0
+          ],
+          "final_visible": [
+            0,
+            0,
+            0
+          ],
+          "area_pct_of_base": 100.8749,
+          "near_pct_of_base": 100.9536,
+          "pulses_per_1000_area": [
+            107.72633,
+            94.7997
+          ],
+          "pulses_lower": 24,
+          "pulses_higher": 0
+        },
+        "8": {
+          "sweeps": 24,
+          "near": [
+            4504,
+            4548,
+            44
+          ],
+          "area": [
+            75601,
+            76823,
+            1222
+          ],
+          "peak_area": [
+            283,
+            287,
+            4
+          ],
+          "peak_area_step": [
+            17,
+            20,
+            3
+          ],
+          "peak_changed": [
+            101,
+            94,
+            -7
+          ],
+          "pulses": [
+            10280,
+            9605,
+            -675
+          ],
+          "peak_pulses": [
+            41,
+            38,
+            -3
+          ],
+          "exclusive": [
+            0,
+            0,
+            0
+          ],
+          "vital": [
+            0,
+            0,
+            0
+          ],
+          "buried_step": [
+            49,
+            49,
+            0
+          ],
+          "final_visible": [
+            0,
+            0,
+            0
+          ],
+          "area_pct_of_base": 101.6164,
+          "near_pct_of_base": 100.9769,
+          "pulses_per_1000_area": [
+            135.97704,
+            125.02766
+          ],
+          "pulses_lower": 23,
+          "pulses_higher": 1
+        }
+      },
+      "by_root": {
+        "47315d18": {
+          "sweeps": 16,
+          "near": [
+            2840,
+            2914,
+            74
+          ],
+          "area": [
+            48582,
+            49655,
+            1073
+          ],
+          "peak_area": [
+            201,
+            204,
+            3
+          ],
+          "peak_area_step": [
+            17,
+            15,
+            -2
+          ],
+          "peak_changed": [
+            79,
+            78,
+            -1
+          ],
+          "pulses": [
+            5342,
+            5064,
+            -278
+          ],
+          "peak_pulses": [
+            24,
+            25,
+            1
+          ],
+          "exclusive": [
+            0,
+            0,
+            0
+          ],
+          "vital": [
+            0,
+            0,
+            0
+          ],
+          "buried_step": [
+            48,
+            48,
+            0
+          ],
+          "final_visible": [
+            0,
+            0,
+            0
+          ],
+          "area_pct_of_base": 102.2086,
+          "near_pct_of_base": 102.6056,
+          "pulses_per_1000_area": [
+            109.95842,
+            101.98369
+          ],
+          "pulses_lower": 15,
+          "pulses_higher": 1
+        },
+        "eb7c5117": {
+          "sweeps": 16,
+          "near": [
+            3250,
+            3264,
+            14
+          ],
+          "area": [
+            55939,
+            56296,
+            357
+          ],
+          "peak_area": [
+            228,
+            226,
+            -2
+          ],
+          "peak_area_step": [
+            16,
+            19,
+            3
+          ],
+          "peak_changed": [
+            100,
+            97,
+            -3
+          ],
+          "pulses": [
+            8369,
+            7641,
+            -728
+          ],
+          "peak_pulses": [
+            38,
+            37,
+            -1
+          ],
+          "exclusive": [
+            0,
+            0,
+            0
+          ],
+          "vital": [
+            0,
+            0,
+            0
+          ],
+          "buried_step": [
+            49,
+            49,
+            0
+          ],
+          "final_visible": [
+            0,
+            0,
+            0
+          ],
+          "area_pct_of_base": 100.6382,
+          "near_pct_of_base": 100.4308,
+          "pulses_per_1000_area": [
+            149.6094,
+            135.729
+          ],
+          "pulses_lower": 16,
+          "pulses_higher": 0
+        },
+        "ace5e505": {
+          "sweeps": 16,
+          "near": [
+            3854,
+            3938,
+            84
+          ],
+          "area": [
+            66751,
+            68054,
+            1303
+          ],
+          "peak_area": [
+            283,
+            287,
+            4
+          ],
+          "peak_area_step": [
+            18,
+            19,
+            1
+          ],
+          "peak_changed": [
+            123,
+            122,
+            -1
+          ],
+          "pulses": [
+            8301,
+            7789,
+            -512
+          ],
+          "peak_pulses": [
+            38,
+            36,
+            -2
+          ],
+          "exclusive": [
+            0,
+            0,
+            0
+          ],
+          "vital": [
+            0,
+            0,
+            0
+          ],
+          "buried_step": [
+            49,
+            49,
+            0
+          ],
+          "final_visible": [
+            0,
+            0,
+            0
+          ],
+          "area_pct_of_base": 101.952,
+          "near_pct_of_base": 102.1796,
+          "pulses_per_1000_area": [
+            124.35769,
+            114.45323
+          ],
+          "pulses_lower": 16,
+          "pulses_higher": 0
+        },
+        "46a5fd00": {
+          "sweeps": 16,
+          "near": [
+            2912,
+            2916,
+            4
+          ],
+          "area": [
+            49790,
+            49778,
+            -12
+          ],
+          "peak_area": [
+            209,
+            209,
+            0
+          ],
+          "peak_area_step": [
+            17,
+            17,
+            0
+          ],
+          "peak_changed": [
+            96,
+            93,
+            -3
+          ],
+          "pulses": [
+            7211,
+            6514,
+            -697
+          ],
+          "peak_pulses": [
+            33,
+            31,
+            -2
+          ],
+          "exclusive": [
+            0,
+            0,
+            0
+          ],
+          "vital": [
+            0,
+            0,
+            0
+          ],
+          "buried_step": [
+            48,
+            48,
+            0
+          ],
+          "final_visible": [
+            0,
+            0,
+            0
+          ],
+          "area_pct_of_base": 99.9759,
+          "near_pct_of_base": 100.1374,
+          "pulses_per_1000_area": [
+            144.82828,
+            130.86102
+          ],
+          "pulses_lower": 15,
+          "pulses_higher": 1
+        },
+        "d6cb491b": {
+          "sweeps": 16,
+          "near": [
+            3158,
+            3242,
+            84
+          ],
+          "area": [
+            53471,
+            54730,
+            1259
+          ],
+          "peak_area": [
+            231,
+            243,
+            12
+          ],
+          "peak_area_step": [
+            17,
+            19,
+            2
+          ],
+          "peak_changed": [
+            87,
+            87,
+            0
+          ],
+          "pulses": [
+            6088,
+            5806,
+            -282
+          ],
+          "peak_pulses": [
+            25,
+            26,
+            1
+          ],
+          "exclusive": [
+            0,
+            0,
+            0
+          ],
+          "vital": [
+            0,
+            0,
+            0
+          ],
+          "buried_step": [
+            48,
+            48,
+            0
+          ],
+          "final_visible": [
+            0,
+            0,
+            0
+          ],
+          "area_pct_of_base": 102.3545,
+          "near_pct_of_base": 102.6599,
+          "pulses_per_1000_area": [
+            113.85611,
+            106.08441
+          ],
+          "pulses_lower": 15,
+          "pulses_higher": 1
+        },
+        "a761c917": {
+          "sweeps": 16,
+          "near": [
+            2814,
+            2824,
+            10
+          ],
+          "area": [
+            48043,
+            48065,
+            22
+          ],
+          "peak_area": [
+            203,
+            204,
+            1
+          ],
+          "peak_area_step": [
+            16,
+            18,
+            2
+          ],
+          "peak_changed": [
+            84,
+            89,
+            5
+          ],
+          "pulses": [
+            6204,
+            5654,
+            -550
+          ],
+          "peak_pulses": [
+            29,
+            28,
+            -1
+          ],
+          "exclusive": [
+            0,
+            0,
+            0
+          ],
+          "vital": [
+            0,
+            0,
+            0
+          ],
+          "buried_step": [
+            48,
+            48,
+            0
+          ],
+          "final_visible": [
+            0,
+            0,
+            0
+          ],
+          "area_pct_of_base": 100.0458,
+          "near_pct_of_base": 100.3554,
+          "pulses_per_1000_area": [
+            129.13432,
+            117.63237
+          ],
+          "pulses_lower": 16,
+          "pulses_higher": 0
+        },
+        "e3db3516": {
+          "sweeps": 16,
+          "near": [
+            2772,
+            2820,
+            48
+          ],
+          "area": [
+            46626,
+            47369,
+            743
+          ],
+          "peak_area": [
+            197,
+            205,
+            8
+          ],
+          "peak_area_step": [
+            16,
+            16,
+            0
+          ],
+          "peak_changed": [
+            81,
+            80,
+            -1
+          ],
+          "pulses": [
+            5695,
+            5057,
+            -638
+          ],
+          "peak_pulses": [
+            25,
+            24,
+            -1
+          ],
+          "exclusive": [
+            0,
+            0,
+            0
+          ],
+          "vital": [
+            0,
+            0,
+            0
+          ],
+          "buried_step": [
+            48,
+            48,
+            0
+          ],
+          "final_visible": [
+            0,
+            0,
+            0
+          ],
+          "area_pct_of_base": 101.5935,
+          "near_pct_of_base": 101.7316,
+          "pulses_per_1000_area": [
+            122.14215,
+            106.75758
+          ],
+          "pulses_lower": 16,
+          "pulses_higher": 0
+        },
+        "6401050d": {
+          "sweeps": 16,
+          "near": [
+            2350,
+            2358,
+            8
+          ],
+          "area": [
+            39054,
+            39308,
+            254
+          ],
+          "peak_area": [
+            178,
+            181,
+            3
+          ],
+          "peak_area_step": [
+            15,
+            14,
+            -1
+          ],
+          "peak_changed": [
+            67,
+            68,
+            1
+          ],
+          "pulses": [
+            5020,
+            4588,
+            -432
+          ],
+          "peak_pulses": [
+            24,
+            24,
+            0
+          ],
+          "exclusive": [
+            0,
+            0,
+            0
+          ],
+          "vital": [
+            0,
+            0,
+            0
+          ],
+          "buried_step": [
+            48,
+            48,
+            0
+          ],
+          "final_visible": [
+            0,
+            0,
+            0
+          ],
+          "area_pct_of_base": 100.6504,
+          "near_pct_of_base": 100.3404,
+          "pulses_per_1000_area": [
+            128.53997,
+            116.71924
+          ],
+          "pulses_lower": 16,
+          "pulses_higher": 0
+        },
+        "8c9df910": {
+          "sweeps": 16,
+          "near": [
+            3852,
+            3922,
+            70
+          ],
+          "area": [
+            65257,
+            66643,
+            1386
+          ],
+          "peak_area": [
+            291,
+            298,
+            7
+          ],
+          "peak_area_step": [
+            20,
+            20,
+            0
+          ],
+          "peak_changed": [
+            111,
+            115,
+            4
+          ],
+          "pulses": [
+            8138,
+            7643,
+            -495
+          ],
+          "peak_pulses": [
+            32,
+            34,
+            2
+          ],
+          "exclusive": [
+            0,
+            0,
+            0
+          ],
+          "vital": [
+            0,
+            0,
+            0
+          ],
+          "buried_step": [
+            49,
+            49,
+            0
+          ],
+          "final_visible": [
+            0,
+            0,
+            0
+          ],
+          "area_pct_of_base": 102.1239,
+          "near_pct_of_base": 101.8172,
+          "pulses_per_1000_area": [
+            124.70693,
+            114.68571
+          ],
+          "pulses_lower": 16,
+          "pulses_higher": 0
+        },
+        "fae9e105": {
+          "sweeps": 16,
+          "near": [
+            3390,
+            3404,
+            14
+          ],
+          "area": [
+            57854,
+            58013,
+            159
+          ],
+          "peak_area": [
+            250,
+            257,
+            7
+          ],
+          "peak_area_step": [
+            16,
+            16,
+            0
+          ],
+          "peak_changed": [
+            104,
+            97,
+            -7
+          ],
+          "pulses": [
+            7333,
+            6675,
+            -658
+          ],
+          "peak_pulses": [
+            36,
+            34,
+            -2
+          ],
+          "exclusive": [
+            0,
+            0,
+            0
+          ],
+          "vital": [
+            0,
+            0,
+            0
+          ],
+          "buried_step": [
+            49,
+            49,
+            0
+          ],
+          "final_visible": [
+            0,
+            0,
+            0
+          ],
+          "area_pct_of_base": 100.2748,
+          "near_pct_of_base": 100.413,
+          "pulses_per_1000_area": [
+            126.7501,
+            115.06042
+          ],
+          "pulses_lower": 16,
+          "pulses_higher": 0
+        },
+        "6a4a010d": {
+          "sweeps": 16,
+          "near": [
+            3250,
+            3322,
+            72
+          ],
+          "area": [
+            55551,
+            56801,
+            1250
+          ],
+          "peak_area": [
+            231,
+            234,
+            3
+          ],
+          "peak_area_step": [
+            17,
+            17,
+            0
+          ],
+          "peak_changed": [
+            96,
+            94,
+            -2
+          ],
+          "pulses": [
+            5984,
+            5703,
+            -281
+          ],
+          "peak_pulses": [
+            33,
+            30,
+            -3
+          ],
+          "exclusive": [
+            0,
+            0,
+            0
+          ],
+          "vital": [
+            0,
+            0,
+            0
+          ],
+          "buried_step": [
+            49,
+            49,
+            0
+          ],
+          "final_visible": [
+            0,
+            0,
+            0
+          ],
+          "area_pct_of_base": 102.2502,
+          "near_pct_of_base": 102.2154,
+          "pulses_per_1000_area": [
+            107.72083,
+            100.40316
+          ],
+          "pulses_lower": 16,
+          "pulses_higher": 0
+        },
+        "9dda651d": {
+          "sweeps": 16,
+          "near": [
+            3852,
+            3836,
+            -16
+          ],
+          "area": [
+            65883,
+            65798,
+            -85
+          ],
+          "peak_area": [
+            294,
+            296,
+            2
+          ],
+          "peak_area_step": [
+            18,
+            20,
+            2
+          ],
+          "peak_changed": [
+            110,
+            108,
+            -2
+          ],
+          "pulses": [
+            8926,
+            7904,
+            -1022
+          ],
+          "peak_pulses": [
+            41,
+            38,
+            -3
+          ],
+          "exclusive": [
+            0,
+            0,
+            0
+          ],
+          "vital": [
+            0,
+            0,
+            0
+          ],
+          "buried_step": [
+            49,
+            49,
+            0
+          ],
+          "final_visible": [
+            0,
+            0,
+            0
+          ],
+          "area_pct_of_base": 99.871,
+          "near_pct_of_base": 99.5846,
+          "pulses_per_1000_area": [
+            135.4826,
+            120.12523
+          ],
+          "pulses_lower": 16,
+          "pulses_higher": 0
+        }
+      },
+      "groups": [
+        {
+          "view": "original",
+          "shape": "fork",
+          "detail_pct": 100,
+          "sweeps": 24,
+          "near": [
+            4892,
+            4992,
+            100
+          ],
+          "area": [
+            95829,
+            97729,
+            1900
+          ],
+          "peak_area": [
+            291,
+            298,
+            7
+          ],
+          "peak_area_step": [
+            17,
+            18,
+            1
+          ],
+          "peak_changed": [
+            83,
+            78,
+            -5
+          ],
+          "pulses": [
+            9730,
+            9032,
+            -698
+          ],
+          "peak_pulses": [
+            23,
+            24,
+            1
+          ],
+          "exclusive": [
+            0,
+            0,
+            0
+          ],
+          "vital": [
+            0,
+            0,
+            0
+          ],
+          "buried_step": [
+            49,
+            49,
+            0
+          ],
+          "final_visible": [
+            0,
+            0,
+            0
+          ],
+          "area_pct_of_base": 101.9827,
+          "near_pct_of_base": 102.0442,
+          "pulses_per_1000_area": [
+            101.53503,
+            92.41883
+          ],
+          "pulses_lower": 24,
+          "pulses_higher": 0
+        },
+        {
+          "view": "original",
+          "shape": "fork",
+          "detail_pct": 40,
+          "sweeps": 24,
+          "near": [
+            4892,
+            4992,
+            100
+          ],
+          "area": [
+            70948,
+            72485,
+            1537
+          ],
+          "peak_area": [
+            291,
+            298,
+            7
+          ],
+          "peak_area_step": [
+            20,
+            20,
+            0
+          ],
+          "peak_changed": [
+            110,
+            108,
+            -2
+          ],
+          "pulses": [
+            10224,
+            9696,
+            -528
+          ],
+          "peak_pulses": [
+            35,
+            34,
+            -1
+          ],
+          "exclusive": [
+            0,
+            0,
+            0
+          ],
+          "vital": [
+            0,
+            0,
+            0
+          ],
+          "buried_step": [
+            32,
+            32,
+            0
+          ],
+          "final_visible": [
+            0,
+            0,
+            0
+          ],
+          "area_pct_of_base": 102.1664,
+          "near_pct_of_base": 102.0442,
+          "pulses_per_1000_area": [
+            144.10554,
+            133.76561
+          ],
+          "pulses_lower": 23,
+          "pulses_higher": 1
+        },
+        {
+          "view": "original",
+          "shape": "single",
+          "detail_pct": 100,
+          "sweeps": 24,
+          "near": [
+            4576,
+            4592,
+            16
+          ],
+          "area": [
+            90188,
+            90211,
+            23
+          ],
+          "peak_area": [
+            268,
+            267,
+            -1
+          ],
+          "peak_area_step": [
+            15,
+            17,
+            2
+          ],
+          "peak_changed": [
+            85,
+            82,
+            -3
+          ],
+          "pulses": [
+            10853,
+            9694,
+            -1159
+          ],
+          "peak_pulses": [
+            28,
+            27,
+            -1
+          ],
+          "exclusive": [
+            0,
+            0,
+            0
+          ],
+          "vital": [
+            0,
+            0,
+            0
+          ],
+          "buried_step": [
+            49,
+            49,
+            0
+          ],
+          "final_visible": [
+            0,
+            0,
+            0
+          ],
+          "area_pct_of_base": 100.0255,
+          "near_pct_of_base": 100.3497,
+          "pulses_per_1000_area": [
+            120.33752,
+            107.45918
+          ],
+          "pulses_lower": 24,
+          "pulses_higher": 0
+        },
+        {
+          "view": "original",
+          "shape": "single",
+          "detail_pct": 40,
+          "sweeps": 24,
+          "near": [
+            4576,
+            4592,
+            16
+          ],
+          "area": [
+            66758,
+            66755,
+            -3
+          ],
+          "peak_area": [
+            268,
+            267,
+            -1
+          ],
+          "peak_area_step": [
+            17,
+            20,
+            3
+          ],
+          "peak_changed": [
+            110,
+            108,
+            -2
+          ],
+          "pulses": [
+            10818,
+            9830,
+            -988
+          ],
+          "peak_pulses": [
+            37,
+            37,
+            0
+          ],
+          "exclusive": [
+            0,
+            0,
+            0
+          ],
+          "vital": [
+            0,
+            0,
+            0
+          ],
+          "buried_step": [
+            32,
+            32,
+            0
+          ],
+          "final_visible": [
+            0,
+            0,
+            0
+          ],
+          "area_pct_of_base": 99.9955,
+          "near_pct_of_base": 100.3497,
+          "pulses_per_1000_area": [
+            162.04799,
+            147.25489
+          ],
+          "pulses_lower": 24,
+          "pulses_higher": 0
+        },
+        {
+          "view": "rotated",
+          "shape": "fork",
+          "detail_pct": 100,
+          "sweeps": 24,
+          "near": [
+            4971,
+            5087,
+            116
+          ],
+          "area": [
+            97341,
+            99346,
+            2005
+          ],
+          "peak_area": [
+            283,
+            287,
+            4
+          ],
+          "peak_area_step": [
+            18,
+            17,
+            -1
+          ],
+          "peak_changed": [
+            86,
+            81,
+            -5
+          ],
+          "pulses": [
+            9455,
+            8648,
+            -807
+          ],
+          "peak_pulses": [
+            19,
+            18,
+            -1
+          ],
+          "exclusive": [
+            0,
+            0,
+            0
+          ],
+          "vital": [
+            0,
+            0,
+            0
+          ],
+          "buried_step": [
+            49,
+            49,
+            0
+          ],
+          "final_visible": [
+            0,
+            0,
+            0
+          ],
+          "area_pct_of_base": 102.0598,
+          "near_pct_of_base": 102.3335,
+          "pulses_per_1000_area": [
+            97.13276,
+            87.0493
+          ],
+          "pulses_lower": 24,
+          "pulses_higher": 0
+        },
+        {
+          "view": "rotated",
+          "shape": "fork",
+          "detail_pct": 40,
+          "sweeps": 24,
+          "near": [
+            4971,
+            5087,
+            116
+          ],
+          "area": [
+            72120,
+            73692,
+            1572
+          ],
+          "peak_area": [
+            283,
+            287,
+            4
+          ],
+          "peak_area_step": [
+            17,
+            20,
+            3
+          ],
+          "peak_changed": [
+            123,
+            122,
+            -1
+          ],
+          "pulses": [
+            10139,
+            9686,
+            -453
+          ],
+          "peak_pulses": [
+            38,
+            36,
+            -2
+          ],
+          "exclusive": [
+            0,
+            0,
+            0
+          ],
+          "vital": [
+            0,
+            0,
+            0
+          ],
+          "buried_step": [
+            32,
+            32,
+            0
+          ],
+          "final_visible": [
+            0,
+            0,
+            0
+          ],
+          "area_pct_of_base": 102.1797,
+          "near_pct_of_base": 102.3335,
+          "pulses_per_1000_area": [
+            140.58514,
+            131.43896
+          ],
+          "pulses_lower": 23,
+          "pulses_higher": 1
+        },
+        {
+          "view": "rotated",
+          "shape": "single",
+          "detail_pct": 100,
+          "sweeps": 24,
+          "near": [
+            4708,
+            4709,
+            1
+          ],
+          "area": [
+            91605,
+            91994,
+            389
+          ],
+          "peak_area": [
+            294,
+            296,
+            2
+          ],
+          "peak_area_step": [
+            16,
+            17,
+            1
+          ],
+          "peak_changed": [
+            80,
+            76,
+            -4
+          ],
+          "pulses": [
+            10561,
+            9505,
+            -1056
+          ],
+          "peak_pulses": [
+            32,
+            32,
+            0
+          ],
+          "exclusive": [
+            0,
+            0,
+            0
+          ],
+          "vital": [
+            0,
+            0,
+            0
+          ],
+          "buried_step": [
+            49,
+            49,
+            0
+          ],
+          "final_visible": [
+            0,
+            0,
+            0
+          ],
+          "area_pct_of_base": 100.4246,
+          "near_pct_of_base": 100.0212,
+          "pulses_per_1000_area": [
+            115.28847,
+            103.32196
+          ],
+          "pulses_lower": 24,
+          "pulses_higher": 0
+        },
+        {
+          "view": "rotated",
+          "shape": "single",
+          "detail_pct": 40,
+          "sweeps": 24,
+          "near": [
+            4708,
+            4709,
+            1
+          ],
+          "area": [
+            68012,
+            68298,
+            286
+          ],
+          "peak_area": [
+            294,
+            296,
+            2
+          ],
+          "peak_area_step": [
+            18,
+            19,
+            1
+          ],
+          "peak_changed": [
+            110,
+            102,
+            -8
+          ],
+          "pulses": [
+            10831,
+            9947,
+            -884
+          ],
+          "peak_pulses": [
+            41,
+            38,
+            -3
+          ],
+          "exclusive": [
+            0,
+            0,
+            0
+          ],
+          "vital": [
+            0,
+            0,
+            0
+          ],
+          "buried_step": [
+            32,
+            32,
+            0
+          ],
+          "final_visible": [
+            0,
+            0,
+            0
+          ],
+          "area_pct_of_base": 100.4205,
+          "near_pct_of_base": 100.0212,
+          "pulses_per_1000_area": [
+            159.25131,
+            145.64116
+          ],
+          "pulses_lower": 23,
+          "pulses_higher": 1
+        }
+      ]
+    },
+    "components": {
+      "root": "47315d18",
+      "axis": 4,
+      "fork": true,
+      "masks": {
+        "all": {
+          "sweeps": 2,
+          "near": [
+            360,
+            374,
+            14
+          ],
+          "area": [
+            6358,
+            6502,
+            144
+          ],
+          "peak_area": [
+            180,
+            187,
+            7
+          ],
+          "peak_area_step": [
+            12,
+            14,
+            2
+          ],
+          "peak_changed": [
+            73,
+            69,
+            -4
+          ],
+          "pulses": [
+            720,
+            642,
+            -78
+          ],
+          "peak_pulses": [
+            21,
+            18,
+            -3
+          ],
+          "exclusive": [
+            0,
+            0,
+            0
+          ],
+          "vital": [
+            0,
+            0,
+            0
+          ],
+          "buried_step": [
+            48,
+            48,
+            0
+          ],
+          "final_visible": [
+            0,
+            0,
+            0
+          ],
+          "area_pct_of_base": 102.2649,
+          "near_pct_of_base": 103.8889,
+          "pulses_per_1000_area": [
+            113.24316,
+            98.73885
+          ],
+          "pulses_lower": 2,
+          "pulses_higher": 0,
+          "by_detail": {
+            "100": {
+              "sweeps": 1,
+              "near": [
+                180,
+                187,
+                7
+              ],
+              "area": [
+                3676,
+                3747,
+                71
+              ],
+              "peak_area": [
+                180,
+                187,
+                7
+              ],
+              "peak_area_step": [
+                12,
+                11,
+                -1
+              ],
+              "peak_changed": [
+                52,
+                49,
+                -3
+              ],
+              "pulses": [
+                352,
+                310,
+                -42
+              ],
+              "peak_pulses": [
+                13,
+                12,
+                -1
+              ],
+              "exclusive": [
+                0,
+                0,
+                0
+              ],
+              "vital": [
+                0,
+                0,
+                0
+              ],
+              "buried_step": [
+                48,
+                48,
+                0
+              ],
+              "final_visible": [
+                0,
+                0,
+                0
+              ],
+              "area_pct_of_base": 101.9314,
+              "near_pct_of_base": 103.8889,
+              "pulses_per_1000_area": [
+                95.75626,
+                82.73285
+              ],
+              "pulses_lower": 1,
+              "pulses_higher": 0
+            },
+            "40": {
+              "sweeps": 1,
+              "near": [
+                180,
+                187,
+                7
+              ],
+              "area": [
+                2682,
+                2755,
+                73
+              ],
+              "peak_area": [
+                180,
+                187,
+                7
+              ],
+              "peak_area_step": [
+                11,
+                14,
+                3
+              ],
+              "peak_changed": [
+                73,
+                69,
+                -4
+              ],
+              "pulses": [
+                368,
+                332,
+                -36
+              ],
+              "peak_pulses": [
+                21,
+                18,
+                -3
+              ],
+              "exclusive": [
+                0,
+                0,
+                0
+              ],
+              "vital": [
+                0,
+                0,
+                0
+              ],
+              "buried_step": [
+                31,
+                31,
+                0
+              ],
+              "final_visible": [
+                0,
+                0,
+                0
+              ],
+              "area_pct_of_base": 102.7218,
+              "near_pct_of_base": 103.8889,
+              "pulses_per_1000_area": [
+                137.21104,
+                120.50817
+              ],
+              "pulses_lower": 1,
+              "pulses_higher": 0
+            }
+          }
+        },
+        "stem": {
+          "sweeps": 2,
+          "near": [
+            204,
+            216,
+            12
+          ],
+          "area": [
+            3549,
+            3694,
+            145
+          ],
+          "peak_area": [
+            102,
+            108,
+            6
+          ],
+          "peak_area_step": [
+            8,
+            6,
+            -2
+          ],
+          "peak_changed": [
+            18,
+            18,
+            0
+          ],
+          "pulses": [
+            54,
+            56,
+            2
+          ],
+          "peak_pulses": [
+            4,
+            4,
+            0
+          ],
+          "exclusive": [
+            3418,
+            3558,
+            140
+          ],
+          "vital": [
+            56,
+            44,
+            -12
+          ],
+          "buried_step": [
+            46,
+            46,
+            0
+          ],
+          "final_visible": [
+            0,
+            0,
+            0
+          ],
+          "area_pct_of_base": 104.0857,
+          "near_pct_of_base": 105.8824,
+          "pulses_per_1000_area": [
+            15.21555,
+            15.15972
+          ],
+          "pulses_lower": 0,
+          "pulses_higher": 1,
+          "by_detail": {
+            "100": {
+              "sweeps": 1,
+              "near": [
+                102,
+                108,
+                6
+              ],
+              "area": [
+                2049,
+                2128,
+                79
+              ],
+              "peak_area": [
+                102,
+                108,
+                6
+              ],
+              "peak_area_step": [
+                5,
+                5,
+                0
+              ],
+              "peak_changed": [
+                12,
+                12,
+                0
+              ],
+              "pulses": [
+                17,
+                19,
+                2
+              ],
+              "peak_pulses": [
+                2,
+                2,
+                0
+              ],
+              "exclusive": [
+                1980,
+                2055,
+                75
+              ],
+              "vital": [
+                15,
+                13,
+                -2
+              ],
+              "buried_step": [
+                46,
+                46,
+                0
+              ],
+              "final_visible": [
+                0,
+                0,
+                0
+              ],
+              "area_pct_of_base": 103.8555,
+              "near_pct_of_base": 105.8824,
+              "pulses_per_1000_area": [
+                8.29673,
+                8.92857
+              ],
+              "pulses_lower": 0,
+              "pulses_higher": 1
+            },
+            "40": {
+              "sweeps": 1,
+              "near": [
+                102,
+                108,
+                6
+              ],
+              "area": [
+                1500,
+                1566,
+                66
+              ],
+              "peak_area": [
+                102,
+                108,
+                6
+              ],
+              "peak_area_step": [
+                8,
+                6,
+                -2
+              ],
+              "peak_changed": [
+                18,
+                18,
+                0
+              ],
+              "pulses": [
+                37,
+                37,
+                0
+              ],
+              "peak_pulses": [
+                4,
+                4,
+                0
+              ],
+              "exclusive": [
+                1438,
+                1503,
+                65
+              ],
+              "vital": [
+                41,
+                31,
+                -10
+              ],
+              "buried_step": [
+                31,
+                31,
+                0
+              ],
+              "final_visible": [
+                0,
+                0,
+                0
+              ],
+              "area_pct_of_base": 104.4,
+              "near_pct_of_base": 105.8824,
+              "pulses_per_1000_area": [
+                24.66667,
+                23.62708
+              ],
+              "pulses_lower": 0,
+              "pulses_higher": 0
+            }
+          }
+        },
+        "leaf": {
+          "sweeps": 2,
+          "near": [
+            138,
+            138,
+            0
+          ],
+          "area": [
+            2343,
+            2343,
+            0
+          ],
+          "peak_area": [
+            69,
+            69,
+            0
+          ],
+          "peak_area_step": [
+            8,
+            8,
+            0
+          ],
+          "peak_changed": [
+            43,
+            43,
+            0
+          ],
+          "pulses": [
+            391,
+            391,
+            0
+          ],
+          "peak_pulses": [
+            12,
+            12,
+            0
+          ],
+          "exclusive": [
+            2220,
+            2216,
+            -4
+          ],
+          "vital": [
+            366,
+            364,
+            -2
+          ],
+          "buried_step": [
+            43,
+            43,
+            0
+          ],
+          "final_visible": [
+            0,
+            0,
+            0
+          ],
+          "area_pct_of_base": 100.0,
+          "near_pct_of_base": 100.0,
+          "pulses_per_1000_area": [
+            166.88007,
+            166.88007
+          ],
+          "pulses_lower": 0,
+          "pulses_higher": 0,
+          "by_detail": {
+            "100": {
+              "sweeps": 1,
+              "near": [
+                69,
+                69,
+                0
+              ],
+              "area": [
+                1349,
+                1349,
+                0
+              ],
+              "peak_area": [
+                69,
+                69,
+                0
+              ],
+              "peak_area_step": [
+                8,
+                8,
+                0
+              ],
+              "peak_changed": [
+                32,
+                32,
+                0
+              ],
+              "pulses": [
+                182,
+                182,
+                0
+              ],
+              "peak_pulses": [
+                9,
+                9,
+                0
+              ],
+              "exclusive": [
+                1285,
+                1282,
+                -3
+              ],
+              "vital": [
+                165,
+                165,
+                0
+              ],
+              "buried_step": [
+                43,
+                43,
+                0
+              ],
+              "final_visible": [
+                0,
+                0,
+                0
+              ],
+              "area_pct_of_base": 100.0,
+              "near_pct_of_base": 100.0,
+              "pulses_per_1000_area": [
+                134.91475,
+                134.91475
+              ],
+              "pulses_lower": 0,
+              "pulses_higher": 0
+            },
+            "40": {
+              "sweeps": 1,
+              "near": [
+                69,
+                69,
+                0
+              ],
+              "area": [
+                994,
+                994,
+                0
+              ],
+              "peak_area": [
+                69,
+                69,
+                0
+              ],
+              "peak_area_step": [
+                7,
+                7,
+                0
+              ],
+              "peak_changed": [
+                43,
+                43,
+                0
+              ],
+              "pulses": [
+                209,
+                209,
+                0
+              ],
+              "peak_pulses": [
+                12,
+                12,
+                0
+              ],
+              "exclusive": [
+                935,
+                934,
+                -1
+              ],
+              "vital": [
+                201,
+                199,
+                -2
+              ],
+              "buried_step": [
+                28,
+                28,
+                0
+              ],
+              "final_visible": [
+                0,
+                0,
+                0
+              ],
+              "area_pct_of_base": 100.0,
+              "near_pct_of_base": 100.0,
+              "pulses_per_1000_area": [
+                210.26157,
+                210.26157
+              ],
+              "pulses_lower": 0,
+              "pulses_higher": 0
+            }
+          }
+        },
+        "bloom": {
+          "sweeps": 2,
+          "near": [
+            30,
+            32,
+            2
+          ],
+          "area": [
+            597,
+            601,
+            4
+          ],
+          "peak_area": [
+            16,
+            17,
+            1
+          ],
+          "peak_area_step": [
+            5,
+            5,
+            0
+          ],
+          "peak_changed": [
+            26,
+            22,
+            -4
+          ],
+          "pulses": [
+            434,
+            371,
+            -63
+          ],
+          "peak_pulses": [
+            11,
+            10,
+            -1
+          ],
+          "exclusive": [
+            589,
+            592,
+            3
+          ],
+          "vital": [
+            328,
+            254,
+            -74
+          ],
+          "buried_step": [
+            48,
+            48,
+            0
+          ],
+          "final_visible": [
+            0,
+            0,
+            0
+          ],
+          "area_pct_of_base": 100.67,
+          "near_pct_of_base": 106.6667,
+          "pulses_per_1000_area": [
+            726.96817,
+            617.30449
+          ],
+          "pulses_lower": 2,
+          "pulses_higher": 0,
+          "by_detail": {
+            "100": {
+              "sweeps": 1,
+              "near": [
+                15,
+                16,
+                1
+              ],
+              "area": [
+                347,
+                343,
+                -4
+              ],
+              "peak_area": [
+                15,
+                17,
+                2
+              ],
+              "peak_area_step": [
+                4,
+                5,
+                1
+              ],
+              "peak_changed": [
+                24,
+                20,
+                -4
+              ],
+              "pulses": [
+                235,
+                195,
+                -40
+              ],
+              "peak_pulses": [
+                9,
+                8,
+                -1
+              ],
+              "exclusive": [
+                342,
+                337,
+                -5
+              ],
+              "vital": [
+                180,
+                139,
+                -41
+              ],
+              "buried_step": [
+                48,
+                48,
+                0
+              ],
+              "final_visible": [
+                0,
+                0,
+                0
+              ],
+              "area_pct_of_base": 98.8473,
+              "near_pct_of_base": 106.6667,
+              "pulses_per_1000_area": [
+                677.23343,
+                568.51312
+              ],
+              "pulses_lower": 1,
+              "pulses_higher": 0
+            },
+            "40": {
+              "sweeps": 1,
+              "near": [
+                15,
+                16,
+                1
+              ],
+              "area": [
+                250,
+                258,
+                8
+              ],
+              "peak_area": [
+                16,
+                17,
+                1
+              ],
+              "peak_area_step": [
+                5,
+                5,
+                0
+              ],
+              "peak_changed": [
+                26,
+                22,
+                -4
+              ],
+              "pulses": [
+                199,
+                176,
+                -23
+              ],
+              "peak_pulses": [
+                11,
+                10,
+                -1
+              ],
+              "exclusive": [
+                247,
+                255,
+                8
+              ],
+              "vital": [
+                148,
+                115,
+                -33
+              ],
+              "buried_step": [
+                31,
+                31,
+                0
+              ],
+              "final_visible": [
+                0,
+                0,
+                0
+              ],
+              "area_pct_of_base": 103.2,
+              "near_pct_of_base": 106.6667,
+              "pulses_per_1000_area": [
+                796.0,
+                682.17054
+              ],
+              "pulses_lower": 1,
+              "pulses_higher": 0
+            }
+          }
+        },
+        "no_stem": {
+          "sweeps": 2,
+          "near": [
+            168,
+            170,
+            2
+          ],
+          "area": [
+            2940,
+            2944,
+            4
+          ],
+          "peak_area": [
+            84,
+            85,
+            1
+          ],
+          "peak_area_step": [
+            11,
+            10,
+            -1
+          ],
+          "peak_changed": [
+            64,
+            64,
+            0
+          ],
+          "pulses": [
+            825,
+            762,
+            -63
+          ],
+          "peak_pulses": [
+            22,
+            21,
+            -1
+          ],
+          "exclusive": [
+            0,
+            0,
+            0
+          ],
+          "vital": [
+            0,
+            0,
+            0
+          ],
+          "buried_step": [
+            48,
+            48,
+            0
+          ],
+          "final_visible": [
+            0,
+            0,
+            0
+          ],
+          "area_pct_of_base": 100.1361,
+          "near_pct_of_base": 101.1905,
+          "pulses_per_1000_area": [
+            280.61224,
+            258.83152
+          ],
+          "pulses_lower": 2,
+          "pulses_higher": 0,
+          "by_detail": {
+            "100": {
+              "sweeps": 1,
+              "near": [
+                84,
+                85,
+                1
+              ],
+              "area": [
+                1696,
+                1692,
+                -4
+              ],
+              "peak_area": [
+                84,
+                85,
+                1
+              ],
+              "peak_area_step": [
+                11,
+                10,
+                -1
+              ],
+              "peak_changed": [
+                52,
+                49,
+                -3
+              ],
+              "pulses": [
+                417,
+                377,
+                -40
+              ],
+              "peak_pulses": [
+                14,
+                14,
+                0
+              ],
+              "exclusive": [
+                0,
+                0,
+                0
+              ],
+              "vital": [
+                0,
+                0,
+                0
+              ],
+              "buried_step": [
+                48,
+                48,
+                0
+              ],
+              "final_visible": [
+                0,
+                0,
+                0
+              ],
+              "area_pct_of_base": 99.7642,
+              "near_pct_of_base": 101.1905,
+              "pulses_per_1000_area": [
+                245.87264,
+                222.81324
+              ],
+              "pulses_lower": 1,
+              "pulses_higher": 0
+            },
+            "40": {
+              "sweeps": 1,
+              "near": [
+                84,
+                85,
+                1
+              ],
+              "area": [
+                1244,
+                1252,
+                8
+              ],
+              "peak_area": [
+                84,
+                85,
+                1
+              ],
+              "peak_area_step": [
+                9,
+                9,
+                0
+              ],
+              "peak_changed": [
+                64,
+                64,
+                0
+              ],
+              "pulses": [
+                408,
+                385,
+                -23
+              ],
+              "peak_pulses": [
+                22,
+                21,
+                -1
+              ],
+              "exclusive": [
+                0,
+                0,
+                0
+              ],
+              "vital": [
+                0,
+                0,
+                0
+              ],
+              "buried_step": [
+                31,
+                31,
+                0
+              ],
+              "final_visible": [
+                0,
+                0,
+                0
+              ],
+              "area_pct_of_base": 100.6431,
+              "near_pct_of_base": 101.1905,
+              "pulses_per_1000_area": [
+                327.97428,
+                307.50799
+              ],
+              "pulses_lower": 1,
+              "pulses_higher": 0
+            }
+          }
+        },
+        "no_leaf": {
+          "sweeps": 2,
+          "near": [
+            234,
+            248,
+            14
+          ],
+          "area": [
+            4138,
+            4286,
+            148
+          ],
+          "peak_area": [
+            117,
+            124,
+            7
+          ],
+          "peak_area_step": [
+            9,
+            10,
+            1
+          ],
+          "peak_changed": [
+            33,
+            29,
+            -4
+          ],
+          "pulses": [
+            356,
+            279,
+            -77
+          ],
+          "peak_pulses": [
+            10,
+            7,
+            -3
+          ],
+          "exclusive": [
+            0,
+            0,
+            0
+          ],
+          "vital": [
+            0,
+            0,
+            0
+          ],
+          "buried_step": [
+            48,
+            48,
+            0
+          ],
+          "final_visible": [
+            0,
+            0,
+            0
+          ],
+          "area_pct_of_base": 103.5766,
+          "near_pct_of_base": 105.9829,
+          "pulses_per_1000_area": [
+            86.0319,
+            65.09566
+          ],
+          "pulses_lower": 2,
+          "pulses_higher": 0,
+          "by_detail": {
+            "100": {
+              "sweeps": 1,
+              "near": [
+                117,
+                124,
+                7
+              ],
+              "area": [
+                2391,
+                2465,
+                74
+              ],
+              "peak_area": [
+                117,
+                124,
+                7
+              ],
+              "peak_area_step": [
+                7,
+                8,
+                1
+              ],
+              "peak_changed": [
+                27,
+                23,
+                -4
+              ],
+              "pulses": [
+                187,
+                145,
+                -42
+              ],
+              "peak_pulses": [
+                8,
+                7,
+                -1
+              ],
+              "exclusive": [
+                0,
+                0,
+                0
+              ],
+              "vital": [
+                0,
+                0,
+                0
+              ],
+              "buried_step": [
+                48,
+                48,
+                0
+              ],
+              "final_visible": [
+                0,
+                0,
+                0
+              ],
+              "area_pct_of_base": 103.0949,
+              "near_pct_of_base": 105.9829,
+              "pulses_per_1000_area": [
+                78.20995,
+                58.82353
+              ],
+              "pulses_lower": 1,
+              "pulses_higher": 0
+            },
+            "40": {
+              "sweeps": 1,
+              "near": [
+                117,
+                124,
+                7
+              ],
+              "area": [
+                1747,
+                1821,
+                74
+              ],
+              "peak_area": [
+                117,
+                124,
+                7
+              ],
+              "peak_area_step": [
+                9,
+                10,
+                1
+              ],
+              "peak_changed": [
+                33,
+                29,
+                -4
+              ],
+              "pulses": [
+                169,
+                134,
+                -35
+              ],
+              "peak_pulses": [
+                10,
+                7,
+                -3
+              ],
+              "exclusive": [
+                0,
+                0,
+                0
+              ],
+              "vital": [
+                0,
+                0,
+                0
+              ],
+              "buried_step": [
+                31,
+                31,
+                0
+              ],
+              "final_visible": [
+                0,
+                0,
+                0
+              ],
+              "area_pct_of_base": 104.2358,
+              "near_pct_of_base": 105.9829,
+              "pulses_per_1000_area": [
+                96.73726,
+                73.58594
+              ],
+              "pulses_lower": 1,
+              "pulses_higher": 0
+            }
+          }
+        },
+        "no_bloom": {
+          "sweeps": 2,
+          "near": [
+            330,
+            342,
+            12
+          ],
+          "area": [
+            5769,
+            5910,
+            141
+          ],
+          "peak_area": [
+            165,
+            171,
+            6
+          ],
+          "peak_area_step": [
+            10,
+            11,
+            1
+          ],
+          "peak_changed": [
+            58,
+            57,
+            -1
+          ],
+          "pulses": [
+            418,
+            419,
+            1
+          ],
+          "peak_pulses": [
+            14,
+            14,
+            0
+          ],
+          "exclusive": [
+            0,
+            0,
+            0
+          ],
+          "vital": [
+            0,
+            0,
+            0
+          ],
+          "buried_step": [
+            46,
+            46,
+            0
+          ],
+          "final_visible": [
+            0,
+            0,
+            0
+          ],
+          "area_pct_of_base": 102.4441,
+          "near_pct_of_base": 103.6364,
+          "pulses_per_1000_area": [
+            72.45623,
+            70.89679
+          ],
+          "pulses_lower": 1,
+          "pulses_higher": 1,
+          "by_detail": {
+            "100": {
+              "sweeps": 1,
+              "near": [
+                165,
+                171,
+                6
+              ],
+              "area": [
+                3334,
+                3410,
+                76
+              ],
+              "peak_area": [
+                165,
+                171,
+                6
+              ],
+              "peak_area_step": [
+                9,
+                9,
+                0
+              ],
+              "peak_changed": [
+                38,
+                39,
+                1
+              ],
+              "pulses": [
+                182,
+                184,
+                2
+              ],
+              "peak_pulses": [
+                9,
+                9,
+                0
+              ],
+              "exclusive": [
+                0,
+                0,
+                0
+              ],
+              "vital": [
+                0,
+                0,
+                0
+              ],
+              "buried_step": [
+                46,
+                46,
+                0
+              ],
+              "final_visible": [
+                0,
+                0,
+                0
+              ],
+              "area_pct_of_base": 102.2795,
+              "near_pct_of_base": 103.6364,
+              "pulses_per_1000_area": [
+                54.58908,
+                53.95894
+              ],
+              "pulses_lower": 0,
+              "pulses_higher": 1
+            },
+            "40": {
+              "sweeps": 1,
+              "near": [
+                165,
+                171,
+                6
+              ],
+              "area": [
+                2435,
+                2500,
+                65
+              ],
+              "peak_area": [
+                165,
+                171,
+                6
+              ],
+              "peak_area_step": [
+                10,
+                11,
+                1
+              ],
+              "peak_changed": [
+                58,
+                57,
+                -1
+              ],
+              "pulses": [
+                236,
+                235,
+                -1
+              ],
+              "peak_pulses": [
+                14,
+                14,
+                0
+              ],
+              "exclusive": [
+                0,
+                0,
+                0
+              ],
+              "vital": [
+                0,
+                0,
+                0
+              ],
+              "buried_step": [
+                31,
+                31,
+                0
+              ],
+              "final_visible": [
+                0,
+                0,
+                0
+              ],
+              "area_pct_of_base": 102.6694,
+              "near_pct_of_base": 103.6364,
+              "pulses_per_1000_area": [
+                96.91992,
+                94.0
+              ],
+              "pulses_lower": 1,
+              "pulses_higher": 0
+            }
+          }
+        }
+      }
+    }
+  }
+}

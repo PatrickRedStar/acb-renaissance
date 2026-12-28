@@ -56,6 +56,7 @@ python3 -B tests/test_map_times.py
 python3 -BS tests/test_map_archive.py
 python3 -B tests/test_stream_times.py
 python3 -B tests/test_series_summary.py
+python3 -B tests/test_botany_summary.py
 python3 -BS tests/test_stream_archive.py
 python3 -B tests/test_architecture_extra.py
 python3 -B tests/test_paving.py

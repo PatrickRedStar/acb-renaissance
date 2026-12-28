@@ -77,15 +77,15 @@ static void ndDome(V *v,const NdRoot *r,float cx,float cy,float z,
         ndVertex(v+4,r,cx+.08f*rx,cy-.12f*ry,z+h,tint,1.08f,0,0,1);
     }
 }
-/* Keep a full-width neck until the last 2 mm. A taper starting at 60%
+/* Keep a full-width neck until the last millimetre. A taper starting at 60%
    left a visible gap below the blossom once the stem became subpixel. */
 static void ndStem(V *v,const NdRoot *r,float dx,float dy,
                    float x0,float y0,float z0,float x1,float y1,float z1,float width) {
     for(int j=0;j<2;j++,v+=5) {
         float tx=j ? -dy:dx,ty=j ? dx:dy;
         for(int i=0;i<5;i++) {
-            float u=i==4?1.f:i<2?0.f:1.f-.002f/(z1-z0);
-            float w=i==4?0.f:(i&1?width:-width)*(1-.12f*u);
+            float u=i==4?1.f:i<2?0.f:1.f-.001f/(z1-z0);
+            float w=i==4?0.f:(i&1?width:-width)*(1-.06f*u);
             float x=i==4?x1:x0+(x1-x0)*u;
             float y=i==4?y1:y0+(y1-y0)*u;
             float z=i==4?z1:z0+(z1-z0)*u;
@@ -93,25 +93,27 @@ static void ndStem(V *v,const NdRoot *r,float dx,float dy,
         }
     }
 }
-/* Bend each petal a little differently. A single head has a domed
-   centre. Paired flowers use the roots of the petals for the centre. */
+/* Let the petal rise from the stem and curl back over its shoulder.
+   Its centre line has slope lift + arch*(1-2*u). Vary the bow as
+   well as the tip, without increasing the 14-strip budget. */
 static void ndCrown(V *v,const NdRoot *r,float cx,float cy,float z,
                     float radius,float a,DWORD tint,int amber,DWORD seed) {
     float pitch=.06f+.10f*ndRatio(seed,9);
-    float cup=.32f+.14f*ndRatio(seed,17);
+    float cup=.24f+.13f*ndRatio(seed,17);
     for(int j=0;j<5;j++,v+=5) {
         DWORD bend=ndHash(seed+(DWORD)j);
         float t=a+1.25663706f*j+.14f*(ndRatio(bend,8)-.5f);
         float sx=sinf_(t),sy=sinf_(t+1.57079633f);
         float len=radius*(.86f+.14f*ndRatio(bend,16));
         float lean=pitch*sx+.15f*(ndRatio(bend,0)-.5f);
+        float lift=cup+lean,arch=.54f+.12f*ndRatio(bend,24);
         for(int i=0;i<5;i++) {
-            float u=i<2?0.f:i<4?.57f:1.f;
-            float side=(i&1 ? 1.f:-1.f)*(i<2?.145f:i<4?.43f:0.f);
-            float dz=i<2?-.001f:len*(u*(cup*u+lean)+.19f*side*side);
+            float u=i<2?0.f:i<4?.66f:1.f;
+            float side=(i&1 ? 1.f:-1.f)*(i<2?.145f:i<4?.42f:0.f);
+            float dz=-.001f+(i<2?0.f:len*(u*(lift+arch*(1.f-u))+.12f*side*side));
             if(dz>.019f) dz=.019f;
             /* Stereographic normals follow the radial bend and raised edges. */
-            float radial=-.5f*(2*cup*u+lean),lateral=-.19f*side;
+            float radial=-.5f*(lift+arch*(1.f-2.f*u)),lateral=-.12f*side;
             float inv=2.f/(1.f+radial*radial+lateral*lateral);
             DWORD colour=amber && i<2 ? 0xc07b32u:tint;
             ndVertex(v+i,r,cx+len*(u*sx-side*sy),cy+len*(u*sy+side*sx),z+dz,
@@ -124,7 +126,7 @@ static void ndCrown(V *v,const NdRoot *r,float cx,float cy,float z,
    calyx and closes around a single tip. No camera-facing cards. */
 static void ndBud(V *v,const NdRoot *r,float cx,float cy,float z,
                   float a,DWORD tint) {
-    float x[4],y[4],width=r->radius*.21f;
+    float x[4],y[4],width=r->radius*.24f;
     for(int i=0;i<3;i++){
         float t=a+2.0943951f*i;
         x[i]=sinf_(t);y[i]=sinf_(t+1.57079633f);

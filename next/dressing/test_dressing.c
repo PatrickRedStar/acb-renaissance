@@ -250,7 +250,82 @@ static void attachment(const V *p,const V *top,float fraction) {
         CHECK(fabsf((p[0].p[k]+p[1].p[k])*(.5f/262136.f)-expected)<1e-6f);
     }
 }
+/* Check the generated geometry, including the branch that carries
+   the bud. All coordinates below are in millimetres. */
+static double coord(const V *v,int j){return v->p[j]*(1000./262136.);}
+static double normal(const V *v,int j){return ((int)(v->n>>(8*j)&255)-127)/127.;}
+static void check_neck(const V *v,const V *bud){
+    double width[2],axis[2][2];
+    for(int k=0;k<2;k++){
+        const V *p=v+5*k;
+        for(int j=0;j<2;j++)axis[k][j]=coord(p+3,j)-coord(p+2,j);
+        width[k]=hypot(axis[k][0],axis[k][1]);
+        double dz=coord(p+4,2)-coord(p+2,2);
+        CHECK(width[k]>(bud?4.1:4.45) && dz>0 && dz<1.1);
+        CHECK(p[2].p[2]==p[3].p[2]);
+        for(int j=0;j<3;j++){
+            CHECK(v[4].p[j]==p[4].p[j]);
+            CHECK(fabs(coord(p+2,j)+coord(p+3,j)-coord(v+2,j)-coord(v+3,j))<.001);
+        }
+    }
+    CHECK(fabs(width[0]-width[1])<.001);
+    CHECK(fabs(axis[0][0]*axis[1][0]+axis[0][1]*axis[1][1])<.001);
+    if(!bud)return;
+    /* The calyx starts where both strips are still at full neck width.
+       A 2 mm taper lost half that width at the old 1 mm attachment. */
+    for(int i=0;i<15;i+=5){
+        CHECK(fabs(coord(bud+i,2)-coord(v+2,2))<.1);
+        double r=hypot(coord(bud+i,0)-coord(v+4,0),coord(bud+i,1)-coord(v+4,1));
+        CHECK(r>1 && r<.5*width[0]);
+    }
+    for(int j=0;j<2;j++){
+        double c=(coord(bud,j)+coord(bud+5,j)+coord(bud+10,j))/3;
+        CHECK(fabs(c-coord(v+4,j))<.01);
+    }
+}
+static void check_petal(const V *p,double *min_bow,double *min_area){
+    static const int ix[]={0,1,2,2,1,3,2,3,4};
+    double x=.5*(coord(p,0)+coord(p+1,0)),y=.5*(coord(p,1)+coord(p+1,1));
+    double dx=coord(p+4,0)-x,dy=coord(p+4,1)-y,len=hypot(dx,dy);
+    CHECK(len>10 && len<35);
+    for(int side=0;side<2;side++){
+        const V *base=p+side,*mid=base+2;
+        double u=((coord(mid,0)-x)*dx+(coord(mid,1)-y)*dy)/(len*len);
+        double bow=coord(mid,2)-((1-u)*coord(base,2)+u*coord(p+4,2));
+        CHECK(u>.5 && u<.8 && bow>.07*len && bow<.30*len);
+        if(bow<*min_bow)*min_bow=bow;
+        /* The normal must turn along each arched edge. */
+        double prev=-2;
+        for(int n=0;n<3;n++){
+            const V *a=n==0?base:n==1?mid:p+4;
+            double dot=(normal(a,0)*dx+normal(a,1)*dy)/len;
+            CHECK(dot>prev+.07 && normal(a,2)>.2);
+            prev=dot;
+        }
+    }
+    for(int i=0;i<9;i+=3){
+        double a[3],b[3],c[3],s=0;
+        for(int j=0;j<3;j++){
+            a[j]=coord(p+ix[i+1],j)-coord(p+ix[i],j);
+            b[j]=coord(p+ix[i+2],j)-coord(p+ix[i],j);
+        }
+        for(int j=0;j<3;j++){
+            int t=(j+1)%3,u=(j+2)%3;
+            c[j]=a[t]*b[u]-a[u]*b[t];
+            s+=c[j]*c[j];
+        }
+        double area=.5*sqrt(s);
+        CHECK(area>5 && area<500 && c[2]<0);
+        if(area<*min_area)*min_area=area;
+        for(int k=0;k<3;k++){
+            double dot=0;
+            for(int j=0;j<3;j++)dot+=c[j]*normal(p+ix[i+k],j);
+            CHECK(dot<-.5*sqrt(s));
+        }
+    }
+}
 static void meadow(void) {
+    double min_bow=100,min_area=1000;
     int forks=0;
     float reach=0,depth=1,minimum=1;
     for(DWORD j=0;j<4096;j++){
@@ -266,6 +341,10 @@ static void meadow(void) {
         ndFlower(v,&root,a);ndFlower(again,&root,a);
         CHECK(!memcmp(v,again,sizeof v));
         for(unsigned i=0;i<sizeof(V);i++)CHECK(((unsigned char*)(v+ND_FLOWER*5))[i]==0x57);
+        check_neck(v,NULL);
+        int branch=ndFork(&root);
+        for(int i=0;i<5;i++)check_petal(v+(branch?30:20)+5*i,&min_bow,&min_area);
+        if(branch)check_neck(v+20,v+55);
         attachment(v+10,v+4,.25f);attachment(v+15,v+4,.42f);
         if(ndFork(&root)){
             forks++;
@@ -281,6 +360,9 @@ static void meadow(void) {
             float width=hypotf(v[i].p[0],v[i].p[1])/262136.f;
             float height=v[i].p[2]/262136.f;
             float hidden=((v[i].ao>>8)&255)*(.415f/255.f)-height-.32f*width;
+            double norm=0;
+            for(int k=0;k<3;k++) norm+=normal(v+i,k)*normal(v+i,k);
+            CHECK(norm>.965 && norm<1.035);
             CHECK(width<.14f && height>=-.014f && height<=root.height+.020f && hidden>.001f);
             CHECK(v[i].uv==root.sample.uv && v[i].t==root.sample.t && v[i].c>>24==0xc0);
             if(width>reach)reach=width;
@@ -292,6 +374,7 @@ static void meadow(void) {
             if(w<minimum)minimum=w;
         }
     }
+    printf("Petals min_bow_mm=%.3f min_triangle_mm2=%.3f\n",min_bow,min_area);
     CHECK(forks>850 && forks<1200);
     printf("Blooms n=4096 side_buds=%d radius_mm=%.3f min_burial_mm=%.3f min_neck_mm=%.3f\n",
            forks,reach*1000,depth*1000,minimum*1000);
