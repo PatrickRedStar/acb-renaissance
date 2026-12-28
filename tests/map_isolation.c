@@ -19,16 +19,8 @@ typedef unsigned char BYTE;
 typedef int IDirect3DVertexBuffer9,IDirect3DIndexBuffer9;
 typedef int IDirect3DVertexShader9,IDirect3DVertexDeclaration9;
 enum { D3DFMT_L8=50,D3DPOOL_MANAGED=1,D3DLOCK_READONLY=16 };
-enum { D3DRS_CULLMODE=22,D3DCULL_CCW=3,CORNICE=13 };
+enum { CORNICE=13 };
 static int partial;
-static DWORD winding=D3DCULL_CCW;
-static int IDirect3DDevice9_GetRenderState(Dev *d,int state,DWORD *value){
-    (void)d;
-    assert(state==D3DRS_CULLMODE);
-    if(!winding) return -1;
-    *value=winding;
-    return 0;
-}
 typedef struct { DWORD Format,Pool,Width,Height; } D3DSURFACE_DESC;
 typedef struct { BYTE *pBits; int Pitch; } D3DLOCKED_RECT;
 typedef struct { int error,reads,locks,unlocks; BYTE data[SW_SIDE][SW_SIDE+16]; } IDirect3DTexture9;
@@ -194,10 +186,6 @@ static void check_cornice(void) {
     frameNo=0;
     swInit(&a);
     for(frameNo=1;frameNo<=21;frameNo++) assert(draw(&a,CORNICE,&height,0)==(frameNo>1));
-    for(winding=0;winding<3;winding++) {
-        assert(!draw(&a,CORNICE,&height,0));
-        frameNo++;
-    }
     /* Geometry and keys are unchanged. Only the buffer extent changes. */
     for(int i=0;i<8;i++){
         partial=i%4;
@@ -205,7 +193,7 @@ static void check_cornice(void) {
         for(int j=0;j<20;j++,frameNo++) hits+=draw(&a,CORNICE,&height,0);
         assert(hits>0);
     }
-    assert(!sw.error && (sw.stats[CORNICE].details&0x180)==0x180);
+    assert(!sw.error && (sw.stats[CORNICE].details&0x180)==0x80);
     partial=0;
     swRelease();
 }

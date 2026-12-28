@@ -654,12 +654,6 @@ static int swDraw(Dev *d,IDirect3DTexture9 *tex,INT b,UINT mi,UINT nv,UINT s,UIN
     unsigned bit=1u<<k;
     if(!(sw.seenKeys&bit)) { sw.seenKeys|=bit; Log("RELIEF candidate=%x vertices=%d faces=%d",key,(int)nv,(int)faces); }
     if(!swPass(d,&o)) { z->render++; swLog(2,0,0); goto end; }
-    if(sw.corniceLip && key==0x99ec77c0u) {
-        DWORD cull=0;
-        if(IDirect3DDevice9_GetRenderState(d,D3DRS_CULLMODE,&cull) || cull!=D3DCULL_CCW) {
-            swDetail(8,cull,0); z->render++; goto end;
-        }
-    }
     o.id.key=key; o.id.first=(unsigned)b+mi; o.id.start=s; o.id.nv=nv; o.id.faces=faces;
     sw.guess=0;
     int look=sw.budget.enabled ? swSight(d,&o,swMat+k,z) : 1;

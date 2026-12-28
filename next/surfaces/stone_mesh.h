@@ -413,8 +413,8 @@ static int swFace(const SwInput *in,const SwPlan *p,const SwU8 *map,
     const SwU16 *ix=in->ix+3*f;
     const SwVertex *a=in->v+ix[0],*b=in->v+ix[1],*c=in->v+ix[2];
     float inv=1.f/p->div,room[3];
-    /* Tiles, the castle cornice and cornices bring their own edge profile. */
-    for(int j=0;j<3;j++) room[j]=p->courses || p->cornice || p->trim==3 || p->room[ix[j]]>amp ? amp : p->room[ix[j]];
+    /* Tiles and the castle cornice bring their own edge profile. */
+    for(int j=0;j<3;j++) room[j]=p->courses || p->trim==3 || p->room[ix[j]]>amp ? amp : p->room[ix[j]];
     int row=f*p->vpf, border=p->border[f], pinned=p->pinned[f];
     float reach=p->lip>0 ? p->lip : amp;
     int edge=swLipEdge(in,p,f,reach),raised=0;
