@@ -64,7 +64,7 @@ static void unit(DWORD c, float *o) { for (int i = 0; i < 3; i++) o[i] = ((int)(
 static void wpos(const float *W, const float *q, float *o) { for (int i = 0; i < 3; i++) o[i] = W[4*i]*q[0] + W[4*i+1]*q[1] + W[4*i+2]*q[2] + W[4*i+3]; }
 static int vbFits(Obj *v, UINT o, UINT n) { return o <= (UINT)v->size && n <= v->size - o; }
 #define MS 1000
-static unsigned long long tsc(void) { return 0; }
+static unsigned long long clock_; static unsigned long long tsc(void) { return clock_; }
 static int mainPass = 1; static int inMain(Dev *d) { (void)d; return mainPass; }
 static DWORD samples(Obj *p) { (void)p; return 3; } static Obj hostPS, lastPS, otherPS, sunPS, darkPS, darkWall, softPS; static DWORD psHash(Obj *p) { return p == &hostPS ? 0x90aab900u : p == &darkWall ? 0x7bccb436u : p == &lastPS ? 0xc1463849u : 7; }
 /* Как в игре: 90aab900 и sunPS читают всё солнце, darkWall и darkPS только свет помещения, у otherPS нет ни того ни другого. В шейдере есть и таблица имён, её читать не надо. */
@@ -178,6 +178,12 @@ static void tunnel(void) {
     Obj *mix[] = { &otherPS, &darkPS, &sunPS, &sunPS, &hostPS }; CHECK(crowd(mix, 5) == 1); CHECK(crowd(mix, 5) == 1 && drawn_ == &hostPS); suPass = &hostPS; CHECK(crowd(mix, 5) == 1 && drawn_ == &hostPS); suPass = 0;
     for (int i = 0; i < 3; i++) CHECK(crowd(mix + 3, 1) == (i > 0)); CHECK(drawn_ == &hostPS); suPass = &sunPS; CHECK(crowd(mix + 3, 1) == 1 && drawn_ == &softPS); suPass = 0;      /* стена другого материала: шейдер свой, тень мягкая */
     CHECK(!crowd(mix, 1)); mainPass = 0; CHECK(!crowd(many, 200)); mainPass = 1; prRelease(); memset(Su, 0, sizeof Su); }
+/* Пока отбор треугольников растянут на кадры, из памяти может уйти другая сетка. Отобрать надо то же, что без перерыва. */
+static void resume(void) {
+    static PrFace f[2000]; int n[2]; PrSlot s = { { 10, 10, 9 }, { 1, 0, 0 }, 9, 0, 1, 1, 1 }; frameNo += 5000; for (int i = 0; i < 2000; i++) { float y = 9 + (i % 40)*.05f, z = .1f + (i/40)*.05f; f[i] = (PrFace){ .p = { 10, y, z, 10, y + .05f, z, 10, y, z + .05f }, .n = { 1, 0, 0 } }; }
+    for (int cut = 0; cut < 2; cut++) { pr.f = f; pr.nf = 2000; memset(prRec, 0, sizeof prRec); for (int k = 0; k < 3; k++) { PrRec *e = &prRec[5 + k]; e->id = k + 1; e->st = 1; e->seen = frameNo; e->at = k ? 100 + 900*(k - 1) : 0; e->n = k ? 900 : 100; e->read = frameNo - 1000; for (int j = 0; j < 3; j++) { e->lo[j] = j == 2 ? 0 : 9; e->hi[j] = 12; } }
+        pr.late = 0; if (!cut) prRec[5].st = 2; prList(); prStart(&s, 1, 0, -1, 0); prSlice = 1; prEnd = 0; clock_ = 1; int r = prGather(); CHECK(r == PR_MORE); if (cut) prRec[5].st = 2; for (int i = 0; i < 100 && r == PR_MORE; i++) { prList(); r = prGather(); } CHECK(!r); n[cut] = prJob.n; }
+    clock_ = 0; prSlice = 0; pr.f = 0; pr.nf = 0; memset(prRec, 0, sizeof prRec); memset(&prJob, 0, sizeof prJob); CHECK(n[0] > 1000 && n[0] == n[1]); }
 int main(void) {
     CHECK(NMAPS == PR_TEX); for (int i = 0; i < PR_TEX; i++) CHECK(prTex[i] == maps[i][0]); realMaps();
     scene(); int r0 = refs();
@@ -188,7 +194,7 @@ int main(void) {
     for (int k = 0; k < 2; k++) { int n[2] = {0}; lamps = k ? "1" : 0; env[0] = "0"; env[1] = 0; for (int i = 0; i < 1500; i++) frame(); for (int i = 0; i < PR_ACTIVE; i++) if (prItem[i].used) n[prItem[i].spot.kind == PR_LANTERN]++; CHECK(n[0] && !n[1] == !k); prRelease(); } CHECK(refs() == r0); env[1] = "0";
     /* выключатели независимы */
     env[0] = 0; for (int i = 0; i < 1500; i++) frame(); CHECK(pr.drawn >= 4 && !pr.hungDrawn && D.shades == 1); prRelease();
-    env[0] = "0"; env[1] = 0; for (int i = 0; i < 1500; i++) frame(); CHECK(pr.hungDrawn >= 1 && pr.hungDrawn == pr.drawn && !D.shades); prRelease(); CHECK(refs() == r0); env[0] = 0; order(); r0 = refs();
+    env[0] = "0"; env[1] = 0; for (int i = 0; i < 1500; i++) frame(); CHECK(pr.hungDrawn >= 1 && pr.hungDrawn == pr.drawn && !D.shades); prRelease(); CHECK(refs() == r0); env[0] = 0; order(); r0 = refs(); resume(); CHECK(refs() == r0);
     for (int i = 0; i < 4000; i++) frame();
     printf("mock street: %d active, %d drawn (%d hanging), %d triangles, %d draw calls, %d shadow batch\n", pr.count, pr.drawn, pr.hungDrawn, pr.tris, D.draws + D.shades, D.shades);
     CHECK(pr.count >= 4 && pr.drawn >= 4 && !pr.error && pr.drawn <= PR_ACTIVE && D.draws + D.shades <= PR_CALLS && D.shades == 1 && pr.calls == D.draws + D.shades && pr.tris <= PR_ACTIVE*PR_MAXT);

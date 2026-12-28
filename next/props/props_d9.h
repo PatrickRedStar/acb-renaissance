@@ -34,7 +34,7 @@ static struct {
 static PrRec prRec[PR_MESHES]; static PrItem prItem[PR_ACTIVE]; static struct { unsigned key; int until; } prTried[PR_TRIED]; static V prSh[6*PR_ACTIVE];
 /* Что решено о месте для висящего. st: 0 не знаем, 1 нельзя, 2 можно, соседи не спрошены, 3 стоит, 4 уступило. at: кадр, чьи сетки учтены. */
 typedef struct { unsigned key, h; int st, at, seen; float x[2], n[2], z; PrSpot spot; } PrNode; enum { PR_NODES = 4096, PR_DEEP = 12 }; static PrNode prNode[PR_NODES];
-static struct { PrSlot s; float z; int rec, face, got, packs; } prGoal[PR_DEEP]; static int prGoals, prRoot, prAt;      /* чьё решение ищем и чьи нужны для него; prRoot: предмет или -1 */
+static struct { PrSlot s; float z; int rec, face, got, packs; unsigned sig; } prGoal[PR_DEEP]; static int prGoals, prRoot, prAt;      /* чьё решение ищем и чьи нужны для него; prRoot: предмет или -1 */
 static int prCell[1024]; static int *prCellOf(int x, int y) { return &prCell[((unsigned)x*73856093u ^ (unsigned)y*19349663u) >> 4 & 1023]; }      /* кадр последней прочитанной сетки в квадрате 8 м */
 /* рельеф и цвет: доски, ящик, глина, ткань, рельеф верёвки, листва, цвет верёвки, железо, плющ. */
 static const DWORD prTex[PR_TEX] = { 0x4e8ba9eau, 0x22ed1b1du, 0x59f46c5fu, 0x2ad49864u, 0x60ce713bu, 0x9fa29af2u, 0x1bb4e1c3u, 0x570e5e63u, 0x3c525312u, 0xb702a80cu, 0x5309fd24u, 0x0973bfdcu, 0x8480020eu, 0xaa762694u, 0xa2398d5fu, 0xd4c240b2u, 0x11c86c9cu, 0x75edb025u, 0xf7ea57beu, 0x401fef72u };
@@ -120,8 +120,8 @@ static void prNote(Dev *d, INT b, UINT mi, UINT nv, UINT s, UINT n) {
     prDone(e);
 }
 /* Живые сетки и среди них земля, один раз за кадр: таблица большая, а искать приходится десятки раз. */
-static short prLive[PR_MESHES], prSoil[PR_MESHES], prCut[PR_MESHES]; static int prCuts;
-static void prList(void) { pr.nLive = pr.nSoil = prCuts = 0; for (int i = 0; i < PR_MESHES; i++) { if (prRec[i].st == 1 && prRec[i].clipped) prCut[prCuts++] = (short)i; if (prRec[i].st == 1 && prRec[i].n) { prLive[pr.nLive++] = (short)i; if (prRec[i].flag & PR_FGROUND) prSoil[pr.nSoil++] = (short)i; } } }
+static short prLive[PR_MESHES], prSoil[PR_MESHES], prCut[PR_MESHES]; static int prCuts; static unsigned prSig;      /* prSig — какие сетки в prLive: сменились — места в нём уже не те, отбор заново */
+static void prList(void) { pr.nLive = pr.nSoil = prCuts = 0; prSig = 0; for (int i = 0; i < PR_MESHES; i++) { if (prRec[i].st == 1 && prRec[i].clipped) prCut[prCuts++] = (short)i; if (prRec[i].st == 1 && prRec[i].n) { prLive[pr.nLive++] = (short)i; prSig = prSig*31 + (unsigned)i + 1; if (prRec[i].flag & PR_FGROUND) prSoil[pr.nSoil++] = (short)i; } } }
 /* Земля под местом: высота самой верхней не глубже drop под верхом треугольника, иначе -1e9. */
 static void prFoot(const PrFace *f, const PrSlot *s, float out, float drop, float *z) { float a[3] = { s->x[0] + s->n[0]*out, s->x[1] + s->n[1]*out, s->top }, d;
     if (prMax3(f->p[0], f->p[3], f->p[6]) < a[0] || prMin3(f->p[0], f->p[3], f->p[6]) > a[0] || prMax3(f->p[1], f->p[4], f->p[7]) < a[1] || prMin3(f->p[1], f->p[4], f->p[7]) > a[1]) return; if (prRay(f, 1, a, prDown, drop, &d) >= 0 && s->top - d > *z) *z = s->top - d; }
@@ -138,11 +138,11 @@ static void prFill(Dev *d, PrGpu *g, const PrMesh *m) {
     if (bad_) { pr.error = 1; Log("PROPS off: buffers"); } }
 static float prWide(int kind) { return kind < PR_KINDS ? prSize[kind].r : prHung[kind - PR_KINDS].s; }
 /* Одно место проверяется сколько угодно кадров: отбор треугольников, потом поиск. Отобранное лежит в своей копии, поэтому чтение новых сеток ему не мешает. */
-static struct { int on, hung, item, at, rec, face, n, got, packs, search, born, snap; float foot, foot0; PrSlot slot, src; } prJob;      /* src и foot0: место до привязки к стене, по нему перепроверяем */ static PrFace prClose[PR_NEAR];
-static void prStart(const PrSlot *s, int hung, float foot, int item, int at) { memset(&prJob, 0, sizeof prJob); prJob.on = 1; prJob.hung = hung; prJob.item = item; prJob.at = at; prJob.got = pr.got; prJob.packs = pr.packs; prJob.foot = prJob.foot0 = foot; prJob.slot = prJob.src = *s; prFrom = prCol = 0; }
+static struct { int on, hung, item, at, rec, face, n, got, packs, search, born, snap; unsigned sig; float foot, foot0; PrSlot slot, src; } prJob;      /* src и foot0: место до привязки к стене, по нему перепроверяем */ static PrFace prClose[PR_NEAR];
+static void prStart(const PrSlot *s, int hung, float foot, int item, int at) { memset(&prJob, 0, sizeof prJob); prJob.on = 1; prJob.hung = hung; prJob.item = item; prJob.at = at; prJob.got = pr.got; prJob.packs = pr.packs; prJob.sig = prSig; prJob.foot = prJob.foot0 = foot; prJob.slot = prJob.src = *s; prFrom = prCol = 0; }
 /* Всё в коробке у стены. PR_MORE — не успели, меньше нуля — решать нельзя, причина. */
 static int prGather(void) {
-    const float *x = prJob.slot.x, z = prJob.foot; if (frameNo - pr.late < 20) return -1 - PR_WLATE; if (prJob.got != pr.got || prJob.packs != pr.packs) { PrSlot s = prJob.src; prStart(&s, prJob.hung, prJob.foot0, prJob.item, prJob.at); }      /* память сдвинулась: отбор заново */
+    const float *x = prJob.slot.x, z = prJob.foot; if (frameNo - pr.late < 20) return -1 - PR_WLATE; if (prJob.got != pr.got || prJob.packs != pr.packs || prJob.sig != prSig) { PrSlot s = prJob.src; prStart(&s, prJob.hung, prJob.foot0, prJob.item, prJob.at); }      /* память сдвинулась: отбор заново */
     if (!prJob.rec && !prJob.face) { float R = 4.2f, up = prJob.hung && prHungKind(&prJob.slot) == PR_IVY ? 4.6f : 7.9f, lo[3] = { x[0] - R, x[1] - R, z - .3f }, hi[3] = { x[0] + R, x[1] + R, z + up };      /* сетка обрезана камерой у самого места: ждём, пока её перечитают ближе */
         int part = 0; for (int i = 0; prJob.hung && i < prCuts; i++) { PrRec *e = &prRec[prCut[i]]; int in = 1, whole = 1; for (int k = 0; k < 3; k++) { in &= e->all[k] < hi[k] && e->all[3+k] > lo[k]; whole &= (lo[k] > e->all[k] ? lo[k] : e->all[k]) >= e->full[k] && (hi[k] < e->all[3+k] ? hi[k] : e->all[3+k]) <= e->full[3+k]; } if (in && !whole) { int near_ = 1; for (int k = 0; k < 3; k++) near_ &= lo[k] >= pr.cam[k] - (k < 2 ? pr.keep : 14) && hi[k] <= pr.cam[k] + (k < 2 ? pr.keep : PR_UP); e->need |= near_; part = 1; } } if (part) return -1 - PR_WLATE; }
     for (; prJob.rec < pr.nLive; prJob.rec++, prJob.face = 0) { const PrRec *e = &prRec[prLive[prJob.rec]]; if (e->hi[0] < x[0] - 4.2f || e->lo[0] > x[0] + 4.2f || e->hi[1] < x[1] - 4.2f || e->lo[1] > x[1] + 4.2f || e->lo[2] > z + 7.9f) continue; if (frameNo - e->read < PR_SETTLE) return -1 - PR_WSETTLE;
@@ -198,7 +198,7 @@ static void prHungDone(Dev *d, int r, const PrSpot *spot, const PrMesh *m) {
 static void prThink(void) {
     while (prGoals) { int g = prGoals - 1; PrSlot *s = &prGoal[g].s; PrNode *N = prNodeOf(s, prGoal[g].z), me;
         if (!N->st) { if (!prShown(s, prGoal[g].z)) { pr.blind++; prDrop(15); return; } prStart(s, 1, prGoal[g].z, -2, 0); return; }
-        if (N->st == 2) { me = *N; if (prGoal[g].rec < 0 || prGoal[g].got != pr.got || prGoal[g].packs != pr.packs) { prGoal[g].rec = prGoal[g].face = 0; prGoal[g].got = pr.got; prGoal[g].packs = pr.packs; } int lost = 0, more = 0;
+        if (N->st == 2) { me = *N; if (prGoal[g].rec < 0 || prGoal[g].got != pr.got || prGoal[g].packs != pr.packs || prGoal[g].sig != prSig) { prGoal[g].rec = prGoal[g].face = 0; prGoal[g].got = pr.got; prGoal[g].packs = pr.packs; prGoal[g].sig = prSig; } int lost = 0, more = 0;
             for (; !lost && !more && prGoal[g].rec < pr.nLive; prGoal[g].rec++, prGoal[g].face = 0) { const PrRec *e = &prRec[prLive[prGoal[g].rec]]; const float *c = me.spot.p; if (e->flag & (PR_FGROUND | PR_FWINDOW) || e->lo[0] > c[0] + 4 || e->hi[0] < c[0] - 4 || e->lo[1] > c[1] + 4 || e->hi[1] < c[1] - 4) continue;
                 for (int step = 0; prGoal[g].face < e->n; prGoal[g].face++) { if (++step > 64 && prLate()) return; const PrFace *f = pr.f + e->at + prGoal[g].face; if (ab(f->n[2]) > .1f || f->n[0]*me.n[0] + f->n[1]*me.n[1] < .7f || prMin3(f->p[0], f->p[3], f->p[6]) > c[0] + 4 || prMax3(f->p[0], f->p[3], f->p[6]) < c[0] - 4 || prMin3(f->p[1], f->p[4], f->p[7]) > c[1] + 4 || prMax3(f->p[1], f->p[4], f->p[7]) < c[1] - 4) continue;
                     PrSlot t[40]; int m = prSlots(f, t, 40); for (int i = 0; i < m && !lost && !more; i++) { float z; if (t[i].h > me.h || ab(t[i].x[0] - c[0]) > 4 || ab(t[i].x[1] - c[1]) > 4 || prAllowed(t + i) < 0 || prSole(t + i, &z) || ab(z - me.z) > 6) continue; PrNode *R = prNodeOf(t + i, z); if (R == N || !prFirst(R, &me)) continue;
