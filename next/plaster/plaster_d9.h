@@ -23,7 +23,7 @@ static struct {
     IDirect3DTexture9 *tex[3];      /* brick colour, brick normal, mask */
     PlMesh near_[PL_MESHES];
     PlBits bits[PL_MESHES],wall[PL_MESHES];
-    int nm,houses,readFrame,reads;
+    int nm,houses,walls,readFrame,reads;
     float c[24];
     IDirect3DTexture9 *hold;
 } pl;
@@ -169,7 +169,9 @@ static PlMesh *plMesh(Dev *d,INT b,UINT mi,UINT nv,UINT s,UINT n,const float *w,
 }
 /* Every opaque draw which is not plaster: part of a house in view, or an object placed on it? */
 static void plNeighbour(Dev *d,const DWORD *key,INT b,UINT mi,UINT nv,UINT s,UINT n) {
-    if(!pl.nm || pl.bad || plKey(key[1]) || plKey(key[2]) || plKey(key[3])) return;
+    /* The game draws every mesh again into the shadow map and the depth pass, with one texture and
+       s1 empty. A wall seen there does not look like plaster and was taken for a hold in front of itself. */
+    if(!pl.nm || pl.bad || !key[1] || plKey(key[1]) || plKey(key[2]) || plKey(key[3])) return;
     IDirect3DVertexBuffer9 *vb=0; UINT ofs,st; float w[12]; int skin=-1,wall=plStone(key[1]) || plStone(key[2]) || plStone(key[3]);
     if(IDirect3DDevice9_GetVertexShaderConstantF(d,8,w,3)) return;
     for(int i=0;i<pl.nm;i++) {
@@ -181,6 +183,7 @@ static void plNeighbour(Dev *d,const DWORD *key,INT b,UINT mi,UINT nv,UINT s,UIN
             if(k || m->parts>=PL_PARTS/2) continue;      /* moving things may not fill the list */
         }
         if(!vb) { if(IDirect3DDevice9_GetStreamSource(d,0,&vb,&ofs,&st) || !vb) return; IDirect3DVertexBuffer9_Release(vb); }
+        if(vb==m->part.vb && b==m->part.b && s==m->part.start && n==m->part.n) continue;
         for(k=0;k<m->parts;k++) { const PlPart *q=m->part_+k; if(q->vb==vb && q->b==b && q->start==s && q->n==n && q->at[0]==w[3] && q->at[1]==w[7] && q->at[2]==w[11]) break; }
         if(k<m->parts) continue;
         if(skin<0) skin=skinDecl(d);
@@ -210,8 +213,10 @@ static int plKnown(Dev *d,PlMesh *m) {
     if(!m->map || IDirect3DTexture9_LockRect(m->map,0,&r,0,0)) { m->blind=1; plSay(11,0,0); return 0; }
     float house[3],wide=m->frame.hi[0]-m->frame.lo[0],deep=m->frame.hi[1]-m->frame.lo[1]; int more[4]; plHouse(m->w,wide>deep?wide:deep,m->frame.hi[2]-m->frame.lo[2],house);
     plHoldMap(pl.bits[m-pl.near_],pl.wall[m-pl.near_],&m->frame,house,out,more);
-    if(pl.houses++<120) Log("PLASTER house=%d,%d,%d stone=%d size=%d,%d,%d share_milli=%d (below 0: clean on purpose) parts=%d held=%d unread=%d cards=%d more=%d,%d,%d,%d",(int)m->w[3],(int)m->w[7],(int)m->w[11],m->stone,
-        (int)(m->frame.hi[0]-m->frame.lo[0]),(int)(m->frame.hi[1]-m->frame.lo[1]),(int)(m->frame.hi[2]-m->frame.lo[2]),(int)(house[0]*1000),m->parts,m->held,m->unread,m->cards,more[0],more[1],more[2],more[3]);
+    /* open = per cent of each front given to brick, before the fine detail takes about a third of it.
+       All 0 on a wall of 4 x 4 m: something covers it. */
+    if((m->stone ? pl.walls++ : pl.houses++)<120) Log("PLASTER house=%d,%d,%d stone=%d size=%d,%d,%d share_milli=%d (below 0: clean on purpose) parts=%d held=%d unread=%d cards=%d more=%d,%d,%d,%d open=%d,%d,%d,%d",(int)m->w[3],(int)m->w[7],(int)m->w[11],m->stone,
+        (int)(m->frame.hi[0]-m->frame.lo[0]),(int)(m->frame.hi[1]-m->frame.lo[1]),(int)(m->frame.hi[2]-m->frame.lo[2]),(int)(house[0]*1000),m->parts,m->held,m->unread,m->cards,more[0],more[1],more[2],more[3],plOpen[0],plOpen[1],plOpen[2],plOpen[3]);
     for(int y=0;y<2*PLH_N;y++) memcpy((BYTE*)r.pBits+y*r.Pitch,out+y*2*PLH_N,4*PLH_N);
     IDirect3DTexture9_UnlockRect(m->map,0);
     if(!m->built) m->born=frameNo;

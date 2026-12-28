@@ -131,6 +131,10 @@ int main(void) {
       plStreaks=0; CHECK(!plLayer(stone,4)); plStreaks=1;
       frameNo+=PL_IDLE+1; neighbour(); D.vb=ledgeV; ask(key,4,&on); D.vb=wallV; CHECK(!pl.near_[0].map && !pl.near_[0].built);
       plRelease(); plInit(); ready(); }
+    /* The same wall in the shadow map or the depth pass has one texture. It is no hold of itself, nor is anything else read there. */
+    { int n=pl.near_[0].parts,h=pl.near_[0].held; const DWORD depth[4]={0xc972dd49u,0,0,0},other[4]={1,2,3,4};
+      frameNo++; plNeighbour(&D,depth,0,0,4,0,2); D.vb=ledgeV; frameNo++; plNeighbour(&D,depth,0,0,4,3,1); D.vb=wallV; frameNo++; plNeighbour(&D,other,0,0,4,0,2);
+      CHECK(pl.near_[0].parts==n && pl.near_[0].held==h); }
     /* Which layer: second, first, the only one. Other walls stay as they were. */
     const DWORD first[4]={1,2,0xe8cd95dau,0x5ac31a88u},one[4]={1,0xf3b755f5u,0,0},none[4]={1,2,3,4};
     CHECK(ask(first,4,&on)==&holes && on && wanted==11 && ask(one,1,&on)==&holes && on && wanted==11);

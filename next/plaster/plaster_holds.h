@@ -46,6 +46,7 @@ static void plHold(PlBits hold,PlBits wall,const PlFrame *f,const float p[3][3])
         }
     }
 }
+static int plOpen[4];      /* per cent of each front which opens, for the log */
 static int plStreaks=1;      /* ACB_STREAKS=0 leaves blue empty */
 #define PLH_LEAST .11f     /* of a front falls off on every house that is not a clean one */
 /* out = 256 x 256 R5G6B5, tile t at column t&1, row t>>1. house = plHouse(). more = what each front got on top. */
@@ -79,7 +80,7 @@ static void plHoldMap(PlBits bits,PlBits wall,const PlFrame *f,const float *hous
                 margin[j][i]=(BYTE)v; holes[j][i]=(BYTE)(under*(1-v*(1.f/255))*PLH_UNDER); wet[j][i]=(BYTE)(plStreaks ? run*(255-v) : 0);
             }
         }
-        more[t]=0;
+        more[t]=plOpen[t]=0;
         if(house[0]<0) goto pack;
         {      /* How much would open here: the mask without its small detail, over the front. */
         int hist[256]={0},n=0,k=256,x,y,all=0;
@@ -97,6 +98,11 @@ static void plHoldMap(PlBits bits,PlBits wall,const PlFrame *f,const float *hous
             int a=holes[y][x]+(int)(add*(1-margin[y][x]*(1.f/255)));
             holes[y][x]=(BYTE)(a>255?255:a);
         }
+        n=0;
+        for(y=0;y<PLH_N;y++) for(x=0;x<PLH_N;x++) if(wall[t][y][x>>3]>>(x&7)&1)
+            n+=plBroadAt(f->lo[t>>1]+(x+.5f)*cx+house[1+(t>>1)],f->lo[2]+(y+.5f)*cz)
+               +holes[y][x]*(PLH_GAIN/255)-margin[y][x]*(PLH_STOP/255)>=1-house[0];
+        plOpen[t]=100*n/all;
         }
 pack:
         for(int j=0;j<PLH_N;j++) for(int i=0;i<PLH_N;i++)
