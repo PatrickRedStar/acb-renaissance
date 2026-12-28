@@ -51,7 +51,33 @@ def texture(size,fmt,colors):
             buf.extend(row*(side//2 if not half else side-side//2))
     return bytes(buf)
 
-def assets(folder,bulk=False):
+# Three consecutive pairs per descriptor. The two rectangular layouts have
+# equal byte counts but must never share dimension-dependent state.
+SERIES=tuple((0x7300d001+6*g+i,w,h) for g,(w,h) in enumerate(
+    ((2048,2048),(2048,4096),(4096,2048),(4096,4096))) for i in range(6))
+
+def write_series(path,i,w,h):
+    levels=max(w,h).bit_length()
+    with path.open('xb') as f:
+        f.write(struct.pack('<5I',0x31304448,w,h,BC3,levels))
+        for m in range(levels):
+            # All 306 top-left colours are distinct. Quadrants can change
+            # independently until there is just one compressed block left.
+            # Endpoint tables have identical RGB8 expansion with bit
+            # replication, nearest rounding and integer truncation.
+            rb=(0,5,9,14,18,23,27,31)
+            green=(0,7,21,28,42,45,47,63)
+            x,y=(w+3)//4,(h+3)//4
+            left,top=(x+1)//2,(y+1)//2
+            for rows,offset in ((top,0),(y-top,4)):
+                g=green[(i//6+4*(m//7))^offset]
+                gb=(g<<5)|rb[m%7]
+                row=(unit(BC3,(rb[i%6]<<11)|gb)*left+
+                     unit(BC3,(rb[(i%6)^4]<<11)|gb)*(x-left))
+                f.write(row*rows)
+            w,h=max(1,w//2),max(1,h//2)
+
+def assets(folder,bulk=False,series=False):
     hd,overlay=folder/'gfx_hd',folder/'gfx_r01'
     hd.mkdir(mode=0o700)
     overlay.mkdir(mode=0o700)
@@ -85,6 +111,11 @@ def assets(folder,bulk=False):
             entries.append((zlib.crc32(unit(BC3,fill)*256),key))
             side=4096 if i in (2,6) else 2048
             (hd/f'{key:08x}.tex').write_bytes(texture(side,BC3,[BLUE,YELLOW,CYAN,MAGENTA]))
+    if series:
+        (folder/'stream-series').touch()
+        for i,(key,w,h) in enumerate(SERIES):
+            entries.append((zlib.crc32(unit(BC3,0x4001+i)*256),key))
+            write_series(hd/f'{key:08x}.tex',i,w,h)
     sigs={sig for sig,key in entries}
     must(len(sigs)==len(entries) and zlib.crc32(unit(ARGB,0xff7c2053)*4096) not in sigs,'Index collision')
     (hd/'index.bin').write_bytes(b''.join(struct.pack('<II',*row) for row in sorted(entries)))
@@ -107,7 +138,15 @@ def prepare(out,bundle,mode):
             src,expected=HERE/name,sha(HERE/name)
         shutil.copyfile(src,folder/name)
         must(sha(folder/name)==expected,'Input changed during copy')
-    assets(folder,mode.startswith('bulk'))
+    assets(folder,mode.startswith('bulk'),mode=='series')
+    if mode=='series':
+        # Valid SBT2 with stale records beyond the new run's extent.
+        old=bytearray(4097*128)
+        struct.pack_into('<7I',old,0,0x31544253,2,91,10000000,256,57,0)
+        for seq in range(1,257):
+            struct.pack_into('<32I',old,(seq+1)*128,seq,seq,seq+1,0x7300dfff,174796,
+                             2,1,0,1,1,1,*([0]*20),seq)
+        (folder/'acbw-stream.bin').write_bytes(old)
     if mode=='disabled':
         (folder/'acbw-stream.off').touch()
     if mode=='nogpu':
@@ -126,21 +165,81 @@ def prepare(out,bundle,mode):
     must(before_sha==sha(source),'Source changed during build')
     return folder,before
 
+def address_space(path):
+    """Samples around each queue drain. No addresses, RSS or VRAM estimates."""
+    lines=path.read_text(encoding='ascii').splitlines()
+    points=('before','queued','drained')
+    snapshots=[]
+    expected=[(g,p,k) for g in range(4) for p in range(3) for k in range(3)]
+    must(len(lines)==len(expected),'Incomplete address-space sample')
+    limit=None
+    for where,line in zip(expected,lines):
+        g,p,k,page,commit,reserve,available,largest=map(int,line.split())
+        must((g,p,k)==where and page>0 and page&(page-1)==0
+             and commit>0 and reserve>=0 and 0<=largest<=available
+             and all(n%page==0 for n in (commit,reserve,available,largest)),
+             'Invalid address-space sample')
+        total=commit+reserve+available
+        if limit is None:
+            limit=total,page
+        must(0<total<=2**32 and (total,page)==limit,'Invalid Win32 address-space total')
+        snapshots.append(dict(group=g,pair=p,phase=points[k],committed=commit,
+                              reserved=reserve,free=available,largest_free=largest))
+    return dict(unit='bytes',page_size=limit[1],addressable=limit[0],samples=snapshots)
+
+def check_series(lab,archive,doc,lines,sizes,grouped,hz):
+    snapshot=archive/doc['snapshots'][0]['file']
+    samples=[]
+    first=0
+    with (lab/'acbw.bin').open('rb') as engine:
+        for i,(key,w,h) in enumerate(SERIES):
+            mips=max(w,h).bit_length()
+            size=20+sum(16*((max(1,w>>m)+3)//4)*((max(1,h>>m)+3)//4) for m in range(mips))
+            hit=re.fullmatch(rf'SERIES key={key:08x} first=(\d+) width={w} height={h} mips={mips}',lines[i])
+            must(hit and sizes[i]==size,'Wrong mip count, dimensions, key or file length')
+            start=int(hit[1])
+            j=i%2
+            must(start==first if j else start>=first+3,'Overlapping pairs or unexpected readback order')
+            first=start
+            frame=start+j
+            records=grouped.get(frame,[])
+            must(len(records)==1,'Expected one transfer per affected interval')
+            r=records[0]
+            must(r[0]==r[-1]==10+i and r[1:7]==(frame,frame+1,key,size,1,1) and
+                 r[8:11]==(1+j,2-j,2-j),'Pair was not ready, deferred or consumed in order')
+            engine.seek(4096+frame*256)
+            row=struct.unpack('<64I',engine.read(256))
+            must(row[0]==row[-1]==frame and row[62]==key and row[18:20]==(size,1-j),
+                 'Wrong key, uploaded bytes or remaining queue in engine frame')
+            sel=stream_times.report(snapshot,archive/'engine-frames.csv',interval=frame+1)['selected']
+            must(sel['matched'] and sel['gpu']['status']=='valid' and sel['rows']==1 and
+                 sel['engine']['uploaded_bytes']==size and sel['events'][0]['seq']==10+i,
+                 'Missing matched GPU/CPU interval in series')
+            phases=sel['events'][0]['phases_ms']
+            for field,word in (('release_system',7),('heap_free',23)):
+                must(phases[field]==round(r[word]*1000/hz,6),'Incorrect SBT3 phase '+field)
+            samples.append(dict(key=f'{key:08x}',width=w,height=h,mips=mips,pair=i//2+1,
+                                frame=frame,affected_frame=frame+1,gpu_ms=sel['gpu']['ms'],
+                                foreground_ms=sel['foreground_ms'],phases_ms=phases,**sel['engine']))
+    must(len(samples)==24 and sum(s['mips'] for s in samples)==306,'Incomplete series')
+    return samples
+
 def check(out,mode):
     lab=out/'fixture'
     before=json.loads((out/'inputs.json').read_text())['files']
     must(all(x in before for x in FILES),'No release DLLs')
     for name,value in before.items():
-        if mode=='stream-cpu' and name=='acbw-stream.bin':
+        if mode in ('stream-cpu','series') and name=='acbw-stream.bin':
             continue
         must(sha(lab/name)==value,'Changed fixture input '+name)
     log=(lab/'gfx_log.txt').read_text(encoding='utf8',errors='replace')
     for event in ('ACBW v1 run ','R01 overlay=1','R01 loaded=7300a001','R01 fallback=7300a002'):
         must(event in log,'Missing '+event)
     lines=(lab/'stream-test.txt').read_text(encoding='ascii').splitlines()
-    must(len(lines)==4 and re.fullmatch(r'PASS frames=\d+ sequential=3 burst=6 miss=1 cache=2',lines[-1]),'Incomplete run')
+    series=mode=='series'
+    must(len(lines)==4+(len(SERIES) if series else 0) and re.fullmatch(r'PASS frames=\d+ sequential=3 burst=6 miss=1 cache=2',lines[-1]),'Incomplete run')
     rows=[]
-    for i,line in enumerate(lines[:-1],1):
+    for i,line in enumerate(lines[:3],1):
         hit=re.fullmatch(r'STREAM key=7300a00'+str(i)+r' request=(\d+) upload=(\d+) visible=(\d+) bytes=(\d+) ticks=(\d+)',line)
         must(hit,'Invalid stream result')
         req,up,visible,size,ticks=map(int,hit.groups())
@@ -167,8 +266,9 @@ def check(out,mode):
     doc=json.loads((archive/'stream-report.json').read_text())
     stats=doc['snapshots'][0]['report']
     burst_bytes=(lab/'gfx_hd'/'7300b002.tex').stat().st_size
-    extra=6 if mode.startswith('bulk') else 0
-    bulk_sizes=[(lab/'gfx_hd'/f'7300c00{i}.tex').stat().st_size for i in range(1,extra+1)]
+    extra=len(SERIES) if series else 6 if mode.startswith('bulk') else 0
+    keys=[key for key,w,h in SERIES] if series else [0x7300c001+i for i in range(extra)]
+    bulk_sizes=[(lab/'gfx_hd'/f'{key:08x}.tex').stat().st_size for key in keys]
     must(doc['rows']==9+extra and doc['matched_frames']==stats['upload_frames']>=4 and not doc['partial']
          and stats['outcomes']==dict(ok=5+extra,stale=3,missing_or_invalid=1)
          and stats['sources']==dict(base=6+extra,overlay=1,fallback=1,none=1)
@@ -192,7 +292,7 @@ def check(out,mode):
         spans.append(dict(frame=frame,first=last[25],last=last[26],ns=last[28],delay=last[29]))
     gpu=stats['gpu']
     expect='valid' if mode=='enabled' or extra else 'disabled'
-    must(len(spans)>=4 and gpu['version']==2 and gpu['groups']==len(spans)
+    must(len(spans)>=4 and gpu['version']==3 and gpu['groups']==len(spans)
          and gpu['counts']=={expect:len(spans)} and gpu['orphan_blocks']==0
          and doc['gpu']['valid_groups']==gpu['valid_groups']
          and struct.unpack_from('<I',binary,24)[0]==len(spans)*2,
@@ -204,8 +304,10 @@ def check(out,mode):
     else:
         must(gpu['partial'] and gpu['max_ms'] is None and not gpu['issue_cpu_ms']
              and not any(s['delay'] or s['ns'] for s in spans),'GPU data while disabled')
-    if mode=='stream-cpu':
-        must(not any(binary[128*11:]),'Old rows survived SBT1 migration')
+    if mode=='stream-cpu' or series:
+        head=struct.unpack_from('<32I',binary)
+        must(head[1]==3 and head[4]==9+extra and not any(binary[128:256]) and
+             not any(binary[128*(11+extra):]),'Old rows survived stream migration')
     for seq,(event,source) in enumerate(zip(rows,(2,3,1)),1):
         r=struct.unpack_from('<32I',binary,(seq+1)*128)
         must(r[0]==r[31]==seq and r[1:7]==(event['upload'],event['visible'],int(event['key'],16),
@@ -233,7 +335,13 @@ def check(out,mode):
                 matched_frames=doc['matched_frames'],sources=stats['sources'],sequential=rows,
                 mode=mode,gpu=gpu,spans=spans,
                 foreground_ms=stats['foreground_ms'],background_read_ms=stats['background_read_ms'])
-    if extra:
+    if series:
+        sent=int(lines[-1].split()[1].split('=')[1])
+        must(collector.stats['frames']==sent and not collector.stats['missing'],'Lost series engine frames')
+        samples=check_series(lab,archive,doc,lines[3:-1],bulk_sizes,grouped,hz)
+        result.update(address_space=address_space(lab/'x86-space.txt'),
+                      series=samples,pairs=len(samples)//2,mips_verified=sum(x['mips'] for x in samples))
+    elif extra:
         bulk=[]
         snapshot=archive/doc['snapshots'][0]['file']
         for frame,group in grouped.items():
@@ -263,7 +371,7 @@ def main():
     parser.add_argument('bundle',type=Path)
     parser.add_argument('out',type=Path)
     parser.add_argument('--mode',choices=('enabled','disabled','collision','nogpu','stream-cpu',
-                                          'bulk','bulk-reference'),
+                                          'bulk','bulk-reference','series'),
                         default='enabled')
     parser.add_argument('--run',action='store_true')
     args=parser.parse_args()

@@ -238,6 +238,11 @@ def instrument_proxy(text):
            "if (!r) { if(sgFirst && !sgAttempt) { sgAttempt=1; sgBegin(d,fr9,sgFirst); } "
            "stStep(ticket,0); r = O.UpdateTexture((void *)d, (void *)s, (void *)g); "
            "stStep(ticket,22); ticket->status=r?7:1; }")
+    change("if (s) OT.Release(s);",
+           "if (s) { stStep(ticket,0); OT.Release(s); stStep(ticket,ST_RELEASE_SYSTEM); }")
+    change("if (b) HeapFree(GetProcessHeap(), 0, b); Q[i].buf = 0;",
+           "if (b) { stStep(ticket,0); HeapFree(GetProcessHeap(), 0, b); "
+           "stStep(ticket,ST_HEAP_FREE); } Q[i].buf = 0;")
     change("Q[i].buf = 0; up++;", "Q[i].buf = 0; "
            "if(ticket->active && d==td && mine()) stEnd(ticket,fr9,Q[i].key,Q[i].n); up++;")
     change("Q[i].n); up++; }", "Q[i].n); up++; } "

@@ -1,4 +1,4 @@
-"""CPU-only synthetic SBT1 and SBT2 rows with exact post-Present pairing."""
+"""CPU-only synthetic SBT1/SBT2/SBT3 rows with exact post-Present pairing."""
 import contextlib
 import csv
 import io
@@ -63,10 +63,94 @@ class StreamTests(unittest.TestCase):
         struct.pack_into("<I", self.data, 4, 2)
         struct.pack_into("<I", self.data, 24, revision)
 
+    def v3(self, last, revision=2, hz=1000000):
+        self.v2(last, revision, hz)
+        struct.pack_into("<I", self.data, 4, 3)
+
     def gpu(self, first, last, status=1, ns=1234567, delay=3, issue=20, slot=None):
         where = last if slot is None else slot
         struct.pack_into("<6I", self.data, 128 * (1 + (where & 4095)) + 25 * 4,
                          first, last, status, ns, delay, issue)
+
+    def test_v3_cleanup_accounting_peaks_and_interval(self):
+        self.v3(2, hz=2000000)
+        self.row(1, ticks=380, edits={7: 50, 23: 20})
+        self.row(2, edits={7: 40, 23: 40})
+        self.gpu(1, 2)
+        self.archive([(10, dict(uploaded_bytes=2088)), (11, dict(interval_ms=31))])
+        r = self.measure(True)
+        self.assertEqual((r["gpu"]["version"], r["gpu"]["valid_groups"]), (3, 1))
+        self.assertEqual((r["foreground_ms"], r["matched_frames"], r["partial"]), (0.37, 1, False))
+        self.assertEqual(r["gpu"]["issue_cpu_ms"], 0.01)
+        detail = r["longest"]["phases_ms"]
+        keys = ["release_system", "heap_free", "other_foreground"]
+        self.assertEqual(list(detail)[-3:], keys)
+        self.assertEqual([detail[k] for k in keys], [0.025, 0.01, 0.015])
+        phases = r["phases"]
+        self.assertEqual([phases[k]["total_ms"] for k in keys], [0.045, 0.03, 0.015])
+        self.assertEqual([phases[k]["peak"]["seq"] for k in keys], [1, 2, 1])
+        self.assertTrue(all(phases[k]["scope"] == "render" for k in keys))
+        self.assertAlmostEqual(sum(p["total_ms"] for p in phases.values() if p["scope"] == "render"),
+                               r["foreground_ms"])
+        selected = stream.report(self.ring, self.csv, interval=11)["selected"]
+        self.assertEqual(selected["events"], r["slowest_uploads"][0]["events"])
+        self.assertEqual(selected["events"][1]["phases_ms"]["other_foreground"], 0)
+        self.assertEqual(selected["gpu"]["status"], "valid")
+
+    def test_legacy_cleanup_fields_absent_and_reserved(self):
+        for header in self.header, self.v2:
+            with self.subTest(header=header.__name__):
+                header(3)
+                self.row(1)
+                self.row(2, edits={7: 1})
+                self.row(3, edits={23: 1})
+                r = self.measure()
+                self.assertEqual((r["rows"], r["invalid"]), (1, 2))
+                for key in "release_system", "heap_free":
+                    self.assertNotIn(key, r["phases"])
+                    self.assertNotIn(key, r["longest"]["phases_ms"])
+                self.assertEqual(r["longest"]["phases_ms"]["other_foreground"], 0.08)
+
+    def test_v3_cleanup_sum_excess_overflow_and_incomplete_group(self):
+        self.v3(4)
+        self.row(1, edits={7: 40, 23: 41})
+        self.row(2, ticks=0xffffffff, edits={7: 0xffffffff, 23: 1})
+        self.row(3, ticks=0xffffffff, edits={7: 50, 23: 0xffffffff})
+        self.row(4, edits={7: 5, 23: 75})
+        self.gpu(1, 4)
+        r = self.measure()
+        self.assertEqual((r["rows"], r["invalid"], r["foreground_ms"]), (1, 3, 0.36))
+        self.assertEqual(r["phases"]["other_foreground"]["total_ms"], 0)
+        self.assertEqual(r["gpu"]["counts"], {"incomplete": 1})
+        self.assertTrue(r["partial"] and r["gpu"]["partial"])
+
+    def test_v3_cleanup_on_failed_and_skipped_uploads(self):
+        self.v3(3)
+        self.row(1, outcome=2, ticks=21, edits={23: 20})
+        self.row(2, outcome=3, source=0, size=0, ticks=2)
+        self.row(3, outcome=7, edits={7: 7, 23: 13})
+        self.gpu(1, 3, status=5, ns=0, delay=0)
+        r = self.measure()
+        self.assertEqual((r["skipped"], r["errors"], r["uploaded_bytes"]), (1, 2, 0))
+        self.assertEqual(r["gpu"]["counts"], {"issue_failed": 1})
+        self.assertEqual(r["phases"]["heap_free"]["total_ms"], 0.033)
+        self.assertEqual(r["phases"]["release_system"]["total_ms"], 0.007)
+        self.assertEqual(r["phases"]["other_foreground"]["total_ms"], 0.063)
+
+    def test_v3_late_gpu_stamp_leaves_cpu_cost_unchanged(self):
+        self.v3(1, revision=0)
+        self.row(1, edits={7: 10, 23: 3})
+        pending = self.measure()
+        self.assertEqual(pending["gpu"]["counts"], {"pending": 1})
+        struct.pack_into("<I", self.data, 24, 1)
+        self.gpu(1, 1)
+        with self.assertRaises(ValueError):
+            self.measure()
+        struct.pack_into("<I", self.data, 24, 2)
+        complete = self.measure()
+        self.assertEqual(complete["gpu"]["counts"], {"valid": 1})
+        self.assertEqual(complete["phases"], pending["phases"])
+        self.assertEqual(complete["longest"], pending["longest"])
 
     def test_version1_reserves_fields_and_has_no_gpu_claims(self):
         self.row(1)
@@ -210,9 +294,6 @@ class StreamTests(unittest.TestCase):
         struct.pack_into("<I", self.data, 28, 1)
         with self.assertRaises(ValueError):
             self.measure()
-        self.v2(1)
-        self.row(1)
-
         class Changed(io.BytesIO):
             def read(self, size=-1):
                 data = super().read(size)
@@ -220,9 +301,12 @@ class StreamTests(unittest.TestCase):
                     struct.pack_into("<I", self.getbuffer(), 24, 4)
                 return data
 
-        with patch.object(stream.mesh, "_regular", return_value=Changed(self.data)):
-            with self.assertRaises(ValueError):
-                self.measure()
+        for header in self.v2, self.v3:
+            header(1)
+            self.row(1)
+            with patch.object(stream.mesh, "_regular", return_value=Changed(self.data)):
+                with self.assertRaises(ValueError):
+                    self.measure()
 
     def test_only_render_ticks_contribute(self):
         self.header(1, hz=2000000)
@@ -322,7 +406,7 @@ class StreamTests(unittest.TestCase):
             self.measure(True)
 
     def test_header_length_and_link_guard(self):
-        for field, value in ((0, 0x31524253), (1, 3), (2, 0), (3, 0), (5, 0), (6, 1), (31, 5)):
+        for field, value in ((0, 0x31524253), (1, 4), (2, 0), (3, 0), (5, 0), (6, 1), (31, 5)):
             self.header(1)
             struct.pack_into("<I", self.data, field * 4, value)
             with self.subTest(field=field), self.assertRaises(ValueError):

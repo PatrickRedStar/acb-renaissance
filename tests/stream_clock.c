@@ -36,6 +36,12 @@ static void request(DWORD k) {
     tick+=2;
     stStep(s,0);
     for(int f=19;f<=21;f++) { tick+=f; stStep(s,f); }
+    tick+=59;
+    stStep(s,ST_RELEASE_SYSTEM);
+    tick+=4;
+    stStep(s,0);
+    tick+=37;
+    stStep(s,ST_HEAP_FREE);
     s->status=1;
     tick+=3;
     stEnd(s,k,k+11,2048);
@@ -69,13 +75,13 @@ int main(void) {
         DWORD *p=ring.row[k&4095];
         assert(ring.h[4]==k && p[0]==k && p[31]==k);
         assert(p[1]==k && p[2]==k+1 && p[3]==k+11 && p[4]==2048);
-        assert(p[5]==1 && p[6]==2 && !p[7] && p[8]==6 && p[9]==6 && p[10]==3);
+        assert(p[5]==1 && p[6]==2 && p[7]==59 && p[8]==6 && p[9]==6 && p[10]==3);
         for(DWORD f=11;f<=22;f++) assert(p[f]==f*(1+(f>=19 && f<=21)));
-        assert(p[24]==198 && !p[23] && !p[30]);
+        assert(p[24]==298 && p[23]==37 && !p[30]);
     }
     assert(ring.row[0][31]==8192);
     StreamStamp *s=stSlots;
-    for (int kind=0;kind<5;kind++) {
+    for (int kind=0;kind<9;kind++) {
         stEnqueue(0,1);
         stBegin(s,1,1);
         if (!kind) ok=0;
@@ -83,6 +89,12 @@ int main(void) {
         if (kind==2) tick+=(1LL<<32);
         if (kind==3) { tick+=UINT32_MAX; stStep(s,20); ++tick; }
         if (kind==4) { tick+=UINT32_MAX; stStep(s,20); ++tick; stStep(s,20); }
+        if (kind==5 || kind==6) {
+            unsigned field=kind==5 ? ST_RELEASE_SYSTEM : ST_HEAP_FREE;
+            tick+=UINT32_MAX; stStep(s,field); ++tick; stStep(s,field);
+            assert(!s->active);
+        }
+        if (kind==7 || kind==8) stStep(s,kind==7 ? 10 : 24);
         stEnd(s,9001,1,2048);
         assert(ring.h[4]==9000);
         ok=1;

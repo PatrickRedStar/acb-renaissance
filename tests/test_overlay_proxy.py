@@ -187,6 +187,13 @@ class Overlay(unittest.TestCase):
         self.assertLess(full.index("upload(d);"), full.index("end9(d,ret"))
         self.assertLess(full.index("stDefer(sum,Q[i].n)"), full.index("stBegin(ticket,ready"))
         self.assertLess(full.index("sgBegin(d,fr9"), full.index("r = O.UpdateTexture("))
+        cleanup = full[full.index("stStep(ticket,22)"):full.index("stEnd(ticket,fr9")]
+        self.assertIn("if (s) { stStep(ticket,0); OT.Release(s); stStep(ticket,ST_RELEASE_SYSTEM); }",
+                      cleanup)
+        self.assertIn("if (b) { stStep(ticket,0); HeapFree(GetProcessHeap(), 0, b); "
+                      "stStep(ticket,ST_HEAP_FREE); } Q[i].buf = 0;", cleanup)
+        self.assertLess(cleanup.index("ST_RELEASE_SYSTEM"), cleanup.index("LeaveCriticalSection"))
+        self.assertLess(cleanup.index("LeaveCriticalSection"), cleanup.index("ST_HEAP_FREE"))
         self.assertLess(full.index("up++;"), full.index("sgEnd(fr9,stRing"))
         self.assertLess(full.index("sgReset(); reset9(d);"), full.index("O.Reset((void *)d"))
         self.assertLess(full.index("O.Reset((void *)d"), full.index("sgInit(d,gpuOff"))

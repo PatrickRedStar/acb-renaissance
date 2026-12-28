@@ -2,10 +2,13 @@
    allocation or file I/O in the queue, reader or upload paths. One clock
    passes with the same slot through semaphore -> rd -> up. */
 #define ST_MAGIC 0x31544253u
+#define ST_VERSION 3u
+/* Use the two reserved words without moving the CPU or GPU timestamps. */
+enum { ST_RELEASE_SYSTEM=7, ST_HEAP_FREE=23 };
 typedef struct { DWORD h[32], row[4096][32]; } StreamRing;
 typedef struct {
     unsigned long long last, start;
-    DWORD ticks[12], queued, depth, ready, source, status;
+    DWORD ticks[14], queued, depth, ready, source, status;
     int active;
 } StreamStamp;
 static StreamRing *stRing;
@@ -32,7 +35,7 @@ static void stInit(const DWORD *h) {
         if (f==INVALID_HANDLE_VALUE) return;
         DWORD b[2], n=0, hi=0;
         if (GetFileSize(f,&hi)!=sizeof(StreamRing) || hi || !ReadFile(f,b,8,&n,0)
-            || n!=8 || b[0]!=ST_MAGIC || (b[1]!=1 && b[1]!=2)) { CloseHandle(f); return; }
+            || n!=8 || b[0]!=ST_MAGIC || !b[1] || b[1]>ST_VERSION) { CloseHandle(f); return; }
     }
     HANDLE m=CreateFileMappingA(f,0,PAGE_READWRITE,0,sizeof(StreamRing),0);
     CloseHandle(f);
@@ -42,7 +45,7 @@ static void stInit(const DWORD *h) {
     if (!s) return;
     InterlockedExchange((volatile LONG *)s->h,0);
     memset(s,0,sizeof *s);
-    s->h[1]=2; s->h[2]=h[2]; s->h[3]=h[3]; s->h[5]=h[11];
+    s->h[1]=ST_VERSION; s->h[2]=h[2]; s->h[3]=h[3]; s->h[5]=h[11];
     InterlockedExchange((volatile LONG *)s->h,ST_MAGIC);
     stRing=s;
 }
@@ -62,10 +65,13 @@ static void stStep(StreamStamp *t, unsigned field) {
     LARGE_INTEGER now;
     if (!QueryPerformanceCounter(&now)) { t->active=0; return; }
     unsigned long long delta=(unsigned long long)now.QuadPart-t->last;
-    if (delta>0xffffffffu || (field && t->ticks[field-11]>0xffffffffu-delta)) {
+    /* Row 11..23 maps to slots 0..12, row 7 uses the last slot. */
+    unsigned slot=field==ST_RELEASE_SYSTEM ? 13u : field-11u;
+    if (delta>0xffffffffu || (field && ((slot>12 && field!=ST_RELEASE_SYSTEM) ||
+                                        t->ticks[slot]>0xffffffffu-delta))) {
         t->active=0; return;
     }
-    if (field) t->ticks[field-11]+=(DWORD)delta;
+    if (field) t->ticks[slot]+=(DWORD)delta;
     t->last=now.QuadPart;
 }
 static void stBegin(StreamStamp *t, DWORD ready, DWORD depth) {
@@ -84,7 +90,8 @@ static void stEnd(StreamStamp *t, DWORD frame, DWORD key, DWORD bytes) {
     r[1]=frame; r[2]=frame+1; r[3]=key; r[4]=bytes;
     r[5]=t->status; r[6]=t->source;
     r[8]=t->queued; r[9]=t->depth; r[10]=t->ready;
-    memcpy(r+11,t->ticks,sizeof t->ticks);
+    r[ST_RELEASE_SYSTEM]=t->ticks[13];
+    memcpy(r+11,t->ticks,13*sizeof(DWORD));
     r[24]=(DWORD)(t->last-t->start);
     publish(stRing->row[seq&4095],r,32,seq);
     InterlockedExchange((volatile LONG *)(stRing->h+4),(LONG)seq);

@@ -59,7 +59,7 @@ class StreamArchiveTests(unittest.TestCase):
                 stream.write(fmt.pack(*row))
 
     def publish(self, frames=(9,), identity=IDENTITY, start=1, broken=0, wrong=0,
-                version=1, revision=0, gpu=None):
+                version=1, revision=0, gpu=None, cpu=(0, 0)):
         run, hz, pid = identity
         data = bytearray(SIZE)
         last = start + len(frames) - 1
@@ -67,6 +67,7 @@ class StreamArchiveTests(unittest.TestCase):
         for seq, n in enumerate(frames, start):
             row = [seq, n, n + (2 if seq == wrong else 1), 0x7300A001, 174796, 1, 2, 0]
             row += [1]*15 + [0, 9] + [0]*6 + [0 if seq == broken else seq]
+            row[7], row[23] = cpu
             if seq == last and gpu:
                 row[25:31] = gpu
             BLOCK.pack_into(data, (1 + (seq & 4095)) * BLOCK.size, *row)
@@ -147,7 +148,7 @@ class StreamArchiveTests(unittest.TestCase):
 
     def test_absence_wrong_identity_header_and_replaced_source(self):
         self.a.collect(False)
-        for index, value in ((0, 0x31524253), (1, 3), (2, 0), (3, 42), (4, 0), (5, 37), (6, 2), (31, 1)):
+        for index, value in ((0, 0x31524253), (1, 4), (2, 0), (3, 42), (4, 0), (5, 37), (6, 2), (31, 1)):
             data = self.publish()
             struct.pack_into("<I", data, index*4, value)
             self.ring.write_bytes(data)
@@ -200,6 +201,85 @@ class StreamArchiveTests(unittest.TestCase):
         self.assertEqual(result["gpu"]["max_ms"], 2.5)
         self.assertAlmostEqual(result["max_foreground_ms"], .009)
         self.assertEqual(result["matched_frames"], 1)
+
+    def test_sbt3_preserves_cpu_fields_and_masks_torn_or_unpaired_rows(self):
+        # High bits verify an opaque 32-bit copy, independently of any
+        # timing interpretation or validity checks by the offline analyzer.
+        original = self.publish((7, 9, 11, 12, 20, 30), broken=3, wrong=4,
+                                version=3, cpu=(0xFEDCBA98, 0x81234567))
+        capture = self.a.stream
+        capture.poll(IDENTITY, 8, final_frame=30)
+        capture.flush()
+        self.assertEqual(self.ring.read_bytes(), original)
+        for seq in (1, 3, 4, 6):
+            off = BLOCK.size * (1 + seq)
+            original[off:off+BLOCK.size] = bytes(BLOCK.size)
+        self.assertEqual(self.snapshot.read_bytes(), original)
+        self.assertEqual(capture.saved[0][1], dict(
+            file=self.snapshot.name, before_start=1, unpresented=1, torn=1,
+            cached_tail=False, invalid_pair=1))
+
+    def test_sbt3_wrap_and_delayed_gpu_write_at_close(self):
+        capture = self.a.stream
+        opts = dict(frames=(9, 10), start=4095, version=3, cpu=(2, 1))
+        self.publish(**opts, revision=0xFFFFFFFE)
+        capture.poll(IDENTITY, 8)
+        # No new CPU sequence. The seqlock wraps to zero on the last poll.
+        pread = os.pread
+        latest = None
+
+        def finish_gpu(fd, amount, offset):
+            nonlocal latest
+            data = pread(fd, amount, offset)
+            if latest is None and amount == BLOCK.size and BLOCK.unpack(data)[0] == capture.magic:
+                latest = self.publish(**opts, revision=0, gpu=(4096, 4096, 1, 860000, 4, 1))
+            return data
+
+        with patch("map_archive.os.pread", side_effect=finish_gpu):
+            capture.poll(IDENTITY, 8, final_frame=30)
+        capture.flush()
+        self.assertIsNotNone(latest)
+        self.assertEqual(self.snapshot.read_bytes(), latest)
+        self.assertFalse(capture.saved[0][1]["cached_tail"])
+
+    def test_sbt3_reject_reserved_header_odd_revision_and_future_versions(self):
+        capture = self.a.stream
+        for version, revision, reserved in ((3, 0, 7), (3, 2, 31), (3, 1, None),
+                                            (3, 0xFFFFFFFF, None), (4, 2, None),
+                                            (0xFFFFFFFF, 0, None)):
+            with self.subTest(version=version, revision=revision, reserved=reserved):
+                data = self.publish(version=version, revision=revision)
+                if reserved is not None:
+                    struct.pack_into("<I", data, reserved*4, 1)
+                    self.ring.write_bytes(data)
+                capture.poll(IDENTITY, 8, final_frame=30)
+                self.assertIsNone(capture.data)
+        capture.flush()
+        self.assertFalse(self.snapshot.exists())
+
+    def test_sbt3_mid_copy_update_and_changed_layout_keep_last_stable_bytes(self):
+        capture = self.a.stream
+        stable = self.publish(version=3, cpu=(2, 1))
+        capture.poll(IDENTITY, 8)
+        pread = os.pread
+        self.publish(version=3, revision=2, cpu=(2, 1), gpu=(1, 1, 1, 840000, 3, 1))
+
+        def racing_read(fd, amount, offset):
+            data = pread(fd, amount, offset)
+            if amount == SIZE:
+                self.publish(version=3, revision=3, cpu=(2, 1))
+            return data
+
+        with patch("map_archive.os.pread", side_effect=racing_read):
+            capture.poll(IDENTITY, 8)
+        self.assertEqual(capture.data, stable)
+        # A writer cannot downgrade a live session under the same identity.
+        self.publish(version=2, revision=4)
+        capture.poll(IDENTITY, 8, final_frame=30)
+        capture.flush()
+        self.assertEqual(self.snapshot.read_bytes(), stable)
+        self.assertTrue(capture.partial)
+        self.assertTrue(capture.saved[0][1]["cached_tail"])
 
     def test_backfill_before_close_cached_even_after_source_disappears(self):
         self.publish(version=2)

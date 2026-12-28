@@ -1,4 +1,4 @@
-/* SBT2. Submit on the presentation thread only. No waits, flushes or
+/* GPU fields shared by SBT2 and SBT3. Submit on the presentation thread only. No waits, flushes or
    allocations in the upload loop. The timestamp pair covers a group of
    commands, not the work of any single texture or the full driver queue. */
 typedef struct {

@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
-"""Analyze an offline SBT1 or SBT2 HD stream snapshot, optionally against engine-frames.csv.
+"""Analyze an offline SBT1/SBT2/SBT3 HD stream snapshot, optionally against engine-frames.csv.
 
 The upload runs after Present(N). The affected interval ends at Present(N+1).
 Only foreground time belongs to that interval. Producer and queue spans can
-overlap other work. SBT2 GPU timestamps cover the upload group, never one
+overlap other work. SBT2+ GPU timestamps cover the upload group, never one
 texture. Their elapsed time and issue cost are not added to CPU totals.
+SBT3 splits system texture release and heap free out of foreground overhead.
 """
 import argparse
 from collections import Counter, defaultdict
@@ -32,6 +33,7 @@ SOURCES = ("none", "base", "overlay", "fallback")
 PHASES = ("queue_wait", "activation_wait", "backpressure_wait", "background_read",
           "ready_wait", "critical_section_wait", "create_system", "create_default",
           "lock", "copy", "unlock", "update", "other_foreground")
+PHASES_V3 = (*PHASES[:-1], "release_system", "heap_free", PHASES[-1])
 
 
 def _snapshot(path):
@@ -42,9 +44,9 @@ def _snapshot(path):
         if len(data) != SIZE:
             raise ValueError("unexpected stream ring length")
         h = BLOCK.unpack_from(data)
-        # SBT2 updates the GPU fields after publication. An odd revision
+        # SBT2+ updates the GPU fields after publication. An odd revision
         # means the producer is still modifying a group.
-        if (h[0] != MAGIC or h[1] not in (1, 2) or not h[2] or not h[3] or not h[5]
+        if (h[0] != MAGIC or h[1] not in (1, 2, 3) or not h[2] or not h[3] or not h[5]
                 or any(h[7:]) or (h[6] if h[1] == 1 else h[6] & 1)):
             raise ValueError("invalid stream header")
         stream.seek(0)
@@ -53,15 +55,22 @@ def _snapshot(path):
     return h[2:5], data
 
 
+def _other_foreground(row):
+    # SBT1/2 require zeros in 7 and 23. Use unbounded integer arithmetic so
+    # overflowing sums cannot pass validation with a wrapped DWORD total.
+    return row[24] - sum(row[16:23]) - row[7] - row[23]
+
+
 def _valid(row, version=1):
     return (row[1] > 0 and row[2] == row[1] + 1
             and row[3] and 1 <= row[5] < len(OUTCOMES) and row[6] < len(SOURCES)
             and (not row[4] or 24 <= row[4] <= 32 << 20) and (row[5] != 3 or not row[4])
             and (row[5] not in (2, 3) or not any(row[17:23]))
             and bool(row[4]) == bool(row[6]) and (row[6] or row[5] in (2, 3))
-            and not row[7] and 1 <= row[8] <= 4000 and 1 <= row[9] <= 4000
-            and 1 <= row[10] <= min(3, row[9]) and not row[23]
-            and row[24] >= sum(row[16:23]) and (version == 2 or not any(row[25:31])))
+            and (version == 3 or not (row[7] or row[23]))
+            and 1 <= row[8] <= 4000 and 1 <= row[9] <= 4000
+            and 1 <= row[10] <= min(3, row[9])
+            and _other_foreground(row) >= 0 and (version >= 2 or not any(row[25:31])))
 
 
 def _engine(path, run, wanted):
@@ -97,8 +106,9 @@ def _engine(path, run, wanted):
     return {n: v for n, v in found.items() if v is not None}
 
 
-def _durations(row):
-    return (*row[11:23], row[24] - sum(row[16:23]))
+def _durations(row, version=1):
+    cleanup = (row[7], row[23]) if version == 3 else ()
+    return (*row[11:23], *cleanup, _other_foreground(row))
 
 
 def _group(rows, broken, dropped, overwritten):
@@ -125,7 +135,7 @@ def _gpu(version, events, broken, dropped, overwritten, ms):
     details = {}
     total_ns = issue = orphan_blocks = 0
     peak = None
-    if version == 2:
+    if version >= 2:
         for n, rows in events.items():
             if not any(row[5] in (1, 7) for row in rows):
                 # Unrelated errors/stale resources do not trigger UpdateTexture.
@@ -143,7 +153,7 @@ def _gpu(version, events, broken, dropped, overwritten, ms):
                     if peak is None or info["ms"] > peak["ms"]:
                         peak = dict(frame=n, affected_frame=n + 1, **info)
             details[n] = info
-    partial = version == 2 and bool(overwritten or dropped or orphan_blocks or
+    partial = version >= 2 and bool(overwritten or dropped or orphan_blocks or
                                     len(details) != counts["valid"])
     summary = dict(version=version, groups=len(details), counts=dict(counts),
                    valid_groups=counts["valid"], orphan_blocks=orphan_blocks,
@@ -158,6 +168,7 @@ def report(path, frames=None, *, interval=None):
         raise ValueError("invalid affected frame")
     (run, hz, last), data = _snapshot(path)
     version = BLOCK.unpack_from(data)[1]
+    phase_names = PHASES_V3 if version == 3 else PHASES
     broken, dropped = set(), set()
 
     def ms(ticks):
@@ -202,7 +213,7 @@ def report(path, frames=None, *, interval=None):
             frame["errors"] += 1
         if longest is None or row[24] > longest[24]:
             longest = row
-        for phase, ticks in zip(PHASES, _durations(row)):
+        for phase, ticks in zip(phase_names, _durations(row, version)):
             sums[phase] += ticks
             if ticks > peaks.get(phase, (0,))[0]:
                 peaks[phase] = ticks, row
@@ -230,7 +241,7 @@ def report(path, frames=None, *, interval=None):
         result = dict(ref(row), outcome=OUTCOMES[row[5]], source=SOURCES[row[6]], bytes=row[4],
                       enqueue_depth=row[8], pull_depth=row[9], ready=row[10],
                       foreground_ms=ms(row[24]),
-                      phases_ms={name: ms(t) for name, t in zip(PHASES, _durations(row))})
+                      phases_ms={name: ms(t) for name, t in zip(phase_names, _durations(row, version))})
         if row[1] in matched:
             result["engine"] = matched[row[1]]
         return result
@@ -247,7 +258,7 @@ def report(path, frames=None, *, interval=None):
         return result
 
     phases = {}
-    for i, phase in enumerate(PHASES):
+    for i, phase in enumerate(phase_names):
         peak = None
         if phase in peaks:
             ticks, row = peaks[phase]

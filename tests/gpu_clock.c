@@ -131,7 +131,7 @@ static void fresh(int disabled,int fail_create) {
     memset(&driver,0,sizeof(driver));
     memset(&ring,0,sizeof(ring));
     stRing=&ring;
-    ring.h[0]=ST_MAGIC; ring.h[1]=2; ring.h[2]=77; ring.h[3]=10000000;
+    ring.h[0]=ST_MAGIC; ring.h[1]=ST_VERSION; ring.h[2]=77; ring.h[3]=10000000;
     version=(volatile LONG *)(ring.h+6);
     publications=0;
     driver.freq=10000000;

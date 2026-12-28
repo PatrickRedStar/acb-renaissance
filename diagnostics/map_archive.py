@@ -1,4 +1,4 @@
-"""Optional SBR1 and SBT1/SBT2 snapshots on the existing FrameArchive worker, never in the game."""
+"""Optional SBR1 and SBT1–3 snapshots on the existing FrameArchive worker."""
 from collections import Counter
 import json
 import os
@@ -77,7 +77,7 @@ class _RingCapture:
             if (h[0] != self.magic or not self._layout(h) or not h[4] or h[4] < self.last
                     or (h[2], h[3], h[5]) != identity or (previous and previous[1] != h[1])):
                 raise ValueError("unrelated or uninitialized ring")
-            # An SBT2 backfill can change h[6] without advancing h[4].
+            # SBT2 and SBT3 backfills can change h[6] without advancing h[4].
             return h != previous
 
         # On the last poll even an unchanged stream header merits a second
@@ -214,7 +214,9 @@ class StreamCapture(_RingCapture):
     magic, block, paired = 0x31544253, struct.Struct("<32I"), True
 
     def _layout(self, h):
-        if h[1] == 2:
+        # SBT3 uses row[7] and row[23] for CPU times. The header layout
+        # and even-revision rule are unchanged. Keep row bytes verbatim.
+        if h[1] in (2, 3):
             return not (h[6] & 1) and not any(h[7:])
         return super()._layout(h)
 
