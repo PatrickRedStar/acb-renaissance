@@ -45,6 +45,7 @@ python3 -B next/grade/test_grade.py
 python3 -B next/shade/test_shade.py
 python3 -B next/pots/test_pots.py
 python3 -B next/vitals/test_vitals.py
+python3 -B next/vitals/test_tables.py
 python3 -B next/vitals/test_shared.py
 python3 -IB next/tail/test_tail.py
 python3 -IB next/hay/test_hay.py
