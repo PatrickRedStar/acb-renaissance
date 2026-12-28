@@ -11,8 +11,8 @@ enum { SH_RT = 8, SH_VS, SH_PS, SH_LEAF };      /* места в smR->r: их о
 #define SH_HIGH_HUNG 9.f
 #define SH_HIGH_HOUSE 25.f
 static ShSun shQ; static struct { int init, on, bad, ready, frame, last, props, hung, houses, calls, us, tile[4]; } sh_;
-static int shOn(void) { if (!sh_.init) { char e[4]; DWORD n = GetEnvironmentVariableA("ACB_SHADOW", e, sizeof e); sh_.init = 1; sh_.on = !(n == 1 && e[0] == '0'); sh_.last = -9999; Log("SHADOW on=%d", sh_.on); } return sh_.on && !sh_.bad; }
-static void shNote(const float *l, const float (*c)[4]) { sh_.ready = shOn() && shSun(&shQ, l, c); }
+static int shadowOn(void) { if (!sh_.init) { char e[4]; DWORD n = GetEnvironmentVariableA("ACB_SHADOW", e, sizeof e); sh_.init = 1; sh_.on = !(n == 1 && e[0] == '0'); sh_.last = -9999; Log("SHADOW on=%d", sh_.on); } return sh_.on && !sh_.bad; }
+static void shNote(const float *l, const float (*c)[4]) { sh_.ready = shadowOn() && shSun(&shQ, l, c); }
 static int shMake(Dev *d, UINT w, UINT h) {
     void **r = (void **)smR->r; if (r[SH_LEAF]) return 1;      /* цвет не нужен: формат NULL в DXVK памяти не занимает */
     HRESULT e = IDirect3DDevice9_CreateRenderTarget(d, w, h, (D3DFORMAT)MAKEFOURCC('N','U','L','L'), 0, 0, 0, (void *)&r[SH_RT], 0);
