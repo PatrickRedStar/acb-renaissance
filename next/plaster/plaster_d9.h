@@ -24,6 +24,7 @@ static struct {
     PlMesh near_[PL_MESHES];
     PlBits bits[PL_MESHES],wall[PL_MESHES];
     int nm,houses,walls,readFrame,reads;
+    struct { DWORD tag; int first,seen; } still[1024];
     float c[24];
     IDirect3DTexture9 *hold;
 } pl;
@@ -167,6 +168,22 @@ static PlMesh *plMesh(Dev *d,INT b,UINT mi,UINT nv,UINT s,UINT n,const float *w,
     if(r) { if(frameNo-r->seen>30) r->born=frameNo; r->seen=frameNo; }
     return r;
 }
+/* Has this object stood in one place for eight frames? A cart passing by would leave its print at every step. */
+static int plStill(const void *vb,INT b,UINT s,UINT n,const float *w) {
+    DWORD h=2166136261u,k[7]={(DWORD)(size_t)vb,(DWORD)b,s,n}; memcpy(k+4,w+3,4); memcpy(k+5,w+7,4); memcpy(k+6,w+11,4);
+    for(int i=0;i<7;i++) h=(h^k[i])*16777619u;
+    h^=h>>15; if(!h) h=1;
+    int g=h&1023;
+    for(int i=0;i<4;i++) {
+        int q=(h+i)&1023;
+        if(pl.still[q].tag==h) {
+            if(frameNo-pl.still[q].seen>2) pl.still[q].first=frameNo;
+            pl.still[q].seen=frameNo; return frameNo-pl.still[q].first>=8;
+        }
+        if(pl.still[q].seen<pl.still[g].seen) g=q;
+    }
+    pl.still[g].tag=h; pl.still[g].first=pl.still[g].seen=frameNo; return 0;
+}
 /* Every opaque draw which is not plaster: part of a house in view, or an object placed on it? */
 static void plNeighbour(Dev *d,const DWORD *key,INT b,UINT mi,UINT nv,UINT s,UINT n) {
     /* The game draws every mesh again into the shadow map and the depth pass, with one texture and
@@ -180,7 +197,7 @@ static void plNeighbour(Dev *d,const DWORD *key,INT b,UINT mi,UINT nv,UINT s,UIN
         if(!same) {
             float o[3]; for(int a=0;a<2;a++) o[a]=m->axis[a][0]*w[3]+m->axis[a][1]*w[7]+m->axis[a][2]*w[11]-m->axis[a][3]; o[2]=w[11];
             for(int a=0;a<3;a++) if(!(o[a]>m->frame.lo[a]-.5f && o[a]<m->frame.hi[a]+.5f)) k=1;
-            if(k || m->parts>=PL_PARTS/2) continue;      /* moving things may not fill the list */
+            if(k || m->parts>=PL_PARTS/2) continue;
         }
         if(!vb) { if(IDirect3DDevice9_GetStreamSource(d,0,&vb,&ofs,&st) || !vb) return; IDirect3DVertexBuffer9_Release(vb); }
         if(vb==m->part.vb && b==m->part.b && s==m->part.start && n==m->part.n) continue;
@@ -188,6 +205,7 @@ static void plNeighbour(Dev *d,const DWORD *key,INT b,UINT mi,UINT nv,UINT s,UIN
         if(k<m->parts) continue;
         if(skin<0) skin=skinDecl(d);
         if(skin) return;
+        if(!same && !plStill(vb,b,s,n,w)) continue;
         if(k==PL_PARTS) { plSay(10,k,0); continue; }
         if(!plBudget()) return;
         PlPart *q=m->part_+m->parts++;

@@ -139,7 +139,10 @@ int main(void) {
     plRelease(); plInit(); while(!pl.nm) { frameNo++; ask(key,4,&on); } pl.near_[0].blind=1; for(int i=0;i<310;i++) { frameNo++; ask(key,4,&on); } CHECK(!on && !strncmp(lastLog,"PLASTER whole=",14) && pl.near_[0].told); lastLog[0]=0; frameNo++; ask(key,4,&on); CHECK(!lastLog[0]);
     plRelease(); plInit();
     /* An object standing elsewhere is no part of this house, one on its wall is. */
-    ready(); D.s.vc[8][3]+=30; neighbour(); CHECK(pl.near_[0].parts==1); D.s.vc[8][3]-=30; D.s.vc[8][3]+=.2f; frameNo++; neighbour(); CHECK(pl.near_[0].parts==2 && pl.near_[0].held==1); D.s.vc[8][3]-=.2f;
+    ready(); D.s.vc[8][3]+=30; neighbour(); CHECK(pl.near_[0].parts==1); D.s.vc[8][3]-=30;
+    /* One which moves along the wall leaves no print, one which stands still is a part within ten frames. */
+    for(int i=0;i<40;i++) { D.s.vc[8][3]+=.005f; frameNo++; neighbour(); } CHECK(pl.near_[0].parts==1);
+    for(int i=0;i<10;i++) { frameNo++; neighbour(); } CHECK(pl.near_[0].parts==2 && pl.near_[0].held==1);
     D.s.vc[8][3]=50; ready(); CHECK(ask(key,4,&on)==&holes && on);
     /* A card in an unknown format on the same house is left out and does not stop the plaster. */
     ready(); int parts=pl.near_[0].parts; posType=16; D.vb=ledgeV; frameNo++; plNeighbour(&D,(const DWORD[4]){1,2,3,4},0,0,4,3,1); posType=7; D.vb=wallV;
