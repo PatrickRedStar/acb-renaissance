@@ -64,6 +64,11 @@ class Shade(unittest.TestCase):
         # An arm of 5 cm radius beside a torso of 15 cm at six metres.
         x=X*6; z=np.full((H,W),30.); t=abs(x+.05)<.15; z[t]=6-np.sqrt(.15**2-(x[t]+.05)**2); a=abs(x-.12)<.05; z[a]=np.minimum(z[a],6-.05-np.sqrt(.05**2-(x[a]-.12)**2))
         flat=wall(.05); body=corner(P['ShPs'],z)[(t|a)&(abs(Y)<.02)].mean(); ledge=corner(P['ShPs'],flat)[(Y*10<.005)&(Y*10>-.04)&(abs(X*10)<.3)].mean(); print('body %.2f, wall by a 5 cm ledge %.2f'%(body,ledge)); self.assertLess(body,.6*ledge)
+    def test_faces_close_by_stay_smooth(self):
+        # A head of flat facets 3 cm wide, 10 cm in radius, with another head beside it and 10 cm nearer, half a metre before a wall; the whole picture.
+        w,h=640,360; t=(.427*w/h,.427); x=np.broadcast_to(((np.arange(w)+.5)/w*2-1)*t[0]*1.05,(h,w)); a=np.round(x/.03)*.03; z=np.full((h,w),1.55); f=abs(x)<.075; z[f]=(1.05+(a*a+2*a*(x-a))/.2)[f]; z[(x<-.085)&(x>-.28)]=.95
+        o=corner(P['ShPs'],z,scale=h,light=.6,T=t)[h//2-20:h//2+20].mean(0)[f[0]]; self.assertLess(o.mean(),.22)
+        full=corner(P['ShPs'],z*2.2,scale=h,light=.6,T=t)[h//2-20:h//2+20].mean(0)[f[0]]; print('face a metre away: shade %.2f, beyond two metres %.2f'%(o.mean(),full.mean())); self.assertGreater(full.mean(),.3)
     def test_night_as_before(self):
         z=wall(.14); a,b=corner(OLD,z).mean(),corner(P['ShPs'],z,0).mean(); self.assertLess(b-a,.02)
     def test_sun_contact(self):
