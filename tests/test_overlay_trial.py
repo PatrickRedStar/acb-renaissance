@@ -12,6 +12,26 @@ from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'tools'))
 import overlay_trial as app
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import pack_roundtrip
+
+
+class BuildIdentity(unittest.TestCase):
+    def test_roundtrip_rejects_an_older_candidate_on_the_same_base(self):
+        with tempfile.TemporaryDirectory() as root:
+            build, bundle = Path(root)/'build', Path(root)/'package'
+            names = (app.MODULE, 'candidate.json', 'manifest.json')
+            for path in (build, bundle):
+                (path/'dist').mkdir(parents=True)
+                for name in names:
+                    (path/'dist'/name).write_text(name)
+            pack_roundtrip.check_candidate(build,bundle)
+            for name in names:
+                target = bundle/'dist'/name
+                target.write_text('old')
+                with self.assertRaisesRegex(ValueError, 'does not match the requested build'):
+                    pack_roundtrip.roundtrip(build, Path(root)/'absent', bundle)
+                target.write_text(name)
 
 
 def digest(b):

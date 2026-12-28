@@ -51,7 +51,7 @@ class Activation(unittest.TestCase):
     def test_latest(self):
         r=report(['модуль gfx_roma01.dll: a\n','RELIEF draw=ee03349 faces=28 out=64512 color=0\n',
                   'модуль gfx_y6.dll: b\n'])
-        self.assertEqual(len(r['missing_evidence']),16)
+        self.assertEqual(len(r['missing_evidence']),17)
         self.assertEqual(r['module'],'gfx_y6.dll')
     def test_slope_selection(self):
         r=report(['RELIEF slope=3d35fdda frame=325 tilted=81 vertices=32760\n',

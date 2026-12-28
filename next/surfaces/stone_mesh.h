@@ -14,6 +14,27 @@
 #define SW_SIDE 256
 typedef unsigned char SwU8;
 typedef unsigned short SwU16;
+/* The broken edges of Trim 02 are sharper than the triangles can track.
+   Filter the private elevation field once, keeping the HD shading intact.
+   Periodic [1 2 1] in both axes. Preserve the first row for the wrap and
+   round only after both passes. Four rows need 2 KiB, no heap or lock. */
+static inline void swTrimRow(SwU16 *dst,const SwU8 *src) {
+    for (int x=0;x<SW_SIDE;x++)
+        dst[x]=src[(x+SW_SIDE-1)%SW_SIDE]+2*src[x]+src[(x+1)%SW_SIDE];
+}
+static inline void swPrepareMap(unsigned key,SwU8 *map) {
+    if (key!=0xc28cbda0u) return;
+    SwU16 first[SW_SIDE], row[3][SW_SIDE];
+    swTrimRow(first,map);
+    swTrimRow(row[2],map+(SW_SIDE-1)*SW_SIDE);
+    for (int y=0;y<SW_SIDE;y++) {
+        SwU16 *a=y==1?first:row[(y+2)%3], *b=y?row[y%3]:first;
+        SwU16 *c=y+1==SW_SIDE?first:row[(y+1)%3];
+        if (y+1<SW_SIDE) swTrimRow(c,map+(y+1)*SW_SIDE);
+        for (int x=0;x<SW_SIDE;x++)
+            map[y*SW_SIDE+x]=(SwU8)((a[x]+2*b[x]+c[x]+8)>>4);
+    }
+}
 typedef struct {
     float p[4], uv[2], light;
     SwU8 normal[4], tangent[4];

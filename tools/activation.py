@@ -5,7 +5,8 @@ KEYS={'fc1f7b74':'Roof_Tiles','0ee03349':'OldStone','8cf6cf8c':'BaseStone','4ca1
       'a9ad9535':'Roof_Elements','f1349b86':'Door_01A','9f798707':'Trim_02A',
       '8e294ee9':'Trim_01A','0567e7f1':'Door_02A','b1ac1478':'TrimRich_01A',
       '3d35fdda':'TrimsCastel_01A','56fe7441':'WoodDoor_01A','8737c7d1':'R_Door_01A',
-      '99ec77c0':'A_Trim_01A','0c66edee':'R_Deco_01A','5df42f6c':'TrimFronton_01'}
+      '99ec77c0':'A_Trim_01A','0c66edee':'R_Deco_01A','5df42f6c':'TrimFronton_01',
+      'c28cbda0':'RMA_A_Trim_02A'}
 COUNT=('frame','seen','gate','state','vs','source','budget','far','invalid','full','pending','drawn')
 DETAIL={0:'pixel_shader_and_layers',1:'depth_func_and_states',2:'vs_size_and_hash',
         4:'stream0_pool_usage',5:'stream1_pool_usage',6:'index_pool_usage'}

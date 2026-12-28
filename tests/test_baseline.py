@@ -102,11 +102,12 @@ class TestBaseline(unittest.TestCase):
     def test_surface_inventory(self):
         table = (ROOT / 'next/surfaces/stone_budget.h').read_text()
         files = candidate.surface_files(table)
-        self.assertEqual(len(files), 48)
+        self.assertEqual(len(files), 51)
         self.assertNotIn('w_0ee03349.tex', files)
         self.assertTrue({'grit.tex', '0c66edee.tex', 'w_0c66edee.tex',
                          'd584afbc.tex', 'w_99ec77c0.tex', 'a6ad4fdb.tex',
-                         '5df42f6c.tex', 'w_5df42f6c.tex'} <= files)
+                         '5df42f6c.tex', 'w_5df42f6c.tex', 'a1afe833.tex',
+                         'c28cbda0.tex', 'w_c28cbda0.tex'} <= files)
         for changed in (table + table, table.replace('5df42f6c', '0c66edee'),
                         table.replace('a6ad4fdbu', 'a6ad4fdXX')):
             with self.assertRaises(ValueError):

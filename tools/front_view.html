@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'">
-<title>Фронтон · Свет и глубина</title>
+<title>@@TITLE@@ · Свет и глубина</title>
 <style>
 *{box-sizing:border-box}
 :root{color-scheme:dark;--base:#141815;--text:#f4eee0;--muted:#c0c6b8;--edge:#404a40;--gold:#edca94;--aqua:#a3d8c6}
@@ -52,22 +52,28 @@ svg{display:block;width:100%;height:clamp(90px,10vw,150px);background:#1b211b}
 .notes{border-top:1px solid var(--edge);padding-top:14px;font-size:.87rem;margin-top:22px;max-width:100ch}
 footer{border-top:1px solid var(--edge);padding:12px 0 0;border-bottom:0}
 #error{color:#ffd2b7;border:1px solid #855b45;padding:14px;background:#351f19}
+@media(min-width:1051px){
+  .trim .controls{grid-template-columns:1fr 1fr auto}
+  .trim .controls>div:first-child{grid-column:1/-1}
+  .trim #depth{gap:7px}
+}
 @media(max-width:1050px){.controls{grid-template-columns:1fr 1fr}.controls>div:first-child{order:-2}.controls>div:last-child{order:-1}}
 @media(max-width:650px){body{padding-top:16px}.controls{gap:10px 17px}.controls>div:first-child,.controls>div:last-child{grid-column:span 2}.controls>div:last-child{display:flex;gap:12px;align-items:center}.controls>div:last-child .tag{margin:0}.tag{font-size:.68rem}button{padding:9px 11px;font-size:.84rem}.summary>div{flex-basis:130px}.line{gap:8px;font-size:.8rem;grid-template-columns:fit-content(30%) 1fr 72px}.label{font-size:.7rem;top:6px;padding:3px 6px}header{gap:4px}.controls label{font-size:.82rem}}
 </style>
 </head>
 <body>
-<header><b>Brotherhood &nbsp; / &nbsp; Rome 01</b><span>Геометрия фасадов</span></header>
+<header><b>Brotherhood &nbsp; / &nbsp; Rome 01</b><span>@@MODEL@@</span></header>
 <main>
-<h1>Фронтон под скользящим светом</h1>
+<h1>@@NAME@@ под скользящим светом</h1>
 <p>Испытательная модель размером 3,5 × 1,5 м. Видимые грани и тени рассчитаны по треугольникам. Цвет у всей поверхности одинаковый.</p>
 <p id="error" role="alert" hidden>Не удалось прочитать сетку или открыть холст.</p>
 <section class="controls" aria-label="Параметры модели">
-<div><span class="tag">Высота рельефа</span>
-<div class="buttons" role="group" aria-label="Высота рельефа" id="depth">
-<button data-mode="flat" aria-pressed="false">0 мм</button>
+<div><span class="tag" id="depthLabel">@@DEPTH@@</span>
+<div class="buttons" role="group" aria-labelledby="depthLabel" id="depth">
+<button data-mode="flat" aria-pressed="false">@@FLAT@@</button>
+@@RAW@@
 <button data-mode="split" aria-pressed="false">Пополам</button>
-<button data-mode="full" aria-pressed="true">4 мм</button>
+<button data-mode="full" aria-pressed="true">@@FULL@@</button>
 </div></div>
 <div><label for="view">Угол обзора <output id="viewValue" for="view">+70°</output></label>
 <input id="view" type="range" min="-70" max="70" value="70" step="1"></div>
@@ -82,7 +88,7 @@ footer{border-top:1px solid var(--edge);padding:12px 0 0;border-bottom:0}
 </section>
 <figure>
 <div class="image" id="image">
-<canvas id="surface" width="1512" height="648" role="img" aria-label="Освещённая поверхность фронтона и линия сечения"></canvas>
+<canvas id="surface" width="1512" height="648" role="img" aria-label="Освещённая поверхность @@SURFACE@@ и линия сечения"></canvas>
 <div class="cut" id="cut" hidden></div>
 <span class="label" id="leftLabel" hidden>Плоскость · 0 мм</span>
 <span class="label" id="rightLabel">Рельеф · до 4 мм</span>
@@ -107,7 +113,7 @@ footer{border-top:1px solid var(--edge);padding:12px 0 0;border-bottom:0}
 <path id="area" fill="#334e42"/><path id="edge" stroke="#a3d8c6" stroke-width="1.7" fill="none" vector-effect="non-scaling-stroke"/>
 </svg>
 </div>
-<small>Выберите строку на модели или ползунком. В режиме «Пополам» слева показана плоскость, справа рельеф. График и цифры следуют за видимой частью модели.</small>
+<small>Выберите строку на модели или ползунком. В режиме «Пополам» @@HALVES@@ График и цифры следуют за видимой частью модели.</small>
 </section>
 <p class="notes">Расчёт использует высоты из сетки для испытаний. Сдвиг показывает, как далеко от точки на плоской стене луч встречает приподнятую поверхность. На самой модели высоты не усилены. Это лабораторная визуализация без игровых материалов, обработки кадра и перспективы игровой камеры.</p>
 </main>
@@ -211,6 +217,38 @@ function surface(grid,eye,light,dir,mode,rgba){
   }
   return {depth,shade,slope};
 }
+// Both profiles share the exported XY coordinates and indices. Project first,
+// then combine the two full views so the divider cannot become a shadow edge.
+function inspection(mesh,w,h){
+  const grid=scan(mesh,w,h),trim=mesh.r!==undefined;
+  if(trim&&(!Array.isArray(mesh.r)||mesh.r.length*3!==mesh.v.length||
+     !mesh.r.every(z=>Number.isFinite(z)&&z>=0&&z<=4.001)))throw Error("profile");
+  let rawGrid,rawPixels;
+  function raw(){
+    if(!trim)throw Error("missing profile");
+    if(!rawGrid){
+      const v=mesh.v.slice();
+      for(let j=0;j<mesh.r.length;j++)v[3*j+2]=mesh.r[j];
+      rawGrid=scan({v,i:mesh.i},w,h);
+    }
+    return rawGrid;
+  }
+  function draw(eye,light,dir,mode,pixels){
+    if(mode==="raw")return surface(raw(),eye,light,dir,"full",pixels);
+    if(!trim||mode!=="split")return surface(grid,eye,light,dir,mode,pixels);
+    if(!rawPixels)rawPixels=new Uint8ClampedArray(pixels.length);
+    const left=surface(raw(),eye,light,dir,"full",rawPixels);
+    const right=surface(grid,eye,light,dir,"full",pixels);
+    for(let y=0;y<h;y++){
+      const lo=y*w,hi=lo+(w>>1);
+      pixels.set(rawPixels.subarray(4*lo,4*hi),4*lo);
+      right.depth.set(left.depth.subarray(lo,hi),lo);
+      right.shade.set(left.shade.subarray(lo,hi),lo);
+    }
+    return right;
+  }
+  return {grid,trim,draw};
+}
 </script>
 <script>
 "use strict";
@@ -219,7 +257,8 @@ const el=id=>document.getElementById(id);
 function main(){
   const canvas=el("surface"),w=canvas.width,h=canvas.height;
   const ctx=canvas.getContext("2d",{alpha:false,willReadFrequently:true});
-  const grid=scan(mesh,w,h),buffer=ctx.createImageData(w,h);
+  const model=inspection(mesh,w,h),grid=model.grid,buffer=ctx.createImageData(w,h);
+  document.body.classList.toggle("trim",model.trim);
   let mode="full",dir=2,result,frame=0;
   const fmt=(value,places=2)=>value.toFixed(places).replace(".",",");
   function section(){
@@ -244,9 +283,12 @@ function main(){
     el("viewValue").textContent=(angle>0?"+":"")+angle+"°";
     el("sunValue").textContent=sun+"°";
     el("cut").hidden=mode!=="split";
-    el("leftLabel").hidden=mode==="full";
+    el("leftLabel").hidden=mode!=="split"&&mode!=="flat";
     el("rightLabel").hidden=mode==="flat";
-    result=surface(grid,angle,sun,dir,mode,buffer.data);
+    el("leftLabel").textContent=model.trim&&mode==="split"?"Без фильтра":"Плоскость · 0 мм";
+    el("rightLabel").textContent=model.trim?
+      (mode==="raw"?"Без фильтра":"С фильтром")+" · до 4 мм":"Рельеф · до 4 мм";
+    result=model.draw(angle,sun,dir,mode,buffer.data);
     ctx.putImageData(buffer,0,0);section();
   }
   function schedule(){if(!frame)frame=requestAnimationFrame(render)}
@@ -262,7 +304,7 @@ function main(){
   el("row").oninput=section;
   el("image").onclick=ev=>{
     const rect=canvas.getBoundingClientRect();
-    el("row").value=Math.floor((ev.clientY-rect.top)/rect.height*h);section();
+    el("row").value=Math.max(0,Math.min(h-1,Math.floor((ev.clientY-rect.top)/rect.height*h)));section();
   };
   el("count").textContent=(mesh.i.length/3).toLocaleString("ru-RU")+" треугольников";
   render();

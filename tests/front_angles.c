@@ -94,7 +94,7 @@ static double p99(const Stats *s) {
     }
     abort();
 }
-static void sweep(int sign,int mm) {
+static void sweep(int sign,int mm,int vertical,int trim,int raw) {
     static Stats shift,motion;
     memset(&shift,0,sizeof shift); memset(&motion,0,sizeof motion);
     double left=plan.lo[0]*1000.,width=plan.hi[0]*1000.-left;
@@ -119,28 +119,28 @@ static void sweep(int sign,int mm) {
         }
     }
     assert(shift.n==LINES*RAYS && motion.n==LINES*RAYS*STEPS && shift.sum>0 && motion.sum>0);
-    assert(!occ && motion.over1==0 && motion.peak<.5);
-    assert(shift.sum/shift.n>mm*.40 && shift.over1>shift.n/4);
-    printf("{\"mm\":%d,\"angle_deg\":%d,\"faces\":%u,\"triangles\":%d,\"rays\":%u,"
+    assert(!occ && motion.over1==0 && motion.peak<(raw?1.:trim?.4:.5));
+    assert(shift.sum/shift.n>mm*(trim?.29:.40) && shift.over1>shift.n/4);
+    printf("{\"direction\":\"%c\",\"raw_control\":%d,\"mm\":%d,\"angle_deg\":%d,\"faces\":%u,\"triangles\":%d,\"rays\":%u,"
            "\"flat_shift_mm\":0,\"flat_occluded\":0,\"occluded\":%u,"
            "\"wall_mean_mm\":%.6f,\"wall_p99_mm\":%.3f,\"wall_peak_mm\":%.6f,"
            "\"wall_over_1mm\":%u,\"projected_mean_mm\":%.6f,\"from_deg\":%d,\"to_deg\":%d,\"steps\":%d,"
            "\"path_occluded\":%u,\"changes\":%u,\"step_mean_mm\":%.6f,"
            "\"step_p99_mm\":%.3f,\"step_peak_mm\":%.6f,\"over_1mm\":%u}\n",
-           mm,70*sign,mesh.faces,plan.indices/3,shift.n,center,
+           vertical?'V':'U',raw,mm,70*sign,mesh.faces,plan.indices/3,shift.n,center,
            shift.sum/shift.n,p99(&shift),shift.peak,shift.over1,cos(70*deg)*shift.sum/shift.n,
            sign*66,sign*74,STEPS,occ,motion.n,motion.sum/motion.n,p99(&motion),
            motion.peak,motion.over1);
 }
-int main(int argc,char **argv) {
-    if(argc!=3 || (strcmp(argv[2],"3") && strcmp(argv[2],"4"))) return 64;
-    int mm=argv[2][0]-'0';
-    int kind=swClass(0xa6ad4fdbu,0x5df42f6cu);
+static void study(const char *dir,int mm,int trim,int color,int raw) {
+    unsigned key=trim?0xc28cbda0u:0x5df42f6cu;
+    int kind=swClass(trim?0xa1afe833u:0xa6ad4fdbu,key);
     assert(kind>=0 && swMat[kind].form==SW_CORNICE && swMat[kind].height==.004f);
-    check_occlusion();
-    load(argv[1],0x5df42f6cu);
-    chart(23,12); /* 552 faces. Keep all four outer edges intact. */
-    assert(mesh.faces==552 && !plan.courses && !plan.trim && !plan.panels);
+    if(raw) raw_map(dir,key); else load(dir,key);
+    if(!trim) chart(23,12); /* 552 faces. Keep all four outer edges intact. */
+    else if(color) chart(9,7);
+    else chart(19,4);
+    assert(mesh.faces==(!trim?552u:color?126u:152u) && !plan.courses && !plan.trim && !plan.panels);
     assert(swDist2(&plan,mesh.v[0].p)==0);
     swPrepareTilt(&mesh,&plan,gradient);
     for(int i=0;i<(int)mesh.faces;i++)
@@ -148,6 +148,27 @@ int main(int argc,char **argv) {
     for(int i=0;i<plan.vertices;i++)
         assert(!vertices[i].delta[0] && !vertices[i].delta[1]);
     for(int i=0;i<plan.indices;i++) assert(indices[i]<plan.vertices);
-    sweep(-1,mm); sweep(1,mm);
+    sweep(-1,mm,0,trim,raw); sweep(1,mm,0,trim,raw);
+    if(trim) {
+        /* Reuse the horizontal ray caster along the second chart axis. */
+        for(int i=0;i<plan.vertices;i++){
+            float *p=vertices[i].p, x=p[0]; p[0]=p[1]; p[1]=x;
+        }
+        float l=plan.lo[0],h=plan.hi[0];
+        plan.lo[0]=plan.lo[1]; plan.hi[0]=plan.hi[1];
+        plan.lo[1]=l; plan.hi[1]=h;
+        sweep(-1,mm,1,1,raw); sweep(1,mm,1,1,raw);
+    }
+}
+int main(int argc,char **argv) {
+    int trim=argc==4 && !strcmp(argv[3],"rtrim");
+    if((argc!=3 && !trim) || (strcmp(argv[2],"3") && strcmp(argv[2],"4"))) return 64;
+    int mm=argv[2][0]-'0';
+    check_occlusion();
+    if(!trim) study(argv[1],mm,0,0,0);
+    else for(int color=0;color<=1;color++) {
+        study(argv[1],mm,1,color,1);
+        study(argv[1],mm,1,color,0);
+    }
     return 0;
 }

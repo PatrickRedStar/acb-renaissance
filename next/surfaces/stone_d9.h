@@ -221,6 +221,7 @@ static int swMapRead(SwSlot *c,IDirect3DTexture9 *tex) {
     if(valid) for(int j=0;j<SW_SIDE;j++)
         memcpy(c->map+j*SW_SIDE,(BYTE*)r.pBits+j*r.Pitch,SW_SIDE);
     if(IDirect3DTexture9_UnlockRect(tex,2) || !valid) return 0;
+    swPrepareMap(c->key,c->map);
     c->mapOK=1; return 1;
 }
 static int swSpan(UINT ofs,UINT stride,UINT size,UINT start,UINT num,UINT *at) {

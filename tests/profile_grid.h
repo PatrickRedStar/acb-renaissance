@@ -19,7 +19,8 @@ static const struct { unsigned key; int x,y; float cut; } charts[]={
     {0x4ca101b6,3,9,3},{0xa9ad9535,59,2,7},{0xf1349b86,11,1,9},
     {0x9f798707,19,2,10},{0x8e294ee9,10,8,8},{0x0567e7f1,12,14,8},
     {0xb1ac1478,11,4,6},{0x3d35fdda,7,3,12},{0x56fe7441,7,6,9},{0x8737c7d1,8,7,8.5f},
-    {0x99ec77c0,15,9,3},{0x0c66edee,8,4,2},{0x5df42f6c,20,14,1}
+    {0x99ec77c0,15,9,3},{0x0c66edee,8,4,2},{0x5df42f6c,20,14,1},
+    {0xc28cbda0,19,4,1}
 };
 _Static_assert(SW_KINDS==sizeof(charts)/sizeof(charts[0]),"Check each material");
 static void chart(int nx,int ny) {
@@ -41,7 +42,7 @@ static void chart(int nx,int ny) {
     }
     assert(swPlan(&mesh,&plan));
 }
-static void load(const char *dir,unsigned key) {
+static void raw_map(const char *dir,unsigned key) {
     char name[4096];
     int n=snprintf(name,sizeof(name),"%s/w_%08x.tex",dir,key);
     assert(n>0 && n<(int)sizeof(name));
@@ -52,4 +53,8 @@ static void load(const char *dir,unsigned key) {
     assert(!fseek(f,1024*1024+512*512,SEEK_CUR));
     assert(fread(map,1,sizeof map,f)==sizeof map);
     assert(!fclose(f));
+}
+static void load(const char *dir,unsigned key) {
+    raw_map(dir,key);
+    swPrepareMap(key,map);
 }

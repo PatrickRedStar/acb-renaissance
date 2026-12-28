@@ -129,7 +129,29 @@ static float verify(int wall,int mode,float amp,int alongT,int alongB) {
     return center;
 }
 
+static void check_trim_filter(void) {
+    static SwU8 src[S*S];
+    unsigned seed=1;
+    for (int i=0;i<S*S;i++) {
+        seed=seed*1664525u+1013904223u;
+        src[i]=(SwU8)(seed>>24);
+    }
+    memcpy(map,src,sizeof map);
+    swPrepareMap(0x5df42f6cu,map);
+    CHECK(!memcmp(map,src,sizeof map));
+    swPrepareMap(0xc28cbda0u,map);
+    for (int y=0;y<S;y++) for (int x=0;x<S;x++) {
+        int n=0;
+        for (int a=-1;a<=1;a++) for (int b=-1;b<=1;b++)
+            n+=src[((y+a+S)%S)*S+(x+b+S)%S]*(a?1:2)*(b?1:2);
+        CHECK(map[y*S+x]==(n+8)/16);
+    }
+    memset(map,255,sizeof map);
+    swPrepareMap(0xc28cbda0u,map);
+    for (int i=0;i<S*S;i++) CHECK(map[i]==255);
+}
 int main(void) {
+    check_trim_filter();
     for(int wall=0;wall<=1;wall++) for(int r=0;r<4;r++)
     for(int swap=0;swap<=1;swap++) for(int fu=-1;fu<=1;fu+=2)
     for(int fv=-1;fv<=1;fv+=2){

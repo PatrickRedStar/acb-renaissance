@@ -35,6 +35,12 @@ enum { NX=7, NY=6 };
 #elif defined(RDOOR_TEST)
 enum { NX=8, NY=7 };
 #define RESULTS "rdoor-test.txt"
+#elif defined(RTRIM_TEST)
+enum { NX=19, NY=4 };
+#define RESULTS "rtrim-test.txt"
+#elif defined(RTRIMC_TEST)
+enum { NX=9, NY=7 };
+#define RESULTS "rtrimc-test.txt"
 #elif defined(FRONTON_TEST) || defined(FRONTONC_TEST)
 /* Draw the first 555 triangles of a 560-triangle plane. The unused
    corner lies outside the central 520 by 200 depth sample. */
@@ -76,7 +82,7 @@ enum { NX=7, NY=2 };
 #endif
 
 #if defined(ROOF_TEST) || defined(MARBLE_TEST) || defined(EAVES_TEST) || defined(TRIM2_TEST) || \
-    defined(DOOR2_TEST) || defined(ORNAMENT_TEST) || defined(WOODDOOR_TEST) || defined(CORNICEC_TEST) || defined(DECOC_TEST) || defined(FRONTONC_TEST)
+    defined(DOOR2_TEST) || defined(ORNAMENT_TEST) || defined(WOODDOOR_TEST) || defined(CORNICEC_TEST) || defined(DECOC_TEST) || defined(FRONTONC_TEST) || defined(RTRIMC_TEST)
 #define TEST_COLOR0
 enum { STRIDE1=8, VS_WORDS=420 };
 #define VS_FILE "4d76bef0.vs"
@@ -381,7 +387,7 @@ static void readback(const char *test) {
    shallower cut. Set the projected depth of the 2 m plane to the depth
    of a plane at 2 m minus the cut, keeping the raster footprint fixed. */
 static float relief_cut(void) {
-#if defined(FRONTON_TEST) || defined(FRONTONC_TEST)
+#if defined(FRONTON_TEST) || defined(FRONTONC_TEST) || defined(RTRIM_TEST) || defined(RTRIMC_TEST)
     const float cut=.001f;
 #elif defined(DECO_TEST) || defined(DECOC_TEST)
     const float cut=.002f;

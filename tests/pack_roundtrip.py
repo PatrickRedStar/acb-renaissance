@@ -11,8 +11,18 @@ sys.path.insert(0,str(ROOT/'tools'))
 import overlay_trial as trial
 
 
+def check_candidate(base,bundle):
+    # A previous build can have the same baseline DLLs but different profiles.
+    # Compare against the requested work tree as well as the repository dist.
+    for name in (trial.MODULE, 'candidate.json', 'manifest.json'):
+        expected=trial.sha(trial.file(base/'dist'/name))
+        trial.require(trial.sha(trial.file(bundle/'dist'/name))==expected,
+                      'Bundle does not match the requested build: '+name)
+
+
 def roundtrip(base,snapshot,bundle):
     require=trial.require
+    check_candidate(base,bundle)
     doc=json.loads((bundle/'dist/manifest.json').read_text())
     sel=doc['base']
     require(sel in ('gfx_y6.dll','gfx_y8.dll','gfx_y9.dll'),'Unexpected base')
@@ -38,6 +48,7 @@ def roundtrip(base,snapshot,bundle):
             if step=='enable':
                 require((d/'gfx_auto.txt').read_bytes()==trial.MODULE.encode(),'Selector not active')
                 require(len(list((d/'gfx_r01').iterdir()))==len(entries),'Incomplete trial')
+        check_candidate(base,bundle)
         require(before==state(),'Roundtrip changed files')
         print('Rollback identical. All',len(names),'source dependency files checked.')
 
