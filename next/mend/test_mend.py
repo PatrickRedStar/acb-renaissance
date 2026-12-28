@@ -24,6 +24,8 @@ CASES={
     HOLD,('crownlit.h','static struct { IDirect3DVertexShader9 *vs, *sh; } Cyv[8];','\n'),'static IDirect3DVertexShader9 *crownMake(Dev *d, IDirect3DVertexShader9 *vs);\n',('crownlit.h','typedef struct { IDirect3DVertexShader9 *vs; float v[8]','    float W[12], C[4], L[4];'),'return 1; }\n']),
 'effects-3':('track.c',[('wet.h','typedef struct { void *v; UINT o, s; int x, y;','typedef struct { IDirect3DPixelShader9 *ps; int pos; } Wsc;')]),
 'effects-5':('hair.c',[('hairz.h','static void hairZ(','\n}\n'),'}\n']),
+'cloth-nature-3':('swap.c',[('blades.c','typedef struct { void *vb; UINT at, s, n; DWORD sum; int chk, cnt, no;','static IDirect3DIndexBuffer9 *buix'),('straws.h','#define STT 1536','static void nrm3('),('straws_g.h','typedef struct { Bsh b; float c[3]','\n'),('pots_game.h','typedef struct { void *a, *b, *ib;',' static int potOff;'),
+    'typedef struct { int ready; } Cloth; enum { NCK = 3 };\n',('cloth.h','typedef struct { void *v; UINT o, st; IDirect3DVertexBuffer9 *b; } Cs1;','static IDirect3DVertexBuffer9 *clothUv('),('blades.c','/* A hot swap leaves this module behind','static void checkSwap(')]),
 }
 with tempfile.TemporaryDirectory(prefix='mend-') as name:
     base=Path(name)/'base'; shutil.copytree(ROOT/'upstream/gfx',base)

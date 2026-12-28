@@ -28,6 +28,22 @@ static int cloth(Dev *d, INT b,'''),
 'effects-5':[
  ('hairz.h','IDirect3DDevice9_SetRenderTarget(d, 1, z);','IDirect3DSurface9 *r1 = 0; IDirect3DDevice9_GetRenderTarget(d, 1, &r1); IDirect3DDevice9_SetRenderTarget(d, 1, z);'),
  ('hairz.h','IDirect3DDevice9_SetRenderTarget(d, 1, 0); IDirect3DDevice9_SetRenderTarget(d, 0, rt);','IDirect3DDevice9_SetRenderTarget(d, 0, rt); IDirect3DDevice9_SetRenderTarget(d, 1, r1); DROP(r1);')],
+'cloth-nature-3':[
+ ('blades.c','static void checkSwap(Dev *d) {\n','''/* A hot swap leaves this module behind: give its buffers back, or every swap eats addresses. Zeroed, because the same image may be attached again */
+static void natRelease(void) {
+    for (int i = 0; i < 8; i++) DROP(St[i].v);
+    for (int i = 0; i < 256; i++) DROP(Bi[i].w);
+    for (int i = 0; i < 24; i++) { DROP(Gs[i].b.v); if (Gs[i].b.ao) HeapFree(GetProcessHeap(), 0, Gs[i].b.ao); }
+    for (int i = 0; i < 48; i++) { DROP(Po[i].v); DROP(Po[i].w); DROP(Po[i].i); }
+    for (int i = 0; i < 64; i++) { DROP(Bs[i].v); DROP(Bs[i].ib); if (Bs[i].ao) HeapFree(GetProcessHeap(), 0, Bs[i].ao); }
+    DROP(stix); stix = 0; memset(St, 0, sizeof St); memset(Bi, 0, sizeof Bi); memset(Gs, 0, sizeof Gs); memset(Po, 0, sizeof Po); memset(Bs, 0, sizeof Bs);
+#ifndef NOCLOTH
+    for (int k = 0; k < NCK; k++) { clothFree(&Ci[k]); if (Ci[k].c) HeapFree(GetProcessHeap(), 0, Ci[k].c); Ci[k].c = 0; }
+#endif
+}
+static void checkSwap(Dev *d) {
+'''),
+ ('blades.c','    filmRelease();\n','    filmRelease(); natRelease();\n')],
 }
 
 
