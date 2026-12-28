@@ -95,6 +95,11 @@ def render(where,bundle):
     h=sha(bundle/'dist'/dll)
     if not (h==sha(ROOT/'dist'/dll)==mesh['candidate']==bench['candidate']==gaps['module_sha256']):
         raise ValueError('Evidence is for different releases')
+    lip=latest('cornice-lip')
+    first=bench['fixtures']['cornice']['cornice_lip']
+    if not (lip['candidate']==h and first==bench['fixtures']['cornicec']['cornice_lip']
+            and lip['projected']==first['vertices'] and first['before']==0):
+        raise ValueError('Cornice evidence differs')
     if sha(bundle/'dist'/'d3d9.dll')!=gaps['proxy_sha256'] or not gaps['telemetry']['ok']:
         raise ValueError('Proxy check failed')
     if not (points['candidate']==edge['candidate']==h==second['candidate']==stream['module_sha256']
@@ -111,7 +116,8 @@ def render(where,bundle):
         raise ValueError('Pack changed')
     if where.is_relative_to(ROOT) or not (where/'210433.jpg').is_file():
         raise ValueError('Expected the private reference gallery')
-    links=[('mix','Проверить мерцание двери и карниза'),('points','Посмотреть отдельную искру по кадрам'),('rtrim','Сравнить рельеф отделки руин'),('fronton','Повернуть свет на фронтоне'),('meadow','Сравнить геометрию растений'),('materials','Сравнить материалы'),
+    links=[('cornice','Рассмотреть выступ карниза в разрезе'),
+           ('mix','Проверить мерцание двери и карниза'),('points','Посмотреть отдельную искру по кадрам'),('rtrim','Сравнить рельеф отделки руин'),('fronton','Повернуть свет на фронтоне'),('meadow','Сравнить геометрию растений'),('materials','Сравнить материалы'),
            ('motion','Найти мерцание по ключу'),
            ('lights','Посмотреть смену огней'),('panels','Проверить глубину дверей'),
            ('eaves','Проверить свес крыши'),('index','Открыть архив y6')]
@@ -132,6 +138,9 @@ def render(where,bundle):
                    chunks=mesh['chunks']['n'],p95=str(round(mesh['chunks']['p95_ms'],3)).replace('.',','))
     template=(ROOT/'tools/night_view.html').read_text()
     arguments['remaining']=data('tone-review')['three_views']
+    profile=next(r for r in lip['views'] if r['degrees']==0)
+    arguments.update(rim_height=f"{profile['peak_mm']:.2f}".replace('.',','),
+                     rim_changed=profile['over_10um'],rim_tested=profile['sections'])
     total=data('tone-light')['combined']['total']
     arguments['earlier'],arguments['later']=num(total['previous'][0]),num(total['next'][0])
     arguments['risks']=total['trials_vs_previous']['count']['worse']

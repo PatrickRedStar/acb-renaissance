@@ -53,7 +53,7 @@ typedef struct {
     SwU8 pinned[SW_MAXF]; /* Incident to an open edge anywhere in the fan. */
     SwU8 exposed[SW_MAXF]; /* Geometric edge, independently of split UVs. */
     unsigned *overhang;
-    int courses,panels,trim;
+    int courses,panels,trim,cornice;
     const SwGrad *grad;
     unsigned *tilts;
     float lo[3], hi[3];
@@ -87,7 +87,7 @@ static int swResolution(unsigned faces,SwPlan *p) {
 }
 static int swPlan(const SwInput *in, SwPlan *p) {
     static struct SwEdge { unsigned key; int id; } edges[8192];
-    p->courses=p->panels=p->trim=0;
+    p->courses=p->panels=p->trim=p->cornice=0;
     p->grad=0;
     p->tilts=0;
     p->overhang=0;
@@ -203,9 +203,10 @@ static float swCourse(float h,float v) {
 }
 /* A near-horizontal edge in UV with increasing V toward the interior.
    Guard against atlas pieces, diagonal cuts, thin slivers and folds.
-   Never change a shared edge or move any point outside the source face. */
+   The initial tessellation stays inside the face. The separate projection
+   below also requires a position-only test for adjacent faces. */
 static int swLipEdge(const SwInput *in,const SwPlan *p,int f,float amp) {
-    if(!p->courses || !p->border[f] || p->div<8) return -1;
+    if((!p->courses && !p->cornice) || !p->border[f] || p->div<8) return -1;
     const SwU16 *t=in->ix+3*f;
     int match=-1;
     for(int q=0;q<3;q++) if((p->border[f]>>q)&1) {
@@ -214,9 +215,19 @@ static int swLipEdge(const SwInput *in,const SwPlan *p,int f,float amp) {
         float inward=a->uv[1]-.5f*(b->uv[1]+c->uv[1]);
         if(u*u<1.e-6f || v*v>.003f*u*u || v*v>1.e-6f ||
            inward<.00075f || inward*64.f>.2f*p->div) continue;
-        float phase=32.f*(b->uv[1]+c->uv[1]);
-        phase-=swFloor(phase);
-        if(phase>.20f && phase<.96f) continue;
+        if(p->cornice) {
+            /* The upper edge of this one atlas, within one field sample.
+               Do not treat a cut at a quarter of the chart as a tile. */
+            float start=16.f*b->uv[1], end=16.f*c->uv[1];
+            float offset=swFloor(start+.5f);
+            start-=offset; end-=offset;
+            if(start*start>1.f/65536 || end*end>1.f/65536 ||
+               inward*4096.f>2.25f*p->div || u*u>.0625f*.0625f) continue;
+        } else {
+            float phase=32.f*(b->uv[1]+c->uv[1]);
+            phase-=swFloor(phase);
+            if(phase>.20f && phase<.96f) continue;
+        }
         float length=0,altitude=0,project=0;
         for(int l=0;l<3;l++) {
             float x=c->p[l]-b->p[l],y=a->p[l]-b->p[l];
@@ -231,6 +242,24 @@ static int swLipEdge(const SwInput *in,const SwPlan *p,int f,float amp) {
 }
 static float swMix(float x,float y,float z,float i,float j,float k,float inv) {
     return (x*i+y*j+z*k)*inv;
+}
+/* Look one row into the moulding on either side of the proposed nose.
+   Both must carry a raised band. Never derive support from a colour edge
+   or borrow the first sample of the neighbouring chart across the wrap. */
+static float swCorniceSupport(const SwVertex *a,const SwVertex *b,const SwVertex *c,
+                              const SwU8 *map,const float *bary,int edge,float inv) {
+    float lower=1.f;
+    for(int s=1;s<=2;s++) {
+        float w[3]={bary[0],bary[1],bary[2]};
+        w[edge]++; w[(edge+s)%3]--;
+        float u=swMix(a->uv[0],b->uv[0],c->uv[0],w[0],w[1],w[2],inv);
+        float v=swMix(a->uv[1],b->uv[1],c->uv[1],w[0],w[1],w[2],inv);
+        float row=v*16.f;
+        if(row-swFloor(row+.5f)<.5f/SW_SIDE) return 0;
+        float h=swMap(map,u,v);
+        if(h<lower) lower=h;
+    }
+    return swEase((lower-.62f)/.19f);
 }
 static float swShape(const SwPlan *p,float h,float v) {
     return p->courses ? swCourse(h,v) :
@@ -293,6 +322,7 @@ static int swFace(const SwInput *in,const SwPlan *p,const SwU8 *map,
     int edge=swLipEdge(in,p,f,amp),raised=0;
     float outward[3]={0},inset=0;
     int project=swEavesVector(in,p,f,edge,amp,outward,&inset);
+    if(p->cornice && !project) edge=-1;
     for(int y=0;y<=p->div;y++) {
         int len=p->div-y;
         for(int x=0;x<=len;x++,out++) {
@@ -300,13 +330,21 @@ static int swFace(const SwInput *in,const SwPlan *p,const SwU8 *map,
             float bary[3]={(float)i,(float)j,(float)k};
             int lip=edge>=0 && i>=1 && j>=1 && k>=1 && bary[edge]==1.f &&
                     bary[(edge+1)%3]>=2.f && bary[(edge+2)%3]>=2.f;
+            float support=0;
+            if(lip && p->cornice) {
+                support=swCorniceSupport(a,b,c,map,bary,edge,inv);
+                /* Ignore vanishing shifts smaller than a thousandth of
+                   a lattice step. At world scale they can round backwards. */
+                lip=support>.0012f;
+            }
             if(lip) {
                 /* Steepen the return in the first interior strip.
                    Resample every attribute at the new barycentrics.
                    The undeformed surface still maps to the original UVs. */
-                bary[edge]=.125f;
-                bary[(edge+1)%3]+=.4375f;
-                bary[(edge+2)%3]+=.4375f;
+                float shift=p->cornice ? .875f*support : .875f;
+                bary[edge]-=shift;
+                bary[(edge+1)%3]+=.5f*shift;
+                bary[(edge+2)%3]+=.5f*shift;
             }
 #define SW_BLEND(field) swMix(a->field,b->field,c->field,bary[0],bary[1],bary[2],inv)
             for(int u=0;u<3;u++) out->p[u]=SW_BLEND(p[u]);
@@ -327,7 +365,13 @@ static int swFace(const SwInput *in,const SwPlan *p,const SwU8 *map,
             float shape=swShape(p,h,out->uv[1]),falloff=swEase(.5f*ramp);
             float rise=shape*falloff;
             if(p->grad) swTilt(p,map,ix,bary,inv,amp*falloff,out);
-            if(lip) {
+            if(lip && p->cornice) {
+                /* The anchored strip turns back to the original boundary.
+                   Fade its height with the same support as the footprint. */
+                float nose=.76f*support;
+                if(rise<nose) rise=nose;
+                raised+=rise>.12f;
+            } else if(lip) {
                 /* Read ten texels into this course. Preserve the dark gaps
                    between neighbouring tiles, including at the rolled end. */
                 float inner=swMap(map,out->uv[0],out->uv[1]+10.f/4096.f);
@@ -356,13 +400,15 @@ static int swFace(const SwInput *in,const SwPlan *p,const SwU8 *map,
                    the taper inside both ends of a triangle. */
                 float l=bary[(edge+1)%3],r=bary[(edge+2)%3];
                 float edgeFade=swEase(((l<r?l:r)-1.4f)*.48f);
-                float target=amp*(16.f/35.f)*edgeFade*swEase((rise-.12f)*2.f);
+                float target=p->cornice ? amp*.94f*edgeFade*support :
+                                          amp*(16.f/35.f)*edgeFade*swEase((rise-.12f)*2.f);
                 float component=0;
                 for(int u=0;u<3;u++)component+=out->delta[u]*outward[u];
                 float extra=target-component;
                 if(extra>0){
                     for(int u=0;u<3;u++)out->delta[u]+=outward[u]*extra;
-                    if(target>inset+.001f*amp)(*p->overhang)++;
+                    float anchor=p->cornice ? inset*(8.f*bary[edge]) : inset;
+                    if(target>anchor+.001f*amp)(*p->overhang)++;
                 }
             }
 #undef SW_BLEND

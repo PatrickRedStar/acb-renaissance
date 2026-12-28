@@ -184,6 +184,20 @@ class Activation(unittest.TestCase):
         self.assertEqual(r['overhang']['built']['full_weight_vertices'],19)
         self.assertEqual(r['overhang']['submitted']['frame'],20)
         self.assertEqual(r['bad_rows'],1)
+
+    def test_cornice_lip(self):
+        rows=['STONE code=18 frame=5 a=9 b=33048\n','STONE code=20 frame=14 a=21 b=32400\n']
+        self.assertNotIn('submitted',report(rows)['cornice_lip'])
+        rows+=['STONE code=21 frame=26 a=21 b=32400\n','STONE code=21 frame=29 a=109 b=41\n']
+        r=report(rows)
+        self.assertEqual(r['cornice_lip']['built']['full_weight_vertices'],21)
+        self.assertEqual(r['cornice_lip']['submitted']['frame'],26)
+        self.assertNotIn('submitted',r['overhang'])
+        self.assertEqual(r['bad_rows'],1)
+        details=report(['RELIEF detail=99ec77c0 code=7 a=3 b=0\n',
+                        'RELIEF detail=99ec77c0 code=8 a=2 b=0\n'])['materials']['99ec77c0']['details']
+        self.assertEqual(details['cornice_partial_buffers'][0],'00000003')
+        self.assertEqual(details['cornice_cull_mode'][0],'00000002')
     def test_post_failures(self):
         r=report(['POST failed=4 frame=70\n','POST failed=4 frame=99\n',
                   'POST failed=12 frame=105\n','POST failed=13 frame=106\n',

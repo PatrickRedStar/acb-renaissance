@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="ru"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'">
+<title>Карниз · 241 сечение</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--ink:#f7edda;--soft:#c4c6b8;--gold:#ffcf8c;--green:#99d9c8;--line:#454e45}
+body{margin:auto;max-width:1230px;padding:26px clamp(16px,4vw,48px);background:#141915;color:var(--ink);font:16px/1.53 system-ui,sans-serif}
+header,footer,.row{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:12px}
+header,footer{font-size:.8rem;letter-spacing:.085em;color:var(--gold);padding-bottom:12px;border-bottom:1px solid var(--line)}
+footer{margin-top:32px;border-top:1px solid var(--line);border-bottom:0;padding:16px 0}
+a{color:inherit;text-underline-offset:4px}h1,h2,.metric{font:normal clamp(40px,6vw,78px)/1.08 Georgia,serif;letter-spacing:-.03em;margin:28px 0 8px}
+h2{font-size:clamp(25px,3vw,34px);margin:0}.metric{font-size:clamp(26px,4vw,48px);color:var(--gold);font-variant-numeric:tabular-nums;margin:0}
+p{color:var(--soft);max-width:78ch;margin:.7em 0}article{border-top:1px solid var(--line);padding:24px 0;margin-top:22px}
+svg{display:block;width:100%;margin:12px 0;background:#1a211c;border:1px solid var(--line);border-radius:8px}
+svg text{font:15px system-ui;fill:var(--soft)}
+input{accent-color:var(--gold);width:100%;cursor:pointer;margin:8px 0}
+button,select{cursor:pointer;background:#29342b;color:var(--ink);border:1px solid #576551;border-radius:20px;padding:9px 16px;font:inherit}
+button:hover,select:hover{border-color:var(--gold)}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+#overview{cursor:crosshair;touch-action:pan-y}.legend,.detail{display:flex;gap:24px;flex-wrap:wrap}
+.legend span{color:var(--green)}.legend span+span{color:var(--gold)}
+.detail{display:grid;grid-template-columns:2fr 1fr}.note{padding:10px 0}
+strong{font-weight:550;color:var(--ink)}output{color:var(--gold);font-variant-numeric:tabular-nums}
+@media(max-width:770px){.detail{grid-template-columns:1fr;gap:0}article{padding:16px 0}svg text{font-size:19px}}
+</style></head>
+<body>
+<header><a href="progress.html">← ROME 01</a><span>АРХИТЕКТУРА · 99ec77c0</span></header>
+<h1>Край карниза</h1>
+<p id="source"></p>
+<article>
+<div class="row"><h2>Силуэт вдоль кромки</h2><label>Наклон взгляда
+<select id="angle"><option value="-20">−20°</option><option value="0" selected>0°</option><option value="20">+20°</option></select></label></div>
+<p>Высота показана с увеличением. Выберите участок на графике или сдвиньте бегунок. Горизонтальная линия отмечает прежнюю границу.</p>
+<svg id="overview" viewBox="0 0 966 128" role="img" aria-label="Выступ вдоль карниза на 241 сечении"></svg>
+<div class="row"><label for="cut">Сечение <output id="number"></output></label><button id="strongest">К самому заметному</button></div>
+<input type="range" min="1" max="241" value="1" id="cut">
+<p id="coverage"></p>
+</article>
+<article>
+<div class="row"><h2>Разрез поперёк края</h2><div class="legend"><span>┄ Раньше</span><span>━ Сейчас</span></div></div>
+<div class="detail">
+<div><svg id="section" viewBox="0 0 672 250" role="img" aria-label="Сечение прежнего и нового рельефа в миллиметрах, одинаковый масштаб обеих осей"></svg>
+<p>Один квадрат равен 2 × 2 мм. Слева от вертикальной черты виден выход за исходный край. Крайняя точка сетки остаётся на месте.</p></div>
+<div class="note"><div id="metric" class="metric" aria-live="polite"></div><p>Прибавка к силуэту в выбранном сечении под текущим углом.</p>
+<label for="weight">Сила рельефа <output id="mix">100 %</output></label>
+<input id="weight" type="range" min="0" max="100" step="1" value="100">
+<p>Регулятор воспроизводит постепенное появление геометрии. При нулевой силе обе поверхности плоские. Угол обзора меняет проекцию, сам разрез сохраняет размеры.</p></div></div>
+</article>
+<footer><span>СТЕНД · 15 × 9 ЯЧЕЕК</span><span>ДАННЫЕ ГЕОМЕТРИИ · БЕЗ ИГРОВЫХ КАДРОВ</span></footer>
+<script>
+'use strict';
+const data=@@SECTIONS@@;
+const find=id=>document.getElementById(id);
+function mm(x){return (Math.abs(x)<.005?0:x).toFixed(2).replace('.',',')}
+function xy(p,w){return [p[0]+(p[1]-p[0])*w,p[2]*w]}
+function gain(pair,w,angle){
+    const t=angle*Math.PI/180;
+    function peak(cut){
+        return Math.max(...cut.map(p=>{
+            const [x,y]=xy(p,w);
+            return -x*Math.cos(t)+y*Math.sin(t);
+        }));
+    }
+    return peak(pair[1])-peak(pair[0]);
+}
+function build(w,a){
+    return data.profiles[0].map((row,i)=>gain([row,data.profiles[1][i]],w,a));
+}
+function path(cut,w){
+    return cut.map((p,i)=>{
+        const [x,y]=xy(p,w);
+        return (i?'L':'M')+(126+x*18).toFixed(3)+' '+(184-y*18).toFixed(3);
+    }).join('');
+}
+function update(best=false){
+    const a=Number(find('angle').value),w=Number(find('weight').value)/100;
+    const values=build(w,a);
+    if(best)find('cut').value=1+values.indexOf(Math.max(...values));
+    const i=Number(find('cut').value)-1;
+    find('number').textContent=(i+1)+' / 241';
+    find('mix').textContent=Math.round(w*100)+' %';
+    find('metric').textContent=mm(values[i])+' мм';
+    find('coverage').textContent='Выступ больше 0,01 мм в '+values.filter(n=>n>.01).length+
+        ' из 241 сечения. Наибольшая разница при этом угле составляет '+mm(Math.max(...values))+' мм.';
+    let svg='<path d="M0 108H966" stroke="#99d9c8" stroke-dasharray="6 4"/>';
+    values.forEach((v,j)=>{if(v>0)svg+='<rect x="'+(4*j+2)+'" y="'+(108-v*16)+'" width="3.6" height="'+v*16+'" fill="#ffcf8c"/>'});
+    svg+='<path d="M'+(4*i+4)+' 2V126" stroke="white" stroke-width="2"/>';
+    find('overview').innerHTML=svg;
+    svg='<path stroke="#354338" fill="none" d="';
+    for(let x=18;x<672;x+=36)svg+='M'+x+' 0V250';
+    for(let y=4;y<250;y+=36)svg+='M0 '+y+'H672';
+    svg+='"/><path stroke="#8d978b" d="M0 184H672 M126 0V250"/>';
+    svg+='<text x="12" y="235">Край</text><text x="136" y="235">0</text><text x="285" y="235">10 мм</text><text x="465" y="235">20 мм</text>';
+    svg+='<path d="'+path(data.profiles[1][i],w)+'" stroke="#ffcf8c" stroke-width="3" fill="none"/>';
+    svg+='<path d="'+path(data.profiles[0][i],w)+'" stroke="#99d9c8" stroke-width="2.5" stroke-dasharray="7 5" fill="none"/>';
+    find('section').innerHTML=svg;
+}
+find('source').textContent=data.local?'Карта высот из местного архива на тестовой сетке шириной 3,5 м. Разрезы получены из треугольников мода. Какой участок виден на конкретном доме в игре, пока неизвестно.':'Синтетический контроль. Карта игры не использована.';
+for(const id of ['cut','angle','weight'])find(id).oninput=()=>update();
+find('strongest').onclick=()=>update(true);
+find('overview').onclick=ev=>{
+    const rect=ev.currentTarget.getBoundingClientRect();
+    find('cut').value=Math.min(241,Math.max(1,1+Math.floor((ev.clientX-rect.left)*241/rect.width)));
+    update();
+};
+update(true);
+</script>
+</body></html>

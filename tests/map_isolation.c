@@ -18,6 +18,16 @@ typedef unsigned char BYTE;
 typedef int IDirect3DVertexBuffer9,IDirect3DIndexBuffer9;
 typedef int IDirect3DVertexShader9,IDirect3DVertexDeclaration9;
 enum { D3DFMT_L8=50,D3DPOOL_MANAGED=1,D3DLOCK_READONLY=16 };
+enum { D3DRS_CULLMODE=22,D3DCULL_CCW=3,CORNICE=13 };
+static int partial;
+static DWORD winding=D3DCULL_CCW;
+static int IDirect3DDevice9_GetRenderState(Dev *d,int state,DWORD *value){
+    (void)d;
+    assert(state==D3DRS_CULLMODE);
+    if(!winding) return -1;
+    *value=winding;
+    return 0;
+}
 typedef struct { DWORD Format,Pool,Width,Height; } D3DSURFACE_DESC;
 typedef struct { BYTE *pBits; int Pitch; } D3DLOCKED_RECT;
 typedef struct { int error,reads,locks,unlocks; BYTE data[SW_SIDE][SW_SIDE+16]; } IDirect3DTexture9;
@@ -67,6 +77,7 @@ static int swPass(Dev *d,SwOld *o) {
 static int swVS(Dev *d,SwOld *o) { (void)d;sw.lit[o->colored]=1;return 1; }
 static int swSource(Dev*d,SwOld *o,INT base,UINT mi,UINT nv,UINT s,UINT faces,SwInput *in) {
     (void)d; assert(!base && !mi && nv==3 && faces==1);
+    o->partial=partial;
     in->count=3; in->faces=1;
     for(int j=0;j<3;j++) {
         in->v[j]=(SwVertex){{j==1,j==2,0,1},{.01f*j,.01f*s},1,
@@ -78,7 +89,8 @@ static int swSource(Dev*d,SwOld *o,INT base,UINT mi,UINT nv,UINT s,UINT faces,Sw
 }
 static int swBuild(Dev*d,SwSlot *slot) {
     (void)d;
-    assert(sw.kind==TRIM || sw.kind==OLD);
+    assert(sw.kind==TRIM || sw.kind==OLD || sw.kind==CORNICE);
+    assert(slot->plan.cornice==(sw.kind==CORNICE && !partial));
     assert(!memcmp(slot->map,sw.kind==TRIM?filtered:plain,sizeof(filtered)));
     slot->tilts=1;
     slot->start=frameNo-20; return 1;
@@ -163,6 +175,28 @@ static void run(int fault,int n) {
     assert(bad.data[0][0]==255 && !bad.data[0][1] && bad.data[0][SW_SIDE]==0x5a);
     swRelease();
 }
+static void check_cornice(void) {
+    static IDirect3DTexture9 height;
+    for(int y=0;y<SW_SIDE;y++) memcpy(height.data[y],plain+y*SW_SIDE,SW_SIDE);
+    assert(swClass(0xd584afbcu,0x99ec77c0u)==CORNICE);
+    frameNo=0;
+    swInit(&a);
+    for(frameNo=1;frameNo<=21;frameNo++) assert(draw(&a,CORNICE,&height,0)==(frameNo>1));
+    for(winding=0;winding<3;winding++) {
+        assert(!draw(&a,CORNICE,&height,0));
+        frameNo++;
+    }
+    /* Geometry and keys are unchanged. Only the buffer extent changes. */
+    for(int i=0;i<8;i++){
+        partial=i%4;
+        int hits=0;
+        for(int j=0;j<20;j++,frameNo++) hits+=draw(&a,CORNICE,&height,0);
+        assert(hits>0);
+    }
+    assert(!sw.error && (sw.stats[CORNICE].details&0x180)==0x180);
+    partial=0;
+    swRelease();
+}
 int main(void) {
     assert(swClass(0xa1afe833u,0xc28cbda0u)==TRIM);
     assert(swClass(0x37b3f468u,0x0ee03349u)==OLD);
@@ -173,6 +207,7 @@ int main(void) {
     for(int y=-1;y<=1;y++) for(int x=-1;x<=1;x++)
         filtered[((y+SW_SIDE)%SW_SIDE)*SW_SIDE+(x+SW_SIDE)%SW_SIDE]=16*(x?1:2)*(y?1:2);
     for(int e=1;e<=6;e++){run(e,1);run(e,4);}
+    check_cornice();
     printf("PASS 12 map isolation cases, reset, filter once, bit 65536, submitted=%d fallback=%d\n",
            submitted,fallbacks);
     return 0;

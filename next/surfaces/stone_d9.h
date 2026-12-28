@@ -38,7 +38,7 @@ static struct {
     SwSlot slot[SW_SLOTS];
     int lastSlice, mode, logged, error, courses, doors, trim;
     int doorSteps;
-    int tilt,lit[2],eaves;
+    int tilt,lit[2],eaves,corniceLip;
     unsigned seenKeys, drawnKeys, litKeys;
     unsigned badMaps;
     DWORD stagedKey;
@@ -52,7 +52,7 @@ typedef struct {
     IDirect3DIndexBuffer9 *ib;
     UINT ofs[2], stride[2];
     float scale,eye[4];
-    int colored;
+    int colored,partial;
     SwPlace id;
 } SwOld;
 static void swLog(int id,int a,int b) {
@@ -105,6 +105,8 @@ static void swInit(Dev *d) {
     sw.courses=!len || (len==1 && v[0]=='1');
     len=GetEnvironmentVariableA("ACB_OVERHANG",v,8);
     sw.eaves=!len || (len==1 && v[0]=='1');
+    len=GetEnvironmentVariableA("ACB_CORNICE_LIP",v,8);
+    sw.corniceLip=!len || (len==1 && v[0]=='1');
     len=GetEnvironmentVariableA("ACB_DOORS",v,8);
     sw.doors=!len || (len==1 && v[0]=='1');
     len=GetEnvironmentVariableA("ACB_DOOR_STEPS",v,8);
@@ -297,6 +299,7 @@ static int swSource(Dev *d,SwOld *o,INT b,UINT mi,UINT nv,UINT s,UINT faces,SwIn
            (src==i && o->stride[i]<(UINT)ao+4) ||
            (col>=0 && cstream==i && o->stride[i]<(UINT)col+4) ||
            !swSpan(o->ofs[i],o->stride[i],vd.Size,first,nv,&at)) return 0;
+        if(!i && (at || vd.Size!=o->stride[i]*nv)) o->partial|=1;
         BYTE *p=0;
         if(IDirect3DVertexBuffer9_Lock(o->vb[i],at,o->stride[i]*nv,(void**)&p,D3DLOCK_READONLY)) return 0;
         int valid=p!=0;
@@ -328,6 +331,7 @@ static int swSource(Dev *d,SwOld *o,INT b,UINT mi,UINT nv,UINT s,UINT faces,SwIn
         swDetail(6,id.Pool,id.Usage); return 0;
     }
     if(!swSpan(0,2,id.Size,s,faces*3,&at)) return 0;
+    if(at || id.Size!=faces*6) o->partial|=2;
     SwU16 *ip=0;
     if(IDirect3DIndexBuffer9_Lock(o->ib,at,faces*6,(void**)&ip,D3DLOCK_READONLY)) return 0;
     int valid=ip!=0;
@@ -348,10 +352,18 @@ static int swEqualInput(const SwInput *a,const SwInput *b) {
 static SwSlot *swFind(const SwInput *in,const SwOld *o,DWORD key,float *weight,int probe,IDirect3DTexture9 *tex) {
     SwStat *z=sw.stats+sw.kind;
     const SwMaterial *m=swMat+sw.kind;
+    /* A material break can look like an exposed geometric edge. Never
+       extend the edge of a subset of a larger position/index buffer.
+       Preserve ordinary stone relief on those subsets. Include the
+       decision in the cache lookup even for byte-identical inputs. */
+    int lip=sw.corniceLip && m->form==SW_CORNICE &&
+            m->key==0x99ec77c0u && m->normal==0xd584afbcu;
+    if(lip && o->partial) { swDetail(7,o->partial,0); lip=0; }
     SwSlot *c=0,*vacant=0;
     for(int i=0;i<SW_SLOTS;i++) {
         SwSlot *s=sw.slot+i;
-        if(s->input.count && s->key==key && ab(s->scale-o->scale)<.0001f && swEqualInput(&s->input,in)) { c=s; break; }
+        if(s->input.count && s->key==key && s->plan.cornice==lip &&
+           ab(s->scale-o->scale)<.0001f && swEqualInput(&s->input,in)) { c=s; break; }
         if(!s->input.count) vacant=s;
         else if(!swCacheBusy(&sw.budget,i) && (sw.budget.enabled || frameNo-s->seen>36) &&
                 (!vacant || (vacant->input.count && s->seen<vacant->seen))) vacant=s;
@@ -392,6 +404,7 @@ static SwSlot *swFind(const SwInput *in,const SwOld *o,DWORD key,float *weight,i
         c->amplitude=m->height;
         c->plan=plan;
         c->plan.courses=sw.courses && m->form==SW_TILES;
+        c->plan.cornice=lip;
         c->plan.panels=swPanelMode(m,sw.doorSteps);
         c->plan.trim=m->form==SW_CASTLE ? 3 : m->form==SW_ORNAMENT ? 2 : m->form==SW_TRIM;
         c->lipVertices=0; c->tilts=0; c->overhang=0;
@@ -409,7 +422,7 @@ static int swBuild(Dev *d,SwSlot *c) {
     if(!count) return 0;
     SwWatch timing;
     timing.step=0; swMark(&timing);
-    if(!c->done && sw.eaves && c->plan.courses){
+    if(!c->done && ((sw.eaves && c->plan.courses) || c->plan.cornice)){
         swRimBoundaries(&c->input,c->plan.exposed);
         c->plan.overhang=&c->overhang;
     }
@@ -438,7 +451,7 @@ static int swBuild(Dev *d,SwSlot *c) {
     c->start=frameNo;
     swLog(10,c->plan.vertices,c->plan.indices/3);
     if(c->plan.courses && c->lipVertices>0) swLog(15,c->lipVertices,c->plan.vertices);
-    if(c->overhang) swLog(18,c->overhang,c->plan.vertices);
+    if(c->overhang) swLog(c->plan.cornice?20:18,c->overhang,c->plan.vertices);
     return 1;
 bad:
     swTimePublish(&timing,c->key,c->done,count,c->input.faces,count*c->plan.vpf,1);
@@ -487,6 +500,12 @@ static int swDraw(Dev *d,IDirect3DTexture9 *tex,INT b,UINT mi,UINT nv,UINT s,UIN
     unsigned bit=1u<<k;
     if(!(sw.seenKeys&bit)) { sw.seenKeys|=bit; Log("RELIEF candidate=%x vertices=%d faces=%d",key,(int)nv,(int)faces); }
     if(!swPass(d,&o)) { z->render++; swLog(2,0,0); goto end; }
+    if(sw.corniceLip && key==0x99ec77c0u) {
+        DWORD cull=0;
+        if(IDirect3DDevice9_GetRenderState(d,D3DRS_CULLMODE,&cull) || cull!=D3DCULL_CCW) {
+            swDetail(8,cull,0); z->render++; goto end;
+        }
+    }
     o.id.key=key; o.id.first=(unsigned)b+mi; o.id.start=s; o.id.nv=nv; o.id.faces=faces;
     int probe=swProbe(&sw.budget,&o.id,frameNo);
     if(probe<0) { z->budget++; goto end; }
@@ -512,7 +531,8 @@ static int swDraw(Dev *d,IDirect3DTexture9 *tex,INT b,UINT mi,UINT nv,UINT s,UIN
             Log("RELIEF slope=%x frame=%d tilted=%d vertices=%d",key,frameNo,c->tilts,c->plan.vertices);
         }
         if(c->plan.courses && c->lipVertices>0) swLog(16,c->lipVertices,c->plan.vertices);
-        if(c->overhang && weight>=.90f)swLog(19,c->overhang,c->plan.vertices);
+        if(c->overhang && weight>=(c->plan.cornice?1.f:.90f))
+            swLog(c->plan.cornice?21:19,c->overhang,c->plan.vertices);
     }
     else if(sw.error) z->invalid++;
     else z->pending++;

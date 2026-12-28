@@ -13,7 +13,8 @@ PROFILE_KEYS=tuple(KEYS)
 HEIGHT_FAILURES=(None,'desc_or_null','format_or_pool','size','lock','pitch_or_pointer','unlock')
 COUNT=('frame','seen','gate','state','vs','source','budget','far','invalid','full','pending','drawn')
 DETAIL={0:'pixel_shader_and_layers',1:'depth_func_and_states',2:'vs_size_and_hash',
-        4:'stream0_pool_usage',5:'stream1_pool_usage',6:'index_pool_usage'}
+        4:'stream0_pool_usage',5:'stream1_pool_usage',6:'index_pool_usage',
+        7:'cornice_partial_buffers',8:'cornice_cull_mode'}
 def fresh():
     return dict(module=None,mode=None,materials={},effects={},errors=[],bad_rows=0)
 PAVE_GATES=('original_shader','depth_or_alpha','wide_variant','shader_warmup',
@@ -109,11 +110,12 @@ def report(lines):
                     out.setdefault('roof_edges',{})[state]=dict(frame=sample['frame'],
                            raised_samples=sample['a'],mesh_vertices=sample['b'])
                 if code in (11,12,13):out['errors'].append(code)
-                if code in (18,19):
+                if code in (18,19,20,21):
                     frame,protruding,vertices=(int(values[k]) for k in ('frame','a','b'))
                     if not 0<protruding<=vertices or frame<0:raise ValueError()
-                    state='built' if code==18 else 'submitted'
-                    out.setdefault('overhang',{})[state]=dict(frame=frame,
+                    state='built' if code in (18,20) else 'submitted'
+                    name='cornice_lip' if code>=20 else 'overhang'
+                    out.setdefault(name,{})[state]=dict(frame=frame,
                         full_weight_vertices=protruding,mesh_vertices=vertices)
                 if code==17:
                     c=int(values['a'])

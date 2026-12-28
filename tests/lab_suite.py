@@ -88,6 +88,16 @@ def interpret(name,text):
     require(0<low<=104000 and high==0 and 0<=mid<=low and 0<cut<40000,
             'Invalid depth from local height map for '+name)
     rim={'local_depth':dict(low=low,mid=mid,high=high,cut_um=cut)}
+    if name in ('cornice','cornicec'):
+        require([x for x in rows if x.startswith('CORNICE_GUARD ')]==
+                ['CORNICE_GUARD cold=0 warm=0 cull_none=0 cull_cw=0'],'Missing cornice cache guards')
+        require(sum(x.startswith('CORNICE_RIM ') for x in rows)==1,'Expected one cornice rim result')
+        area,repeat,columns,peak,vertices=numbers(
+            r'^CORNICE_RIM before=0 after=(\d+) repeat=(\d+) columns=(\d+) peak=(\d+) vertices=(\d+)$')
+        require(area==repeat and 1<=columns<=544 and 2<=peak<=27 and columns<=area<=columns*(peak-1)
+                and 1<=vertices<=32400,'Unstable or excessive cornice rim')
+        rim['cornice_lip']=dict(before=0,pixels=area,columns=columns,peak=peak,vertices=vertices,
+                                 partial_cold=0,partial_warm=0,cull_none=0,cull_cw=0)
     if name=='rtrim':
         require(sum(x.startswith('ISOLATE ') for x in rows)==1,'Expected one map isolation result')
         rejected,reports,resumed,raised,reinit=numbers(

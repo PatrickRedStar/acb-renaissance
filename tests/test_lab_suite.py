@@ -77,6 +77,23 @@ class TestLab(unittest.TestCase):
         self.assertEqual(roof(row)['rim_pixels'],361)
         for bad in ('',row+'\n'+row,row.replace('=0','=2'),row.replace('361','0'),row.replace('361','5761')):
             with self.assertRaises(ValueError): roof(bad)
+    def test_cornice_lip_controls(self):
+        source='CORNICE_RIM before=0 after=41 repeat=41 columns=8 peak=9 vertices=15'
+        for name in ('cornice','cornicec'):
+            guard='CORNICE_GUARD cold=0 warm=0 cull_none=0 cull_cw=0'
+            def read(s):
+                return suite.interpret(name,REPORT.replace('PASS',guard+'\n'+s+'\nPASS'))
+            self.assertEqual(read(source)['cornice_lip'],dict(before=0,pixels=41,columns=8,peak=9,vertices=15,
+                             partial_cold=0,partial_warm=0,cull_none=0,cull_cw=0))
+            with self.assertRaises(ValueError):
+                suite.interpret(name,REPORT.replace('PASS',source+'\nPASS'))
+            for bad in ('',source+'\n'+source,source.replace('repeat=41','repeat=40'),
+                        source.replace('=0','=1'),source.replace('=8','=545'),
+                        source.replace('peak=9','peak=28'),source.replace('peak=9','peak=5'),
+                        source.replace('vertices=15','vertices=0')):
+                with self.assertRaises(ValueError):
+                    read(bad)
+
     def test_surface_inventory(self):
         names=[Path(exe).stem for exe,_ in PROGRAMS]
         self.assertEqual(len(names),21)

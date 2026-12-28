@@ -265,7 +265,7 @@ static void original(void) {
     OK(IDirect3DDevice9_DrawIndexedPrimitive(d,D3DPT_TRIANGLELIST,0,0,NV,0,NT));
 }
 
-#if defined(ROOF_TEST) || defined(DOOR_TEST) || defined(DOOR2_TEST)
+#if defined(ROOF_TEST) || defined(DOOR_TEST) || defined(DOOR2_TEST) || defined(CORNICE_TEST) || defined(CORNICEC_TEST)
 extern int stone_sample(IDirect3DDevice9 *d, IDirect3DTexture9 *height, int step, UINT nv);
 #endif
 #if defined(ROOF_TEST)
@@ -333,6 +333,149 @@ static void check_rim(void) {
     OK(IDirect3DDevice9_SetVertexShaderConstantF(d,1,view+4,1));
     fprintf(out,"RIM before=%d after=%d\n",before,after);
     REQUIRE(before==0 && after>0);
+}
+#endif
+
+#if defined(CORNICE_TEST) || defined(CORNICEC_TEST)
+extern unsigned cornice_vertices;
+enum { RIM_LEFT=48, RIM_RIGHT=W-48, RIM_HEIGHT=27 };
+typedef struct { int pixels,columns,peak; unsigned vertices; } CorniceRim;
+
+/* Preserve the original synthetic adapter controls. A separate managed
+   texture feeds the same HD01 data as the subsequent full wall test. */
+static IDirect3DTexture9 *cornice_height(void) {
+    FILE *f=fopen("gfx_hd/w_99ec77c0.tex","rb");
+    DWORD h[5];
+    REQUIRE(f && fread(h,sizeof h,1,f)==1 && !memcmp(h,"HD01",4));
+    REQUIRE(h[1]==1024 && h[2]==1024 && h[3]==D3DFMT_L8 && h[4]==11);
+    IDirect3DTexture9 *map=NULL;
+    OK(IDirect3DDevice9_CreateTexture(d,h[1],h[2],h[4],0,D3DFMT_L8,D3DPOOL_MANAGED,&map,NULL));
+    for(UINT m=0;m<h[4];m++) {
+        D3DLOCKED_RECT lock;
+        int side=1024>>m;
+        OK(IDirect3DTexture9_LockRect(map,m,&lock,NULL,0));
+        REQUIRE(lock.pBits && lock.Pitch>=side);
+        for(int y=0;y<side;y++)
+            REQUIRE(fread((BYTE*)lock.pBits+lock.Pitch*y,side,1,f)==1);
+        OK(IDirect3DTexture9_UnlockRect(map,m));
+    }
+    REQUIRE(fgetc(f)==EOF && !ferror(f));
+    REQUIRE(fclose(f)==0);
+    return map;
+}
+
+static void cornice_state(const float *matrix) {
+    restored();
+    float actual[16];
+    OK(IDirect3DDevice9_GetVertexShaderConstantF(d,0,actual,4));
+    REQUIRE(!memcmp(matrix,actual,sizeof actual));
+    static const D3DRENDERSTATETYPE state[]={D3DRS_ZENABLE,D3DRS_ZWRITEENABLE,D3DRS_ZFUNC,
+        D3DRS_CULLMODE,D3DRS_ALPHATESTENABLE,D3DRS_ALPHABLENDENABLE};
+    static const DWORD expected[]={D3DZB_TRUE,TRUE,D3DCMP_LESSEQUAL,D3DCULL_CCW,FALSE,FALSE};
+    for(unsigned i=0;i<sizeof state/sizeof state[0];i++) {
+        DWORD value;
+        OK(IDirect3DDevice9_GetRenderState(d,state[i],&value));
+        REQUIRE(value==expected[i]);
+    }
+}
+
+/* mode -1 original plane, 0 ordinary relief, 1 lip, 2 cold repeat. */
+static CorniceRim cornice_pixels(IDirect3DTexture9 *map,const float *matrix,int mode) {
+    static DWORD image[H][W];
+    int done=0;
+    for(int step=1;step<=80 && !done;step++) {
+        OK(IDirect3DDevice9_Clear(d,0,NULL,D3DCLEAR_TARGET|D3DCLEAR_ZBUFFER,0xff122338,1,0));
+        OK(IDirect3DDevice9_BeginScene(d));
+        if(mode<0) { original(); done=1; }
+        else done=stone_sample(d,map,step,NV);
+        OK(IDirect3DDevice9_EndScene(d));
+        REQUIRE(done>=0);
+        cornice_state(matrix);
+    }
+    REQUIRE(done==1);
+    CorniceRim r={0};
+    if(mode>=0) r.vertices=cornice_vertices;
+    IDirect3DSurface9 *rt=NULL,*copy=NULL;
+    OK(IDirect3DDevice9_GetRenderTarget(d,0,&rt));
+    OK(IDirect3DDevice9_CreateOffscreenPlainSurface(d,W,H,D3DFMT_A8R8G8B8,D3DPOOL_SYSTEMMEM,&copy,NULL));
+    OK(IDirect3DDevice9_GetRenderTargetData(d,rt,copy));
+    D3DLOCKED_RECT lock;
+    OK(IDirect3DSurface9_LockRect(copy,&lock,NULL,D3DLOCK_READONLY));
+    REQUIRE(lock.pBits && lock.Pitch>=4*W);
+    BYTE occupied[W]={0};
+    for(int y=0;y<H;y++) {
+        const DWORD *row=(const DWORD*)((const BYTE*)lock.pBits+lock.Pitch*y);
+        if(mode==1) memcpy(image[y],row,sizeof image[y]);
+        if(mode==2) REQUIRE(!memcmp(image[y],row,sizeof image[y]));
+        if(y>H/2+4) continue;
+        for(int x=RIM_LEFT;x<RIM_RIGHT;x++) {
+            DWORD rgb=row[x]&0xffffff;
+            REQUIRE(rgb==0x122338 || rgb==(TINT&0x00ff00));
+            if(y==H/2+4) REQUIRE(rgb!=0x122338); /* solid base */
+            if(rgb==0x122338) continue;
+            int rise=H/2-y;
+            /* With z >= 1.994 m, +6 mm projects to <=26.01 pixels.
+               Skip the first pixel above the cut for raster precision. */
+            REQUIRE(rise<=RIM_HEIGHT);
+            if(rise<=1) continue;
+            r.pixels++;
+            if(!occupied[x]) { r.columns++; occupied[x]=1; }
+            if(rise>r.peak) r.peak=rise;
+        }
+    }
+    OK(IDirect3DSurface9_UnlockRect(copy));
+    IDirect3DSurface9_Release(copy);
+    IDirect3DSurface9_Release(rt);
+    return r;
+}
+
+static void check_cornice(void) {
+    _Static_assert(NX==15 && NY==9 && NT==270,"unexpected cornice chart");
+    IDirect3DTexture9 *map=cornice_height();
+    char saved[32];
+    const char *flag="ACB_CORNICE_LIP";
+    DWORD n=GetEnvironmentVariableA(flag,saved,sizeof saved);
+    REQUIRE(n<sizeof saved);
+    /* V=0 at the upper edge. Its clip Y remains zero for every depth,
+       so an ordinary lift towards the camera cannot cause a positive hit. */
+    float matrix[16];
+    memcpy(matrix,view,sizeof matrix);
+    matrix[5]=48.f;
+    matrix[7]=-48.f*(6144.f*(32.f*3.81481368e-6f));
+    OK(IDirect3DDevice9_SetVertexShaderConstantF(d,0,matrix,4));
+    REQUIRE(cornice_pixels(map,matrix,-1).pixels==0);
+    REQUIRE(SetEnvironmentVariableA(flag,"0"));
+    CorniceRim before=cornice_pixels(map,matrix,0);
+    REQUIRE(SetEnvironmentVariableA(flag,"1"));
+    CorniceRim after=cornice_pixels(map,matrix,1);
+    CorniceRim repeat=cornice_pixels(map,matrix,2);
+    /* A complete mesh in a larger parent buffer should still draw with
+       the previous profile, without the new projection. */
+    IDirect3DIndexBuffer9 *prior=ib;
+    void *src=NULL,*dst=NULL;
+    OK(IDirect3DDevice9_CreateIndexBuffer(d,NT*6+6,0,D3DFMT_INDEX16,D3DPOOL_MANAGED,&ib,NULL));
+    OK(IDirect3DIndexBuffer9_Lock(prior,0,NT*6,&src,D3DLOCK_READONLY));
+    OK(IDirect3DIndexBuffer9_Lock(ib,0,0,&dst,0));
+    memcpy(dst,src,NT*6);
+    memcpy((BYTE*)dst+NT*6,src,6);
+    OK(IDirect3DIndexBuffer9_Unlock(ib));
+    OK(IDirect3DIndexBuffer9_Unlock(prior));
+    OK(IDirect3DDevice9_SetIndices(d,ib));
+    CorniceRim part=cornice_pixels(map,matrix,3);
+    REQUIRE(!part.vertices && !part.pixels);
+    OK(IDirect3DDevice9_SetIndices(d,prior));
+    IDirect3DIndexBuffer9_Release(ib);
+    ib=prior;
+    fprintf(out,"CORNICE_GUARD cold=0 warm=0 cull_none=0 cull_cw=0\n");
+    REQUIRE(SetEnvironmentVariableA(flag,n?saved:NULL));
+    OK(IDirect3DDevice9_SetVertexShaderConstantF(d,0,view,4));
+    IDirect3DTexture9_Release(map);
+    cornice_state(view);
+    fprintf(out,"CORNICE_RIM before=%d after=%d repeat=%d columns=%d peak=%d vertices=%u\n",
+            before.pixels,after.pixels,repeat.pixels,after.columns,after.peak,after.vertices);
+    REQUIRE(!before.vertices && !before.pixels && after.vertices && after.columns>0);
+    REQUIRE(after.vertices==repeat.vertices && after.pixels==repeat.pixels &&
+            after.columns==repeat.columns && after.peak==repeat.peak);
 }
 #endif
 
@@ -619,6 +762,9 @@ int main(void) {
 #endif
 #if defined(ROOF_TEST)
     check_rim();
+#endif
+#if defined(CORNICE_TEST) || defined(CORNICEC_TEST)
+    check_cornice();
 #endif
 #if defined(DOOR_TEST) || defined(DOOR2_TEST)
     int old=panel_pixels(0);

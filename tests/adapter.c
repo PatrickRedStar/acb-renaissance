@@ -170,7 +170,42 @@ int stone_test(Dev *d, IDirect3DTexture9 *height, int frame, UINT nv, HRESULT *r
     return hit;
 }
 
-#if defined(ROOF_TEST) || defined(DOOR_TEST) || defined(DOOR2_TEST)
+#if defined(CORNICE_TEST) || defined(CORNICEC_TEST)
+/* Save evidence before swRelease clears the independently rebuilt slot. */
+unsigned cornice_vertices;
+/* Exercise two rejected raster states and a different parent index
+   buffer against the fully populated cache. Keep the saved GPU image. */
+static int cornice_guards(Dev *d,IDirect3DTexture9 *map,UINT nv) {
+    unsigned prior=submits;
+    HRESULT r=E_FAIL;
+    int ok=1;
+    for(DWORD cull=D3DCULL_NONE;cull<=D3DCULL_CW;cull++){
+        DWORD actual=0;
+        if(IDirect3DDevice9_SetRenderState(d,D3DRS_CULLMODE,cull) ||
+           swDraw(d,map,0,0,nv,0,faces,TARGET_KEY,&r) || r!=E_FAIL || submits!=prior ||
+           IDirect3DDevice9_GetRenderState(d,D3DRS_CULLMODE,&actual) || actual!=cull) ok=0;
+    }
+    if(IDirect3DDevice9_SetRenderState(d,D3DRS_CULLMODE,D3DCULL_CCW) || !ok) return 0;
+    IDirect3DIndexBuffer9 *original=NULL,*partial=NULL;
+    void *a=NULL,*b=NULL;
+    const UINT bytes=faces*6;
+    if(IDirect3DDevice9_GetIndices(d,&original) || !original) return 0;
+    if(IDirect3DDevice9_CreateIndexBuffer(d,bytes+6,0,D3DFMT_INDEX16,D3DPOOL_MANAGED,&partial,NULL) ||
+       IDirect3DIndexBuffer9_Lock(original,0,bytes,&a,D3DLOCK_READONLY) ||
+       IDirect3DIndexBuffer9_Lock(partial,0,bytes+6,&b,0)) ok=0;
+    if(ok){ memcpy(b,a,bytes); memcpy((BYTE*)b+bytes,a,6); }
+    if(a && IDirect3DIndexBuffer9_Unlock(original)) ok=0;
+    if(b && IDirect3DIndexBuffer9_Unlock(partial)) ok=0;
+    frameNo++;
+    if(ok && (IDirect3DDevice9_SetIndices(d,partial) ||
+              swDraw(d,map,0,0,nv,0,faces,TARGET_KEY,&r) || submits!=prior || r!=E_FAIL)) ok=0;
+    if(IDirect3DDevice9_SetIndices(d,original)) ok=0;
+    if(partial) IDirect3DIndexBuffer9_Release(partial);
+    IDirect3DIndexBuffer9_Release(original);
+    return ok && !sw.error && (sw.stats[sw.kind].details&0x180u)==0x180u;
+}
+#endif
+#if defined(ROOF_TEST) || defined(DOOR_TEST) || defined(DOOR2_TEST) || defined(CORNICE_TEST) || defined(CORNICEC_TEST)
 /* Each comparison starts with an empty cache. Require
    an actual full-weight submission, independently of the 80 main frames. */
 int stone_sample(Dev *d, IDirect3DTexture9 *height, int step, UINT nv) {
@@ -181,6 +216,21 @@ int stone_sample(Dev *d, IDirect3DTexture9 *height, int step, UINT nv) {
     int hit=swDraw(d,height,0,0,nv,0,faces,TARGET_KEY,&result);
     if(sw.error || submits!=prior+(unsigned)hit || (hit && FAILED(result))) return -1;
     if(!hit || sw.stats[swClass(TARGET_NORMAL,TARGET_KEY)].pace.peak<1000) return 0;
+#if defined(CORNICE_TEST) || defined(CORNICEC_TEST)
+    unsigned matched=0;
+    cornice_vertices=0;
+    for(unsigned i=0;i<SW_SLOTS;i++) {
+        const SwSlot *c=sw.slot+i;
+        if(!c->input.count || c->key!=TARGET_KEY) continue;
+        if(c->plan.vertices!=expected_vertices || c->overhang>expected_vertices) return -1;
+        ++matched;
+        cornice_vertices=c->overhang;
+    }
+    const unsigned built_drawn=(1u<<20)|(1u<<21);
+    if(matched!=1 || sw.drawnKeys!=expected_bit || (sw.logged&((1u<<18)|(1u<<19))) ||
+       (sw.logged&built_drawn)!=(cornice_vertices?built_drawn:0u)) return -1;
+    if(cornice_vertices && !cornice_guards(d,height,nv)) return -1;
+#endif
     swRelease();
     return 1;
 }
