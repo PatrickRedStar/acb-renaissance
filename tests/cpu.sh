@@ -27,6 +27,7 @@ done
 clang -std=c11 -O1 -g -fsanitize=address,undefined -fno-sanitize-recover=all -Wall -Wextra -Werror next/banktext/test_banktext.c -lm -o "$T/banktext"
 "$T/banktext"
 "$T/banktext" 0
+"$T/banktext" 2
 python3 -IB tools/course_cross.py
 clang -std=c11 -O1 -g -fsanitize=address,undefined -fno-sanitize-recover=all -Wall -Wextra -Werror -Wno-unused-function tests/cornice_slice.c -lm -o "$T/cornice_lip"
 "$T/cornice_lip" --synthetic "$T/section-lip.csv"
