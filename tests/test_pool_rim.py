@@ -66,6 +66,15 @@ def faults(code):
     return int(line.sum()),int((middle&~seen&(want-got>.04)).sum())
 
 
+def teeth(code):
+    """A dark dovecote on a pole before a bright wall: the picture jumps along the rows and columns of its mirror only at true edges."""
+    keep=SHAPES[:]; box=lambda x0,w,lo,hi:lambda a,b:(abs(a-x0)<w)&(b>lo)&(b<hi)
+    SHAPES[:]=[(15,box(0,99,0,6),(.42,.33,.27)),(9,box(.4,.2,0,2),(.07,.07,.08)),(9,box(.4,.9,2,4),(.1,.09,.08))]
+    try: got,want,ground,_=reflect(code)
+    finally: SHAPES[:]=keep
+    below=(ground&(abs(x)<.2))[1:]; return [int(((abs(np.diff(v@GREY,axis=0))>.04)&below).sum()) for v in (got,want)]
+
+
 if __name__=='__main__':
     layer=runpy.run_path(str(ROOT/'next/pools/apply.py'))
     film=layer['variant'](ROOT/'upstream/gfx'); base=(ROOT/'upstream/gfx/ao_sh.h').read_text()
@@ -73,3 +82,4 @@ if __name__=='__main__':
     print('light lines along outlines: %d px, WetP %d px; sky lost: %d px, WetP %d px'%(lines,before,sky,sky0))
     assert before>20,'the scene no longer shows the fault'
     assert lines<=2 and sky<=sky0+60
+    torn,clean=teeth(layer['code'](film,'FilmP')); print('jumps in the mirror of a dovecote: %d, exact mirror %d'%(torn,clean)); assert torn<700
