@@ -20,7 +20,7 @@ clang -std=c11 -O1 -g -fsanitize=address,undefined -fno-sanitize-recover=all -Wa
 "$T/moulding"
 clang -std=c11 -O1 -g -Wall -Wextra -Werror -fsanitize=address,undefined -fno-sanitize-recover=all tests/test_trim_metric.c -o "$T/metric"
 "$T/metric"
-for name in house_window house_state; do
+for name in house_window house_state holds_state; do
     clang -std=c11 -O1 -g -fsanitize=address,undefined -fno-sanitize-recover=all -Wall -Wextra -Werror -Wno-unused-function "tests/$name.c" -lm -o "$T/$name"
     "$T/$name"
 done

@@ -41,7 +41,7 @@ def inputs(bundle,preview):
     candidate=read(preview/'dist/candidate.json')
     probe=sha(preview/'dist/gfx_roma01.dll')
     require(candidate['sweep'] and candidate['version']=='y9' and candidate['sha256']==probe and
-            probe!=base['candidate'] and candidate['layers']==['flame','redraw','surfaces','dressing','light','paving','pools','houses','props','grade','plaster','banktext'],
+            probe!=base['candidate'] and candidate['layers']==['flame','redraw','surfaces','dressing','light','paving','pools','houses','props','grade','plaster','banktext','holds'],
             'experimental build required')
     headers={k:sha(preview/'gfx'/k) for k in ('waft.h','waft_math.h','wf_sweep.h','waft_code.h')}
     return dict(control=sha(BASE),module=base['candidate'],sources=code,maps=maps,

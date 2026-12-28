@@ -1,0 +1,136 @@
+/* The holds block on a fake device: list, recognition, bias, blend, restoration. Synthetic data only. */
+#include <assert.h>
+#include <math.h>
+#include <stdint.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+typedef unsigned UINT; typedef uint32_t DWORD; typedef int64_t INT64; typedef int HRESULT,INT,BOOL; typedef unsigned char BYTE;
+typedef struct { int refs; } Object;
+typedef Object IDirect3DVertexDeclaration9,IDirect3DPixelShader9;
+typedef struct { int refs; void *data; UINT size; } Buffer;
+typedef struct { UINT Size,Pool,Usage; int Format; } D3DVERTEXBUFFER_DESC,D3DINDEXBUFFER_DESC;
+typedef Buffer IDirect3DVertexBuffer9,IDirect3DIndexBuffer9;
+typedef int D3DRENDERSTATETYPE;
+typedef struct { Object *decl,*ps; Buffer *vb,*ib; UINT ofs,stride; float c2[8],p0[4]; DWORD rs[16]; } Dev;
+typedef struct { short Stream,Offset; unsigned char Type,Method,Usage,UsageIndex; } D3DVERTEXELEMENT9;
+#define MAXD3DDECLLENGTH 64
+#define MAX_PATH 260
+#define TRUE 1
+#define FALSE 0
+enum { D3DLOCK_READONLY=16,D3DLOCK_NOOVERWRITE=4096,D3DUSAGE_DYNAMIC=512,D3DUSAGE_WRITEONLY=8,D3DFMT_INDEX16=101,D3DPOOL_MANAGED=1,D3DPT_TRIANGLELIST=4,E_FAIL=-1 };
+#define D3DDECL_END() {255,0,0,0,0,0}
+enum { D3DDECLTYPE_SHORT4,D3DDECLTYPE_UBYTE4,D3DDECLTYPE_SHORT2N,D3DDECLTYPE_D3DCOLOR };
+enum { D3DDECLUSAGE_POSITION,D3DDECLUSAGE_NORMAL,D3DDECLUSAGE_TANGENT,D3DDECLUSAGE_TEXCOORD,D3DDECLUSAGE_COLOR };
+enum { D3DRS_ALPHABLENDENABLE,D3DRS_BLENDOP,D3DRS_SRCBLEND,D3DRS_DESTBLEND,D3DRS_SEPARATEALPHABLENDENABLE,D3DRS_ZWRITEENABLE,D3DRS_ZFUNC,
+    D3DRS_COLORWRITEENABLE,D3DRS_COLORWRITEENABLE1,D3DRS_CULLMODE,D3DRS_STENCILENABLE };
+enum { D3DBLENDOP_ADD=1,D3DBLEND_SRCCOLOR=3,D3DBLEND_DESTCOLOR=9,D3DCMP_LESSEQUAL=4,D3DCULL_NONE=1 };
+static float ab(float x) { return fabsf(x); }
+static float sq(float x) { return sqrtf(x); }
+static int frameNo=100,draws,objects,reads,fail,pass=1,reported,managed=1;
+static const char *env="1";
+static float eyeY=-3;
+static BYTE list[4096]; static DWORD listed; static int present=1;
+#include "../next/surfaces/stone_mesh.h"
+#include "../next/surfaces/stone_budget.h"
+typedef struct { IDirect3DVertexDeclaration9 *decl; Buffer *vb[2],*ib; UINT ofs[2],stride[2]; float scale,eye[4]; int program; SwPlace id; } SwOld;
+typedef struct { int n; } HwQuiet;
+static int quiet_;
+static void hwQuiet(HwQuiet *q) { q->n=7; quiet_++; }
+static void hwLoud(const HwQuiet *q) { assert(q->n==7); quiet_--; }
+static void Log(const char *f,...) { if(strstr(f,"error")) reported++; }
+static DWORD GetEnvironmentVariableA(const char *k,char *v,UINT n) { assert(!strcmp(k,"ACB_HOLDS") && n==8); if(!env) return 0; strcpy(v,env); return (DWORD)strlen(env); }
+static const char dir[]="x\\";
+typedef FILE *HANDLE;
+enum { GENERIC_READ,FILE_SHARE_READ,OPEN_EXISTING };
+#define INVALID_HANDLE_VALUE ((HANDLE)0)
+static HANDLE CreateFileA(const char *p,int a,int b,void *c,int e,int f,void *g) { (void)a;(void)b;(void)c;(void)e;(void)f;(void)g; assert(!strcmp(p,"x\\gfx_r01\\holds.bin")); return present?stdin:0; }
+#define GetFileSize(f,z) listed
+#define ReadFile(f,b,n,g,z) (memcpy(b,list,n),*(g)=(n),1)
+#define CloseHandle(f) (void)(f)
+#define GetProcessHeap() 0
+static void *HeapAlloc(int h,int z,DWORD n) { (void)h;(void)z; objects++; return malloc(n); }
+#define HeapFree(h,z,p) (free(p),objects--)
+static int swPass(Dev *d,SwOld *o) { (void)d; const float e[4]={0,eyeY,3,1}; memcpy(o->eye,e,sizeof e); o->scale=1; return pass; }
+static int swVS(Dev *d,SwOld *o) { (void)d;(void)o; return 1; }
+static void drop(int *r) { assert(*r>0); --*r; }
+static void swDrop(SwOld *o) { if(o->decl) drop(&o->decl->refs); if(o->vb[0]) drop(&o->vb[0]->refs); if(o->ib) drop(&o->ib->refs); }
+#define FREE(p) (free((p)->data),free(p),objects--)
+#define IDirect3DVertexBuffer9_Release(p) FREE(p)
+#define IDirect3DIndexBuffer9_Release(p) FREE(p)
+#define IDirect3DVertexDeclaration9_Release(p) (free(p),objects--)
+static Object ps;
+static void psRelease(Object *p) { if(p==&ps) drop(&p->refs); else { free(p); objects--; } }
+#define IDirect3DPixelShader9_Release(p) psRelease(p)
+static HRESULT make(UINT n,Buffer **o) { *o=calloc(1,sizeof **o); (*o)->data=malloc(n); (*o)->size=n; objects++; return 0; }
+#define IDirect3DDevice9_CreateVertexBuffer(d,n,u,f,p,o,z) ((void)(d),make(n,o))
+#define IDirect3DDevice9_CreateIndexBuffer(d,n,u,f,p,o,z) make(n,o)
+#define IDirect3DDevice9_CreateVertexDeclaration(d,e,o) (*(o)=calloc(1,sizeof(Object)),objects++,(void)(e),0)
+#define IDirect3DDevice9_CreatePixelShader(d,c,o) (*(o)=calloc(1,sizeof(Object)),objects++,(void)(c),0)
+static int lock(Buffer *b,UINT a,UINT n,void **p,int f) { if(f) reads++; assert((!f && !n) || a+n<=b->size); *p=(char*)b->data+a; return 0; }
+#define IDirect3DVertexBuffer9_Lock(b,a,n,p,f) lock(b,a,n,p,f)
+#define IDirect3DIndexBuffer9_Lock(b,a,n,p,f) lock(b,a,n,p,f)
+#define IDirect3DVertexBuffer9_Unlock(b) 0
+#define IDirect3DIndexBuffer9_Unlock(b) 0
+static int desc(Buffer *b,D3DVERTEXBUFFER_DESC *o) { *o=(D3DVERTEXBUFFER_DESC){b->size,(UINT)managed,8,101}; return 0; }
+#define IDirect3DVertexBuffer9_GetDesc(b,o) desc(b,o)
+#define IDirect3DIndexBuffer9_GetDesc(b,o) desc(b,o)
+static int layout(D3DVERTEXELEMENT9 *e,UINT *n) { static const D3DVERTEXELEMENT9 el[]={{0,8,D3DDECLTYPE_UBYTE4,0,D3DDECLUSAGE_NORMAL,0},{0,0,D3DDECLTYPE_SHORT4,0,D3DDECLUSAGE_POSITION,0},D3DDECL_END()}; memcpy(e,el,sizeof el); *n=3; return 0; }
+#define IDirect3DVertexDeclaration9_GetDeclaration(x,e,n) ((void)(x),layout(e,n))
+#define IDirect3DDevice9_GetPixelShader(d,o) (*(o)=(d)->ps,(d)->ps->refs++,0)
+#define baseSP(d,x) ((d)->ps=(x),0)
+#define IDirect3DDevice9_GetVertexDeclaration(d,o) (*(o)=(d)->decl,(d)->decl->refs++,0)
+#define IDirect3DDevice9_GetIndices(d,o) (*(o)=(d)->ib,(d)->ib->refs++,0)
+#define IDirect3DDevice9_GetStreamSource(d,i,o,a,s) (*(o)=(d)->vb,*(a)=(d)->ofs,*(s)=(d)->stride,(d)->vb->refs++,0)
+#define IDirect3DDevice9_GetStreamSourceFreq(d,i,o) (*(o)=1,0)
+#define IDirect3DDevice9_SetVertexDeclaration(d,x) ((d)->decl=(x),0)
+#define IDirect3DDevice9_SetIndices(d,x) ((d)->ib=(x),0)
+#define IDirect3DDevice9_SetStreamSource(d,i,x,a,s) ((d)->vb=(x),(d)->ofs=(a),(d)->stride=(s),0)
+#define IDirect3DDevice9_GetVertexShaderConstantF(d,r,p,n) (assert((r)==2 && (n)==2),memcpy(p,(d)->c2,32),0)
+#define IDirect3DDevice9_SetVertexShaderConstantF(d,r,p,n) (assert((r)==2 && (n)==1),memcpy((d)->c2,p,16),0)
+#define IDirect3DDevice9_GetPixelShaderConstantF(d,r,p,n) (assert(!(r) && (n)==1),memcpy(p,(d)->p0,16),0)
+#define IDirect3DDevice9_SetPixelShaderConstantF(d,r,p,n) (assert(!(r) && (n)==1),memcpy((d)->p0,p,16),0)
+#define IDirect3DDevice9_GetRenderState(d,k,o) (*(o)=(d)->rs[k],0)
+#define IDirect3DDevice9_SetRenderState(d,k,v) ((d)->rs[k]=(v),0)
+static float weight;
+static HRESULT base(Dev *d,int t,INT b,UINT mi,UINT nv,UINT s,UINT n) {
+    assert(t==4 && !b && !mi && !s && nv==4 && n==2 && d->stride==28 && nv*28==d->vb->size);
+    /* 2*source*target, colour only, no depth or second target. */
+    assert(d->rs[D3DRS_ALPHABLENDENABLE] && d->rs[D3DRS_SRCBLEND]==9 && d->rs[D3DRS_DESTBLEND]==3 && !d->rs[D3DRS_ZWRITEENABLE] && !d->rs[D3DRS_COLORWRITEENABLE1] && d->rs[D3DRS_COLORWRITEENABLE]==7);
+    /* Depth at 10 m equals the plain depth 8 cm closer. */
+    float w=10,z=d->c2[1]/d->c2[5]*w+d->c2[3]-d->c2[1]/d->c2[5]*d->c2[7],near_=1.0001f-.1f*1.008f/w;
+    assert(fabsf(z/w-near_)<1e-5f);
+    short p[4]; memcpy(p,d->vb->data,8); assert(p[0]==11 && p[3]==44);
+    draws++; weight=d->p0[0]; return fail?E_FAIL:0; }
+#include "../next/holds/holds_d9.h"
+static Object decl; static Buffer vb,ib; static Dev dev;
+static short vert[6*4+12]; static SwU16 ix[]={9,9,9, 2,3,4, 2,4,5};
+static INT bv=0; static UINT mi=2;
+static DWORD hash_(void) { DWORD h=0,w[2]; for(int i=3;i<9;i++) { memcpy(w,vert+4*(ix[i]+bv),8); h=h*0x01000193u+w[0]; h=h*0x01000193u+w[1]; } return h; }
+static void build(DWORD hash) {
+    DWORD h[4]={0x48424341u,1,2,8}; HoEntry e[2]={{hash,2,4,1,{-1,0,2},{1,0,3}},{hash,7,0,1,{0,0,0},{1,1,1}}}; HoPoint p[8]={0}; p[4]=(HoPoint){{11,22,33,44},{0,0}};
+    memcpy(list,h,16); memcpy(list+16,e,80); memcpy(list+96,p,96); listed=192; }
+static void frame(int n) { for(int i=0;i<n;i++) { frameNo++; Dev old=dev; hoDraw(&dev,bv,mi,4,3,2); assert(!memcmp(&old,&dev,sizeof dev)); assert(!decl.refs && !ps.refs && !vb.refs && !ib.refs && !quiet_); } }
+int main(void) {
+    for(int i=0;i<24;i++) vert[i]=(short)(i*37);
+    vb=(Buffer){0,vert,sizeof vert}; ib=(Buffer){0,ix,sizeof ix};
+    dev=(Dev){&decl,&ps,&vb,&ib,0,8,{0,1.0001f,0,-.1f-1.0001f*eyeY*0,0,1,0,0},{5,6,7,8},{0,1,2,1,0,1,4,15,15,3,1}};
+    build(hash_());
+    env="0"; hoInit(&dev); frame(2); assert(!draws && !objects);
+    env=0; present=0; hoInit(&dev); frame(2); assert(!ho.on && !draws && !objects); present=1;
+    hoInit(&dev); assert(ho.on); frame(3); assert(draws==3 && weight==1 && ho.meshes==1 && reads==2);
+    pass=0; frame(1); pass=1; assert(draws==3 && ho.state==1);
+    eyeY=-34; frame(1); assert(draws==4 && weight>0 && weight<1); eyeY=-41; frame(1); assert(draws==4 && ho.distant==1); eyeY=-3;
+    hoDraw(&dev,bv,mi,4,3,1); assert(ho.calls==6);          /* a count that is not listed costs nothing */
+    vert[4*3]++; frame(70); assert(ho.changed==1 && ho.foreign==1); int n=draws; frame(5); assert(draws==n); vert[4*3]--;   /* other content: silent */
+    frame(700); assert(draws>n);                            /* and back */
+    managed=0; hoInit(&dev); n=draws; frame(3); assert(draws==n && ho.foreign==1); managed=1;
+    ix[8]=6; hoInit(&dev); frame(3); assert(draws==n); ix[8]=5;                 /* index outside the declared vertices */
+    dev.c2[0]=.5f; hoInit(&dev); frame(1); assert(draws==n && ho.state==1); dev.c2[0]=0;      /* oblique clip plane */
+    /* Damaged lists. */
+    for(DWORD at=0;at<96;at+=4) { build(hash_()); DWORD x=0xffffffffu; memcpy(list+at,&x,4); hoInit(&dev); frame(1); }
+    build(hash_()); listed-=12; hoInit(&dev); assert(!ho.on); build(hash_());
+    n=draws; fail=1; hoInit(&dev); reported=0; frame(2); assert(draws==n+1 && ho.error && reported==1);
+    hoRelease(); assert(!objects);
+    puts("holds state: list, recognition, depth, blend, restoration OK");
+}
