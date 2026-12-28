@@ -43,6 +43,9 @@ static void meshes(void) {
             /* развёртка не зеркальна: иначе рельеф вывернут */
             const short *A = (const short *)&v[a].uv, *B = (const short *)&v[b].uv, *C = (const short *)&v[c].uv; float D = (float)(B[0]-A[0])*(C[1]-A[1]) - (float)(C[0]-A[0])*(B[1]-A[1]); CHECK(D < 0); }
         CHECK(vol > (hung ? .00005f : .002f));
+        if (kind < PR_ROPE) for (float z = .60f; z < hi[2]; z += .01f) { float a[2] = { 9, 9 }, b[2] = { -9, -9 }; int flat = 0;      /* выше 60 см нет ровной площадки шире 15 см: на предмет нельзя встать */
+            for (int t = 0; t < m.nt; t++) { float e[3], f[3], g[3], top = -9, low = 9; const unsigned short *x = ix + 3*t; for (int k = 0; k < 3; k++) { e[k] = v[x[1]].p[k] - v[x[0]].p[k]; f[k] = v[x[2]].p[k] - v[x[0]].p[k]; float q = v[x[k]].p[2]/PR_SC; top = fmaxf(top, q); low = fminf(low, q); } prCross(g, e, f); if (!prUnit(g) || g[2] < .9f || low < z - .005f || top > z + .015f) continue; flat = 1; for (int k = 0; k < 3; k++) for (int q = 0; q < 2; q++) { a[q] = fminf(a[q], v[x[k]].p[q]/PR_SC); b[q] = fmaxf(b[q], v[x[k]].p[q]/PR_SC); } }
+            CHECK(!flat || kind == PR_PLANT || fminf(b[0] - a[0], b[1] - a[1]) < .15f); }
     }
 }
 
@@ -107,7 +110,7 @@ static void keep(int n, float y0, float y1, float z0, float z1, float gap) {
 static void hanging(void) {
     int sum[PR_ALL] = {0}, ivy = 0, n; for (int k = 0; k < 60; k++) { high(11, OY + 64*k); n = hang(0); for (int i = 0; i < n; i++) { sum[S[i].kind]++; ivy += S[i].kind >= PR_IVY; if (S[i].kind < PR_DRAPE) CHECK(S[i].p[2] - prHung[S[i].kind - PR_KINDS].down >= 5 + 3); else CHECK(fabsf(S[i].p[2] - 5) < .002f); CHECK(fabsf(S[i].p[0] - OX - .5f) < .002f); } keep(n, -1e9f, 1e9f, 11, 11, PR_HOLD); }
     float per = 60*64.f; printf("60 walls of 64 m: lantern per %.0f m, linen per %.0f m, ivy per %.0f m\n", per/sum[PR_LANTERN], per/sum[PR_LINEN], per/ivy);
-    CHECK(per/sum[PR_LANTERN] > 9 && per/sum[PR_LANTERN] < 26 && per/sum[PR_LINEN] > 40 && ivy > 60); 
+    CHECK(per/sum[PR_LANTERN] > 9 && per/sum[PR_LANTERN] < 26 && per/sum[PR_LINEN] > 40 && ivy > 60);
     high(11, OY); n = hang(0); static PrSpot a[400]; memcpy(a, S, sizeof a); CHECK(n >= 3 && hang(1) == n); for (int i = 0; i < n; i++) { int hit = 0; for (int j = 0; j < n; j++) hit |= !memcmp(&S[j], &a[i], sizeof *a); CHECK(hit); }
     /* помехи на каждой стене: карниз на разной высоте, камень 6 см, тонкая балка, ниша, окно */
     int left[5] = {0}; for (int k = 0; k < 40; k++) for (int what = 0; what < 5; what++) { float y0 = OY + 64*k, y = y0 + 9.3f + k, z = 6.2f + .13f*k; high(11, y0);

@@ -66,35 +66,50 @@ static void prTorus(PrMesh *m, float R, float r, float z, int seg, int side, flo
 }
 /* Листья и цветы: открытые лоскуты, рисуются с двух сторон. */
 static void prFoliage(PrMesh *m, int leaves, int flowers, float z0) {
-    unsigned s = 77; for (int k = 0; k < leaves + flowers; k++) { int fl_ = k >= leaves; float a = k*2.39996f + .5f*prRnd(&s), up = .25f + .7f*prRnd(&s), len = .15f + .16f*prRnd(&s), c = prCos(a), d = sinf_(a), out = len*(1.05f - .7f*up), hi = len*(.3f + 1.05f*up), r0 = .06f*prRnd(&s), t[3] = { -d, c, 0 }; DWORD g = prShade(0x86A848, .6f + .4f*prRnd(&s));
+    unsigned s = 77; for (int k = 0; k < leaves + flowers; k++) { int fl_ = k >= leaves; float a = k*2.39996f + .5f*prRnd(&s), up = .25f + .7f*prRnd(&s), len = .15f + .11f*prRnd(&s), c = prCos(a), d = sinf_(a), out = len*(1.05f - .7f*up), hi = len*(.3f + 1.05f*up), r0 = .06f*prRnd(&s), t[3] = { -d, c, 0 }; if (!k) { up = 1; len = .31f; out = .35f*len; hi = 1.35f*len; } DWORD g = prShade(0x86A848, .6f + .4f*prRnd(&s));
         if (!fl_) { float w = .034f + .02f*prRnd(&s), q = r0 + .55f*out; int b = prVert(m, r0*c, r0*d, z0, t, 0, .3f, prShade(g, .55f)), l = prVert(m, q*c - w*d, q*d + w*c, z0 + hi*.6f, t, .12f, .15f, g), o = prVert(m, q*c + w*d, q*d - w*c, z0 + hi*.6f, t, -.12f, .15f, g), e = prVert(m, q*c, q*d, z0 + hi*.56f, t, 0, .15f, prShade(g, .8f)), p = prVert(m, (r0 + out)*c, (r0 + out)*d, z0 + hi*.85f, t, 0, 0, g); prTri(m, b, o, e); prTri(m, b, e, l); prTri(m, o, p, e); prTri(m, e, p, l); }
         else { float x = (r0 + .5f*out)*c, y = (r0 + .5f*out)*d, z = z0 + .11f + .13f*prRnd(&s), q[3] = { 1, 0, 0 }; int b = prVert(m, x, y, z, q, 0, 0, 0xE0B040); for (int i = 0; i < 5; i++) { float h = i*1.256637f + a; prVert(m, x + .034f*prCos(h), y + .034f*sinf_(h), z + .016f, q, .1f*prCos(h), .1f*sinf_(h), 0xD83018); } for (int i = 0; i < 5; i++) prTri(m, b, b + 1 + i, b + 1 + (i + 1)%5); } }
+}
+/* На верх предмета нельзя встать, поэтому ровного края там нет: горка плодов, ткань на поклаже, завязанный угол. */
+static void prFruit(PrMesh *m, int coarse, float z0) {
+    static const DWORD C[4] = { 0x9CB468, 0xD89048, 0xB4C480, 0xC8B060 }; int seg = coarse ? 5 : 6, low = coarse ? 4 : 6, mid = coarse ? 1 : 3;
+    for (int i = 0; i < low + mid + 1; i++) { int top = i == low + mid; float a = i < low ? i*(2*PR_PI/low) + .3f : (i - low)*2.0944f, q = i < low ? .150f : top ? .012f : .080f, R = top ? .078f : i & 1 ? .092f : .086f, z = i < low ? z0 + .03f + .014f*(i & 1) : top ? z0 + .197f : z0 + .115f; DWORD c = C[i*7 % 4]; int from = m->nv;
+        const PrRow p[4] = { { 0, -R, prShade(c, .6f) }, { .87f*R, -.5f*R, c }, { .87f*R, .5f*R, c }, { 0, R, c } }; prLathe(m, p, 4, seg, 1, 2, 0);
+        for (int k = from; k < m->nv; k++) { V *v = m->v + k; float n[3] = { v->p[0], v->p[1], v->p[2] }, t[3]; for (int e = 0; e < 3; e++) n[e] /= PR_SC; prUnit(n); t[0] = -n[1]; t[1] = n[0]; t[2] = 0; if (!prUnit(t)) t[0] = 1; v->n = prPack(n); v->t = prPack(t); v->p[0] += q*prCos(a)*PR_SC; v->p[1] += q*sinf_(a)*PR_SC; v->p[2] += z*PR_SC; } }      /* нормаль шара: граней не видно */
+}
+static void prCover(PrMesh *m, int n, float top) {
+    static const float P[3][4] = { { -.044f, .044f, .165f, .19f }, { .14f, -.10f, .105f, .20f }, { -.15f, -.15f, .075f, .16f } }; int b = m->nv; const float in = 1 - 2*(n/7)/(float)n;      /* место, высота и ширина бугров; сгиб ткани попадает на ряд сетки */
+    for (int j = 0; j <= n; j++) for (int i = 0; i <= n; i++) { float g[2] = { 2*i/(float)n - 1, 2*j/(float)n - 1 }, x[2], down = 0, z = 0, t[3] = { 1, 0, 0 }; for (int k = 0; k < 2; k++) { float a = ab(g[k]), e = a > in + .001f ? (a - in)/(1 - in) : 0; x[k] = (g[k] < 0 ? -1 : 1)*(e > 0 ? .306f + .006f*e : a/in*.306f); if (e > down) down = e; }
+        for (int k = 0; k < 3; k++) { float d = sq((x[0] - P[k][0])*(x[0] - P[k][0]) + (x[1] - P[k][1])*(x[1] - P[k][1]))/P[k][3], q = d < 1 ? P[k][2]*(1 - d)*(1.35f - d)/1.35f : 0; if (q > z) z = q; }
+        z = down > 0 ? .004f - down*(.15f + .04f*sinf_(9*x[0] + 6*x[1])) : z + .006f; prVert(m, x[0], x[1], top + z, t, g[0]*.7f, -g[1]*.7f, prShade(0xB88C64, down > 0 ? .85f : .85f + 1.0f*z)); }
+    for (int j = 0; j < n; j++) for (int i = 0; i < n; i++) { int a = b + j*(n + 1) + i, c = a + n + 1; prTri(m, a, a + 1, c + 1); prTri(m, a, c + 1, c); }
 }
 /* coarse: дальний вариант с тем же силуэтом. */
 static void prBuild(PrMesh *m, int kind, int coarse) {
     m->nv = m->nt = 0;
-    if (kind == PR_BARREL) { PrRow p[24]; int n = 0; const DWORD W = 0xE0B488, H = 0x5A5450; static const float hoop[4] = { .10f, .26f, .54f, .70f };
-#define BR(z) (.245f + .070f*(1 - ((z) - .42f)*((z) - .42f)/.1764f))
+    if (kind == PR_BARREL) { PrRow p[24]; int n = 0; const DWORD W = 0xE0B488, H = 0x5A5450; static const float hoop[3] = { .07f, .22f, .46f };
+#define BR(z) (.245f + .070f*(1 - ((z) - .285f)*((z) - .285f)/.0812f))
 #define ROW(a, b, c_) { p[n].r = a; p[n].z = b; p[n++].c = c_; }
         ROW(0, 0, W) ROW(BR(0), 0, W)
-        if (coarse) { ROW(BR(.2f), .2f, W) ROW(BR(.42f), .42f, W) ROW(BR(.64f), .64f, W) }
-        else for (int k = 0; k < 4; k++) { float a = hoop[k], b = a + .045f; ROW(BR(a), a, H) ROW(BR(a) + .008f, a, H) ROW(BR(b) + .008f, b, H) ROW(BR(b), b, W) }
-        ROW(BR(.84f), .84f, W) ROW(.222f, .84f, W) ROW(.222f, .80f, prShade(W, .7f)) ROW(0, .80f, W)
-        prLathe(m, p, n, coarse ? 9 : 14, 3, .8f, 0);
+        if (coarse) { ROW(BR(.15f), .15f, W) ROW(BR(.285f), .285f, W) ROW(BR(.43f), .43f, W) }
+        else for (int k = 0; k < 3; k++) { float a = hoop[k], b = a + .045f; ROW(BR(a), a, H) ROW(BR(a) + .008f, a, H) ROW(BR(b) + .008f, b, H) ROW(BR(b), b, W) }
+        ROW(BR(.57f), .57f, W) ROW(.222f, .57f, W) ROW(.222f, .53f, prShade(W, .5f)) ROW(0, .53f, prShade(W, .5f))
+        prLathe(m, p, n, coarse ? 9 : 11, 3, .8f, 0);
 #undef BR
     } else if (kind == PR_CRATE) { const DWORD C = 0xFFFFFF, F = 0xD0C4B8;
-        if (coarse) prBox(m, 0, 0, .30f, .30f, .30f, .30f, 0, C);
-        else { prBox(m, 0, 0, .30f, .285f, .285f, .285f, 0, C); for (int i = 0; i < 4; i++) { float x = i & 1 ? .275f : -.275f, y = i & 2 ? .275f : -.275f; prBox(m, x, y, .30f, .027f, .027f, .30f, .6f, F); prBox(m, 0, x, i & 2 ? .573f : .027f, .248f, .025f, .025f, .6f, F); prBox(m, x, 0, i & 2 ? .573f : .027f, .025f, .248f, .025f, .6f, F); } }
+        if (coarse) prBox(m, 0, 0, .22f, .30f, .30f, .22f, 0, C);
+        else { prBox(m, 0, 0, .22f, .285f, .285f, .205f, 0, C); for (int i = 0; i < 4; i++) { float x = i & 1 ? .275f : -.275f, y = i & 2 ? .275f : -.275f; prBox(m, x, y, .22f, .027f, .027f, .22f, .6f, F); prBox(m, 0, x, i & 2 ? .413f : .027f, .248f, .025f, .025f, .6f, F); prBox(m, x, 0, i & 2 ? .413f : .027f, .025f, .248f, .025f, .6f, F); } }
     } else if (kind == PR_PLANT) { PrRow p[16]; int n = 0; const DWORD C = 0xFFF0E0, S = 0x584030;
         ROW(0, 0, C) ROW(.13f, 0, C) if (!coarse) ROW(.185f, .10f, C) ROW(.215f, .22f, C) if (!coarse) ROW(.195f, .33f, C) ROW(.17f, .38f, C) ROW(.205f, .40f, C) ROW(.205f, .435f, C) ROW(.165f, .435f, C) ROW(.16f, .40f, S) ROW(0, .40f, S)
         prLathe(m, p, n, coarse ? 9 : 14, 2, 2, 0);
     } else if (kind == PR_SACK) { PrRow p[16]; int n = 0; const DWORD C = 0xD0B080, T = 0x806040;
-        ROW(0, 0, C) ROW(.21f, 0, C) ROW(.265f, .07f, C) if (!coarse) ROW(.29f, .19f, C) ROW(.275f, .33f, C) if (!coarse) ROW(.21f, .47f, C) ROW(.09f, .555f, T) ROW(.055f, .58f, C) if (!coarse) ROW(.095f, .64f, C) ROW(.085f, .67f, C) ROW(0, .63f, C)
-        prLathe(m, p, n, coarse ? 8 : 18, 3, 1.6f, .035f);
+        ROW(0, 0, C) ROW(.21f, 0, C) ROW(.265f, .07f, C) if (!coarse) ROW(.29f, .19f, C) ROW(.275f, .33f, C) if (!coarse) ROW(.21f, .47f, C) ROW(.09f, .555f, T) ROW(.055f, .58f, C) if (!coarse) ROW(.080f, .60f, C) ROW(.045f, .65f, C) ROW(0, .69f, C)
+        prLathe(m, p, n, coarse ? 8 : 18, 3, 1.6f, .035f); for (int i = 0; i < m->nv; i++) { float z = m->v[i].p[2] - .40f*PR_SC; if (z > 0) m->v[i].p[0] += .4f*z; }      /* горловина завалилась */
 #undef ROW
     } else { static const float R[3] = { .215f, .20f, .212f }; for (int i = 0; i < 3; i++) prTorus(m, R[i], .027f, .027f + .046f*i, coarse ? 10 : 18, coarse ? 4 : 5, .3f*i); }
     m->solid = m->nt;
+    if (kind == PR_CRATE) prCover(m, coarse ? 8 : 14, .44f);
     if (kind == PR_PLANT) prFoliage(m, coarse ? 18 : 40, coarse ? 0 : 8, .39f);
-    prNormals(m);
+    prNormals(m); if (kind == PR_BARREL) prFruit(m, coarse, .57f);
 }
 #endif
