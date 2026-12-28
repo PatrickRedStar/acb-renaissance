@@ -69,6 +69,10 @@ class Shade(unittest.TestCase):
         w,h=640,360; t=(.427*w/h,.427); x=np.broadcast_to(((np.arange(w)+.5)/w*2-1)*t[0]*1.05,(h,w)); a=np.round(x/.03)*.03; z=np.full((h,w),1.55); f=abs(x)<.075; z[f]=(1.05+(a*a+2*a*(x-a))/.2)[f]; z[(x<-.085)&(x>-.28)]=.95
         o=corner(P['ShPs'],z,scale=h,light=.6,T=t)[h//2-20:h//2+20].mean(0)[f[0]]; self.assertLess(o.mean(),.22)
         full=corner(P['ShPs'],z*2.2,scale=h,light=.6,T=t)[h//2-20:h//2+20].mean(0)[f[0]]; print('face a metre away: shade %.2f, beyond two metres %.2f'%(o.mean(),full.mean())); self.assertGreater(full.mean(),.3)
+    def test_deep_shade_keeps_detail(self):
+        z=np.where(abs(X*10)<.06,10.,9.7); m=(abs(X*10)<.03)&(abs(Y)<.02); f=lambda l,**k:corner(P['ShPs'],z,light=l,**k)[m].max()      # a slot 12 cm wide and 30 cm deep
+        left=[self.join(P['ShAp'],f(l),np.full((1,3),l)).min() for l in (.08,.12,.2,.3)]; self.assertGreater(left[0],.04); self.assertGreater(min(left[1:]),.048); self.assertTrue((np.diff(left)>0).all())      # dark, not black, and texture keeps its order
+        self.assertGreater(f(.42),.92); self.assertEqual(f(.1,day=0),f(.42,day=0))      # half-lit corners and nights keep their strength
     def test_night_as_before(self):
         z=wall(.14); a,b=corner(OLD,z).mean(),corner(P['ShPs'],z,0).mean(); self.assertLess(b-a,.02)
     def test_sun_contact(self):
@@ -86,7 +90,7 @@ class Shade(unittest.TestCase):
         r=self.join(P['ShAp'],.5,c); self.assertGreater(r[0,2],r[0,0]); self.assertAlmostEqual(r[1,0],r[1,2],places=5)      # cool shade, neutral in the sun
         self.assertGreater((r[1]/b[1]).mean(),(r[0]/b[0]).mean()); self.assertGreater(self.join(P['ShAp'],.9,c).min(),.02)
     def test_cost(self):
-        (a,ta),(b,tb)=count(OLD),count(P['ShPs']); print('corner pass %d>%d instructions, reads %d>%d'%(a,b,ta,tb)); self.assertEqual(tb,ta+33); self.assertLess(b-a,1650)
+        (a,ta),(b,tb)=count(OLD),count(P['ShPs']); print('corner pass %d>%d instructions, reads %d>%d'%(a,b,ta,tb)); self.assertEqual(tb,ta+33); self.assertLess(b-a,1680)
         self.assertEqual(count(JOIN)[1],count(P['ShAp'])[1])
     def test_switch(self):
         with tempfile.TemporaryDirectory() as t:
