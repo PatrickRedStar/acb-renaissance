@@ -10,7 +10,7 @@
 #define GD_ROOF .75f     /* share of the shade lift kept in tunnels, neutral in colour */
 #define GD_FLASH 1.f     /* most the game's hit blur may multiply the frame by; it asks for more, 1 only blurs */
 #define GD_BAND .1f      /* middle detail band */
-#define GD_NIGHT .32f    /* how much of the moonlight goes: the frame was brighter at night than by day and lamps lit nothing */
+#define GD_NIGHT 1.f     /* night: moonlight down, cooler and deeper, fire light up. The parts are in apply.py */
 static int skF[2], smF; static float skTod[2]; static float skS(float a, float b, float x);
 static float gdDay(int seen, int shade, float tod) {
     if (seen < 0 || shade > 30 || !(tod >= 0 && tod <= 1)) return 0;

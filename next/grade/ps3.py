@@ -1,4 +1,4 @@
-"""Run the straight-line ps_3_0 subset used by the colour pass, on numpy arrays."""
+"""Run the ps_3_0 subset used by the colour pass, on numpy arrays: straight lines and if/else, no loops."""
 import numpy as np
 F=np.float32
 UNARY={1:lambda a:a,6:lambda a:1/a[...,:1],7:lambda a:1/np.sqrt(abs(a[...,:1])),14:lambda a:np.exp2(a[...,:1]),
@@ -13,7 +13,7 @@ def steps(w):
     i=1
     while w[i]!=0xffff:
         op=w[i]&0xffff; n=w[i]>>16&0x7fff if op==0xfffe else w[i]>>24&15
-        if op!=0xfffe: yield op,w[i+1:i+1+n]
+        if op!=0xfffe: yield op|(w[i]&0x70000 if op==0x29 else 0),w[i+1:i+1+n]      # ifc keeps its comparison
         i+=1+n
 
 
@@ -24,7 +24,7 @@ def count(w):
 
 def run(w,uv,const,tex,vpos=None):
     """tex: {sampler: f(coords)->rgba}; const: {register: four floats}."""
-    regs={}; const=dict(const); inputs={}
+    regs={}; const=dict(const); inputs={}; on=[np.ones(uv.shape[:-1],bool)]      # on: the pixels taking each open branch
     def kind(t): return (t>>28&7)|(t>>8&0x18),t&0x7ff
     def read(t):
         k,n=kind(t)
@@ -38,6 +38,9 @@ def run(w,uv,const,tex,vpos=None):
     for op,a in steps(w):
         if op==0x1f: continue
         if op==0x51: const[a[0]&0x7ff]=np.array(a[1:],np.uint32).view(F); continue
+        if op&0xffff==0x29: x,y=(read(q)[...,0] for q in a); on.append(on[-1]&(None,x>y,x==y,x>=y,x<y,x!=y,x<=y)[op>>16]); continue
+        if op==0x2a: on[-1]=on[-2]&~on[-1]; continue
+        if op==0x2b: on.pop(); continue
         with np.errstate(all='ignore'):
             if op==0x5f: v=tex[a[2]&0x7ff](read(a[1]))
             elif op in UNARY: v=UNARY[op](read(a[1]))
@@ -48,6 +51,6 @@ def run(w,uv,const,tex,vpos=None):
         old=regs.get(n); new=np.zeros(uv.shape[:-1]+(4,),F) if old is None else old.copy()
         v=np.broadcast_to(v,new.shape)
         for c in range(4):
-            if a[0]>>16+c&1: new[...,c]=v[...,c]
+            if a[0]>>16+c&1: new[...,c]=np.where(on[-1],v[...,c],new[...,c])
         regs[n]=new
     return regs[-1]

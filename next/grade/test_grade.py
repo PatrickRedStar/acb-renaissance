@@ -11,14 +11,14 @@ OLD,NEW=programs(AO,'GrPs')
 LW=np.array([.2126,.7152,.0722],np.float32)
 
 
-def grade(code,rgb,force,mean=.16,G=(0,0,0),far=0,tint=(1.65,.64),sky=1,roof=0,night=0):
+def grade(code,rgb,force,mean=.16,G=(0,0,0),far=0,tint=(1.65,.64),sky=1,roof=0,night=0,around=None):
     """G defaults isolate the new part: no colour table, no older tint removal."""
     rgb=np.asarray(rgb,np.float32); full=lambda v:lambda q:np.broadcast_to(np.asarray(v,np.float32),q.shape)
     pad=np.concatenate([rgb,np.zeros_like(rgb[...,:1])],-1)
     uv=np.zeros(rgb.shape[:-1]+(4,),np.float32)
     P=(1.0001,-.1); depth=P[0]+P[1]/far if far else 0
     return run(code,uv,{0:(1,)*4,1:(0,)*4,200:(*G,force),201:(*P,1,roof),202:(.003,.06,night,0)},
-               {0:lambda q:pad,1:lambda q:q**1.2,2:full((tint[0],sky,tint[1],1+mean)),3:full((depth,)*4)})[...,:3]
+               {0:lambda q:pad,1:lambda q:q**1.2,2:full((tint[0],sky,tint[1],1+mean)),3:full((depth,)*4),4:full((*(around if around is not None else rgb.reshape(-1,3).mean(0))**2,30))})[...,:3]
 
 
 def luma(c):
@@ -48,12 +48,15 @@ class Grade(unittest.TestCase):
         up=grade(NEW,self.grey,.65,mean=.03,sky=0,roof=.75); w=np.sqrt(luma(up)); q=(x>.05)&(x<.3)
         self.assertGreater((w-v)[q].min(),.008); self.assertLess(np.ptp(up[q],axis=1).max(),1e-4); self.assertGreater((np.diff(np.log(w[q]))/np.diff(np.log(x[q]))).min(),.95); self.assertTrue((np.diff(w)>-1e-6).all())
         for far in (20,900): self.assertLess(luma(grade(NEW,self.grey[200:201],.65,far=far,sky=0))[0],luma(self.grey[200:201])[0]+1e-4)
-    def test_night_keeps_the_lamps(self):
-        f=lambda c,**k:[np.sqrt(luma(grade(NEW,np.array([c],np.float32),0,night=n,**k)))[0] for n in (0,.32)]
-        for c in ((.58,.62,.58),(.3,.33,.34)): a,b=f(c); self.assertLess(b,.86*a); self.assertGreater(b,.78*a)      # moonlit stone: a little darker, never black
-        for c in ((.85,.62,.36),(.6,.42,.24)): a,b=f(c); self.assertGreater(b,.97*a)      # a wall by a lamp
-        a,b=f((.05,.06,.12),far=5000); self.assertAlmostEqual(a,b,4)      # the sky
-        x=np.sqrt(luma(grade(NEW,self.grey,0,night=.32))); self.assertTrue((np.diff(x)>-1e-6).all())
+    def test_night(self):
+        def f(c,**k): c=np.array([c],np.float32); return [grade(NEW,c,0,night=n,**k)[0] for n in (0,1)]
+        lum=lambda c:np.sqrt(luma(c[None]))[0]
+        for c in ((.58,.62,.58),(.3,.33,.34)): a,b=f(c); self.assertLess(lum(b),.76*lum(a)); self.assertGreater(lum(b),.6*lum(a)); self.assertGreater(b[2]/b[0],1.05*a[2]/a[0])      # moonlit stone: darker and cooler, never black
+        for c in ((.85,.62,.36),(.6,.42,.24)): a,b=f(c); self.assertGreater(lum(b),lum(a)); self.assertLess(lum(b),1.12*lum(a))      # a wall by a lamp rises a little
+        a,b=f((.05,.06,.12),far=5000); self.assertLess(abs(a-b).max(),1/255)      # the sky
+        lamp,moon=np.array((.7,.5,.3)),np.array((.4,.43,.42))      # one brown brick is no torch, one grey one by a torch is lit
+        a,b=f((.6,.42,.24),around=moon); self.assertLess(lum(b),.8*lum(a)); a,b=f((.4,.42,.4),around=lamp); self.assertGreater(lum(b),lum(a))
+        for q in (lamp,moon): x=np.sqrt(luma(grade(NEW,self.grey,0,night=1,around=q))); self.assertTrue((np.diff(x)>-1e-6).all())
     def test_tint_and_range(self):
         out=grade(NEW,self.grey,.65); g=self.grey[:,0]; q=(g>.1)&(g<.92)
         dark,sun=q&(g<.4),q&(g>.55)      # shade a touch cool, sun warm
@@ -75,7 +78,8 @@ class Grade(unittest.TestCase):
         self.assertLess(abs(near-far).max(),1/255)
     def test_cost(self):
         (a,ta),(b,tb)=count(OLD),count(NEW)
-        self.assertLessEqual(b-a,120); self.assertEqual(ta,tb); (a,ta),(b,tb)=[count(q) for q in programs(AO,'ClPs')]; print('grade %d, detail pass %d>%d instructions, reads %d>%d'%(count(NEW)[0],a,b,ta,tb)); self.assertEqual(tb,ta+9); self.assertLess(b-a,240)
+        self.assertLessEqual(b-a,300); self.assertEqual(tb,ta+14);      # the 14 reads and most of it are behind a branch by day
+        (a,ta),(b,tb)=[count(q) for q in programs(AO,'ClPs')]; print('grade %d, detail pass %d>%d instructions, reads %d>%d'%(count(NEW)[0],a,b,ta,tb)); self.assertEqual(tb,ta+9); self.assertLess(b-a,240)
     def test_glare(self):
         """The shoulder follows the local mean: off is identical, a sunlit wall drops, its relief keeps the ratio."""
         src=(AO/'clar.hlsl').read_text(); near=lambda q:compile_ps((AO/'common.hlsl').read_text()+swap(q,[(' if (z > 2000) return c;','')])); old,new=near(src),near(swap(src,SHADERS['ClPs'][1]))      # the interpreter has no branches
