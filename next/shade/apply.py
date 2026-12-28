@@ -1,6 +1,7 @@
 """Corner shadows that show every ledge, tinted warm in the sun and cool in the shade.
 
-Same number of depth reads as the original pass and no new pass or target. The original
+No new pass or target: short sun shadows march the depth inside the corner pass and share its
+blur. ACB_CONTACT=0 drops only them. The original
 programs stay in the module and are the ones created with ACB_SHADE=0."""
 from pathlib import Path
 import shutil, struct, subprocess
@@ -9,7 +10,7 @@ JOIN=[('o *= .82*(1 - .6*saturate((l - .42)*2.1))','float su = saturate((l - .42
       ('return float4(r*(1 - o + o*r*.4) + n, c.w);','float3 o3 = o*lerp(float3(1.03, 1, .95), float3(.9, 1, 1.1), su); return float4(r*(1 - o3 + o3*r*.4) + n, c.w);')]
 EDITS={'ao.h':[('#include "ao_sh.h"\n','#include "ao_sh.h"\n#include "shade_sh.h"\n#include "shade_state.h"\n'),
         ('CreatePixelShader(d, AoPS,','CreatePixelShader(d, shOn() ? ShPs : AoPS,'),
-        ('{ aoT[2] } }; IDirect3DDevice9_SetPixelShaderConstantF(d, 0, k[0], 5);','{ aoT[2] } }; if (shOn()) { float u[4]; shConst(k, u, shDay(frameNo, ltF, ltDay), cmF == frameNo ? cmW : 0, (float)aoH); IDirect3DDevice9_SetPixelShaderConstantF(d, 5, u, 1); } IDirect3DDevice9_SetPixelShaderConstantF(d, 0, k[0], 5);')],
+        ('{ aoT[2] } }; IDirect3DDevice9_SetPixelShaderConstantF(d, 0, k[0], 5);','{ aoT[2] } }; if (shOn()) { float u[2][4]; shConst(k, u, shDay(frameNo, ltF, ltDay), cmF == frameNo ? cmW : 0, ltL, (float)aoH); IDirect3DDevice9_SetPixelShaderConstantF(d, 5, u[0], 2); IDirect3DDevice9_SetTexture(d, 1, (IDirect3DBaseTexture9 *)aoR->r[aC]); } IDirect3DDevice9_SetPixelShaderConstantF(d, 0, k[0], 5);')],
     'gi.h':[('CreatePixelShader(d, GiAp,','CreatePixelShader(d, shOn() ? ShAp : GiAp,')]}
 
 
