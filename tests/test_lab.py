@@ -106,7 +106,7 @@ def prepare(work, game, lab):
         for name in headers:
             if (g / name).is_symlink() or sha(g / name) != sha(expected / name):
                 raise ValueError("Atmosphere sources changed. Rebuild next first.")
-    for layer, headers in (("paving", ("paving_d9.h", "paving_shader.h", "rp_observe.h")), ("pools", ("pools.h","film_d9.h"))):
+    for layer, headers in (("paving", ("paving_d9.h", "paving_shader.h", "rp_observe.h")), ("pools", ("pool_gate.h","pools.h","film_d9.h"))):
         for name in headers:
             if layer in info["layers"] and sha(g / name) != sha(ROOT / "next" / layer / name):
                 raise ValueError(f"{layer} sources changed. Rebuild next first.")

@@ -52,6 +52,7 @@ def variant(g):
 def patch(text):
     wet='static void wet(Dev *d, const DWORD *key, D3DPRIMITIVETYPE t, INT b, UINT mi, UINT nv, UINT s, UINT n) {'
     own='int own1 = samples(ps) >> 1 & 1;'
+    kind='int kind = wetOf(key, samples(ps)); if (!kind) return;'
     ripple='k[5][0] = kind == 2 ? .035f : LV(29, .1f);'
     submit=('IDirect3DDevice9_GetPixelShaderConstantF(d, 190, old[0], 7); '
             'IDirect3DDevice9_SetPixelShaderConstantF(d, 190, k[0], 7); '
@@ -84,7 +85,8 @@ def patch(text):
     poolNote(poolAdjusted,faces,poolState,poolDraw);
     filmNote(chosen!=regular,c->pos,faces,poolState,poolDraw);'''
     for anchor,replacement in (
-        (wet,'#include "pools.h"\n#include "film_d9.h"\n'+wet),
+        (wet,'#include "pool_gate.h"\n#include "pools.h"\n#include "film_d9.h"\n'+wet),
+        (kind,kind+' if (!poolReal(kind, samples(ps), key) && !poolEverywhere()) return;'),
         (own,'DWORD poolUsed = samples(ps); int own1 = poolUsed >> 1 & 1;'),
         (ripple,ripple+'\n    int poolAdjusted = poolAdjust(k,kind,wpCur!=0,poolUsed,key);'),
         (submit,checked)):
@@ -96,14 +98,14 @@ def apply(g):
     wet=g/'wet.h'
     if (ROOT.parents[1]/'upstream') in wet.resolve().parents:
         raise ValueError('Use a build copy')
-    if any((g/name).exists() for name in ('pools.h','film_d9.h','film_code.h')):
+    if any((g/name).exists() for name in ('pool_gate.h','pools.h','film_d9.h','film_code.h')):
         raise ValueError('Already patched')
     text=patch(wet.read_text())
     blades=g/'blades.c'
     anchor='    if (d->lpVtbl->DrawIndexedPrimitive == Draw) return;'
     c=change(blades.read_text(),anchor,anchor+'\n    filmRelease();')
     header=variant(g)
-    for name in ('pools.h','film_d9.h'):
+    for name in ('pool_gate.h','pools.h','film_d9.h'):
         shutil.copyfile(ROOT/name,g/name)
     (g/'film_code.h').write_text(header)
     blades.write_text(c)
