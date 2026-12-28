@@ -30,7 +30,7 @@ static struct {
     int noCloth;
     HwSlot slot[HW_SLOTS];
     HwWhy why;
-    unsigned calls,state,shader,source,span,pooled,full,changed,meshes,windows,leaves,sills,drawn,distant;
+    unsigned calls,state,shader,source,span,pooled,full,changed,meshes,windows,leaves,drawn,distant;
 } hw;
 static HwMesh hwIn;             /* the one house being fitted */
 static HwGlass hwPane[HW_CELLS];
@@ -242,7 +242,7 @@ static void hwStep(Dev *d,HwSlot *c,int skin,const SwOld *o,INT b,UINT mi,UINT n
             /* Plants need the vertex colour of the first shader. */
             if(!o->colored || hw.noCloth) w.seed=0;
             c->w[c->next++]=w;
-            hw.windows++; hw.leaves+=w.leaf[0]>0?2:0; hw.sills+=w.right>w.left;
+            hw.windows++; hw.leaves+=w.leaf[0]>0?2:0;
         } else c->w[c->next]=c->w[--c->n];
     }
     if(c->next<c->n) return;
@@ -321,10 +321,10 @@ static void hwReport(void) {
     if(hw.stamp && hw.frame-hw.stamp<600) return;
     hw.stamp=hw.frame;
     const HwWhy *y=&hw.why;
-    Log("HOUSE count frame=%d calls=%d state=%d vs=%d source=%d span=%d pooled=%d full=%d changed=%d meshes=%d windows=%d leaves=%d sills=%d far=%d drawn=%d",
-        hw.frame,hw.calls,hw.state,hw.shader,hw.source,hw.span,hw.pooled,hw.full,hw.changed,hw.meshes,hw.windows,hw.leaves,hw.sills,hw.distant,hw.drawn);
-    Log("HOUSE why glass=%d slanted=%d ragged=%d size=%d crowded=%d part=%d arch=%d group=%d twin=%d barred=%d noleaf=%d nosill=%d surround=%d boxes=%d",
-        y->glass,y->slanted,y->ragged,y->size,y->crowded,y->part,y->arch,y->group,y->twin,y->barred,y->noleaf,y->nosill,y->surround,y->boxes);
+    Log("HOUSE count frame=%d calls=%d state=%d vs=%d source=%d span=%d pooled=%d full=%d changed=%d meshes=%d windows=%d leaves=%d far=%d drawn=%d",
+        hw.frame,hw.calls,hw.state,hw.shader,hw.source,hw.span,hw.pooled,hw.full,hw.changed,hw.meshes,hw.windows,hw.leaves,hw.distant,hw.drawn);
+    Log("HOUSE why glass=%d slanted=%d ragged=%d size=%d crowded=%d part=%d arch=%d group=%d twin=%d barred=%d noleaf=%d noseat=%d boxes=%d",
+        y->glass,y->slanted,y->ragged,y->size,y->crowded,y->part,y->arch,y->group,y->twin,y->barred,y->noleaf,y->noseat,y->boxes);
 }
 /* Call after a successful game draw, with its state still bound. */
 static void hwDraw(Dev *d,INT b,UINT mi,UINT nv,UINT s,UINT n) {

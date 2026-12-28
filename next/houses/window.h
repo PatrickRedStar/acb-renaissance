@@ -1,5 +1,7 @@
-/* Shutters, sills, surrounds and flower boxes for the windows of the atlases
-   R_Windows_01A (469065ea) and M_Windows_01A (b662d5f2). Portable CPU part: no D3D, heap or globals.
+/* Shutters and flower boxes for the windows of the atlases
+   R_Windows_01A (469065ea) and M_Windows_01A (b662d5f2). Frames, sills and
+   ledges of the game are holds for climbing: nothing here may cover one or
+   look like a new one. Portable CPU part: no D3D, heap or globals.
    Needs stone_mesh.h, ab(), sq(). Built against the 280 meshes of the game which
    use them: glass is a modelled quad with a part of the atlas on it, the
    atlas is stored upside down (v grows upwards), and all materials of a house
@@ -13,13 +15,9 @@
 #define HW_NEAR 1024
 #define HW_UNIT 3.81481368e-6f   /* c4.x of the game's vertex shader */
 #define HW_LEAF .04f             /* projection from the supporting surface, metres */
-#define HW_SILL .09f
-#define HW_SILL_H .08f
-#define HW_JAMB .12f             /* surround: width and projection */
-#define HW_JAMB_H .045f
-#define HW_BOX .10f
-#define HW_FLAT .05f             /* unevenness allowed under a sill */
-#define HW_FRAME .16f            /* and under a shutter, which hangs over the frame */
+#define HW_WALL .03f             /* unevenness allowed under a shutter; more is a frame or a ledge */
+#define HW_EDGE .05f             /* front of a real sill left free by a flower box */
+#define HW_BOX .14f              /* deepest box; the least is half of it */
 #define HW_DEEP .35f             /* deepest accepted window recess */
 #define HW_FRONT 1.f             /* anything up to here in front of the wall blocks */
 
@@ -82,16 +80,16 @@ static const HwZone hwPlain[]={
    in turn from the bottom. The rest are rectangles u0 v0 u1 v1, v0 at the top. */
 typedef struct {
     unsigned key; const HwZone *zone; int zones,louvre,rows;
-    float a[4],b[8],stone[4],post[4],board[4];
+    float a[4],b[8],board[4];
 } HwSkin;
 #define HW_RECT(a,b,c,d) {HW_U(a),HW_V(b),HW_U(c),HW_V(d)}
 #define HW_N(x) (int)(sizeof(x)/sizeof(*(x)))
 static const HwSkin hwSkin[]={
     {0x469065eau,hwRich,HW_N(hwRich),1,5,{2,34,188,218},{648,697,985,1040,1203,1238},
-        HW_RECT(330,312,720,262),HW_RECT(245,880,312,590),HW_RECT(192,1230,214,660)},
+        HW_RECT(192,1230,214,660)},
     {0xb662d5f2u,hwPlain,HW_N(hwPlain),0,7,{HW_M(1374),HW_M(1340),HW_M(1227),HW_M(1179)},
         {HW_M(2),HW_M(14),HW_M(178),HW_M(201),HW_M(346),HW_M(380),HW_M(512),HW_M(544)},
-        HW_RECT(HW_M(790),HW_M(794),HW_M(1168),HW_M(756)),HW_RECT(HW_M(164),HW_M(985),HW_M(232),HW_M(640)),HW_RECT(HW_M(1178),HW_M(785),HW_M(1206),HW_M(560))}
+        HW_RECT(HW_M(1178),HW_M(785),HW_M(1206),HW_M(560))}
 };
 enum { HW_SKINS=sizeof(hwSkin)/sizeof(*hwSkin) };
 
@@ -106,13 +104,12 @@ typedef struct {
     float w,h;
     int winding,tangent,binormal,open,barred,skin;
     float hinge[2],leaf[2],lo[2],hi[2];     /* 0 left, 1 right; leaf 0 = none */
-    float top,left,right,slo,shi;           /* sill, right<=left = none */
-    float jamb,jlo,jhi;                     /* surround: inner distance from the glass, <0 = none */
-    unsigned seed;                          /* flower box: 0 none */
-    HwTone tone[4];                         /* leaves, sill, surround */
+    unsigned seed;                          /* flower box on a real sill: 0 none */
+    float top,back,depth,reach;             /* its seat, the wall behind, its size, the most plants may stand out */
+    HwTone tone[3];                         /* leaves, box */
 } HwWindow;
 typedef struct {
-    unsigned glass,slanted,ragged,size,crowded,part,arch,group,twin,barred,noleaf,nosill,surround,boxes;
+    unsigned glass,slanted,ragged,size,crowded,part,arch,group,twin,barred,noleaf,noseat,boxes;
 } HwWhy;
 typedef struct { short p[4]; SwU8 normal[4],tangent[4]; short uv[2]; SwU8 light[4],color[4]; } HwVertex;
 typedef char HwCheck[sizeof(HwVertex)==28 && sizeof(HwSource)==40 && HW_VERTS<65536 ? 1 : -1];
@@ -272,7 +269,7 @@ static unsigned hwWindows(const HwMesh *m,float scale,const float *up,const HwGl
         memcpy(w.u,up,sizeof w.u);
         hwCross(w.r,w.u,w.n);           /* exactly square axes */
         for(int k=0;k<3;k++) w.o[k]=w.r[k]*(a->x0+a->x1)*.5f+w.u[k]*a->y0+w.n[k]*a->d;
-        w.open=a->open; w.jamb=-1; w.skin=m->skin;
+        w.open=a->open; w.skin=m->skin;
         if(count==HW_WINDOWS) { why->crowded++; break; }
         out[count++]=w;
     }
@@ -293,7 +290,7 @@ static int hwGather(const HwMesh *in,float scale,const HwWindow *w,HwNear *s) {
             t.p[j][0]=hwDot(d,w->r); t.p[j][1]=hwDot(d,w->u); t.p[j][2]=hwDot(d,w->n);
             for(int k=0;k<3;k++) { if(t.p[j][k]<lo[k]) lo[k]=t.p[j][k]; if(t.p[j][k]>hi[k]) hi[k]=t.p[j][k]; }
         }
-        if(hi[0]<-w->w-.3f || lo[0]>w->w+.3f || hi[1]<-.4f || lo[1]>w->h+.4f ||
+        if(hi[0]<-w->w-.5f || lo[0]>w->w+.5f || hi[1]<-.4f || lo[1]>w->h+.4f ||
            hi[2]<-.04f || lo[2]>HW_FRONT) continue;
         t.area=(t.p[1][0]-t.p[0][0])*(t.p[2][1]-t.p[0][1])-(t.p[1][1]-t.p[0][1])*(t.p[2][0]-t.p[0][0]);
         if(ab(t.area)<1e-6f) continue;
@@ -335,60 +332,96 @@ static int hwGrow(float *lo,float *hi,float h,float flat) {
     return 1;
 }
 #define HW_STEP .03f
-/* Widest supported strip beside the glass, starting at most 12 cm from it. */
+/* Heights of a column of plain wall beside the glass. Parts of the frame are
+   drawn with the window atlas and never count. */
+static int hwColumn(const HwMesh *in,const HwNear *s,const HwWindow *w,float x,float *lo,float *hi) {
+    int face=-1;
+    *lo=1e9f; *hi=-1e9f;
+    for(int j=0;j<12;j++) {
+        float h=0;
+        int f=hwSurface(s,x,.02f+j*(w->h-.04f)/11,&h);
+        if(f<0 || (unsigned)f-in->first<in->n || !hwGrow(lo,hi,h,HW_WALL)) return -1;
+        if(j==5) face=f;
+    }
+    return face;
+}
+/* Widest strip of plain wall beside the frame, so the frame stays in view. */
 static void hwLeaf(const HwMesh *in,const HwNear *s,HwWindow *w,int side,float room) {
-    float sign=side?1.f:-1.f,start=0,lo=1e9f,hi=-1e9f,end=0,width=0;
-    float limit=w->w*.5f,least=.18f*w->w;
+    float sign=side?1.f:-1.f,start=0,lo=1e9f,hi=-1e9f,width=0,base=1e9f,a,b;
+    float limit=w->w*.5f,least=.25f*w->w,from=.01f;
     int face=-1;
     if(least<.14f) least=.14f;
-    for(int c=0;;c++) {
-        float out=.008f+c*HW_STEP,a=lo,b=hi;
-        int ok=out<=room,first=-1;
-        for(int j=0;j<12 && ok;j++) {
-            float h=0;
-            int f=hwSurface(s,sign*(w->w*.5f+out),.02f+j*(w->h-.04f)/11,&h);
-            if(j==5) first=f;
-            ok=f>=0 && hwGrow(&a,&b,h,HW_FRAME);
-        }
-        if(ok) {
-            if(lo>hi) { start=out; face=first; }
-            lo=a; hi=b; end=out;
-            width=end-start;
+    /* The deepest plain column is the wall; proud ones are mouldings. Look past
+       the shutter, a broad strip of stone may fill its place. */
+    for(float out=from;out<=w->w*.5f+.48f;out+=HW_STEP) if(hwColumn(in,s,w,sign*(w->w*.5f+out),&a,&b)>=0 && a<base) base=a;
+    for(float out=from;out<=room;out+=HW_STEP) {
+        int f=hwColumn(in,s,w,sign*(w->w*.5f+out),&a,&b);
+        if(f>=0 && b<=base+HW_WALL) {
+            if(face<0) { start=out; face=f; }
+            if(a<lo) lo=a;
+            if(b>hi) hi=b;
+            width=out-start-.04f;       /* leave the corner of the frame or opening in view */
             if(width>=limit) break;
             continue;
         }
-        if(width>=least || out>room || out>.12f) break;
-        /* An edge between the recess and the frame: try again behind it. */
-        if(lo<=hi) c--;
-        lo=1e9f; hi=-1e9f; width=0;
+        if(width>=least) break;
+        lo=1e9f; hi=-1e9f; width=0; face=-1;
     }
-    if(width<least || face<0) return;
+    if(width<least || face<0 || start>.42f) return;
     if(width>limit) width=limit;
-    float x0=w->w*.5f+start,x1=x0+width;
+    float x0=w->w*.5f+start+.04f,x1=x0+width;
     /* The samples may miss a narrow moulding. Its corners and a finer grid do not. */
     for(unsigned i=0;i<s->n;i++) for(int j=0;j<3;j++) {
         const float *p=s->t[i].p[j];
-        if(sign*p[0]>x0 && sign*p[0]<x1 && p[1]>0 && p[1]<w->h && !hwGrow(&lo,&hi,p[2],HW_FRAME) && p[2]>hi) return;
+        if(sign*p[0]>x0 && sign*p[0]<x1 && p[1]>0 && p[1]<w->h && p[2]>base+HW_WALL) return;
     }
     for(int i=0;i<=12;i++) for(int j=0;j<=24;j++) {
         float h=0;
-        if(hwSurface(s,sign*(x0+(x1-x0)*i/12),.01f+(w->h-.02f)*j/24,&h)<0 || !hwGrow(&lo,&hi,h,HW_FRAME)) return;
+        int f=hwSurface(s,sign*(x0+(x1-x0)*i/12),.01f+(w->h-.02f)*j/24,&h);
+        if(f<0 || (unsigned)f-in->first<in->n || !hwGrow(&lo,&hi,h,HW_WALL)) return;
     }
     w->hinge[side]=sign*x0;
     w->leaf[side]=width;
     w->lo[side]=lo; w->hi[side]=hi;
     hwTone(in,face,w->tone+side);
 }
-/* Even rectangle of supporting surface. */
-/* bare: refuse parts of a frame, which the game draws with the window atlas. */
-static int hwEven(const HwMesh *in,const HwNear *s,float x0,float x1,float y0,float y1,float flat,int bare,float *lo,float *hi,HwTone *t) {
-    int nx=2+(int)((x1-x0)/.1f),ny=2+(int)((y1-y0)/.1f);
-    for(int c=0;c<=nx;c++) for(int j=0;j<=ny;j++) {
-        float h=0;
-        int f=hwSurface(s,x0+(x1-x0)*c/nx,y0+(y1-y0)*j/ny,&h);
-        if(f<0 || (bare && (unsigned)f-in->first<in->n) || !hwGrow(lo,hi,h,flat)) return 0;
-        if(c==nx/2 && j==ny/2) hwTone(in,f,t);
+/* A flower box on a real sill below the glass: against the glass, with the front
+   edge of the sill free for hands and eyes. */
+static int hwSeat(const HwMesh *in,const HwNear *s,HwWindow *w) {
+    float a=(w->w*.4f<.55f?w->w*.4f:.55f)+.01f,front=0,step=0;
+    int face=-1;
+    for(int j=0;j<=30;j++) {
+        float lo=1e9f,hi=-1e9f;
+        int f=-1;
+        for(int x=-2;x<=2;x++) {
+            float h=0,t=0;
+            f=hwSurface(s,a*x*.5f,-.01f*j-.01f,&h);
+            if(f<0 || hwSurface(s,a*x*.5f,-.01f*j+.01f,&t)<0) { lo=-1; break; }
+            if(h<lo) lo=h;
+            if(t>hi) hi=t;
+        }
+        if(lo-hi>step+.005f) { step=lo-hi; front=lo; w->top=-.01f*j; face=f; }
     }
+    if(face<0) return 0;
+    /* Height of the sill just behind its front edge. */
+    float below=w->top-.01f,above=w->top+.01f;
+    for(int i=0;i<6;i++) {
+        float y=(below+above)*.5f,h=0;
+        if(hwSurface(s,0,y,&h)>=0 && h>=front-.02f) below=y; else above=y;
+    }
+    w->top=above;
+    w->back=-1;
+    for(int x=-6;x<=6;x++) for(int j=0;j<=8;j++) {
+        float h=0;
+        if(hwSurface(s,a*x/6,w->top+.008f+.017f*j,&h)<0) return 0;
+        if(h>w->back) w->back=h;
+    }
+    w->back+=.003f;
+    w->depth=front-HW_EDGE-w->back;
+    if(w->depth<HW_BOX*.5f) return 0;
+    if(w->depth>HW_BOX) w->depth=HW_BOX;
+    w->reach=front-HW_EDGE*.5f-w->back;
+    hwTone(in,face,w->tone+2);
     return 1;
 }
 /* A grille, balustrade or anything else standing in front of the glass. Mark
@@ -414,7 +447,7 @@ static int hwBarred(HwNear *s,const HwWindow *w) {
 }
 /* Free width towards the nearest glass on the same wall, shared equally. */
 static float hwRoom(const HwWindow *w,const HwGlass *g,unsigned n,int side) {
-    float room=w->w*.5f+.2f,x=hwDot(w->o,w->r),y=hwDot(w->o,w->u),d=hwDot(w->o,w->n);
+    float room=w->w*.5f+.42f,x=hwDot(w->o,w->r),y=hwDot(w->o,w->u),d=hwDot(w->o,w->n);
     for(unsigned i=0;i<n;i++) {
         if(hwDot(g[i].n,w->n)<.99f || ab(g[i].d-d)>.6f || g[i].y1<y-.2f || g[i].y0>y+w->h+.15f) continue;
         float gap=side?g[i].x0-x-w->w*.5f:x-w->w*.5f-g[i].x1;
@@ -487,42 +520,25 @@ static int hwFit(const HwMesh *in,float scale,HwWindow *w,const HwGlass *g,unsig
         float d[3]={w->o[0]-v->o[0],w->o[1]-v->o[1],w->o[2]-v->o[2]},y=hwDot(d,v->u);
         if(hwDot(v->n,w->n)>.99f && ab(hwDot(d,v->n))<.3f && ab(hwDot(d,v->r))<(w->w+v->w)*.5f-.05f && y<v->h-.05f && y+w->h>.05f) { why->twin++; return 0; }
     }
-    float room[2]={hwRoom(w,g,n,0),hwRoom(w,g,n,1)},least=room[0]<room[1]?room[0]:room[1];
+    float room[2]={hwRoom(w,g,n,0),hwRoom(w,g,n,1)};
     w->barred=hwBarred(&s,w);
     why->barred+=w->barred;
-    /* Bare wall around the glass: it has no modelled frame, so build one. */
-    for(int c=0;c<4 && !w->barred && least>HW_JAMB+.16f;c++) {
-        float a=w->w*.5f+.04f*c+.01f,b=a+HW_JAMB-.02f,lo=1e9f,hi=-1e9f;
-        if(!hwEven(in,&s,-b,-a,.01f,w->h,.012f,1,&lo,&hi,w->tone+3) || !hwEven(in,&s,a,b,.01f,w->h,.012f,1,&lo,&hi,w->tone+3) ||
-           !hwEven(in,&s,-b,b,w->h+.04f*c+.01f,w->h+.04f*c+.15f,.012f,1,&lo,&hi,w->tone+3)) continue;
-        w->jamb=.04f*c; w->jlo=lo; w->jhi=hi;
-        why->surround++;
-        break;
-    }
     if(w->open && w->h>=.6f) {
         for(int k=0;k<2;k++) hwLeaf(in,&s,w,k,room[k]);
         /* A single shutter looks like a mistake. Keep the pair equal. */
         w->leaf[0]=w->leaf[1]=w->leaf[0]<w->leaf[1]?w->leaf[0]:w->leaf[1];
         if(w->leaf[0]<=0) why->noleaf++;
-        else if(w->jamb>=0) for(int k=0;k<2;k++) if(w->hi[k]<w->jhi+HW_JAMB_H) w->hi[k]=w->jhi+HW_JAMB_H;
     }
-    w->left=w->right=0;
-    for(int c=0;c<4 && !w->barred && w->right<=w->left;c++) for(int e=2;e>=0;e--) {
-        float ext=e==2?HW_JAMB+.04f:e*.06f,x=w->w*.5f+ext-.008f,y=-.04f*c-.006f;
-        if((e && least<ext) || (e==2 && w->jamb<0)) continue;
-        w->slo=1e9f; w->shi=-1e9f;
-        if(!hwEven(in,&s,-x,x,y-HW_SILL_H+.012f,y,HW_FLAT,0,&w->slo,&w->shi,w->tone+2)) continue;
-        w->top=-.04f*c; w->left=-w->w*.5f-ext; w->right=w->w*.5f+ext;
-        break;
+    if(!w->barred && w->w>.5f) {
+        if(!hwSeat(in,&s,w)) why->noseat++;
+        else {
+            /* Whole metres: the coarse copy of a house gets the same answer. */
+            unsigned h=2166136261u;
+            for(int k=0;k<3;k++) h=hwMix(h^(unsigned)swFloor(place[k]+.37f)*16777619u);
+            if(!(h>>7&1)) { w->seed=h|1; why->boxes++; }
+        }
     }
-    if(w->right<=w->left) why->nosill++;
-    else if(w->w>.5f) {
-        /* Whole metres: the coarse copy of a house gets the same answer. */
-        unsigned h=2166136261u;
-        for(int k=0;k<3;k++) h=hwMix(h^(unsigned)swFloor(place[k]+.37f)*16777619u);
-        if(!(h>>7&3)) { w->seed=h|1; why->boxes++; }
-    }
-    return w->leaf[0]>0 || w->right>w->left || w->jamb>=0;
+    return w->leaf[0]>0 || w->seed;
 }
 
 /* Writer. Positions are SHORT4 with a common integer w, as in game meshes. */
@@ -608,14 +624,13 @@ static void hwSlats(HwOut *o,const HwPart *m,float x0,float x1,float y0,float y1
     }
 #undef V3
 }
-#define HW_QUADS 82              /* most per window without slats: 50 leaves, 5 sill, 13 surround, 14 box */
+#define HW_QUADS 58              /* most per window without slats: 50 leaves, 8 box */
 #define HW_SLATS 124             /* more for a window with slats */
 #define HW_PLANTS 120            /* and for plants, in a draw of their own */
 /* k: 0 nothing, 1 full size, near: the same for slats. Leaves unfold from the
    hinge, the rest grows out of the wall, so there is no jump at either end. */
 static void hwEmit(HwOut *o,const HwWindow *w,float k,float near_) {
     const HwSkin *skin=hwSkin+w->skin;
-    const float *stone=skin->stone,*post=skin->post;
     if(!(k>0)) return;
     if(w->leaf[0]>0) for(int side=0;side<2;side++) {
         HwPart m={w,w->tone+side,w->hinge[side],0,w->lo[side],k,1,k};
@@ -635,25 +650,13 @@ static void hwEmit(HwOut *o,const HwWindow *w,float k,float near_) {
             }
         }
     }
-    float base=w->right>w->left?w->top:0;
-    if(w->jamb>=0) {
-        HwPart m={w,w->tone+3,0,0,w->jlo,1,1,k};
-        float a=w->w*.5f+w->jamb,h=w->h+w->jamb,back=w->jlo-.005f;
-        hwBox(o,&m,-a-HW_JAMB,-a,base,h,back,w->jhi+HW_JAMB_H,post,3);
-        hwBox(o,&m,a,a+HW_JAMB,base,h,back,w->jhi+HW_JAMB_H,post,3);
-        hwBox(o,&m,-a-HW_JAMB-.03f,a+HW_JAMB+.03f,h,h+.14f,back,w->jhi+HW_JAMB_H+.02f,stone,15);
-    }
-    if(w->right>w->left) {
-        HwPart m={w,w->tone+2,0,w->top,w->slo,1,k,k};
-        hwBox(o,&m,w->left,w->right,w->top-HW_SILL_H,w->top,w->slo-.005f,w->shi+HW_SILL,stone,15);
-    }
     if(w->seed) {
         /* Planks from the shutter's stile, two boards high, open at the top. */
         const float *board=skin->board;
-        HwPart m={w,w->tone+2,0,w->top,w->shi,1,k,k};
+        HwPart m={w,w->tone+2,0,w->top,w->back,1,k,k};
         float a=w->w*.4f<.55f?w->w*.4f:.55f,y=w->top+.002f;
-        hwBox(o,&m,-a,a,y,y+.065f,w->shi,w->shi+HW_BOX-.006f,board,3);
-        hwBox(o,&m,-a-.008f,a+.008f,y+.069f,y+.14f,w->shi,w->shi+HW_BOX,board,15);
+        hwBox(o,&m,-a,a,y,y+.065f,w->back,w->back+w->depth-.006f,board,3);
+        hwBox(o,&m,-a-.008f,a+.008f,y+.069f,y+.14f,w->back,w->back+w->depth,board,15);
     }
 }
 static float hwRand(unsigned *s) { *s=hwMix(*s+0x9e3779b9u); return (*s>>8)*(1.f/16777216); }
@@ -665,13 +668,13 @@ static void hwPlant(HwOut *o,const HwWindow *w,float k) {
     HwTone tone=w->tone[2];
     float a=w->w*.4f<.55f?w->w*.4f:.55f,top=w->top+.13f;
     unsigned petal=bloom[s>>11&1?0:s>>12&1?1:2];
-    HwPart m={w,&tone,0,w->top,w->shi,1,k,k};
+    HwPart m={w,&tone,0,w->top,w->back,1,k,k};
     for(int i=0;i<60;i++) {
         /* 40 leaves, then 10 blossoms of two crossed petals. */
         static float x,y,h;
         int flower=i>=40,second=flower && i&1;
         if(!second) {
-            x=(a-.05f)*(2*hwRand(&s)-1); h=w->shi+.02f+(HW_BOX-.02f)*hwRand(&s);
+            x=(a-.05f)*(2*hwRand(&s)-1); h=w->back+.02f+(w->depth-.03f)*hwRand(&s);
             y=top+(flower?.07f+.1f*hwRand(&s):.09f*hwRand(&s)-.03f);
         }
         float c=1-2*hwRand(&s),out=hwRand(&s),len=flower?.06f:.10f+.05f*hwRand(&s),wide=flower?.032f:.045f+.02f*hwRand(&s);
@@ -689,15 +692,20 @@ static void hwPlant(HwOut *o,const HwWindow *w,float k) {
         }
         memcpy(tone.color,&col,4);
         /* A rhombus from its lower point: long diagonal t, short one b. */
-        float p[3],u[3],v[3],back[3]={-n[0],-n[1],-n[2]},low=0;
+        float p[3],u[3],v[3],back[3]={-n[0],-n[1],-n[2]},low=0,high=0;
         for(int j=0;j<3;j++) {
             u[j]=(t[j]*len+b[j]*wide)*.5f; v[j]=(t[j]*len-b[j]*wide)*.5f;
             p[j]=(j==0?x:j==1?y:h)-(flower?t[j]*len*.5f:0);
         }
-        if(u[2]<low) low=u[2];
-        if(v[2]<low) low=v[2];
-        if(u[2]+v[2]<low) low=u[2]+v[2];
-        if(p[2]+low<w->shi+.004f) p[2]=w->shi+.004f-low;    /* never into the wall */
+        for(int j=0;j<3;j++) {
+            float z=j==0?u[2]:j==1?v[2]:u[2]+v[2];
+            if(z<low) low=z;
+            if(z>high) high=z;
+        }
+        /* Neither into the glass nor over the edge of the sill. */
+        if(high-low>w->reach-.004f) continue;
+        if(p[2]+high>w->back+w->reach) p[2]=w->back+w->reach-high;
+        if(p[2]+low<w->back+.004f) p[2]=w->back+.004f-low;
         float r=.05f+.2f*hwRand(&s);
         hwQuad(o,&m,p,u,v,n,r,r,r+.06f,r+.06f);
         hwQuad(o,&m,p,u,v,back,r,r,r+.06f,r+.06f);

@@ -87,7 +87,7 @@ static void check(unsigned n,float k,float close,float support) {
         hwCross(n_,t,e); hwNorm(tu); hwNorm(tv);
         assert(hwDot(tu,t)>.97f && hwDot(tv,e)*(v->p[3]>0?1:-1)>.97f);
     }
-    /* Shutters, surround and sill keep the glass free; only the flower box may stand before it. */
+    /* Shutters keep the glass free; only the flower box may stand before it. */
     for(unsigned i=0;i<n;i++) for(unsigned j=0;j<solids*4;j++) {
         float x=out[j].p[0]*o.step*unit-win[i].o[0],z=out[j].p[2]*o.step*unit-win[i].o[2];
         assert(!(fabsf(x)<win[i].w*.5f-.005f && z>(win[i].seed?.15f:.005f) && z<win[i].h-.005f));
@@ -118,13 +118,13 @@ int main(void) {
     assert(!hwSpan(ix+3,9,1,2,&from,&to,&count) && !hwSpan(ix,10,9,2,&from,&to,&count));
     for(int turn=0;turn<2;turn++) for(int s=0;s<3;s++) {
         const float scales[3]={1,.25f,3.9f};
-        /* Glass in a bare wall: surround, shutters and sill. */
+        /* Glass in a bare wall: shutters only. */
         reset(scales[s],turn); pane(2.5f,3.5f,5,6.4f,0); glazed(); solid(0,6,3,8,-.02f);
-        assert(find()==1 && win->leaf[0]>.4f && win->leaf[0]==win->leaf[1] && win->right>win->left && win->jamb>=0);
+        assert(find()==1 && win->leaf[0]>.4f && win->leaf[0]==win->leaf[1]);
         assert(fabsf(win->w-1)<.01f && fabsf(win->h-1.4f)<.01f && fabsf(win->o[0]-3)<.01f && win->n[1]<-.99f && win->u[2]>.99f);
-        win->seed=77;
-        for(int k=0;k<=64;k+=4) check(1,k/64.f,0,HW_JAMB_H);
-        for(int k=0;k<=64;k+=16) check(1,1,k/64.f,HW_JAMB_H);
+        assert(fabsf(win->hinge[1])>=.54f);
+        for(int k=0;k<=64;k+=4) check(1,k/64.f,0,0);
+        for(int k=0;k<=64;k+=16) check(1,1,k/64.f,0);
         smooth(0); smooth(1);
         cases++;
     }
@@ -133,42 +133,59 @@ int main(void) {
     for(int i=0;i<2;i++) quad(-.6f+.75f*i,-.15f+.75f*i,2,3.2f,0,HW_M(1405),HW_M(180),HW_M(1545),HW_M(370));
     glazed(); solid(-3,3,0,5,-.02f); solid(-.15f,.15f,1.9f,3.3f,.1f);
     assert(find()==1 && fabsf(win->w-1.2f)<.01f && win->leaf[0]>.5f && !why.barred && win->skin==1);
-    check(1,1,1,HW_JAMB_H); cases++;
-    /* A modelled frame carries the shutters and is not covered by a second one. */
-    reset(1,0); pane(-.5f,.5f,2,3.4f,0); quad(-.65f,-.5f,1.8f,3.6f,.1f,1400,1240,1500,1280); quad(.5f,.65f,1.8f,3.6f,.1f,1400,1240,1500,1280);
-    quad(-.5f,.5f,1.8f,2,.1f,1400,1240,1500,1280); quad(-.5f,.5f,3.4f,3.6f,.1f,1400,1240,1500,1280); glazed(); solid(-3,3,0,5,0);
-    assert(find()==1 && win->jamb<0 && win->leaf[0]>.4f && fabsf(win->hi[0]-.1f)<.002f && fabsf(win->shi-.1f)<.002f);
-    check(1,1,1,.1f); cases++;
-    /* A thin bulge between the samples of one shutter removes the pair, the sill stays. */
-    solid(-.75f,-.74f,2.41f,2.42f,.4f);
-    assert(find()==1 && !win->leaf[0] && !win->leaf[1] && win->right>win->left); cases++;
-    /* A grille in front of the glass: nothing at all, also beside it. */
+    check(1,1,1,0); cases++;
+    /* A modelled frame stays in full view: shutters hang on the wall outside it.
+       The real sill keeps its front edge, a flower box stands behind that. */
+    reset(1,0); pane(-.5f,.5f,2,3.4f,0); glazed(); solid(-3,3,0,5,-.02f);
+    solid(-.65f,-.5f,1.9f,3.6f,.1f); solid(.5f,.65f,1.9f,3.6f,.1f); solid(-.5f,.5f,3.4f,3.6f,.1f); solid(-.7f,.7f,1.8f,1.95f,.25f);
+    for(int k=0;k<8;k++) {                          /* some whole metres have flowers, some not */
+        find();
+        assert(win->leaf[0]>.4f && fabsf(win->hinge[0])>=.68f && fabsf(win->hinge[1])>=.68f && win->hi[0]<.01f);
+        if(win->seed) break;
+        for(unsigned i=0;i<in.count;i++) in.v[i].p[0]+=1;
+    }
+    assert(win->seed && fabsf(win->top+.05f)<.01f && win->back+win->depth<=.25f-HW_EDGE+.001f && win->depth>=HW_BOX*.5f);
+    { HwOut o; unsigned plants,q=emit(1,1,1,&o,&plants);
+      assert(plants>40);
+      for(unsigned i=0;i<o.quads*4;i++) {
+          float x=fabsf(out[i].p[0]*o.step-win->o[0]),z=out[i].p[2]*o.step,h=-out[i].p[1]*o.step;
+          assert(i<q*4 ? x>.68f-.004f || h<=.25f-HW_EDGE+.004f : h<=.25f-HW_EDGE*.5f+.004f);
+          assert(x>.68f-.004f || z>=1.95f-.012f);     /* nothing on the face of the sill */
+      } }
+    cases++;
+    /* A shallow sill gets no box. */
+    reset(1,0); pane(-.5f,.5f,2,3.4f,0); glazed(); solid(-3,3,0,5,-.02f); solid(-.7f,.7f,1.8f,1.95f,.1f);
+    assert(find()==1 && !win->seed && why.noseat==1); cases++;
+    /* A thin bulge or a string course on the wall is not covered. */
+    solid(-.75f,-.74f,2.41f,2.42f,.4f); solid(-3,3,2.8f,2.9f,.08f);
+    assert(!find() || !win->leaf[0]); cases++;
+    /* A grille in front of the glass: no box, shutters only beside it. */
     reset(1,0); pane(-.5f,.5f,2,3.4f,0); glazed(); solid(-3,3,0,5,-.02f); solid(-.8f,.8f,1.9f,3.5f,.2f);
-    assert(!find() && why.barred==1);
+    assert(find()==1 && why.barred==1 && !win->seed && fabsf(win->hinge[0])>=.83f && fabsf(win->hinge[1])>=.83f); cases++;
     /* Two mirrored halves and a transom make one window. */
     reset(1,0);
     for(int i=0;i<2;i++) { quad(-.5f,0,2+i*.8f,2.7f+i*.8f,0,1590,500,1770,760); quad(0,.5f,2+i*.8f,2.7f+i*.8f,0,1770,500,1590,760); }
     glazed(); solid(-3,3,0,5,-.02f);
-    assert(find()==1 && fabsf(win->w-1)<.01f && fabsf(win->h-1.5f)<.01f); check(1,1,1,HW_JAMB_H); cases++;
+    assert(find()==1 && fabsf(win->w-1)<.01f && fabsf(win->h-1.5f)<.01f); check(1,1,1,0); cases++;
     /* Closed shutters in the picture get no second pair. */
     reset(1,0); quad(-.5f,.5f,2,3.4f,0,530,340,720,1180); glazed(); solid(-3,3,0,5,-.02f);
-    assert(find()==1 && !win->leaf[0] && win->right>win->left); check(1,1,1,HW_JAMB_H); cases++;
+    assert(!find() && !why.noleaf && !why.ragged && !why.slanted);
     /* Neighbours share the pier. */
-    reset(1,0); pane(-1.3f,-.3f,2,3.4f,0); pane(.3f,1.3f,2,3.4f,0); glazed(); solid(-4,4,0,5,-.02f);
+    reset(1,0); pane(-1.5f,-.5f,2,3.4f,0); pane(.5f,1.5f,2,3.4f,0); glazed(); solid(-4,4,0,5,-.02f);
     assert(find()==2);
-    for(int i=0;i<2;i++) for(int k=0;k<2;k++) assert(!win[i].leaf[k] || fabsf(win[i].hinge[k])+win[i].leaf[k]<=.5f+.3f);
-    check(2,1,1,HW_JAMB_H); cases++;
+    for(int i=0;i<2;i++) for(int k=0;k<2;k++) assert(!win[i].leaf[k] || fabsf(win[i].hinge[k])+win[i].leaf[k]<=.5f+.5f);
+    check(2,1,1,0); cases++;
     /* Unknown lights above of the same width belong to the window. */
     reset(1,0); pane(-.5f,.5f,2,3.4f,0); quad(-.5f,.5f,3.45f,4,0,1400,1240,1500,1280); glazed(); solid(-3,3,0,5,-.02f);
-    assert(find()==1 && why.group==1 && fabsf(win->h-2)<.03f && win->leaf[0]>.4f); check(1,1,1,HW_JAMB_H); cases++;
+    assert(find()==1 && why.group==1 && fabsf(win->h-2)<.03f && win->leaf[0]>.4f); check(1,1,1,0); cases++;
     /* An arch above: shutters end where it springs. */
     reset(1,0); pane(-.5f,.5f,2,3.4f,0);
     for(int i=0;i<5;i++) { float x=.5f*sqrtf(1-(i+1)*(i+1)/36.f); quad(-x,x,3.4f+.08f*i,3.48f+.08f*i,0,1400,1240,1500,1280); }
     glazed(); solid(-3,3,0,5,-.02f);
-    assert(find()==1 && why.arch==1 && fabsf(win->h-1.4f)<.02f && win->leaf[0]>.4f && win->right>win->left); check(1,1,1,HW_JAMB_H); cases++;
+    assert(find()==1 && why.arch==1 && fabsf(win->h-1.4f)<.02f && win->leaf[0]>.4f); check(1,1,1,0); cases++;
     /* A stone transom right across is no grille. */
     reset(1,0); pane(-.5f,.5f,2,3.4f,0); glazed(); solid(-3,3,0,5,-.02f); solid(-.5f,.5f,2.95f,3.05f,.1f);
-    assert(find()==1 && !why.barred && win->right>win->left); cases++;
+    assert(find()==1 && !why.barred); cases++;
     /* Refusals: half a pane, leaning wall, picture upside down, loose casement. */
     reset(1,0); pane(-.5f,.5f,2,3.4f,0); in.faces--; glazed(); assert(!find() && why.ragged);
     reset(1,0); pane(-.5f,.5f,2,3.4f,0); glazed(); for(unsigned i=0;i<in.count;i++) in.v[i].p[1]+=.3f*in.v[i].p[2];

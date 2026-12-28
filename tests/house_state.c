@@ -130,6 +130,7 @@ int main(void) {
     dev=(Dev){&decl,&ps,&tex,&nor,&vb,&ib,0,28,{.5f,.5f,.5f,0}};
     quad(-.5f,.5f,2,3.4f,0,1590,500,1960,1040);
     quad(-3,3,0,5,.02f,1400,1240,1500,1280);
+    quad(-.7f,.7f,1.8f,1.95f,-.25f,1400,1240,1500,1280);
     vb.data=vert; vb.size=count*28; ib.data=index_; ib.size=faces*6;
     enabled=0; hwInit(&dev); frame(1); assert(!draws && !reads && !objects);
     enabled=1; hwInit(&dev);
@@ -172,9 +173,9 @@ int main(void) {
     hwInit(&dev); placeX=0; frame(1); assert(hw.job);
     for(int i=0;i<12;i++) { frameNo++; placeX=5; hwDraw(&dev,0,0,4,0,panes); }
     assert(hw.meshes==1);
-    /* Flower boxes: about one in four, with their own draw. Not without the cloth. */
+    /* Flower boxes: about one in two, with their own draw. Not without the cloth. */
     planted=0; hwInit(&dev); for(int i=0;i<400;i++) frame(40);
-    assert(hw.why.boxes>=3 && hw.why.boxes<=20 && planted);
+    assert(hw.why.boxes>=10 && hw.why.boxes<=30 && planted);
     planted=0; noFile=1; hwInit(&dev); for(int i=0;i<200;i++) frame(40);
     assert(hw.meshes && !planted); noFile=0;
     /* Another copy of a house in the same place appears at full size. */
