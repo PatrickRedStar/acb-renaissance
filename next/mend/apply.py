@@ -1,0 +1,20 @@
+"""Repairs of the old base found by the code review: one entry a finding, (file, old text, new text). No new looks."""
+SWEPT='if (%(n)s == %(max)d) { for (int i = 0; i < %(n)s;) if (lone(%(t)s[i].ps)) { UNKEEP(%(t)s[i].ps); %(t)s[i] = %(t)s[--%(n)s]; } else i++; if (%(n)s == %(max)d) return%(r)s; }'
+FIXES={
+'cloth-nature-1':[
+ ('cloth.h','static int cloth(Dev *d, INT b,','''/* One vertex that is no number, or metres off, would stay in our cloth for good: the game draws such a frame itself. Ezio's cloth is under 2 m */
+static int clothSane(const BYTE *a, UINT st, UINT nv) { const float *o = (const float *)a; for (UINT i = 0; i < nv; i++) for (int j = 0; j < 3; j++) { float p = ((const float *)(a + i*st))[j], q = p - o[j]; if (!(p > -1e5f && p < 1e5f && q > -8 && q < 8)) return 0; } return 1; }
+static int cloth(Dev *d, INT b,'''),
+ ('cloth.h','        if (!c->ready) { WORD *x;','        if (!clothSane(a, s0, nv)) { IDirect3DVertexBuffer9_Unlock(v0); goto out; }\n        if (!c->ready) { WORD *x;')],
+}
+
+
+def apply(g,only=None):
+    for name,edits in FIXES.items():
+        if only and name not in only: continue
+        for file,old,new in edits:
+            f=g/file; s=f.read_text()
+            pairs=list(zip(old,new)) if isinstance(old,tuple) else [(old,new)]      # two spellings: the bare base and the full stack
+            hit=[(a,b) for a,b in pairs if s.count(a)==1]
+            if len(hit)!=1: raise ValueError(name+': unknown code in '+file+': '+pairs[0][0][:60])
+            f.write_text(s.replace(*hit[0]))

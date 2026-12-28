@@ -48,6 +48,7 @@ python3 -B next/vitals/test_vitals.py
 python3 -B next/vitals/test_shared.py
 python3 -IB next/tail/test_tail.py
 python3 -IB next/hay/test_hay.py
+python3 -IB next/mend/test_mend.py
 python3 -B tests/test_flame.py
 python3 -B tests/test_redraw.py
 python3 -B tests/waft_edge.py
