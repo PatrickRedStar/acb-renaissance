@@ -1,0 +1,3032 @@
+{
+  "candidate": "58a57fb6193480877f1a30ce1a91b94d2fe2185bd2c2dc4c1539919d6f6dacca",
+  "normal": "ed4ea0a376f4f37f2f54fbb462af8ac12bb92febf351de31810fafbfda4a3b23",
+  "previous": "7954cd3711e6ab7f882de177639a7cdb09dfd5efba8b94a4bbe37a47318ceb34",
+  "colour": "2fd7c7401f24fdc3bde820ebecf6195b97b868cef4e627e5ce6204b384de7412",
+  "fit_source": "023e50d59e001dbfe0172fd806c09f4294e15e97647c140f884a77499942242a",
+  "blocks": [
+    {
+      "mip": 1,
+      "eligible": 20879,
+      "accepted": 18597,
+      "seams": 39
+    },
+    {
+      "mip": 2,
+      "eligible": 5191,
+      "accepted": 4983,
+      "seams": 5
+    },
+    {
+      "mip": 3,
+      "eligible": 1284,
+      "accepted": 1275,
+      "seams": 0
+    }
+  ],
+  "changes": [
+    {
+      "mip": 1,
+      "changed_ag": 282644,
+      "peak_xy_shift": 0.172549,
+      "new_edges": 0,
+      "invalid_added": 0
+    },
+    {
+      "mip": 2,
+      "changed_ag": 71888,
+      "peak_xy_shift": 0.164893,
+      "new_edges": 0,
+      "invalid_added": 0
+    },
+    {
+      "mip": 3,
+      "changed_ag": 19387,
+      "peak_xy_shift": 0.166378,
+      "new_edges": 0,
+      "invalid_added": 0
+    }
+  ],
+  "flat": {
+    "main": [
+      {
+        "view": "motion",
+        "path": "near",
+        "y9": [
+          3839,
+          131037,
+          59
+        ],
+        "previous": [
+          3826,
+          127940,
+          62
+        ],
+        "next": [
+          3826,
+          127940,
+          62
+        ]
+      },
+      {
+        "view": "motion",
+        "path": "mid",
+        "y9": [
+          1631,
+          115122,
+          31
+        ],
+        "previous": [
+          840,
+          79139,
+          31
+        ],
+        "next": [
+          729,
+          70839,
+          31
+        ]
+      },
+      {
+        "view": "motion",
+        "path": "mip",
+        "y9": [
+          1353,
+          103687,
+          23
+        ],
+        "previous": [
+          1242,
+          95188,
+          25
+        ],
+        "next": [
+          1238,
+          91806,
+          25
+        ]
+      },
+      {
+        "view": "cross",
+        "path": "near",
+        "y9": [
+          2395,
+          101662,
+          54
+        ],
+        "previous": [
+          2360,
+          100272,
+          52
+        ],
+        "next": [
+          2360,
+          100272,
+          52
+        ]
+      },
+      {
+        "view": "cross",
+        "path": "mid",
+        "y9": [
+          1945,
+          108990,
+          33
+        ],
+        "previous": [
+          1562,
+          88879,
+          35
+        ],
+        "next": [
+          1519,
+          86253,
+          35
+        ]
+      },
+      {
+        "view": "cross",
+        "path": "mip",
+        "y9": [
+          196,
+          52733,
+          16
+        ],
+        "previous": [
+          177,
+          50873,
+          17
+        ],
+        "next": [
+          174,
+          50002,
+          17
+        ]
+      },
+      {
+        "view": "test",
+        "path": "near",
+        "y9": [
+          301,
+          46525,
+          17
+        ],
+        "previous": [
+          306,
+          45991,
+          17
+        ],
+        "next": [
+          306,
+          45991,
+          17
+        ]
+      },
+      {
+        "view": "test",
+        "path": "mid",
+        "y9": [
+          2286,
+          144148,
+          37
+        ],
+        "previous": [
+          1168,
+          97782,
+          41
+        ],
+        "next": [
+          1020,
+          88074,
+          41
+        ]
+      },
+      {
+        "view": "test",
+        "path": "mip",
+        "y9": [
+          25,
+          50511,
+          10
+        ],
+        "previous": [
+          6,
+          44260,
+          9
+        ],
+        "next": [
+          5,
+          38362,
+          10
+        ]
+      }
+    ],
+    "reverse": [
+      {
+        "view": "motion",
+        "path": "near",
+        "y9": [
+          3648,
+          126394,
+          71
+        ],
+        "previous": [
+          3683,
+          123161,
+          73
+        ],
+        "next": [
+          3683,
+          123161,
+          73
+        ]
+      },
+      {
+        "view": "motion",
+        "path": "mid",
+        "y9": [
+          1614,
+          116871,
+          38
+        ],
+        "previous": [
+          796,
+          80659,
+          41
+        ],
+        "next": [
+          681,
+          71752,
+          41
+        ]
+      },
+      {
+        "view": "motion",
+        "path": "mip",
+        "y9": [
+          1264,
+          101019,
+          24
+        ],
+        "previous": [
+          1144,
+          93074,
+          26
+        ],
+        "next": [
+          1136,
+          90070,
+          26
+        ]
+      },
+      {
+        "view": "cross",
+        "path": "near",
+        "y9": [
+          3061,
+          106191,
+          56
+        ],
+        "previous": [
+          3001,
+          104642,
+          53
+        ],
+        "next": [
+          3001,
+          104642,
+          53
+        ]
+      },
+      {
+        "view": "cross",
+        "path": "mid",
+        "y9": [
+          2104,
+          112645,
+          36
+        ],
+        "previous": [
+          1787,
+          92723,
+          37
+        ],
+        "next": [
+          1692,
+          89849,
+          37
+        ]
+      },
+      {
+        "view": "cross",
+        "path": "mip",
+        "y9": [
+          220,
+          52985,
+          17
+        ],
+        "previous": [
+          214,
+          51251,
+          16
+        ],
+        "next": [
+          188,
+          47999,
+          16
+        ]
+      },
+      {
+        "view": "test",
+        "path": "near",
+        "y9": [
+          353,
+          49269,
+          24
+        ],
+        "previous": [
+          348,
+          47398,
+          25
+        ],
+        "next": [
+          348,
+          47398,
+          25
+        ]
+      },
+      {
+        "view": "test",
+        "path": "mid",
+        "y9": [
+          2132,
+          139715,
+          31
+        ],
+        "previous": [
+          899,
+          92444,
+          31
+        ],
+        "next": [
+          755,
+          82459,
+          30
+        ]
+      },
+      {
+        "view": "test",
+        "path": "mip",
+        "y9": [
+          20,
+          50954,
+          12
+        ],
+        "previous": [
+          14,
+          45471,
+          14
+        ],
+        "next": [
+          6,
+          38957,
+          9
+        ]
+      }
+    ],
+    "high": [
+      {
+        "view": "motion",
+        "path": "near",
+        "y9": [
+          3945,
+          143560,
+          57
+        ],
+        "previous": [
+          4586,
+          152800,
+          57
+        ],
+        "next": [
+          4586,
+          152800,
+          57
+        ]
+      },
+      {
+        "view": "motion",
+        "path": "mid",
+        "y9": [
+          2005,
+          114758,
+          38
+        ],
+        "previous": [
+          1802,
+          100405,
+          38
+        ],
+        "next": [
+          1678,
+          96395,
+          38
+        ]
+      },
+      {
+        "view": "motion",
+        "path": "mip",
+        "y9": [
+          2422,
+          133407,
+          26
+        ],
+        "previous": [
+          2355,
+          129214,
+          26
+        ],
+        "next": [
+          2344,
+          127402,
+          26
+        ]
+      },
+      {
+        "view": "cross",
+        "path": "near",
+        "y9": [
+          3658,
+          125364,
+          56
+        ],
+        "previous": [
+          4122,
+          133012,
+          60
+        ],
+        "next": [
+          4122,
+          133012,
+          60
+        ]
+      },
+      {
+        "view": "cross",
+        "path": "mid",
+        "y9": [
+          4934,
+          162998,
+          56
+        ],
+        "previous": [
+          4359,
+          147261,
+          53
+        ],
+        "next": [
+          4252,
+          143523,
+          53
+        ]
+      },
+      {
+        "view": "cross",
+        "path": "mip",
+        "y9": [
+          811,
+          80639,
+          24
+        ],
+        "previous": [
+          817,
+          80976,
+          23
+        ],
+        "next": [
+          643,
+          74493,
+          22
+        ]
+      },
+      {
+        "view": "test",
+        "path": "near",
+        "y9": [
+          320,
+          49565,
+          19
+        ],
+        "previous": [
+          454,
+          53319,
+          20
+        ],
+        "next": [
+          454,
+          53319,
+          20
+        ]
+      },
+      {
+        "view": "test",
+        "path": "mid",
+        "y9": [
+          2697,
+          141015,
+          39
+        ],
+        "previous": [
+          2145,
+          118654,
+          39
+        ],
+        "next": [
+          2027,
+          113668,
+          39
+        ]
+      },
+      {
+        "view": "test",
+        "path": "mip",
+        "y9": [
+          55,
+          60978,
+          10
+        ],
+        "previous": [
+          53,
+          58988,
+          10
+        ],
+        "next": [
+          46,
+          56601,
+          13
+        ]
+      }
+    ]
+  },
+  "modes": [
+    "old mesh",
+    "moulding",
+    "old mesh + filtered",
+    "moulding + filtered"
+  ],
+  "frames": 65,
+  "geometry_verified_in_city": false,
+  "template": "56f71a4ec902d3f201d30999a467db17f705785c9e6818f200b87a67dcd054c0",
+  "sources": {
+    "trim_sweep.hlsl": "31f09e0aef31cbfbf4d4bb44bf358b7a2f6559f2dfbd126c2dd41da6d6558fcd",
+    "trim_sweep.c": "d211a0151cf89b17af480bd5b0530b493e3a8f7ae4529c48e4cccfe41c7d4673",
+    "trim_metric.h": "2dbe9ffe18afef0447f9ae38f0ab93ef52c39922575689ad0e8df6f58bd3b222",
+    "profile_grid.h": "961d6f1b1d80f7bfd932546de704f05037c7e5dc0a46c69d07c932b1d854e690",
+    "film_device.h": "fe845825b29dd0c8367093897fc404b6d71f087afeed8e5824a9604209e25b6e"
+  },
+  "traces": [
+    "51ab572eabb655e5a755bfffa94051eb496a095cf90676cedb18977f4d74b902",
+    "f219df5fd90f8db0ca3f6ae3cc527fbf9f4cd0ab81d04c3efe43f83e9896ff8f",
+    "10c1a192028b9f0f3d0b8b6d1fe805c50df6d5f0ebf8e7275025ec6436902bd8",
+    "8748b13c3909c0bd1ec1b70ad6c6b9a5ddbff06b889903797e10782886e0a172"
+  ],
+  "primary": {
+    "total": [
+      {
+        "n": 120336458,
+        "ge8": 2842959,
+        "ge16": 776784,
+        "strength": 76715044,
+        "peak": 225,
+        "geometry_ge8": 1706,
+        "height_ge8": 137411,
+        "correlated": 491938,
+        "edge": 6,
+        "isolated": 3,
+        "holes": 3
+      },
+      {
+        "n": 120340738,
+        "ge8": 2899563,
+        "ge16": 789505,
+        "strength": 78072833,
+        "peak": 225,
+        "geometry_ge8": 1706,
+        "height_ge8": 167142,
+        "correlated": 715917,
+        "edge": 6,
+        "isolated": 3,
+        "holes": 3
+      },
+      {
+        "n": 120336458,
+        "ge8": 2638453,
+        "ge16": 715762,
+        "strength": 73035728,
+        "peak": 225,
+        "geometry_ge8": 1706,
+        "height_ge8": 137411,
+        "correlated": 490701,
+        "edge": 6,
+        "isolated": 3,
+        "holes": 3
+      },
+      {
+        "n": 120340738,
+        "ge8": 2689249,
+        "ge16": 725816,
+        "strength": 74306236,
+        "peak": 225,
+        "geometry_ge8": 1706,
+        "height_ge8": 167142,
+        "correlated": 694209,
+        "edge": 6,
+        "isolated": 3,
+        "holes": 3
+      }
+    ],
+    "path": {
+      "slide": [
+        {
+          "n": 31539009,
+          "ge8": 854616,
+          "ge16": 178950,
+          "strength": 28256380,
+          "peak": 158,
+          "geometry_ge8": 40,
+          "height_ge8": 29221,
+          "correlated": 148791,
+          "edge": 6,
+          "isolated": 3,
+          "holes": 3
+        },
+        {
+          "n": 31539701,
+          "ge8": 880106,
+          "ge16": 183926,
+          "strength": 29005199,
+          "peak": 158,
+          "geometry_ge8": 40,
+          "height_ge8": 28784,
+          "correlated": 164797,
+          "edge": 6,
+          "isolated": 3,
+          "holes": 3
+        },
+        {
+          "n": 31539009,
+          "ge8": 780617,
+          "ge16": 166738,
+          "strength": 26841467,
+          "peak": 158,
+          "geometry_ge8": 40,
+          "height_ge8": 29221,
+          "correlated": 147967,
+          "edge": 6,
+          "isolated": 3,
+          "holes": 3
+        },
+        {
+          "n": 31539701,
+          "ge8": 803387,
+          "ge16": 171216,
+          "strength": 27546854,
+          "peak": 158,
+          "geometry_ge8": 40,
+          "height_ge8": 28784,
+          "correlated": 161232,
+          "edge": 6,
+          "isolated": 3,
+          "holes": 3
+        }
+      ],
+      "turn": [
+        {
+          "n": 30236170,
+          "ge8": 1985599,
+          "ge16": 597134,
+          "strength": 48169107,
+          "peak": 225,
+          "geometry_ge8": 1665,
+          "height_ge8": 108190,
+          "correlated": 342019,
+          "edge": 0,
+          "isolated": 0,
+          "holes": 0
+        },
+        {
+          "n": 30239742,
+          "ge8": 2016172,
+          "ge16": 604882,
+          "strength": 48690912,
+          "peak": 225,
+          "geometry_ge8": 1665,
+          "height_ge8": 138358,
+          "correlated": 549773,
+          "edge": 0,
+          "isolated": 0,
+          "holes": 0
+        },
+        {
+          "n": 30236170,
+          "ge8": 1855220,
+          "ge16": 548334,
+          "strength": 45909508,
+          "peak": 225,
+          "geometry_ge8": 1665,
+          "height_ge8": 108190,
+          "correlated": 341629,
+          "edge": 0,
+          "isolated": 0,
+          "holes": 0
+        },
+        {
+          "n": 30239742,
+          "ge8": 1882866,
+          "ge16": 553911,
+          "strength": 46395533,
+          "peak": 225,
+          "geometry_ge8": 1665,
+          "height_ge8": 138358,
+          "correlated": 531717,
+          "edge": 0,
+          "isolated": 0,
+          "holes": 0
+        }
+      ],
+      "fade": [
+        {
+          "n": 25902079,
+          "ge8": 2744,
+          "ge16": 700,
+          "strength": 268349,
+          "peak": 105,
+          "geometry_ge8": 1,
+          "height_ge8": 0,
+          "correlated": 1128,
+          "edge": 0,
+          "isolated": 0,
+          "holes": 0
+        },
+        {
+          "n": 25902095,
+          "ge8": 3285,
+          "ge16": 697,
+          "strength": 355503,
+          "peak": 105,
+          "geometry_ge8": 1,
+          "height_ge8": 0,
+          "correlated": 1347,
+          "edge": 0,
+          "isolated": 0,
+          "holes": 0
+        },
+        {
+          "n": 25902079,
+          "ge8": 2616,
+          "ge16": 690,
+          "strength": 264115,
+          "peak": 105,
+          "geometry_ge8": 1,
+          "height_ge8": 0,
+          "correlated": 1105,
+          "edge": 0,
+          "isolated": 0,
+          "holes": 0
+        },
+        {
+          "n": 25902095,
+          "ge8": 2996,
+          "ge16": 689,
+          "strength": 343172,
+          "peak": 105,
+          "geometry_ge8": 1,
+          "height_ge8": 0,
+          "correlated": 1260,
+          "edge": 0,
+          "isolated": 0,
+          "holes": 0
+        }
+      ],
+      "sun": [
+        {
+          "n": 32659200,
+          "ge8": 0,
+          "ge16": 0,
+          "strength": 21208,
+          "peak": 1,
+          "geometry_ge8": 0,
+          "height_ge8": 0,
+          "correlated": 0,
+          "edge": 0,
+          "isolated": 0,
+          "holes": 0
+        },
+        {
+          "n": 32659200,
+          "ge8": 0,
+          "ge16": 0,
+          "strength": 21219,
+          "peak": 1,
+          "geometry_ge8": 0,
+          "height_ge8": 0,
+          "correlated": 0,
+          "edge": 0,
+          "isolated": 0,
+          "holes": 0
+        },
+        {
+          "n": 32659200,
+          "ge8": 0,
+          "ge16": 0,
+          "strength": 20638,
+          "peak": 1,
+          "geometry_ge8": 0,
+          "height_ge8": 0,
+          "correlated": 0,
+          "edge": 0,
+          "isolated": 0,
+          "holes": 0
+        },
+        {
+          "n": 32659200,
+          "ge8": 0,
+          "ge16": 0,
+          "strength": 20677,
+          "peak": 1,
+          "geometry_ge8": 0,
+          "height_ge8": 0,
+          "correlated": 0,
+          "edge": 0,
+          "isolated": 0,
+          "holes": 0
+        }
+      ]
+    },
+    "band": {
+      "upper": [
+        {
+          "n": 40729318,
+          "ge8": 917498,
+          "ge16": 267604,
+          "strength": 24799861,
+          "peak": 166,
+          "geometry_ge8": 1175,
+          "height_ge8": 113339,
+          "correlated": 342455,
+          "edge": 6,
+          "isolated": 3,
+          "holes": 3
+        },
+        {
+          "n": 40729318,
+          "ge8": 924778,
+          "ge16": 271203,
+          "strength": 24925384,
+          "peak": 166,
+          "geometry_ge8": 1175,
+          "height_ge8": 112910,
+          "correlated": 368225,
+          "edge": 6,
+          "isolated": 3,
+          "holes": 3
+        },
+        {
+          "n": 40729318,
+          "ge8": 887724,
+          "ge16": 261134,
+          "strength": 24299314,
+          "peak": 166,
+          "geometry_ge8": 1175,
+          "height_ge8": 113339,
+          "correlated": 341303,
+          "edge": 6,
+          "isolated": 3,
+          "holes": 3
+        },
+        {
+          "n": 40729318,
+          "ge8": 896456,
+          "ge16": 264854,
+          "strength": 24447779,
+          "peak": 166,
+          "geometry_ge8": 1175,
+          "height_ge8": 112910,
+          "correlated": 362976,
+          "edge": 6,
+          "isolated": 3,
+          "holes": 3
+        }
+      ],
+      "stone": [
+        {
+          "n": 39909220,
+          "ge8": 1201909,
+          "ge16": 306344,
+          "strength": 30733687,
+          "peak": 121,
+          "geometry_ge8": 531,
+          "height_ge8": 9936,
+          "correlated": 16049,
+          "edge": 0,
+          "isolated": 0,
+          "holes": 0
+        },
+        {
+          "n": 39909220,
+          "ge8": 1238078,
+          "ge16": 314126,
+          "strength": 31433109,
+          "peak": 117,
+          "geometry_ge8": 531,
+          "height_ge8": 37743,
+          "correlated": 186807,
+          "edge": 0,
+          "isolated": 0,
+          "holes": 0
+        },
+        {
+          "n": 39909220,
+          "ge8": 1031663,
+          "ge16": 252346,
+          "strength": 27671957,
+          "peak": 105,
+          "geometry_ge8": 531,
+          "height_ge8": 9936,
+          "correlated": 16047,
+          "edge": 0,
+          "isolated": 0,
+          "holes": 0
+        },
+        {
+          "n": 39909220,
+          "ge8": 1062164,
+          "ge16": 257413,
+          "strength": 28292980,
+          "peak": 103,
+          "geometry_ge8": 531,
+          "height_ge8": 37743,
+          "correlated": 172888,
+          "edge": 0,
+          "isolated": 0,
+          "holes": 0
+        }
+      ],
+      "sill": [
+        {
+          "n": 39697920,
+          "ge8": 723552,
+          "ge16": 202836,
+          "strength": 21181496,
+          "peak": 225,
+          "geometry_ge8": 0,
+          "height_ge8": 14136,
+          "correlated": 133434,
+          "edge": 0,
+          "isolated": 0,
+          "holes": 0
+        },
+        {
+          "n": 39702200,
+          "ge8": 736707,
+          "ge16": 204176,
+          "strength": 21714340,
+          "peak": 225,
+          "geometry_ge8": 0,
+          "height_ge8": 16489,
+          "correlated": 160885,
+          "edge": 0,
+          "isolated": 0,
+          "holes": 0
+        },
+        {
+          "n": 39697920,
+          "ge8": 719066,
+          "ge16": 202282,
+          "strength": 21064457,
+          "peak": 225,
+          "geometry_ge8": 0,
+          "height_ge8": 14136,
+          "correlated": 133351,
+          "edge": 0,
+          "isolated": 0,
+          "holes": 0
+        },
+        {
+          "n": 39702200,
+          "ge8": 730629,
+          "ge16": 203549,
+          "strength": 21565477,
+          "peak": 225,
+          "geometry_ge8": 0,
+          "height_ge8": 16489,
+          "correlated": 158345,
+          "edge": 0,
+          "isolated": 0,
+          "holes": 0
+        }
+      ]
+    },
+    "grid": {
+      "76": [
+        {
+          "n": 40109483,
+          "ge8": 941627,
+          "ge16": 254569,
+          "strength": 25385246,
+          "peak": 225,
+          "geometry_ge8": 674,
+          "height_ge8": 43229,
+          "correlated": 164851,
+          "edge": 0,
+          "isolated": 0,
+          "holes": 0
+        },
+        {
+          "n": 40109483,
+          "ge8": 960237,
+          "ge16": 259159,
+          "strength": 25843460,
+          "peak": 225,
+          "geometry_ge8": 674,
+          "height_ge8": 52659,
+          "correlated": 241274,
+          "edge": 0,
+          "isolated": 0,
+          "holes": 0
+        },
+        {
+          "n": 40109483,
+          "ge8": 873918,
+          "ge16": 234530,
+          "strength": 24171494,
+          "peak": 225,
+          "geometry_ge8": 674,
+          "height_ge8": 43229,
+          "correlated": 164358,
+          "edge": 0,
+          "isolated": 0,
+          "holes": 0
+        },
+        {
+          "n": 40109483,
+          "ge8": 891737,
+          "ge16": 238151,
+          "strength": 24603753,
+          "peak": 225,
+          "geometry_ge8": 674,
+          "height_ge8": 52659,
+          "correlated": 234182,
+          "edge": 0,
+          "isolated": 0,
+          "holes": 0
+        }
+      ],
+      "4": [
+        {
+          "n": 40106836,
+          "ge8": 923988,
+          "ge16": 249367,
+          "strength": 25055445,
+          "peak": 199,
+          "geometry_ge8": 240,
+          "height_ge8": 42238,
+          "correlated": 141203,
+          "edge": 0,
+          "isolated": 0,
+          "holes": 0
+        },
+        {
+          "n": 40106836,
+          "ge8": 941505,
+          "ge16": 254412,
+          "strength": 25451837,
+          "peak": 199,
+          "geometry_ge8": 240,
+          "height_ge8": 53948,
+          "correlated": 218882,
+          "edge": 0,
+          "isolated": 0,
+          "holes": 0
+        },
+        {
+          "n": 40106836,
+          "ge8": 856286,
+          "ge16": 228984,
+          "strength": 23832728,
+          "peak": 199,
+          "geometry_ge8": 240,
+          "height_ge8": 42238,
+          "correlated": 140947,
+          "edge": 0,
+          "isolated": 0,
+          "holes": 0
+        },
+        {
+          "n": 40106836,
+          "ge8": 871405,
+          "ge16": 233034,
+          "strength": 24199326,
+          "peak": 199,
+          "geometry_ge8": 240,
+          "height_ge8": 53948,
+          "correlated": 211837,
+          "edge": 0,
+          "isolated": 0,
+          "holes": 0
+        }
+      ],
+      "200": [
+        {
+          "n": 40120139,
+          "ge8": 977344,
+          "ge16": 272848,
+          "strength": 26274353,
+          "peak": 198,
+          "geometry_ge8": 792,
+          "height_ge8": 51944,
+          "correlated": 185884,
+          "edge": 6,
+          "isolated": 3,
+          "holes": 3
+        },
+        {
+          "n": 40124419,
+          "ge8": 997821,
+          "ge16": 275934,
+          "strength": 26777536,
+          "peak": 198,
+          "geometry_ge8": 792,
+          "height_ge8": 60535,
+          "correlated": 255761,
+          "edge": 6,
+          "isolated": 3,
+          "holes": 3
+        },
+        {
+          "n": 40120139,
+          "ge8": 908249,
+          "ge16": 252248,
+          "strength": 25031506,
+          "peak": 198,
+          "geometry_ge8": 792,
+          "height_ge8": 51944,
+          "correlated": 185396,
+          "edge": 6,
+          "isolated": 3,
+          "holes": 3
+        },
+        {
+          "n": 40124419,
+          "ge8": 926107,
+          "ge16": 254631,
+          "strength": 25503157,
+          "peak": 198,
+          "geometry_ge8": 792,
+          "height_ge8": 60535,
+          "correlated": 248190,
+          "edge": 6,
+          "isolated": 3,
+          "holes": 3
+        }
+      ]
+    },
+    "better": 22,
+    "worse": 0,
+    "equal": 14,
+    "cells": [
+      {
+        "grid": 0,
+        "band": "upper",
+        "path": "slide",
+        "ge8": [
+          136735,
+          136731,
+          131697,
+          132352
+        ],
+        "ge16": [
+          34953,
+          35760,
+          34141,
+          35000
+        ]
+      },
+      {
+        "grid": 0,
+        "band": "upper",
+        "path": "turn",
+        "ge8": [
+          167553,
+          168969,
+          162928,
+          164739
+        ],
+        "ge16": [
+          51442,
+          51945,
+          50322,
+          50805
+        ]
+      },
+      {
+        "grid": 0,
+        "band": "upper",
+        "path": "fade",
+        "ge8": [
+          374,
+          494,
+          338,
+          422
+        ],
+        "ge16": [
+          63,
+          63,
+          63,
+          63
+        ]
+      },
+      {
+        "grid": 0,
+        "band": "upper",
+        "path": "sun",
+        "ge8": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "ge16": [
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "grid": 0,
+        "band": "stone",
+        "path": "slide",
+        "ge8": [
+          83588,
+          87889,
+          65016,
+          68938
+        ],
+        "ge16": [
+          12772,
+          13451,
+          9760,
+          10250
+        ]
+      },
+      {
+        "grid": 0,
+        "band": "stone",
+        "path": "turn",
+        "ge8": [
+          316652,
+          325947,
+          278647,
+          286635
+        ],
+        "ge16": [
+          89395,
+          91540,
+          74484,
+          75790
+        ]
+      },
+      {
+        "grid": 0,
+        "band": "stone",
+        "path": "fade",
+        "ge8": [
+          59,
+          60,
+          59,
+          60
+        ],
+        "ge16": [
+          27,
+          27,
+          27,
+          27
+        ]
+      },
+      {
+        "grid": 0,
+        "band": "stone",
+        "path": "sun",
+        "ge8": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "ge16": [
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "grid": 0,
+        "band": "sill",
+        "path": "slide",
+        "ge8": [
+          66861,
+          69991,
+          66485,
+          69428
+        ],
+        "ge16": [
+          12803,
+          13177,
+          12795,
+          13168
+        ]
+      },
+      {
+        "grid": 0,
+        "band": "sill",
+        "path": "turn",
+        "ge8": [
+          169773,
+          170124,
+          168716,
+          169131
+        ],
+        "ge16": [
+          53111,
+          53193,
+          52935,
+          53045
+        ]
+      },
+      {
+        "grid": 0,
+        "band": "sill",
+        "path": "fade",
+        "ge8": [
+          32,
+          32,
+          32,
+          32
+        ],
+        "ge16": [
+          3,
+          3,
+          3,
+          3
+        ]
+      },
+      {
+        "grid": 0,
+        "band": "sill",
+        "path": "sun",
+        "ge8": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "ge16": [
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "grid": 1,
+        "band": "upper",
+        "path": "slide",
+        "ge8": [
+          114520,
+          116174,
+          109663,
+          111276
+        ],
+        "ge16": [
+          26422,
+          28167,
+          25463,
+          27078
+        ]
+      },
+      {
+        "grid": 1,
+        "band": "upper",
+        "path": "turn",
+        "ge8": [
+          170127,
+          171345,
+          165266,
+          166670
+        ],
+        "ge16": [
+          54077,
+          54456,
+          52859,
+          53219
+        ]
+      },
+      {
+        "grid": 1,
+        "band": "upper",
+        "path": "fade",
+        "ge8": [
+          270,
+          526,
+          243,
+          428
+        ],
+        "ge16": [
+          45,
+          46,
+          45,
+          46
+        ]
+      },
+      {
+        "grid": 1,
+        "band": "upper",
+        "path": "sun",
+        "ge8": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "ge16": [
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "grid": 1,
+        "band": "stone",
+        "path": "slide",
+        "ge8": [
+          83936,
+          87850,
+          64789,
+          68046
+        ],
+        "ge16": [
+          12873,
+          13705,
+          9792,
+          10425
+        ]
+      },
+      {
+        "grid": 1,
+        "band": "stone",
+        "path": "turn",
+        "ge8": [
+          315710,
+          322820,
+          278419,
+          284089
+        ],
+        "ge16": [
+          88986,
+          90723,
+          74029,
+          75153
+        ]
+      },
+      {
+        "grid": 1,
+        "band": "stone",
+        "path": "fade",
+        "ge8": [
+          2,
+          2,
+          2,
+          2
+        ],
+        "ge16": [
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "grid": 1,
+        "band": "stone",
+        "path": "sun",
+        "ge8": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "ge16": [
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "grid": 1,
+        "band": "sill",
+        "path": "slide",
+        "ge8": [
+          66731,
+          69188,
+          66347,
+          68440
+        ],
+        "ge16": [
+          12326,
+          12552,
+          12316,
+          12529
+        ]
+      },
+      {
+        "grid": 1,
+        "band": "sill",
+        "path": "turn",
+        "ge8": [
+          172671,
+          173579,
+          171536,
+          172433
+        ],
+        "ge16": [
+          54638,
+          54763,
+          54480,
+          54584
+        ]
+      },
+      {
+        "grid": 1,
+        "band": "sill",
+        "path": "fade",
+        "ge8": [
+          21,
+          21,
+          21,
+          21
+        ],
+        "ge16": [
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "grid": 1,
+        "band": "sill",
+        "path": "sun",
+        "ge8": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "ge16": [
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "grid": 2,
+        "band": "upper",
+        "path": "slide",
+        "ge8": [
+          145246,
+          145732,
+          139776,
+          140468
+        ],
+        "ge16": [
+          40056,
+          39556,
+          38959,
+          38694
+        ]
+      },
+      {
+        "grid": 2,
+        "band": "upper",
+        "path": "turn",
+        "ge8": [
+          181067,
+          183041,
+          176272,
+          178449
+        ],
+        "ge16": [
+          60044,
+          60711,
+          58789,
+          59458
+        ]
+      },
+      {
+        "grid": 2,
+        "band": "upper",
+        "path": "fade",
+        "ge8": [
+          1606,
+          1766,
+          1541,
+          1652
+        ],
+        "ge16": [
+          502,
+          499,
+          493,
+          491
+        ]
+      },
+      {
+        "grid": 2,
+        "band": "upper",
+        "path": "sun",
+        "ge8": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "ge16": [
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "grid": 2,
+        "band": "stone",
+        "path": "slide",
+        "ge8": [
+          85470,
+          89554,
+          65727,
+          68977
+        ],
+        "ge16": [
+          13174,
+          13676,
+          9962,
+          10258
+        ]
+      },
+      {
+        "grid": 2,
+        "band": "stone",
+        "path": "turn",
+        "ge8": [
+          316486,
+          323950,
+          278998,
+          285411
+        ],
+        "ge16": [
+          89115,
+          91002,
+          74290,
+          75508
+        ]
+      },
+      {
+        "grid": 2,
+        "band": "stone",
+        "path": "fade",
+        "ge8": [
+          6,
+          6,
+          6,
+          6
+        ],
+        "ge16": [
+          2,
+          2,
+          2,
+          2
+        ]
+      },
+      {
+        "grid": 2,
+        "band": "stone",
+        "path": "sun",
+        "ge8": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "ge16": [
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "grid": 2,
+        "band": "sill",
+        "path": "slide",
+        "ge8": [
+          71529,
+          76997,
+          71117,
+          75462
+        ],
+        "ge16": [
+          13571,
+          13882,
+          13550,
+          13814
+        ]
+      },
+      {
+        "grid": 2,
+        "band": "sill",
+        "path": "turn",
+        "ge8": [
+          175560,
+          176397,
+          174438,
+          175309
+        ],
+        "ge16": [
+          56326,
+          56549,
+          56146,
+          56349
+        ]
+      },
+      {
+        "grid": 2,
+        "band": "sill",
+        "path": "fade",
+        "ge8": [
+          374,
+          378,
+          374,
+          373
+        ],
+        "ge16": [
+          58,
+          57,
+          57,
+          57
+        ]
+      },
+      {
+        "grid": 2,
+        "band": "sill",
+        "path": "sun",
+        "ge8": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "ge16": [
+          0,
+          0,
+          0,
+          0
+        ]
+      }
+    ]
+  },
+  "other": {
+    "total": [
+      {
+        "n": 113463316,
+        "ge8": 2306434,
+        "ge16": 719050,
+        "strength": 64440800,
+        "peak": 159,
+        "geometry_ge8": 2529,
+        "height_ge8": 189864,
+        "correlated": 475285,
+        "edge": 19,
+        "isolated": 10,
+        "holes": 9
+      },
+      {
+        "n": 113465667,
+        "ge8": 2334640,
+        "ge16": 729457,
+        "strength": 65330881,
+        "peak": 159,
+        "geometry_ge8": 2529,
+        "height_ge8": 191236,
+        "correlated": 674478,
+        "edge": 19,
+        "isolated": 10,
+        "holes": 9
+      },
+      {
+        "n": 113463316,
+        "ge8": 2165587,
+        "ge16": 669269,
+        "strength": 61652471,
+        "peak": 159,
+        "geometry_ge8": 2529,
+        "height_ge8": 189864,
+        "correlated": 474681,
+        "edge": 19,
+        "isolated": 10,
+        "holes": 9
+      },
+      {
+        "n": 113465667,
+        "ge8": 2191348,
+        "ge16": 678614,
+        "strength": 62462457,
+        "peak": 159,
+        "geometry_ge8": 2529,
+        "height_ge8": 191236,
+        "correlated": 656969,
+        "edge": 19,
+        "isolated": 10,
+        "holes": 9
+      }
+    ],
+    "path": {
+      "slide": [
+        {
+          "n": 28648091,
+          "ge8": 540116,
+          "ge16": 100960,
+          "strength": 19808149,
+          "peak": 116,
+          "geometry_ge8": 50,
+          "height_ge8": 25472,
+          "correlated": 99504,
+          "edge": 19,
+          "isolated": 10,
+          "holes": 9
+        },
+        {
+          "n": 28648282,
+          "ge8": 556145,
+          "ge16": 106383,
+          "strength": 20325470,
+          "peak": 116,
+          "geometry_ge8": 50,
+          "height_ge8": 25324,
+          "correlated": 112596,
+          "edge": 19,
+          "isolated": 10,
+          "holes": 9
+        },
+        {
+          "n": 28648091,
+          "ge8": 489704,
+          "ge16": 91084,
+          "strength": 18846628,
+          "peak": 116,
+          "geometry_ge8": 50,
+          "height_ge8": 25472,
+          "correlated": 98977,
+          "edge": 19,
+          "isolated": 10,
+          "holes": 9
+        },
+        {
+          "n": 28648282,
+          "ge8": 503865,
+          "ge16": 95425,
+          "strength": 19300292,
+          "peak": 116,
+          "geometry_ge8": 50,
+          "height_ge8": 25324,
+          "correlated": 110933,
+          "edge": 19,
+          "isolated": 10,
+          "holes": 9
+        }
+      ],
+      "turn": [
+        {
+          "n": 28433861,
+          "ge8": 1764543,
+          "ge16": 617450,
+          "strength": 44397882,
+          "peak": 159,
+          "geometry_ge8": 2479,
+          "height_ge8": 164392,
+          "correlated": 374994,
+          "edge": 0,
+          "isolated": 0,
+          "holes": 0
+        },
+        {
+          "n": 28436021,
+          "ge8": 1776044,
+          "ge16": 622317,
+          "strength": 44688126,
+          "peak": 159,
+          "geometry_ge8": 2479,
+          "height_ge8": 165912,
+          "correlated": 560735,
+          "edge": 0,
+          "isolated": 0,
+          "holes": 0
+        },
+        {
+          "n": 28433861,
+          "ge8": 1674115,
+          "ge16": 577545,
+          "strength": 42574265,
+          "peak": 159,
+          "geometry_ge8": 2479,
+          "height_ge8": 164392,
+          "correlated": 374915,
+          "edge": 0,
+          "isolated": 0,
+          "holes": 0
+        },
+        {
+          "n": 28436021,
+          "ge8": 1685150,
+          "ge16": 582431,
+          "strength": 42854504,
+          "peak": 159,
+          "geometry_ge8": 2479,
+          "height_ge8": 165912,
+          "correlated": 544915,
+          "edge": 0,
+          "isolated": 0,
+          "holes": 0
+        }
+      ],
+      "fade": [
+        {
+          "n": 23722164,
+          "ge8": 1775,
+          "ge16": 640,
+          "strength": 215616,
+          "peak": 92,
+          "geometry_ge8": 0,
+          "height_ge8": 0,
+          "correlated": 787,
+          "edge": 0,
+          "isolated": 0,
+          "holes": 0
+        },
+        {
+          "n": 23722164,
+          "ge8": 2451,
+          "ge16": 757,
+          "strength": 298034,
+          "peak": 92,
+          "geometry_ge8": 0,
+          "height_ge8": 0,
+          "correlated": 1147,
+          "edge": 0,
+          "isolated": 0,
+          "holes": 0
+        },
+        {
+          "n": 23722164,
+          "ge8": 1768,
+          "ge16": 640,
+          "strength": 213046,
+          "peak": 92,
+          "geometry_ge8": 0,
+          "height_ge8": 0,
+          "correlated": 789,
+          "edge": 0,
+          "isolated": 0,
+          "holes": 0
+        },
+        {
+          "n": 23722164,
+          "ge8": 2333,
+          "ge16": 758,
+          "strength": 288984,
+          "peak": 92,
+          "geometry_ge8": 0,
+          "height_ge8": 0,
+          "correlated": 1121,
+          "edge": 0,
+          "isolated": 0,
+          "holes": 0
+        }
+      ],
+      "sun": [
+        {
+          "n": 32659200,
+          "ge8": 0,
+          "ge16": 0,
+          "strength": 19153,
+          "peak": 1,
+          "geometry_ge8": 0,
+          "height_ge8": 0,
+          "correlated": 0,
+          "edge": 0,
+          "isolated": 0,
+          "holes": 0
+        },
+        {
+          "n": 32659200,
+          "ge8": 0,
+          "ge16": 0,
+          "strength": 19251,
+          "peak": 1,
+          "geometry_ge8": 0,
+          "height_ge8": 0,
+          "correlated": 0,
+          "edge": 0,
+          "isolated": 0,
+          "holes": 0
+        },
+        {
+          "n": 32659200,
+          "ge8": 0,
+          "ge16": 0,
+          "strength": 18532,
+          "peak": 1,
+          "geometry_ge8": 0,
+          "height_ge8": 0,
+          "correlated": 0,
+          "edge": 0,
+          "isolated": 0,
+          "holes": 0
+        },
+        {
+          "n": 32659200,
+          "ge8": 0,
+          "ge16": 0,
+          "strength": 18677,
+          "peak": 1,
+          "geometry_ge8": 0,
+          "height_ge8": 0,
+          "correlated": 0,
+          "edge": 0,
+          "isolated": 0,
+          "holes": 0
+        }
+      ]
+    },
+    "band": {
+      "upper": [
+        {
+          "n": 37873920,
+          "ge8": 484963,
+          "ge16": 169348,
+          "strength": 15746825,
+          "peak": 145,
+          "geometry_ge8": 96,
+          "height_ge8": 78780,
+          "correlated": 227148,
+          "edge": 0,
+          "isolated": 0,
+          "holes": 0
+        },
+        {
+          "n": 37876271,
+          "ge8": 490336,
+          "ge16": 170099,
+          "strength": 15938241,
+          "peak": 145,
+          "geometry_ge8": 96,
+          "height_ge8": 79173,
+          "correlated": 233873,
+          "edge": 0,
+          "isolated": 0,
+          "holes": 0
+        },
+        {
+          "n": 37873920,
+          "ge8": 476545,
+          "ge16": 168467,
+          "strength": 15540496,
+          "peak": 145,
+          "geometry_ge8": 96,
+          "height_ge8": 78780,
+          "correlated": 226631,
+          "edge": 0,
+          "isolated": 0,
+          "holes": 0
+        },
+        {
+          "n": 37876271,
+          "ge8": 481038,
+          "ge16": 169023,
+          "strength": 15707838,
+          "peak": 145,
+          "geometry_ge8": 96,
+          "height_ge8": 79173,
+          "correlated": 232850,
+          "edge": 0,
+          "isolated": 0,
+          "holes": 0
+        }
+      ],
+      "stone": [
+        {
+          "n": 37271034,
+          "ge8": 1099190,
+          "ge16": 338718,
+          "strength": 28339445,
+          "peak": 159,
+          "geometry_ge8": 1898,
+          "height_ge8": 42386,
+          "correlated": 49808,
+          "edge": 0,
+          "isolated": 0,
+          "holes": 0
+        },
+        {
+          "n": 37271034,
+          "ge8": 1120750,
+          "ge16": 348788,
+          "strength": 28840947,
+          "peak": 159,
+          "geometry_ge8": 1898,
+          "height_ge8": 43417,
+          "correlated": 193405,
+          "edge": 0,
+          "isolated": 0,
+          "holes": 0
+        },
+        {
+          "n": 37271034,
+          "ge8": 970679,
+          "ge16": 291676,
+          "strength": 25850949,
+          "peak": 159,
+          "geometry_ge8": 1898,
+          "height_ge8": 42386,
+          "correlated": 49747,
+          "edge": 0,
+          "isolated": 0,
+          "holes": 0
+        },
+        {
+          "n": 37271034,
+          "ge8": 991688,
+          "ge16": 301045,
+          "strength": 26331083,
+          "peak": 159,
+          "geometry_ge8": 1898,
+          "height_ge8": 43417,
+          "correlated": 179322,
+          "edge": 0,
+          "isolated": 0,
+          "holes": 0
+        }
+      ],
+      "sill": [
+        {
+          "n": 38318362,
+          "ge8": 722281,
+          "ge16": 210984,
+          "strength": 20354530,
+          "peak": 135,
+          "geometry_ge8": 535,
+          "height_ge8": 68698,
+          "correlated": 198329,
+          "edge": 19,
+          "isolated": 10,
+          "holes": 9
+        },
+        {
+          "n": 38318362,
+          "ge8": 723554,
+          "ge16": 210570,
+          "strength": 20551693,
+          "peak": 135,
+          "geometry_ge8": 535,
+          "height_ge8": 68646,
+          "correlated": 247200,
+          "edge": 19,
+          "isolated": 10,
+          "holes": 9
+        },
+        {
+          "n": 38318362,
+          "ge8": 718363,
+          "ge16": 209126,
+          "strength": 20261026,
+          "peak": 135,
+          "geometry_ge8": 535,
+          "height_ge8": 68698,
+          "correlated": 198303,
+          "edge": 19,
+          "isolated": 10,
+          "holes": 9
+        },
+        {
+          "n": 38318362,
+          "ge8": 718622,
+          "ge16": 208546,
+          "strength": 20423536,
+          "peak": 135,
+          "geometry_ge8": 535,
+          "height_ge8": 68646,
+          "correlated": 244797,
+          "edge": 19,
+          "isolated": 10,
+          "holes": 9
+        }
+      ]
+    },
+    "grid": {
+      "76": [
+        {
+          "n": 37816099,
+          "ge8": 764223,
+          "ge16": 235507,
+          "strength": 21340530,
+          "peak": 157,
+          "geometry_ge8": 893,
+          "height_ge8": 61928,
+          "correlated": 154506,
+          "edge": 0,
+          "isolated": 0,
+          "holes": 0
+        },
+        {
+          "n": 37816099,
+          "ge8": 773491,
+          "ge16": 238706,
+          "strength": 21644910,
+          "peak": 157,
+          "geometry_ge8": 893,
+          "height_ge8": 62664,
+          "correlated": 224780,
+          "edge": 0,
+          "isolated": 0,
+          "holes": 0
+        },
+        {
+          "n": 37816099,
+          "ge8": 717353,
+          "ge16": 219151,
+          "strength": 20413011,
+          "peak": 157,
+          "geometry_ge8": 893,
+          "height_ge8": 61928,
+          "correlated": 154353,
+          "edge": 0,
+          "isolated": 0,
+          "holes": 0
+        },
+        {
+          "n": 37816099,
+          "ge8": 725854,
+          "ge16": 221817,
+          "strength": 20690105,
+          "peak": 157,
+          "geometry_ge8": 893,
+          "height_ge8": 62664,
+          "correlated": 218450,
+          "edge": 0,
+          "isolated": 0,
+          "holes": 0
+        }
+      ],
+      "4": [
+        {
+          "n": 37815568,
+          "ge8": 755784,
+          "ge16": 233969,
+          "strength": 21121332,
+          "peak": 139,
+          "geometry_ge8": 713,
+          "height_ge8": 60090,
+          "correlated": 148157,
+          "edge": 0,
+          "isolated": 0,
+          "holes": 0
+        },
+        {
+          "n": 37815568,
+          "ge8": 765425,
+          "ge16": 238243,
+          "strength": 21417471,
+          "peak": 139,
+          "geometry_ge8": 713,
+          "height_ge8": 60512,
+          "correlated": 215717,
+          "edge": 0,
+          "isolated": 0,
+          "holes": 0
+        },
+        {
+          "n": 37815568,
+          "ge8": 708617,
+          "ge16": 217408,
+          "strength": 20189320,
+          "peak": 139,
+          "geometry_ge8": 713,
+          "height_ge8": 60090,
+          "correlated": 147885,
+          "edge": 0,
+          "isolated": 0,
+          "holes": 0
+        },
+        {
+          "n": 37815568,
+          "ge8": 717842,
+          "ge16": 220976,
+          "strength": 20454502,
+          "peak": 139,
+          "geometry_ge8": 713,
+          "height_ge8": 60512,
+          "correlated": 210216,
+          "edge": 0,
+          "isolated": 0,
+          "holes": 0
+        }
+      ],
+      "200": [
+        {
+          "n": 37831649,
+          "ge8": 786427,
+          "ge16": 249574,
+          "strength": 21978938,
+          "peak": 159,
+          "geometry_ge8": 923,
+          "height_ge8": 67846,
+          "correlated": 172622,
+          "edge": 19,
+          "isolated": 10,
+          "holes": 9
+        },
+        {
+          "n": 37834000,
+          "ge8": 795724,
+          "ge16": 252508,
+          "strength": 22268500,
+          "peak": 159,
+          "geometry_ge8": 923,
+          "height_ge8": 68060,
+          "correlated": 233981,
+          "edge": 19,
+          "isolated": 10,
+          "holes": 9
+        },
+        {
+          "n": 37831649,
+          "ge8": 739617,
+          "ge16": 232710,
+          "strength": 21050140,
+          "peak": 159,
+          "geometry_ge8": 923,
+          "height_ge8": 67846,
+          "correlated": 172443,
+          "edge": 19,
+          "isolated": 10,
+          "holes": 9
+        },
+        {
+          "n": 37834000,
+          "ge8": 747652,
+          "ge16": 235821,
+          "strength": 21317850,
+          "peak": 159,
+          "geometry_ge8": 923,
+          "height_ge8": 68060,
+          "correlated": 228303,
+          "edge": 19,
+          "isolated": 10,
+          "holes": 9
+        }
+      ]
+    },
+    "better": 21,
+    "worse": 1,
+    "equal": 14,
+    "cells": [
+      {
+        "grid": 0,
+        "band": "upper",
+        "path": "slide",
+        "ge8": [
+          58727,
+          59927,
+          57731,
+          58437
+        ],
+        "ge16": [
+          17535,
+          17622,
+          17411,
+          17459
+        ]
+      },
+      {
+        "grid": 0,
+        "band": "upper",
+        "path": "turn",
+        "ge8": [
+          101938,
+          102810,
+          100197,
+          101013
+        ],
+        "ge16": [
+          38037,
+          38158,
+          37943,
+          37999
+        ]
+      },
+      {
+        "grid": 0,
+        "band": "upper",
+        "path": "fade",
+        "ge8": [
+          151,
+          153,
+          151,
+          149
+        ],
+        "ge16": [
+          41,
+          41,
+          41,
+          41
+        ]
+      },
+      {
+        "grid": 0,
+        "band": "upper",
+        "path": "sun",
+        "ge8": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "ge16": [
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "grid": 0,
+        "band": "stone",
+        "path": "slide",
+        "ge8": [
+          81508,
+          85756,
+          65793,
+          69907
+        ],
+        "ge16": [
+          12560,
+          14331,
+          9439,
+          10862
+        ]
+      },
+      {
+        "grid": 0,
+        "band": "stone",
+        "path": "turn",
+        "ge8": [
+          286107,
+          288516,
+          259020,
+          261575
+        ],
+        "ge16": [
+          99893,
+          101146,
+          87451,
+          88719
+        ]
+      },
+      {
+        "grid": 0,
+        "band": "stone",
+        "path": "fade",
+        "ge8": [
+          65,
+          66,
+          65,
+          66
+        ],
+        "ge16": [
+          26,
+          26,
+          26,
+          26
+        ]
+      },
+      {
+        "grid": 0,
+        "band": "stone",
+        "path": "sun",
+        "ge8": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "ge16": [
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "grid": 0,
+        "band": "sill",
+        "path": "slide",
+        "ge8": [
+          44993,
+          45334,
+          44881,
+          45059
+        ],
+        "ge16": [
+          5664,
+          5707,
+          5646,
+          5680
+        ]
+      },
+      {
+        "grid": 0,
+        "band": "sill",
+        "path": "turn",
+        "ge8": [
+          190656,
+          190843,
+          189437,
+          189562
+        ],
+        "ge16": [
+          61721,
+          61645,
+          61164,
+          61001
+        ]
+      },
+      {
+        "grid": 0,
+        "band": "sill",
+        "path": "fade",
+        "ge8": [
+          78,
+          86,
+          78,
+          86
+        ],
+        "ge16": [
+          30,
+          30,
+          30,
+          30
+        ]
+      },
+      {
+        "grid": 0,
+        "band": "sill",
+        "path": "sun",
+        "ge8": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "ge16": [
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "grid": 1,
+        "band": "upper",
+        "path": "slide",
+        "ge8": [
+          48984,
+          50043,
+          47806,
+          49033
+        ],
+        "ge16": [
+          12831,
+          13164,
+          12665,
+          12909
+        ]
+      },
+      {
+        "grid": 1,
+        "band": "upper",
+        "path": "turn",
+        "ge8": [
+          103059,
+          103608,
+          101301,
+          101834
+        ],
+        "ge16": [
+          39206,
+          39235,
+          39111,
+          39102
+        ]
+      },
+      {
+        "grid": 1,
+        "band": "upper",
+        "path": "fade",
+        "ge8": [
+          88,
+          212,
+          88,
+          175
+        ],
+        "ge16": [
+          24,
+          24,
+          24,
+          24
+        ]
+      },
+      {
+        "grid": 1,
+        "band": "upper",
+        "path": "sun",
+        "ge8": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "ge16": [
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "grid": 1,
+        "band": "stone",
+        "path": "slide",
+        "ge8": [
+          77847,
+          83578,
+          62270,
+          67602
+        ],
+        "ge16": [
+          11201,
+          13438,
+          8101,
+          9772
+        ]
+      },
+      {
+        "grid": 1,
+        "band": "stone",
+        "path": "turn",
+        "ge8": [
+          287585,
+          290173,
+          260213,
+          262930
+        ],
+        "ge16": [
+          101768,
+          103791,
+          89189,
+          91150
+        ]
+      },
+      {
+        "grid": 1,
+        "band": "stone",
+        "path": "fade",
+        "ge8": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "ge16": [
+          1,
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "grid": 1,
+        "band": "stone",
+        "path": "sun",
+        "ge8": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "ge16": [
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "grid": 1,
+        "band": "sill",
+        "path": "slide",
+        "ge8": [
+          41447,
+          41170,
+          41320,
+          40896
+        ],
+        "ge16": [
+          4285,
+          4256,
+          4269,
+          4246
+        ]
+      },
+      {
+        "grid": 1,
+        "band": "sill",
+        "path": "turn",
+        "ge8": [
+          196702,
+          196569,
+          195547,
+          195300
+        ],
+        "ge16": [
+          64633,
+          64314,
+          64028,
+          63752
+        ]
+      },
+      {
+        "grid": 1,
+        "band": "sill",
+        "path": "fade",
+        "ge8": [
+          71,
+          71,
+          71,
+          71
+        ],
+        "ge16": [
+          20,
+          20,
+          20,
+          20
+        ]
+      },
+      {
+        "grid": 1,
+        "band": "sill",
+        "path": "sun",
+        "ge8": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "ge16": [
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "grid": 2,
+        "band": "upper",
+        "path": "slide",
+        "ge8": [
+          59619,
+          60066,
+          58648,
+          58661
+        ],
+        "ge16": [
+          18465,
+          18423,
+          18171,
+          18196
+        ]
+      },
+      {
+        "grid": 2,
+        "band": "upper",
+        "path": "turn",
+        "ge8": [
+          111661,
+          112285,
+          109894,
+          110582
+        ],
+        "ge16": [
+          42941,
+          43071,
+          42833,
+          42932
+        ]
+      },
+      {
+        "grid": 2,
+        "band": "upper",
+        "path": "fade",
+        "ge8": [
+          736,
+          1232,
+          729,
+          1154
+        ],
+        "ge16": [
+          268,
+          361,
+          268,
+          361
+        ]
+      },
+      {
+        "grid": 2,
+        "band": "upper",
+        "path": "sun",
+        "ge8": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "ge16": [
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "grid": 2,
+        "band": "stone",
+        "path": "slide",
+        "ge8": [
+          78363,
+          81435,
+          62833,
+          65866
+        ],
+        "ge16": [
+          11315,
+          12450,
+          8306,
+          9327
+        ]
+      },
+      {
+        "grid": 2,
+        "band": "stone",
+        "path": "turn",
+        "ge8": [
+          287705,
+          291216,
+          260475,
+          263732
+        ],
+        "ge16": [
+          101950,
+          103601,
+          89159,
+          91184
+        ]
+      },
+      {
+        "grid": 2,
+        "band": "stone",
+        "path": "fade",
+        "ge8": [
+          9,
+          9,
+          9,
+          9
+        ],
+        "ge16": [
+          4,
+          4,
+          4,
+          4
+        ]
+      },
+      {
+        "grid": 2,
+        "band": "stone",
+        "path": "sun",
+        "ge8": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "ge16": [
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "grid": 2,
+        "band": "sill",
+        "path": "slide",
+        "ge8": [
+          48628,
+          48836,
+          48422,
+          48404
+        ],
+        "ge16": [
+          7104,
+          6992,
+          7076,
+          6974
+        ]
+      },
+      {
+        "grid": 2,
+        "band": "sill",
+        "path": "turn",
+        "ge8": [
+          199130,
+          200024,
+          198031,
+          198622
+        ],
+        "ge16": [
+          67301,
+          67356,
+          66667,
+          66592
+        ]
+      },
+      {
+        "grid": 2,
+        "band": "sill",
+        "path": "fade",
+        "ge8": [
+          576,
+          621,
+          576,
+          622
+        ],
+        "ge16": [
+          226,
+          250,
+          226,
+          251
+        ]
+      },
+      {
+        "grid": 2,
+        "band": "sill",
+        "path": "sun",
+        "ge8": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "ge16": [
+          0,
+          0,
+          0,
+          0
+        ]
+      }
+    ]
+  },
+  "viewer": "78c2017fc781685f7895e9258905c222db4a6bb12d1873d2f5ccf1ae675e80de"
+}

@@ -184,8 +184,8 @@ def render(where,bundle):
             and stream['proxy_sha256']==gaps['proxy_sha256']):
         raise ValueError('Light or upload test for another release')
     batch=data('material-checks')['batch']
-    motion=data('motion-coarse')
-    cross=data('motion-coarse-cross')
+    motion=data('motion-trim')
+    cross=data('motion-trim-cross')
     if not (batch==json.loads((bundle/'materials.json').read_text())['summary']
             and motion['pairs']==cross['pairs']==batch['pairs']):
         raise ValueError('Pack changed')
@@ -251,18 +251,26 @@ def render(where,bundle):
             and all(zinc[k]['combined']['changed_vs_initial']==0 for k in ('top','tail'))):
         raise ValueError('Different folded metal evidence')
     mould=latest('moulding')
+    sweep=latest('trim-motion')
+    if not (sweep['candidate']==h and sweep['previous']==mould['normal']
+            and sweep['colour']==mould['colour'] and sweep['normal']==sha(bundle/'gfx_r01/d8486d16.tex')
+            and sweep['fit_source']==sha(ROOT/'tools/trim_lod.cpp')
+            and all(sha(ROOT/'tests'/filename)==value for filename,value in sweep['sources'].items())
+            and sweep['template']==sha(ROOT/'tools/trim_motion.html')
+            and sweep['viewer']==sha(where/'trim-motion.html')):
+        raise ValueError('Different trim measurements')
     if not (mould['candidate']==h and mould['depth']==bench['fixtures']['trim2']['moulding']
             and mould['profile']==sha(ROOT/'next/surfaces/stone_moulding.h')
             and mould['mesh']==sha(ROOT/'next/surfaces/stone_mesh.h')
             and mould['fixture']==sha(ROOT/'tests/moulding.c')
             and mould['shader_calls']==sha(ROOT/'docs/trim-calls.json')
             and mould['colour']==sha(bundle/'gfx_r01/9f798707.tex')
-            and mould['normal']==sha(bundle/'gfx_r01/d8486d16.tex')
             and mould['template']==sha(ROOT/'tools/moulding_view.html')
             and mould['viewer_code']==sha(ROOT/'tests/moulding_view.py')
             and mould['viewer']==sha(where/'moulding.html')):
         raise ValueError('Different moulding evidence')
-    links=[('moulding','Проверить шесть блоков и профиль каменных поясов'),
+    links=[('trim-motion','Сравнить поворот камеры над кладкой'),
+           ('moulding','Проверить шесть блоков и профиль каменных поясов'),
            ('zinc','Сравнить блики на сгибах кровли'),
            ('atlas','Сравнить материалы под тремя углами света'),
            ('film','Сравнить отражения при движении камеры'),
@@ -292,7 +300,10 @@ def render(where,bundle):
                    package=h[:12],lab=tested,seen=batch['observed'],pauses=pauses,
                    chunks=mesh['chunks']['n'],p95=str(round(mesh['chunks']['p95_ms'],3)).replace('.',','))
     template=(ROOT/'tools/night_view.html').read_text()
-    arguments['remaining']=data('coarse-review')['three_views']
+    arguments['remaining']=data('trim-review')['three_views']
+    for k in ('primary','other'):
+        seq=sweep[k]['total']
+        arguments['reduction_'+k]=f"{100*(1-seq[3]['ge8']/seq[1]['ge8']):.2f}".replace('.',',')
     directions=film['groups']['main']
     arguments['wet_before'],arguments['wet_after']=map(num,directions['totals']['returns8'])
     arguments['night_before'],arguments['night_after']=[num(directions['paths'][2][v]['returns8'])

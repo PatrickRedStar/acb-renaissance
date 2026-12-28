@@ -14,6 +14,8 @@ clang -std=c11 -O1 -g -fsanitize=address,undefined -fno-sanitize-recover=all -Wa
 "$T/clay"
 clang -std=c11 -O1 -g -fsanitize=address,undefined -fno-sanitize-recover=all -Wall -Wextra -Werror -Wno-unused-function tests/moulding.c -lm -o "$T/moulding"
 "$T/moulding"
+clang -std=c11 -O1 -g -Wall -Wextra -Werror -fsanitize=address,undefined -fno-sanitize-recover=all tests/test_trim_metric.c -o "$T/metric"
+"$T/metric"
 python3 -IB tools/course_cross.py
 clang -std=c11 -O1 -g -fsanitize=address,undefined -fno-sanitize-recover=all -Wall -Wextra -Werror -Wno-unused-function tests/cornice_slice.c -lm -o "$T/cornice_lip"
 "$T/cornice_lip" --synthetic "$T/section-lip.csv"

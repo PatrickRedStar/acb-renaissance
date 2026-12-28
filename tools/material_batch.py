@@ -20,6 +20,8 @@ TOKEN=re.compile('[a-f0-9]{8}')
 # without relying on an import search path or accepting arbitrary queue labels.
 QUEUE=runpy.run_path(str(ROOT/'tools/material_queue.py'))
 MIP_TOKEN=runpy.run_path(str(ROOT/'tools/select_mips.py'))['token']
+TRIM_PAIR='2e1d0e1bb342e5553b21b4133e68be3b0aa89436ae3b21ef915610a51bd73218'
+TRIM_SOURCE=ROOT/'tools/trim_lod.cpp'
 # One treatment per signed input pair. Unseen sources retain their original policy.
 TONE_FILTERS=json.loads((SRC/'tone_selection.json').read_text())
 if not all(re.fullmatch('[a-f0-9]{64}',sig) and
@@ -100,6 +102,14 @@ def prepare(job,src,hashes,folder,policy='base',selection=None):
                 return dict(job,status='deferred',reason=reason)
             raise RuntimeError('Worker failed on '+files[0]+': '+reason[:200])
         metrics=json.loads(run.stdout)
+        if strong and policy=='tuned' and signature==TRIM_PAIR:
+            target=Path(temp)/'moulding'
+            target.mkdir()
+            counts=json.loads(subprocess.check_output([folder/'trim_lod',src,temp,target],timeout=45))
+            if [r['mip'] for r in counts]!=[1,2,3] or not all(r['accepted']>0 for r in counts):
+                raise ValueError('Missing trim reconstruction')
+            metrics['trim_lod']=counts
+            os.replace(target/files[1],Path(temp)/files[1])
         output={}
         for name in files:
             p=Path(temp)/name
@@ -143,14 +153,19 @@ def run(a):
     flags=['-std=c++17','-O3','-Wall','-Wextra','-Werror','-ffp-contract=off']
     recipe={name:sha(SRC/name) for name in ['worker.cpp','bc.hpp','signal.hpp','contour.hpp','mip_selection.json','tone_selection.json']}
     selection=json.loads((SRC/'mip_selection.json').read_text())
-    atlas_files={p.name:sha(p) for p in (worker,ROOT/'tools/atlas_rules.py')} if atlas else {}
+    extra_sources={p.name:sha(p) for p in (worker,ROOT/'tools/atlas_rules.py')} if atlas else {}
     subprocess.run(['g++',*flags,worker,'-o',target/'worker'],check=True)
+    if not atlas and a.mip_policy=='tuned' and any(job['diffuse']=='9f798707' for job in jobs):
+        extra_sources[TRIM_SOURCE.name]=sha(TRIM_SOURCE)
+        subprocess.run(['g++',*flags,TRIM_SOURCE,'-o',target/'trim_lod'],check=True)
     print('Selected',len(jobs),'pairs. Building privately.',flush=True)
     start=time.monotonic()
     report={'schema':1,'queue':sha(a.queue),'inputs':sha(a.manifest),'recipe':recipe,
             'selected':len(jobs),'items':[],'flags':flags,'mip_policy':a.mip_policy}
     if atlas:
-        report.update(atlas_sources=atlas_files,mip_policy='atlas')
+        report.update(atlas_sources=extra_sources,mip_policy='atlas')
+    elif TRIM_SOURCE.name in extra_sources:
+        report['trim_solver']=extra_sources[TRIM_SOURCE.name]
     if request.get('lab_only') or request.get('approved_for_game') is False:
         report['lab_only']=True
     with (target/'progress.jsonl').open('x') as log:
@@ -171,7 +186,7 @@ def run(a):
                 raise
     for name,digest in recipe.items():
         if sha(SRC/name)!=digest:raise ValueError('Source changed during build')
-    for name,digest in atlas_files.items():
+    for name,digest in extra_sources.items():
         if sha(ROOT/'tools'/name)!=digest:raise ValueError('Atlas source changed during build')
     report['items'].sort(key=lambda i:i['diffuse'])
     report['totals']=Counter(i['status'] for i in report['items'])

@@ -66,6 +66,10 @@ def build(batch,checks,proxy,out):
             'Choose a new local destination outside Git and inputs')
     doc=read(batch/'batch.json')
     require(not doc.get('lab_only'),'Lab profiles have no verified game bindings')
+    for row in doc['items']:
+        if 'trim_lod' in row:
+            require(row['diffuse']=='9f798707' and row['normal']=='d8486d16' and
+                    doc.get('trim_solver')==sha(ROOT/'tools/trim_lod.cpp'),'Stale trim normal profile')
     for name in ['worker.cpp','bc.hpp','signal.hpp','contour.hpp','mip_selection.json','tone_selection.json']:
         require(sha(ROOT/'tools/reliefpack'/name)==doc['recipe'][name],'Stale worker')
     files,pairs=shortlist(doc,read(checks))
