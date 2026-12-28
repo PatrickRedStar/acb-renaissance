@@ -29,11 +29,14 @@ static void shWatched(void) {
 /* Край тени резче. Шейдер (sun.hlsl) считает точку карты равной 1/(4096*масштаб): отсюда радиус четырёх проб 1.3 точки и запас от самозатенения .35*радиус + .5 точки.
    Уменьшаем точку, а запас возвращаем прежний: без этого при нулевом сдвиге глубины у игры освещённая стена темнела. ACB_SHADOW_SHARP=0 оставляет прежний край */
 #define SH_KERNEL .6f
+static int shFlag(const char *name) { char e[4]; DWORD n = GetEnvironmentVariableA(name, e, sizeof e); int on = shadowOn() && !(n == 1 && e[0] == '0'); Log("%s=%d", name, on); return on; }
+/* Одна клетка карты и для резкой, и для мягкой тени (sun_cell.h, причина в apply.py). ACB_SHADOW_CELL=0 возвращает прежний выбор */
+static int shCell(void) { static int on = -1; if (on < 0) on = shFlag("ACB_SHADOW_CELL"); return on; }
 static void shSharp(DWORD *o, UINT m) {      /* готовый шейдер: ищем постоянные врезки по их четырём числам. Не все на месте — не трогаем */
-    static const struct { BYTE at, k; float old, new_; } C[3] = { { 5, 3, 4096, 4096/SH_KERNEL }, { 11, 1, .5f, (.35f*1.3f + .5f)/SH_KERNEL - .35f*1.3f }, { 12, 0, 1.5f, 1.5f/SH_KERNEL } };
-    static int on = -1; if (on < 0) { char e[4]; DWORD n = GetEnvironmentVariableA("ACB_SHADOW_SHARP", e, sizeof e); on = shadowOn() && !(n == 1 && e[0] == '0'); Log("SHADOW sharp=%d", on); }
-    DWORD *w[3] = {0}; if (!on) return; for (int c = 0; c < 3; c++) { const DWORD *q = SunC[C[c].at]; if (q[C[c].k] != *(const DWORD *)&C[c].old) return; for (UINT i = 1; !w[c] && i + 6 <= m; i++) if (o[i] == 0x05000051 && o[i+2] == q[0] && o[i+3] == q[1] && o[i+4] == q[2] && o[i+5] == q[3]) w[c] = o + i + 2 + C[c].k; if (!w[c]) return; }
-    for (int c = 0; c < 3; c++) *w[c] = *(const DWORD *)&C[c].new_; }
+    static const struct { BYTE at, k; float old, new_; } C[4] = { { 5, 3, 4096, 4096/SH_KERNEL }, { 11, 1, .5f, (.35f*1.3f + .5f)/SH_KERNEL - .35f*1.3f }, { 12, 0, 1.5f, 1.5f/SH_KERNEL }, { 6, 0, 4096, 4096/SH_KERNEL } };      /* последняя вместо первой в sun_cell.h */
+    static int on = -1; if (on < 0) on = shFlag("ACB_SHADOW_SHARP"); int cell = shCell(); const DWORD (*T)[4] = cell ? ShC : SunC;
+    DWORD *w[4] = {0}; if (!on) return; for (int c = cell; c < 3 + cell; c++) { const DWORD *q = T[C[c].at]; if (q[C[c].k] != *(const DWORD *)&C[c].old) return; for (UINT i = 1; !w[c] && i + 6 <= m; i++) if (o[i] == 0x05000051 && o[i+2] == q[0] && o[i+3] == q[1] && o[i+4] == q[2] && o[i+5] == q[3]) w[c] = o + i + 2 + C[c].k; if (!w[c]) return; }
+    for (int c = cell; c < 3 + cell; c++) *w[c] = *(const DWORD *)&C[c].new_; }
 static void shNote(const float *l, const float (*c)[4]) { shWatched(); sh_.ready = shadowOn() && shSun(&shQ, l, c); }
 static int shMake(Dev *d, UINT w, UINT h) {
     void **r = (void **)smR->r; if (r[SH_LEAF]) return 1;      /* цвет не нужен: формат NULL в DXVK памяти не занимает */

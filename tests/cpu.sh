@@ -62,6 +62,7 @@ python3 -B tests/test_materials.py
 python3 -B tests/test_pair_index.py
 python3 -B tests/test_signals.py
 python3 -B tests/test_shadow_guard.py
+python3 -B next/shadow/test_cell.py
 python3 -B tests/test_material_queue.py
 python3 -B tests/test_architecture_queue.py
 python3 -B tests/test_material_batch.py
