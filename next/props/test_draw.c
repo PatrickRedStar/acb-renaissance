@@ -67,7 +67,18 @@ static int mainPass = 1; static int inMain(Dev *d) { (void)d; return mainPass; }
 static DWORD samples(Obj *p) { (void)p; return 3; } static Obj hostPS, lastPS, otherPS; static DWORD psHash(Obj *p) { return p == &hostPS ? 0x90aab900u : p == &lastPS ? 0xc1463849u : 7; }
 static int coloured = 1; static int matchVS(Dev *d, UINT z, DWORD k) { (void)d; return coloured ? z == 1680 && k == 0x4d76bef0u : z == 1668 && k == 0x3ca97557u; }
 static DWORD HdKey(void *x) { return ((Obj *)x)->key; }
-static Obj *load(Dev *d, const char *q) { (void)d; CHECK(strlen(q) == 19); return mk(4); }
+/* Файл карты: 512x512 DXT5, 10 мипов, байты по месту. broken: 1 — короткий, 2 — чужой заголовок, 3 — обрыв чтения. */
+typedef struct { int Pitch; void *pBits; } D3DLOCKED_RECT; typedef Obj IDirect3DTexture9; typedef struct File *HANDLE; struct File { DWORD at; };
+#define INVALID_HANDLE_VALUE ((HANDLE)-1)
+enum { GENERIC_READ = 1, FILE_SHARE_READ = 1, OPEN_EXISTING = 3, MAX_PATH = 260, D3DFMT_DXT1 = 0x31545844, D3DFMT_DXT3 = 0x33545844, D3DFMT_DXT5 = 0x35545844 };
+static const char *dir = "C:\\game\\"; static int files, broken, readMax, readNow; static BYTE wants(DWORD i) { return (BYTE)(i*7 + (i >> 9)); }
+static DWORD mapSize(void) { DWORD z = 20; for (int l = 0; l < 10; l++) { DWORD x = ((512 >> l) + 3)/4; z += x*x*16; } return z; }
+static HANDLE CreateFileA(const char *p, DWORD a, DWORD b, void *c, DWORD e, DWORD f, void *g) { (void)a; (void)b; (void)c; (void)e; (void)f; (void)g; CHECK(strlen(p) == 8 + 19 && !strcmp(p + 23, ".tex")); files++; return calloc(1, sizeof(struct File)); }
+static int CloseHandle(HANDLE h) { files--; free(h); return 1; } static DWORD GetFileSize(HANDLE h, void *p) { (void)h; (void)p; return mapSize() - (broken == 1); }
+static int ReadFile(HANDLE h, void *o, DWORD n, DWORD *g, void *p) { (void)p; const DWORD H[5] = { broken == 2 ? 7 : 0x31304448, 512, 512, D3DFMT_DXT5, 10 }; readNow += n; if (broken == 3 && h->at > 20) { *g = 0; return 1; } CHECK(h->at + n <= mapSize()); for (DWORD i = 0; i < n; i++) ((BYTE *)o)[i] = h->at + i < 20 ? ((const BYTE *)H)[h->at + i] : wants(h->at + i); h->at += n; *g = n; return 1; }
+static int IDirect3DDevice9_CreateTexture(Dev *d, UINT w, UINT h, UINT m, DWORD u, DWORD f, int p, Obj **o, void *s) { (void)d; (void)u; (void)s; CHECK(w == 512 && h == 512 && m == 10 && f == D3DFMT_DXT5 && p == 1); *o = mk(mapSize() - 20); return 0; }
+static int IDirect3DTexture9_LockRect(Obj *o, DWORD l, D3DLOCKED_RECT *k, void *r, DWORD f) { (void)r; (void)f; DWORD at = 0; for (DWORD i = 0; i < l; i++) { DWORD x = ((512 >> i) + 3)/4; at += x*x*16; } k->Pitch = (((512 >> l) + 3)/4)*16; k->pBits = o->data + at; return 0; }
+static void IDirect3DTexture9_UnlockRect(Obj *o, DWORD l) { (void)o; (void)l; }
 typedef struct { struct { float world[12]; } id; float scale; } SwOld;
 static int swPass(Dev *d, SwOld *o) { memcpy(o->id.world, d->s.vc[8], 48); const float *w = o->id.world; o->scale = sqrtf(w[0]*w[0] + w[1]*w[1] + w[2]*w[2]); return 1; }
 static float seen[4096][3]; static int nseen;
@@ -101,7 +112,7 @@ static void bind(int i) {
     D.s.vb = M[i].vb; D.s.ib = M[i].ib; D.s.of = 0; D.s.st = sizeof(G); D.s.dc = &dc_; D.s.vs = &vs_; D.s.ps = &hostPS; D.s.tx[0] = &stone_; D.s.tx[1] = i ? &stone_ : &ground_; }
 static int ending = 1;      /* чем кончается кадр: 0 ничем, 1 лужа, 2 последнее рисование прохода */
 static void frame(void) {
-    frameNo++; for (int i = 0; i < 3; i++) { bind(i); for (int k = 0; k < 3; k++) for (int c = 0; c < 4; c++) D.s.vc[k][c] = host[4*k+c] - (c == 3 ? D.s.pc[12][k] : 0); D.s.vc[3][3] = 100;
+    if (readNow > readMax) readMax = readNow; readNow = 0; frameNo++; for (int i = 0; i < 3; i++) { bind(i); for (int k = 0; k < 3; k++) for (int c = 0; c < 4; c++) D.s.vc[k][c] = host[4*k+c] - (c == 3 ? D.s.pc[12][k] : 0); D.s.vc[3][3] = 100;
         prNote(&D, 0, 0, 4, 0, 2); if (i == 1) { State a = D.s; D.calls = D.draws = D.tris = D.glows = D.shades = 0; prDraw(&D, D3DPT_TRIANGLELIST); CHECK(!busy);
             if (ending) { DWORD zw = D.s.rs[D3DRS_ZWRITEENABLE]; prContact(&D, 0); CHECK(!D.shades); if (ending == 1) prContact(&D, 1); else { D.s.rs[D3DRS_ZWRITEENABLE] = 0; D.s.ps = &otherPS; prContact(&D, 0); CHECK(!D.shades); D.s.ps = &lastPS; prContact(&D, 0); D.s.rs[D3DRS_ZWRITEENABLE] = zw; D.s.ps = &hostPS; } int once = D.shades; prContact(&D, 1); CHECK(D.shades == once && !busy); } if (!D.fail) CHECK(!memcmp(&a, &D.s, sizeof a)); else if (D.calls >= D.fail) CHECK(pr.error); int same_ = memcmp(&a, &D.s, sizeof a) == 0; if (D.fail && pr.error && !same_) CHECK(strstr(lastLog, "restore") && !strstr(lastLog, "restore 0")); } } }
 static void scene(void) {
@@ -122,6 +133,7 @@ int main(void) {
     for (int i = 0; i < 4000; i++) frame();
     printf("mock street: %d active, %d drawn (%d hanging), %d triangles, %d draw calls, %d shadow batch\n", pr.count, pr.drawn, pr.hungDrawn, pr.tris, D.draws + D.shades, D.shades);
     CHECK(pr.count >= 4 && pr.drawn >= 4 && !pr.error && pr.drawn <= PR_ACTIVE && D.draws + D.shades <= PR_CALLS && D.shades == 1 && pr.calls == D.draws + D.shades && pr.tris <= PR_ACTIVE*PR_MAXT);
+    CHECK(!files && readMax <= PR_CHUNK && pr.tex == PR_TEX); for (int i = 0; i < PR_TEX; i++) for (int k = 0; k < pr.t[i]->size; k++) CHECK((BYTE)pr.t[i]->data[k] == wants(20 + k));      /* кусками, но байт в байт */
     PrItem keep[PR_ACTIVE]; memcpy(keep, prItem, sizeof keep); int n = pr.count;
     { int put = pr.put; for (int i = 0; i < 1500; i++) frame(); CHECK(pr.put == put && pr.count == n); }      /* стоим: ничего не появляется и не пропадает */
     /* камера ходит: места те же самые */
@@ -148,5 +160,6 @@ int main(void) {
     /* отказ каждого по очереди изменяющего вызова */
     int calls; D.fail = 0; frame(); calls = D.calls; CHECK(calls > 90); for (int k = 1; k <= calls; k++) { bind(1); State a = D.s; D.fail = k; frame(); CHECK(pr.error); D.fail = 0; pr.error = 0; D.s = a; frame(); CHECK(pr.drawn && !pr.error); }
     CHECK(refs() == r0 + 1);      /* держим только шейдер вершин */
-    prRelease(); CHECK(refs() == r0 && !pr.count && !pr.vs); printf("failures injected into %d calls, props draw OK\n", calls); return 0;
+    prRelease(); for (broken = 1; broken < 4; broken++) { for (int i = 0; i < 20; i++) frame(); CHECK(pr.error && !files && !prL.t && !D.draws); prRelease(); } broken = 0; for (int i = 0; i < 2; i++) frame(); CHECK(files == 1); prRelease(); CHECK(!files);      /* испорченная карта выключает слой, выход посреди чтения закрывает файл */
+    CHECK(refs() == r0 && !pr.count && !pr.vs); printf("failures injected into %d calls, props draw OK\n", calls); return 0;
 }

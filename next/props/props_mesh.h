@@ -2,12 +2,12 @@
    Вершины в виде V из blades.c (место в метрах*262136), +z вверх, низ на z = 0. */
 #ifndef PROPS_MESH_H
 #define PROPS_MESH_H
-enum { PR_BARREL, PR_CRATE, PR_PLANT, PR_SACK, PR_ROPE, PR_KINDS };
+enum { PR_BARREL, PR_CRATE, PR_PLANT, PR_SACK, PR_ROPE, PR_BASKET, PR_JUG, PR_BOARDS, PR_KINDS };
 enum { PR_MAXV = 1800, PR_MAXT = 600 };
 #define PR_SC 262136.f
 #define PR_PI 3.14159265f
 /* Радиус до стены и высота. Сетка не выходит за них. */
-static const struct { float r, h; } prSize[PR_KINDS] = { { .33f, .85f }, { .36f, .62f }, { .30f, .78f }, { .33f, .70f }, { .28f, .17f } };
+static const struct { float r, h; } prSize[PR_KINDS] = { { .33f, .85f }, { .36f, .64f }, { .30f, .78f }, { .33f, .70f }, { .28f, .17f }, { .26f, .57f }, { .22f, .69f }, { .28f, 1.62f } };
 typedef struct { V *v; unsigned short *i; float (*n)[3]; int nv, nt, solid; } PrMesh;      /* solid: треугольников замкнутых тел, дальше листва */
 static float prCos(float a) { return sinf_(a + .5f*PR_PI); }
 static unsigned prHash(unsigned h) { h ^= h >> 16; h *= 0x7feb352du; h ^= h >> 15; h *= 0x846ca68bu; return h ^ h >> 16; }
@@ -89,11 +89,12 @@ static void prFruit(PrMesh *m, int coarse, float z0) {
         const PrRow p[4] = { { 0, -R, prShade(c, .6f) }, { .87f*R, -.5f*R, c }, { .87f*R, .5f*R, c }, { 0, R, c } }; prLathe(m, p, 4, seg, 1, 2, 0);
         for (int k = from; k < m->nv; k++) { V *v = m->v + k; float n[3] = { v->p[0], v->p[1], v->p[2] }, t[3]; for (int e = 0; e < 3; e++) n[e] /= PR_SC; prUnit(n); t[0] = -n[1]; t[1] = n[0]; t[2] = 0; if (!prUnit(t)) t[0] = 1; v->n = prPack(n); v->t = prPack(t); v->p[0] += q*prCos(a)*PR_SC; v->p[1] += q*sinf_(a)*PR_SC; v->p[2] += z*PR_SC; } }      /* нормаль шара: граней не видно */
 }
+#define PR_BOX .36f      /* ящик с тканью ниже 40 см, выше только горка плодов: сверху нет края, похожего на опору */
 static void prCover(PrMesh *m, int n, float top) {
-    static const float P[3][4] = { { -.044f, .044f, .165f, .19f }, { .14f, -.10f, .105f, .20f }, { -.15f, -.15f, .075f, .16f } }; int b = m->nv; const float in = 1 - 2*(n/7)/(float)n;      /* место, высота и ширина бугров; сгиб ткани попадает на ряд сетки */
+    static const float P[3][4] = { { .19f, .15f, .022f, .16f }, { .16f, -.17f, .018f, .14f }, { -.18f, -.12f, .024f, .17f } }; int b = m->nv; const float in = 1 - 2*(n/7)/(float)n;      /* место, высота и ширина бугров; сгиб ткани попадает на ряд сетки */
     for (int j = 0; j <= n; j++) for (int i = 0; i <= n; i++) { float g[2] = { 2*i/(float)n - 1, 2*j/(float)n - 1 }, x[2], down = 0, z = 0, t[3] = { 1, 0, 0 }; for (int k = 0; k < 2; k++) { float a = ab(g[k]), e = a > in + .001f ? (a - in)/(1 - in) : 0; x[k] = (g[k] < 0 ? -1 : 1)*(e > 0 ? .306f + .006f*e : a/in*.306f); if (e > down) down = e; }
         float fold = down*(sinf_(23*(x[0] - x[1])) + .6f*sinf_(41*(x[0] + x[1]) + 1)); for (int k = 0; k < 2; k++) if (ab(g[k]) > in) x[k] += (g[k] < 0 ? -1 : 1)*.0034f*(fold + 1);      /* складки свеса */
-        for (int k = 0; k < 3; k++) { float d = sq((x[0] - P[k][0])*(x[0] - P[k][0]) + (x[1] - P[k][1])*(x[1] - P[k][1]))/P[k][3], q = d < 1 ? P[k][2]*(1 - d)*(1.35f - d)/1.35f : 0; if (q > z) z = q; }
+        for (int k = 0; k < 3; k++) { float d = sq((x[0] - P[k][0])*(x[0] - P[k][0]) + (x[1] - P[k][1])*(x[1] - P[k][1]))/P[k][3], q = d < 1 ? P[k][2]*(.45f*(1 - d) + .75f*(1 - sq(d))) : 0; if (q > z) z = q; }
         z = down > 0 ? .004f - down*(.15f + .04f*sinf_(9*x[0] + 6*x[1])) : z + .006f; prVert(m, x[0], x[1], top + z, t, g[0]*.7f, -g[1]*.7f, prShade(0xE4CDB0, down > 0 ? .84f + .13f*fold : .80f + 1.2f*z)); }
     for (int j = 0; j < n; j++) for (int i = 0; i < n; i++) { int a = b + j*(n + 1) + i, c = a + n + 1; prTri(m, a, a + 1, c + 1); prTri(m, a, c + 1, c); }
 }
@@ -113,14 +114,24 @@ static void prBuild(PrMesh *m, int kind, int coarse) {
         if (coarse) prBox(m, 0, 0, .22f, .30f, .30f, .22f, 0, C);
         else { prBox(m, 0, 0, .22f, .285f, .285f, .205f, 0, C); for (int i = 0; i < 4; i++) { float x = i & 1 ? .275f : -.275f, y = i & 2 ? .275f : -.275f; prBox(m, x, y, .22f, .027f, .027f, .22f, .6f, F); prBox(m, 0, x, i & 2 ? .413f : .027f, .248f, .025f, .025f, .6f, F); prBox(m, x, 0, i & 2 ? .413f : .027f, .025f, .248f, .025f, .6f, F); } }
     } else if (kind == PR_PLANT) { PrRow p[16]; int n = 0; const DWORD C = 0xFFF0E0, S = 0x584030;
-        ROW(0, 0, C) ROW(.13f, 0, C) if (!coarse) ROW(.185f, .10f, C) ROW(.215f, .22f, C) if (!coarse) ROW(.195f, .33f, C) ROW(.17f, .38f, C) ROW(.205f, .40f, C) ROW(.205f, .435f, C) ROW(.165f, .435f, C) ROW(.16f, .40f, S) ROW(0, .40f, S)
+        ROW(0, 0, C) ROW(.13f, 0, C) if (!coarse) ROW(.185f, .10f, C) ROW(.215f, .22f, C) if (!coarse) ROW(.195f, .33f, C) ROW(.17f, .38f, C) ROW(.205f, .395f, C) ROW(.190f, .435f, C) ROW(.165f, .400f, S) ROW(0, .575f, S)      /* край острый, земля горкой: ровной площадки сверху нет */
         prLathe(m, p, n, coarse ? 9 : 14, 2, 2, 0);
     } else if (kind == PR_SACK) { prSack(m, coarse);
+    } else if (kind == PR_BASKET) { PrRow p[8]; int n = 0; const DWORD C = 0xFFF4E0;
+        ROW(0, 0, C) ROW(.165f, 0, C) if (!coarse) ROW(.205f, .13f, C) ROW(.225f, .25f, C) ROW(.238f, .265f, C) ROW(.225f, .285f, C) ROW(.200f, .24f, C) ROW(0, .24f, C)
+        prLathe(m, p, n, coarse ? 9 : 14, 8, 5, 0);
+    } else if (kind == PR_JUG) { PrRow p[14]; int n = 0; const DWORD C = 0xFFE0C8, S = 0x302018;
+        ROW(0, 0, C) ROW(.095f, 0, C) if (!coarse) ROW(.165f, .13f, C) ROW(.205f, .28f, C) if (!coarse) ROW(.195f, .38f, C) ROW(.145f, .48f, C) ROW(.060f, .57f, C) if (!coarse) ROW(.050f, .61f, C) ROW(.070f, .66f, C) ROW(.045f, .655f, S) ROW(0, .58f, S)
+        prLathe(m, p, n, coarse ? 9 : 14, 2, 2, 0);
+    } else if (kind == PR_BOARDS) { static const float B[4][4] = { { -.135f, 1.38f, .02f, 0 }, { -.035f, 1.60f, -.03f, .020f }, { .060f, 1.12f, .04f, .003f }, { .135f, 1.27f, -.03f, .022f } };      /* место, длина, наклон вбок, слой: верхи вразнобой, ступени не выходит */
+        for (int i = 0; i < 4; i++) { int from = m->nv; float L = B[i][1]; prBox(m, 0, 0, .5f*L, .046f + .006f*(i & 1), .011f, .5f*L, .6f, i & 1 ? 0xF0E0D0 : 0xD0C0B0);
+            for (int k = from; k < m->nv; k++) { V *v = m->v + k; float z = v->p[2]/PR_SC, top = z > .5f*L ? .35f*v->p[0] : 0; v->p[0] += (B[i][0] + B[i][2]*z)*PR_SC; v->p[1] += (-.155f + .37f*z/L - B[i][3])*PR_SC; v->p[2] += top; } }
 #undef ROW
     } else { static const float R[3] = { .215f, .20f, .212f }; for (int i = 0; i < 3; i++) prTorus(m, R[i], .027f, .027f + .046f*i, coarse ? 10 : 18, coarse ? 4 : 5, .3f*i); }
+    if (kind == PR_CRATE) for (int i = 0; i < m->nv; i++) m->v[i].p[2] *= PR_BOX/.44f;
     m->solid = m->nt;
-    if (kind == PR_CRATE) prCover(m, coarse ? 8 : 14, .44f);
+    if (kind == PR_CRATE) prCover(m, coarse ? 6 : 10, PR_BOX);
     if (kind == PR_PLANT) prFoliage(m, coarse ? 18 : 40, coarse ? 0 : 8, .39f);
-    prNormals(m); if (kind == PR_BARREL) prFruit(m, coarse, .57f); prGrime(m);
+    prNormals(m); if (kind == PR_BARREL) prFruit(m, coarse, .57f); if (kind == PR_BASKET) prFruit(m, coarse, .285f); if (kind == PR_CRATE) prFruit(m, coarse, PR_BOX - .012f); prGrime(m);
 }
 #endif
