@@ -1,14 +1,16 @@
 /* Corner shadows with their own shape for every ledge, and short sun shadows. ACB_SHADE=0 creates the original
-   programs and constants. ACB_CONTACT=0 leaves the corners and drops only the sun part. */
+   programs and constants. ACB_CONTACT=0 leaves the corners and drops only the sun part (its reads stay). */
+/* Two knobs to turn after a look in the game. */
+#define SH_CORNER 1.7f  /* corners by day, both rings: 1 is build 11 */
+#define SH_SUN .62f     /* share of light a short sun shadow takes away, 0 to 1 */
 #define SH_S 4.f      /* small ring: frames, cornices, planks */
 #define SH_L 4.5f     /* large ring: balconies, arches, foot of walls */
-#define SH_NS .95f    /* the same two after dark, matched to the old mean so nights stay as visible */
+#define SH_NS .95f     /* the same two after dark, matched to the old mean so nights stay as visible */
 #define SH_NL 1.2f
 #define SH_UP .6f     /* how much more an occluder above shades than the ground below */
-#define SH_SUN .9f    /* short sun shadows */
 static int shOn(void) {
     static int on = -1;
-    if (on < 0) { char v[4]; DWORD n = GetEnvironmentVariableA("ACB_SHADE", v, sizeof v); on = !(n == 1 && v[0] == '0'); Log("SHADE on=%d", on); }
+    if (on < 0) { char v[4]; DWORD n = GetEnvironmentVariableA("ACB_SHADE", v, sizeof v); on = !(n == 1 && v[0] == '0'); Log("SHADE on=%d corner=%d sun=%d reach_cm=150", on, (int)(SH_CORNER*100), (int)(SH_SUN*100)); }
     return on;
 }
 static float shContact(void) {
@@ -21,8 +23,9 @@ static float shDay(int frame, int sunFrame, float day) {   /* once per frame: 0 
     if (fr != frame) { fr = frame; s += (t - s)*.02f; } return s;
 }
 static void shConst(float k[5][4], float u[2][4], float day, const float *w, const float *sun, float h) {   /* k: c0..c4 of ao(), u: c5 and c6, w: world to view rows or 0, sun: towards it in the world */
-    k[2][0] = .3f; k[2][1] = 1.8f; k[2][3] = .18f*h; k[3][0] = SH_NS + (SH_S - SH_NS)*day; k[3][1] = SH_NL + (SH_L - SH_NL)*day;
+    k[2][0] = .3f; k[2][1] = 1.8f; k[2][3] = .18f*h; k[3][0] = SH_NS + (SH_S*SH_CORNER - SH_NS)*day; k[3][1] = SH_NL + (SH_L*SH_CORNER - SH_NL)*day;
     for (int i = 0; i < 8; i++) u[i/4][i%4] = 0;
+    u[0][2] = .82f + .08f*day; u[0][3] = .45f - .1f*day;
     for (int i = 0; w && i < 3; i++) {
         float l = w[4*i]*w[4*i] + w[4*i+1]*w[4*i+1] + w[4*i+2]*w[4*i+2]; if (!(l > 1e-9f)) return; l = 1/sq(l);
         if (i < 2) u[0][i] = (i ? -SH_UP : SH_UP)*w[4*i+2]*l;      /* screen y runs down */

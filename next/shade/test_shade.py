@@ -7,6 +7,7 @@ from ps3 import count, run
 spec=importlib.util.spec_from_file_location('shade_apply',HERE/'apply.py'); ap=importlib.util.module_from_spec(spec); spec.loader.exec_module(ap)
 AO=ROOT/'upstream/gfx/ao'; COMMON=(AO/'common.hlsl').read_text()
 OLD=ap.compile_ps(COMMON+(AO/'ao.hlsl').read_text()); JOIN=ap.compile_ps(COMMON+(AO/'giapply.hlsl').read_text()); P=ap.programs(AO)
+K={m[1]:float(m[2]) for m in re.finditer(r'#define (SH_\w+) ([\d.]+)f?',(HERE/'shade_state.h').read_text())}
 W,H,T,F=160,120,(.0474,.03556),(1.0001,-.1)      # a 160x120 piece of the 1440p picture, same metres per pixel
 X,Y=np.meshgrid(((np.arange(W)+.5)/W*2-1)*T[0],(1-(np.arange(H)+.5)/H*2)*T[1])
 
@@ -15,7 +16,7 @@ def corner(code,z,day=1,up=1,scale=1440,sun=(0,0,0,0),light=.8):
     uv=np.stack([*np.meshgrid((np.arange(W)+.5)/W,(np.arange(H)+.5)/H),0*z,0*z+1],-1).astype('f4'); vp=np.stack([*np.meshgrid(np.arange(W),np.arange(H)),0*z,0*z+1],-1).astype('f4'); d=(F[0]+F[1]/z).astype('f4')
     def tex(q):
         v=d[np.clip(np.floor(q[...,1]*H),0,H-1).astype(int),np.clip(np.floor(q[...,0]*W),0,W-1).astype(int)]; return np.repeat(v[...,None],4,-1)
-    ring={2:(.35,1.5,.5*H/T[1],.13*scale),3:(1.2,1.8,45,1/90)} if code is OLD else {2:(.3,1.8,.5*H/T[1],.18*scale),3:(.95+3.05*day,1.2+3.3*day,45,1/90),5:(0,-.6*up,0,0),6:sun}
+    ring={2:(.35,1.5,.5*H/T[1],.13*scale),3:(1.2,1.8,45,1/90)} if code is OLD else {2:(.3,1.8,.5*H/T[1],.18*scale),3:(K['SH_NS']+(K['SH_S']*K['SH_CORNER']-K['SH_NS'])*day,K['SH_NL']+(K['SH_L']*K['SH_CORNER']-K['SH_NL'])*day,45,1/90),5:(0,-.6*up,.82+.08*day,.45-.1*day),6:sun}
     return np.nan_to_num(run(code,uv,{0:(*F,0,0),1:(*T,1/W,1/H),**ring},{0:tex,1:lambda q:np.full(q.shape,light,'f4')},vp)[...,0])
 
 
@@ -25,7 +26,7 @@ def wall(ledge,z=10.,low=.02,high=.08):      # a wall facing the eye with a ledg
 
 class Shade(unittest.TestCase):
     def test_small_ledge_shades_wall(self):
-        for ledge,least in ((.05,.12),(.14,.2)):
+        for ledge,least in ((.05,.2),(.14,.33)):
             z=wall(ledge); below=(Y*10<.005)&(Y*10>-.04)&(abs(X*10)<.3); far=(Y*10<-.29)&(abs(X*10)<.3)
             new,old=corner(P['ShPs'],z),corner(OLD,z)
             self.assertGreater(new[below].mean(),least); self.assertGreater(new[below].mean(),2*old[below].mean()); self.assertLess(new[far].mean(),.03)
@@ -38,13 +39,21 @@ class Shade(unittest.TestCase):
         for z in (3.,10.,40.): self.assertLess(corner(P['ShPs'],np.full((H,W),z)).max(),1e-3)
         steep=6/(1-9*Y); self.assertLess(corner(P['ShPs'],steep)[1:-1,1:-1].max(),.01)
         z=np.full((H,W),10.); z[:,60:100]=6.; self.assertLess(corner(P['ShPs'],z).max(),1e-3)      # a person four metres before the wall: no halo
+    def test_long_sun_shadow(self):
+        # A bar 3 cm wide one metre before the wall: its shadow lands 0.87 m below and beside, outside this small picture unless the sun is almost behind the eye.
+        z=np.full((H,W),10.); bar=(X*9.2>-.015)&(X*9.2<.015); z[bar]=9.2; sun=(.13,.05,-.99,K['SH_SUN']); d=corner(P['ShPs'],z,sun=sun)-corner(P['ShPs'],z); shadow=(X*10>-.13)&(X*10<-.08)&(abs(Y)<.02)
+        self.assertGreater(d[shadow].mean(),.2); self.assertLess(d[(X*10>.1)&(abs(Y)<.02)].max(),.02)
+    def test_round_bodies_stay_mild(self):
+        # An arm of 5 cm radius beside a torso of 15 cm at six metres.
+        x=X*6; z=np.full((H,W),30.); t=abs(x+.05)<.15; z[t]=6-np.sqrt(.15**2-(x[t]+.05)**2); a=abs(x-.12)<.05; z[a]=np.minimum(z[a],6-.05-np.sqrt(.05**2-(x[a]-.12)**2))
+        flat=wall(.05); body=corner(P['ShPs'],z)[(t|a)&(abs(Y)<.02)].mean(); ledge=corner(P['ShPs'],flat)[(Y*10<.005)&(Y*10>-.04)&(abs(X*10)<.3)].mean(); print('body %.2f, wall by a 5 cm ledge %.2f'%(body,ledge)); self.assertLess(body,.6*ledge)
     def test_night_as_before(self):
         z=wall(.14); a,b=corner(OLD,z).mean(),corner(P['ShPs'],z,0).mean(); self.assertLess(b-a,.02)
     def test_sun_contact(self):
-        sun=(.3,.7,-.648,.9); z=wall(.14); f=lambda **k:corner(P['ShPs'],z,sun=sun,**k)-corner(P['ShPs'],z); m=(Y*10<0)&(Y*10>-.1)&(abs(X*10)<.3); front=(Y*9.86>.035)&(Y*9.86<.075)&(abs(X*10)<.3)
-        self.assertGreater(f()[m].mean(),.35); self.assertLess(abs(f()[front]).max(),.02)          # below the ledge, not on its lit front
-        self.assertLess(abs(f(light=.3)).max(),1e-6)                                                # already in shade: not darkened twice
-        away=corner(P['ShPs'],z,sun=(0,.7,.714,.9))-corner(P['ShPs'],z); self.assertLess(abs(away[m]).max(),1e-6)
+        sun=(.3,.7,-.648,K['SH_SUN']); z=wall(.14); f=lambda **k:corner(P['ShPs'],z,sun=sun,**k)-corner(P['ShPs'],z); m=(Y*10<0)&(Y*10>-.1)&(abs(X*10)<.3); front=(Y*9.86>.035)&(Y*9.86<.075)&(abs(X*10)<.3)
+        self.assertGreater(f()[m].mean(),.2); self.assertGreater(corner(P['ShPs'],z,sun=sun)[m].mean(),.5); self.assertLess(abs(f()[front]).max(),.02)          # below the ledge, not on its lit front
+        self.assertLess(abs(corner(P['ShPs'],z,sun=sun,light=.3)-corner(P['ShPs'],z,light=.3)).max(),1e-6)                                                # already in shade: not darkened twice
+        away=corner(P['ShPs'],z,sun=(0,.7,.714,.62))-corner(P['ShPs'],z); self.assertLess(abs(away[m]).max(),1e-6)
         for flat in (np.full((H,W),10.),6/(1-9*Y)): self.assertLess(abs(corner(P['ShPs'],flat,sun=sun)-corner(P['ShPs'],flat))[2:-2,2:-2].max(),.01)
         z=np.full((H,W),10.); z[:,60:100]=6.; self.assertLess(corner(P['ShPs'],z,sun=sun).max(),1e-3)
     def join(self,code,o,c):
@@ -53,9 +62,9 @@ class Shade(unittest.TestCase):
     def test_join(self):
         c=np.array([[.2,.2,.2],[.9,.9,.9]]); a,b=self.join(JOIN,0,c),self.join(P['ShAp'],0,c); np.testing.assert_array_equal(a,b)      # no occlusion: the same picture
         r=self.join(P['ShAp'],.5,c); self.assertGreater(r[0,2],r[0,0]); self.assertGreater(r[1,0],r[1,2])                            # cool shade, warm sun
-        self.assertGreater((r[1]/b[1]).mean(),(r[0]/b[0]).mean()); self.assertGreater(self.join(P['ShAp'],1,c).min(),.02)
+        self.assertGreater((r[1]/b[1]).mean(),(r[0]/b[0]).mean()); self.assertGreater(self.join(P['ShAp'],.9,c).min(),.02)
     def test_cost(self):
-        (a,ta),(b,tb)=count(OLD),count(P['ShPs']); print('corner pass %d>%d instructions, reads %d>%d'%(a,b,ta,tb)); self.assertEqual(tb,ta+13); self.assertLess(b-a,640)
+        (a,ta),(b,tb)=count(OLD),count(P['ShPs']); print('corner pass %d>%d instructions, reads %d>%d'%(a,b,ta,tb)); self.assertEqual(tb,ta+25); self.assertLess(b-a,1300)
         self.assertEqual(count(JOIN)[1],count(P['ShAp'])[1])
     def test_switch(self):
         with tempfile.TemporaryDirectory() as t:

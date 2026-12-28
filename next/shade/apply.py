@@ -6,7 +6,7 @@ programs stay in the module and are the ones created with ACB_SHADE=0."""
 from pathlib import Path
 import shutil, struct, subprocess
 HERE=Path(__file__).resolve().parent
-JOIN=[('o *= .82*(1 - .6*saturate((l - .42)*2.1))','float su = saturate((l - .42)*2.1); o *= .82*(1 - .45*su)'),
+JOIN=[('o *= .82*(1 - .6*saturate((l - .42)*2.1))','float su = saturate((l - .42)*2.1); o *= 1'),
       ('return float4(r*(1 - o + o*r*.4) + n, c.w);','float3 o3 = o*lerp(float3(1.03, 1, .95), float3(.9, 1, 1.1), su); return float4(r*(1 - o3 + o3*r*.4) + n, c.w);')]
 EDITS={'ao.h':[('#include "ao_sh.h"\n','#include "ao_sh.h"\n#include "shade_sh.h"\n#include "shade_state.h"\n'),
         ('CreatePixelShader(d, AoPS,','CreatePixelShader(d, shOn() ? ShPs : AoPS,'),
