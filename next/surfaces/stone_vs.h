@@ -12,12 +12,12 @@ static unsigned swVertexProgram(DWORD *dst,unsigned capacity,const DWORD *src,
     int layered=count==455u+3u*color;
     if((unsigned)color>1 || (count!=417u+3u*color && !layered) || (layered && tilt) || src[0]!=0xfffe0300 ||
        src[count-1]!=0x0000ffff) return 0;
-    unsigned pos=(layered?191:172)+3*color,decl=(layered?161:145)+3*color,at=pos+33;
+    unsigned pos=(layered?191:172)+3*color,decl=(layered?161:145)+3*color,at=pos+33,sun=pos+(layered?158:138);
     unsigned normal=0x90e40000u+(layered ? 2 : 3+color);
     if(src[pos]!=0x03000005 || src[pos+4]!=0x03000005 ||
        src[pos+11]!=normal || src[pos+19]!=normal+1 ||
        src[pos+24]!=0x03000005 || src[pos+28]!=0x04000004 ||
-       src[at]!=0x0300000c) return 0;
+       src[at]!=0x0300000c || src[sun]!=0x03000009 || src[sun+3]!=0xa0e40008) return 0;
     /* r1, r2, r3 hold N, T and N x T. c255.y is the signed slope unit
        multiplied by the same fade as the displacement. At zero weight
        the original basis survives, including non-unit imported normals.
@@ -39,7 +39,7 @@ static unsigned swVertexProgram(DWORD *dst,unsigned capacity,const DWORD *src,
         0x04000004,0x80070003,0x80c90001,0x80d20002,0x81e40003
     };
     unsigned extra=tilt ? (unsigned)(sizeof(basis)/sizeof(*basis)) : 0;
-    if(capacity<count+extra) return 0;
+    if(capacity<count+extra+3) return 0;
     for(unsigned j=0;j<decl;j++) dst[j]=src[j];
     /* Use the three words saved by the decoded position for TEXCOORD6.
        The input's w still carries the original tangent handedness. */
@@ -49,7 +49,11 @@ static unsigned swVertexProgram(DWORD *dst,unsigned capacity,const DWORD *src,
     dst[pos+6]=0xa00000ff; dst[pos+7]=0x90e40000;
     for(unsigned j=pos+8;j<at;j++) dst[j]=src[j];
     for(unsigned j=0;j<extra;j++) dst[at+j]=basis[j];
-    for(unsigned j=at;j<count;j++) dst[extra+j]=src[j];
-    return count+extra;
+    for(unsigned j=at;j<sun;j++) dst[extra+j]=src[j];
+    /* The shadow map holds the flat wall. World position and the sun coordinate stay on it:
+       the soft shadow takes the slope of its receiver from there, and each facet shaded itself. */
+    dst[extra+sun]=0x02000001; dst[extra+sun+1]=0x80070000; dst[extra+sun+2]=0x90e40000;      /* mov r0.xyz, v0 */
+    for(unsigned j=sun;j<count;j++) dst[extra+3+j]=src[j];
+    return count+extra+3;
 }
 #endif

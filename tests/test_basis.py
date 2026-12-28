@@ -33,7 +33,7 @@ int main(int argc,char **argv) {
     assert(!swVertexProgram(dst,SW_PROGRAM_WORDS,src,n,color,tilt));
     src[k]^=1;
     unsigned words=swVertexProgram(dst,SW_PROGRAM_WORDS,src,n,color,tilt);
-    assert(words==(tilt?n+60u:n));
+    assert(words==(tilt?n+63u:n+3u));
     assert(fwrite(dst,4,words,stdout)==words);
 }
 """
@@ -58,8 +58,10 @@ def simulate(code,inputs):
             elif op=='add':r[i]=a[i]+rest[0][i]
             elif op=='mul':r[i]=a[i]*rest[0][i]
             elif op=='mad':r[i]=a[i]*rest[0][i]+rest[1][i]
+            elif op=='mov':r[i]=a[i]
+            elif op=='dp4':r[i]=sum(x*y for x,y in zip(a,rest[0]))
             else:raise ValueError(line)
-    return [regs['r'+str(i)][:3] for i in range(4)]
+    return regs
 
 def cross(a,b):
     return [a[i-2]*b[i-1]-a[i-1]*b[i-2] for i in range(3)]
@@ -89,7 +91,7 @@ def exercise(asm,color,tilt,layered=False):
                           'v0':[1,2,3,sign],f'v{5+color}':[.01,-.02,.03,1],
                           f'v{basis}':[127+v*127 for v in n]+[127+x],
                           f'v{basis+1}':[127+v*127 for v in t]+[127+y]}
-                    actual=simulate(code,args)
+                    regs=simulate(code,args); actual=[regs['r'+str(i)][:3] for i in range(4)]
                     normal=[(v+p*w+q*z)/math.sqrt(1+p*p+q*q) for v,w,z in zip(n,t,b)]
                     tangent=[(w-p*v)/math.sqrt(1+p*p) for v,w in zip(n,t)]
                     expected=[[1+.01*fade,2-.02*fade,3+.03*fade],normal,tangent,cross(normal,tangent)]
@@ -97,6 +99,18 @@ def exercise(asm,color,tilt,layered=False):
                         assert max(abs(u-v) for u,v in zip(a,e))<1e-6,(a,e)
                     count+=1
     return count
+
+def receiver(asm,color,layered):
+    """The shadow map holds the flat wall. The relief moves the picture, not the place where the sun shadow is read."""
+    code=[s for s in map(str.strip,asm) if s.startswith(('mad r0.xyz, v','mov r0.','dp4 o0.','dp4 r5.','dp4 o8.','dp4 o9.'))]
+    out=[]
+    for fade in (0.,1.):
+        args={'c4':[1.]*4,'c5':[1.]*4,'v0':[1,2,3,1],f'v{5+color}':[.01,-.02,.03,1],'c255':[fade,0,0,0]}
+        for i,row in enumerate(([.6,.8,0,5],[-.8,.6,0,6],[0,0,1,7],[0,0,0,1])):
+            args.update({f'c{i}':[1+i,2,3-i,.5],f'c{8+i}':row,f'c{84+i}':[.3*(i+1),.5-i,.7,i]})
+        regs=simulate(code,args); out.append((regs['o0'][:2],regs['o9' if layered else 'o8'][:3],regs['r5'][:3]))
+    assert max(abs(a-b) for a,b in zip(out[0][0],out[1][0]))>1e-3
+    assert out[0][1:]==out[1][1:],('sun coordinate follows the relief',out)
 
 def check(lab):
     if not __debug__:raise ValueError('Run without -O')
@@ -120,7 +134,7 @@ def check(lab):
                 asm=sp.check_output(cmd+['d3d-asm','-o','-'],input=data,timeout=10).decode().splitlines()
                 binary=sp.check_output(cmd+['spirv-binary','-o','-'],input=data,timeout=10)
                 sp.run(['spirv-val','-'],input=binary,check=True,timeout=10)
-                total+=exercise(asm,color,tilt)
+                total+=exercise(asm,color,tilt); receiver(asm,color,False)
         for color,name in enumerate(('f46bd9c9.vs','eccbb5a1.vs')):
             if not (lab/name).is_file(): continue
             data=sp.check_output([exe,str(color),'0'],input=(lab/name).read_bytes(),timeout=5)
@@ -128,7 +142,7 @@ def check(lab):
             asm=sp.check_output(cmd+['d3d-asm','-o','-'],input=data,timeout=10).decode().splitlines()
             binary=sp.check_output(cmd+['spirv-binary','-o','-'],input=data,timeout=10)
             sp.run(['spirv-val','-'],input=binary,check=True,timeout=10)
-            total+=exercise(asm,color,0,True)
+            total+=exercise(asm,color,0,True); receiver(asm,color,True)
             print('Validated two-layer program',name)
         print(f'Validated slope probe, 4 local vertex programs, {total} basis and position cases, SPIR-V OK.')
 
