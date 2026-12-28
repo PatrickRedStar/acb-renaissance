@@ -24,7 +24,11 @@ def apply(g):
         ('static HRESULT smRestore;\n','static HRESULT smRestore; static void shNote(const float *l, const float (*c)[4]); static void shCast(Dev *d, void *map);\n'),
         ('    /* baseSP не меняет учёт шейдера игры в SunSet. */\n','    shCast(d, sh);\n    /* baseSP не меняет учёт шейдера игры в SunSet. */\n'),
         ('    if (!smRays(cmW, l, y) ||','    shNote(l, (const float (*)[4])c);\n    if (!smRays(cmW, l, y) ||')))
-    edit('blades.c',(('#include "window_d9.h"\n','#include "window_d9.h"\n#include "shadow_math.h"\n#include "shadow_d9.h"\n'),))
+    # sunCut itself stays as it is: other tests replay it.
+    edit('sun.h',(('static void sunAdd(','static void shSharp(DWORD *o, UINT m);\nstatic void sunAdd('),
+        ('UINT m = sunCut(a, n, o, 8192);','UINT m = sunCut(a, n, o, 8192); shSharp(o, m);')))
+    edit('blades.c',(('#include "window_d9.h"\n','#include "window_d9.h"\n#include "shadow_math.h"\n#include "shadow_d9.h"\n'),
+        ('    sunBegin(d); if (smRestore) return smRestore;\n','    shWatch(d, s, n); sunBegin(d); if (smRestore) return smRestore;\n')))
     for name in FILES:
         if (g/name).exists(): raise ValueError('Already patched')
         shutil.copyfile(HERE/name,g/name)

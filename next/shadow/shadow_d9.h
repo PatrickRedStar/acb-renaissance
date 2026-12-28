@@ -10,9 +10,31 @@ enum { SH_RT = 8, SH_VS, SH_PS, SH_LEAF };      /* места в smR->r: их о
 #define SH_HIGH_STREET 1.5f
 #define SH_HIGH_HUNG 9.f
 #define SH_HIGH_HOUSE 25.f
-static ShSun shQ; static struct { int init, on, bad, ready, frame, last, props, hung, houses, calls, us, tile[4]; } sh_;
+static ShSun shQ; static struct { int init, on, bad, ready, frame, last, props, hung, houses, calls, us, sum, tile[4]; } sh_;
 static int shadowOn(void) { if (!sh_.init) { char e[4]; DWORD n = GetEnvironmentVariableA("ACB_SHADOW", e, sizeof e); sh_.init = 1; sh_.on = !(n == 1 && e[0] == '0'); sh_.last = -9999; Log("SHADOW on=%d", sh_.on); } return sh_.on && !sh_.bad; }
-static void shNote(const float *l, const float (*c)[4]) { sh_.ready = shadowOn() && shSun(&shQ, l, c); }
+/* Пять раз за запуск, один кадр из 600: чего из видимого нет в карте теней игры и с какими состояниями она в неё рисует. Только журнал.
+   Проход глубины (R32F, весь экран) и карта теней рисуют одни и те же куски буферов индексов. */
+static struct { void *ib; UINT s, n; float away; int cast; } shSeen[1024]; static struct { DWORD q[3]; int n; } shState[6]; static int shSeenN, shStateN, shWatchF = -9999, shShadowN, shLeft = 5;
+static void shWatch(Dev *d, UINT s, UINT n) {
+    if (!shLeft || frameNo % 600 != 300 || busy || !shadowOn()) return; if (shWatchF != frameNo) { shWatchF = frameNo; shSeenN = shStateN = shShadowN = 0; }
+    IDirect3DSurface9 *rt = 0; D3DSURFACE_DESC e = {0}; if (IDirect3DDevice9_GetRenderTarget(d, 0, &rt) || !rt) return; IDirect3DSurface9_GetDesc(rt, &e); DROP(rt); int map = e.Width == 16384 && e.Height == 4096, depth = e.Format == D3DFMT_R32F && e.Width == aoW && e.Height == aoH; if (!map && !depth) return;
+    IDirect3DIndexBuffer9 *ib = 0; if (IDirect3DDevice9_GetIndices(d, &ib) || !ib) return; DROP(ib);
+    if (depth) { float w[4]; if (n < 60 || shSeenN == 1024 || IDirect3DDevice9_GetVertexShaderConstantF(d, 3, w, 1)) return; shSeen[shSeenN].ib = ib; shSeen[shSeenN].s = s; shSeen[shSeenN].n = n; shSeen[shSeenN].away = w[3]; shSeen[shSeenN++].cast = 0; return; }
+    shShadowN++; for (int i = 0; i < shSeenN; i++) if (shSeen[i].ib == ib && s < shSeen[i].s + 3*shSeen[i].n && shSeen[i].s < s + 3*n) shSeen[i].cast = 1;
+    DWORD q[3] = {0}; IDirect3DDevice9_GetRenderState(d, D3DRS_CULLMODE, &q[0]); IDirect3DDevice9_GetRenderState(d, D3DRS_DEPTHBIAS, &q[1]); IDirect3DDevice9_GetRenderState(d, D3DRS_SLOPESCALEDEPTHBIAS, &q[2]); int i = 0; while (i < shStateN && (shState[i].q[0] != q[0] || shState[i].q[1] != q[1] || shState[i].q[2] != q[2])) i++; if (i == 6) return; if (i == shStateN) { memcpy(shState[i].q, q, 12); shState[i].n = 0; shStateN++; } shState[i].n++; }
+static void shWatched(void) {
+    if (shWatchF != frameNo || !shShadowN) return; shWatchF = -9999; shLeft--; int miss = 0, tris = 0, all = 0; for (int i = 0; i < shSeenN; i++) { all += shSeen[i].n; if (!shSeen[i].cast) { miss++; tris += shSeen[i].n; } }
+    Log("SHADOW game draws=%d seen=%d tris=%d uncast=%d tris=%d", shShadowN, shSeenN, all, miss, tris); for (int i = 0; i < shStateN; i++) Log("SHADOW game cull=%d bias_e9=%d slope_milli=%d draws=%d", shState[i].q[0], (int)(*(float *)&shState[i].q[1]*1e9f), (int)(*(float *)&shState[i].q[2]*1000), shState[i].n);
+    for (int k = 0; k < 6; k++) { int b = -1; for (int i = 0; i < shSeenN; i++) if (!shSeen[i].cast && (b < 0 || shSeen[i].away < shSeen[b].away)) b = i; if (b < 0) break; Log("SHADOW game uncast tris=%d away_cm=%d", shSeen[b].n, (int)(shSeen[b].away*100)); shSeen[b].cast = 1; } }
+/* Край тени резче. Шейдер (sun.hlsl) считает точку карты равной 1/(4096*масштаб): отсюда радиус четырёх проб 1.3 точки и запас от самозатенения .35*радиус + .5 точки.
+   Уменьшаем точку, а запас возвращаем прежний: без этого при нулевом сдвиге глубины у игры освещённая стена темнела. ACB_SHADOW_SHARP=0 оставляет прежний край */
+#define SH_KERNEL .6f
+static void shSharp(DWORD *o, UINT m) {      /* готовый шейдер: ищем постоянные врезки по их четырём числам. Не все на месте — не трогаем */
+    static const struct { BYTE at, k; float old, new_; } C[3] = { { 5, 3, 4096, 4096/SH_KERNEL }, { 11, 1, .5f, (.35f*1.3f + .5f)/SH_KERNEL - .35f*1.3f }, { 12, 0, 1.5f, 1.5f/SH_KERNEL } };
+    static int on = -1; if (on < 0) { char e[4]; DWORD n = GetEnvironmentVariableA("ACB_SHADOW_SHARP", e, sizeof e); on = shadowOn() && !(n == 1 && e[0] == '0'); Log("SHADOW sharp=%d", on); }
+    DWORD *w[3] = {0}; if (!on) return; for (int c = 0; c < 3; c++) { const DWORD *q = SunC[C[c].at]; if (q[C[c].k] != *(const DWORD *)&C[c].old) return; for (UINT i = 1; !w[c] && i + 6 <= m; i++) if (o[i] == 0x05000051 && o[i+2] == q[0] && o[i+3] == q[1] && o[i+4] == q[2] && o[i+5] == q[3]) w[c] = o + i + 2 + C[c].k; if (!w[c]) return; }
+    for (int c = 0; c < 3; c++) *w[c] = *(const DWORD *)&C[c].new_; }
+static void shNote(const float *l, const float (*c)[4]) { shWatched(); sh_.ready = shadowOn() && shSun(&shQ, l, c); }
 static int shMake(Dev *d, UINT w, UINT h) {
     void **r = (void **)smR->r; if (r[SH_LEAF]) return 1;      /* цвет не нужен: формат NULL в DXVK памяти не занимает */
     HRESULT e = IDirect3DDevice9_CreateRenderTarget(d, w, h, (D3DFORMAT)MAKEFOURCC('N','U','L','L'), 0, 0, 0, (void *)&r[SH_RT], 0);
@@ -55,8 +77,8 @@ static void shCast(Dev *d, void *map) {
     if (!r && prOn() && pr.count && pr.tex == PR_TEX) r = shProps(d, (int)e.Height); if (!r && hw.on && !hw.error && hw.meshes) r = shHouses(d, (int)e.Height);
     /* дальше smDraw рисует карту мягкости: глубина и запись цвета как у неё */
     HRESULT q = IDirect3DDevice9_SetTexture(d, 0, 0); q |= IDirect3DDevice9_SetDepthStencilSurface(d, 0); q |= IDirect3DDevice9_SetRenderState(d, D3DRS_ZENABLE, 0); q |= IDirect3DDevice9_SetRenderState(d, D3DRS_ZWRITEENABLE, 0); q |= IDirect3DDevice9_SetRenderState(d, D3DRS_COLORWRITEENABLE, 15);
-    DROP(ds); if (r || q) { sh_.bad = 1; Log("SHADOW off: draw %x restore %x", r, q); } { int u = prUs(t0); if (u > sh_.us) sh_.us = u; } sh_.frame++;
-    if (frameNo - sh_.last >= 600) { sh_.last = frameNo; int n = sh_.frame; Log("SHADOW frame=%d frames=%d props=%d hung=%d houses=%d calls=%d tiles=%d %d %d %d us=%d cell_cm=%d %d %d %d", frameNo, n, sh_.props/n, sh_.hung/n, sh_.houses/n, sh_.calls/n, sh_.tile[0]/n, sh_.tile[1]/n, sh_.tile[2]/n, sh_.tile[3]/n, sh_.us, (int)(100/ab(shQ.s[0][0])), (int)(100/ab(shQ.s[1][0])), (int)(100/ab(shQ.s[2][0])), (int)(100/ab(shQ.s[3][0])));
-        sh_.frame = sh_.props = sh_.hung = sh_.houses = sh_.calls = sh_.us = 0; memset(sh_.tile, 0, sizeof sh_.tile); }
+    DROP(ds); if (r || q) { sh_.bad = 1; Log("SHADOW off: draw %x restore %x", r, q); } { int u = prUs(t0); sh_.sum += u; if (u > sh_.us) sh_.us = u; } sh_.frame++;
+    if (frameNo - sh_.last >= 600) { sh_.last = frameNo; int n = sh_.frame; Log("SHADOW frame=%d frames=%d props=%d hung=%d houses=%d calls=%d tiles=%d %d %d %d us=%d max=%d cell_cm=%d %d %d %d", frameNo, n, sh_.props/n, sh_.hung/n, sh_.houses/n, sh_.calls/n, sh_.tile[0]/n, sh_.tile[1]/n, sh_.tile[2]/n, sh_.tile[3]/n, sh_.sum/n, sh_.us, (int)(100/ab(shQ.s[0][0])), (int)(100/ab(shQ.s[1][0])), (int)(100/ab(shQ.s[2][0])), (int)(100/ab(shQ.s[3][0])));
+        sh_.frame = sh_.props = sh_.hung = sh_.houses = sh_.calls = sh_.us = sh_.sum = 0; memset(sh_.tile, 0, sizeof sh_.tile); }
 }
 #endif
