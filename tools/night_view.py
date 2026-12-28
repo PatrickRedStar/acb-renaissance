@@ -301,7 +301,19 @@ def render(where,bundle):
                 r['cpu_vs_gpu']==[[0,0,0]]*5 for r in fade['cases']) and
             not fade['installed'] and not fade['city_verified']):
         raise ValueError('Different paving transition test')
-    links=[('fade','Сравнить резкое и плавное появление камней'),
+    ember=latest('ember')
+    if not (ember['control']==sha(ROOT/'docs/point-motion.json') and
+            ember['module']==h and ember['preview']!=h and
+            ember['template']==sha(ROOT/'tools/ember_view.html') and
+            ember['viewer']==sha(where/'ember.html') and
+            all(sha(ROOT/k)==v for group in ('sources','review') for k,v in ember[group].items()) and
+            len(ember['maps'])==6 and all(sha(bundle/'gfx_r01'/k)==v for k,v in ember['maps'].items()) and
+            ember['suite'] and ember['suite']['candidate']==ember['preview'] and ember['suite']['count']==24 and
+            len(ember['cases'])==144 and ember['gallery_frames']==63 and
+            not ember['installed'] and not ember['city_verified']):
+        raise ValueError('Different night particle comparison')
+    links=[('ember','Рассмотреть движение частиц на трёх материалах'),
+           ('fade','Сравнить резкое и плавное появление камней'),
            ('route','Пролистать цвет и глубину мостовой с WIDE'),
            ('road','Сравнить рельеф мостовой в первом опыте'),
            ('trim-motion','Сравнить поворот камеры над кладкой'),
@@ -335,6 +347,9 @@ def render(where,bundle):
                    package=h[:12],lab=tested,seen=batch['observed'],pauses=pauses,
                    chunks=mesh['chunks']['n'],p95=str(round(mesh['chunks']['p95_ms'],3)).replace('.',','))
     template=(ROOT/'tools/night_view.html').read_text()
+    ember_stats=ember['totals']['all']
+    arguments.update(ember_before=num(ember_stats['net16'][0]),ember_after=num(ember_stats['net16'][1]),
+                     ember_worse=ember_stats['aba16_cases'][2],ember_frames=num(ember_stats['frames']))
     jumps=[row['activation']['ge8'] for row in fade['cases']]
     arguments.update(fade_pairs=', '.join(num(r['abrupt'])+' → '+num(r['peak']) for r in jumps),
                      fade_ramp=num(fade['moving_ge8']['ramp']),fade_hard=num(fade['moving_ge8']['switch']))

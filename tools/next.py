@@ -29,11 +29,16 @@ def surface_files(source):
     files.remove('w_0ee03349.tex')
     return files
 
-def build(out,layers,version=DEFAULT):
+def build(out,layers,version=DEFAULT,sweep=False):
+    if sweep and 'light' not in layers:
+        raise ValueError('Particle exposure requires the light layer')
     g,m=prepare(out,version)
     base='gfx_'+version+'.dll'
     for layer in layers:
         runpy.run_path(str(ROOT/'next'/layer/'apply.py'))['apply'](g)
+    if sweep:
+        runpy.run_path(str(ROOT/'next/light/sweep_apply.py'))['apply'](g)
+        m['sweep']=True
     dll=plugin(g,'gfx_roma01')
     pkg=out/'dist'
     pkg.mkdir()
@@ -61,5 +66,6 @@ if __name__=='__main__':
     p.add_argument('--out',required=True,type=Path)
     p.add_argument('--without',action='append',choices=LAYERS,default=[])
     p.add_argument('--base',choices=BASES,default=DEFAULT)
+    p.add_argument('--sweep',action='store_true',help='Opt in to the experimental motion filter')
     a=p.parse_args()
-    build(a.out.resolve(),[l for l in LAYERS if l not in a.without],a.base)
+    build(a.out.resolve(),[l for l in LAYERS if l not in a.without],a.base,a.sweep)

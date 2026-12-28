@@ -94,9 +94,18 @@ def prepare(work, game, lab):
             raise ValueError("Surface sources changed. Rebuild next first.")
     if "light" not in info["layers"]:
         raise ValueError("Full lab also requires the light layer")
-    for name in ("waft.h", "waft_code.h", "waft_math.h", "post_state.h"):
-        if sha(g / name) != sha(ROOT / "next/light" / name):
-            raise ValueError("Atmosphere sources changed. Rebuild next first.")
+    headers = ("waft.h", "waft_code.h", "waft_math.h", "post_state.h")
+    with tempfile.TemporaryDirectory(dir=work) as tmp:
+        expected = ROOT / "next/light"
+        if info.get("sweep"):
+            for name in headers:
+                shutil.copyfile(expected / name, Path(tmp) / name)
+            runpy.run_path(str(expected / "sweep_apply.py"))["apply"](Path(tmp))
+            expected = Path(tmp)
+            headers += ("wf_sweep.h",)
+        for name in headers:
+            if (g / name).is_symlink() or sha(g / name) != sha(expected / name):
+                raise ValueError("Atmosphere sources changed. Rebuild next first.")
     for layer, headers in (("paving", ("paving_d9.h", "paving_shader.h", "rp_observe.h")), ("pools", ("pools.h","film_d9.h"))):
         for name in headers:
             if layer in info["layers"] and sha(g / name) != sha(ROOT / "next" / layer / name):
@@ -152,9 +161,17 @@ def prepare(work, game, lab):
         subprocess.run(["i686-w64-mingw32-gcc", "-O2", "-Wall", "-Werror", "-msse2",
                         "-mfpmath=sse", "-static", *defines, HERE / "stone.c",
                         HERE / "adapter.c", "-ld3d9", "-luser32", "-o", lab / exe], check=True)
-    subprocess.run(["i686-w64-mingw32-gcc", "-O2", "-Wall", "-Werror", "-msse2",
-                    "-mfpmath=sse", "-static", HERE / "atmos.c",
-                    "-ld3d9", "-luser32", "-o", lab / "atmos.exe"], check=True)
+    # The atmosphere fixture must include the same headers as this build.
+    with tempfile.TemporaryDirectory(dir=work) as tmp:
+        source = (HERE / "atmos.c").read_text()
+        anchor = '#include "../next/light/waft.h"'
+        if source.count(anchor) != 1:
+            raise ValueError("Review atmosphere fixture")
+        path = Path(tmp) / "atmos.c"
+        path.write_text(source.replace(anchor, '#include "waft.h"'))
+        subprocess.run(["i686-w64-mingw32-gcc", "-O2", "-Wall", "-Werror", "-msse2",
+                        "-mfpmath=sse", "-static", "-I", g, path,
+                        "-ld3d9", "-luser32", "-o", lab / "atmos.exe"], check=True)
     if "paving" not in info["layers"]:
         raise ValueError("Full lab also requires the paving layer")
     fragments=runpy.run_path(str(HERE / "test_paving.py"))
