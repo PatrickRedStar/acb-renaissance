@@ -14,6 +14,21 @@ HAIR=(
  ('if (nme == 64) return;','if (nme == 64) { int o = 0; for (int i = 1; i < 64; i++) if (Me[i].chk < Me[o].chk) o = i; if (frameNo - Me[o].chk <= 300) return;      /* a drawn mesh is checked every 90 frames */\n'
   '        Me[o] = Me[--nme]; for (int j = 0; j < 96; j++) Sw[j].m = Sw[j].m == o + 1 ? 0 : Sw[j].m == nme + 1 ? o + 1 : Sw[j].m; }\n   '),
 )
+GROUND=(
+ ('% NP; int k = 0; for (; k < 64 && Pt[i].vb','% NP; int k = 0, o = (int)i, take = 0; for (; k < 64 && Pt[i].vb'),
+ ('Pt[i].b == b); k++) i = (i + 1) % NP; if (k == 64) return 0;','Pt[i].b == b); k++) { if (Pt[i].chk < Pt[o].chk) o = (int)i; i = (i + 1) % NP; }\n'
+  '    if (k == 64) { if (frameNo - Pt[o].chk <= 600) return 0; i = o; take = 1; }'),
+ ('if (p->vb && p->sum == h)','if (!take && p->vb && p->sum == h)'),
+ ('if (!p->v) { HeapFree(GetProcessHeap(), 0, v); return 0; }','if (!p->v) { HeapFree(GetProcessHeap(), 0, v); p->sum = ~h; return 0; }      /* the failed read is tried again */'),
+ ('static Patch *patchOf(Dev *d, INT b, UINT mi, UINT nv, UINT s, UINT n) {\n','''/* The copy of ground unseen for a minute goes, one place a frame. The key stays, or searches would stop at the hole. */
+static void patchOld(void) {
+    static int at, fr; if (fr == frameNo) return; fr = frameNo; at = (at + 1) % NP; Patch *p = &Pt[at]; if (!p->v || frameNo - p->chk <= 3600) return;
+    HeapFree(GetProcessHeap(), 0, p->v); p->v = 0; p->sum = ~p->sum; for (int j = 0; j < NC; j++) if (Ce[j].p == at + 1) Ce[j].at = 0;
+}
+static Patch *patchOf(Dev *d, INT b, UINT mi, UINT nv, UINT s, UINT n) {
+    patchOld();
+'''),
+)
 def tables(g,edits):
     f=g/'blades.c'; s=f.read_text()
     for a,b in edits:
@@ -28,7 +43,7 @@ def puddles(g):
     f.write_text(s)
 def apply(g):
     puddles(g)
-    for edits in (HAIR,): tables(g,edits)
+    for edits in (HAIR,GROUND): tables(g,edits)
     for name,a,b in EDITS:
         f=g/name; s=f.read_text()
         if s.count(a)!=1: raise ValueError('Unknown integration point: '+a[:50])

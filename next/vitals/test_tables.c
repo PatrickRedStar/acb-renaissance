@@ -43,4 +43,21 @@ static int hair(void) {
     CHECK(Sw[5].m==6 && Sw[6].m==1 && Sw[7].m==0 && Me[0].vb==b+63);
     return 0;
 }
-int main(int c,char **a) { return c!=2 ? 2 : a[1][0]=='h' ? hair() : 2; }
+static int ground(int retry) {
+    static const D3DVERTEXELEMENT9 el[]={{0,0,7,0,0,0},{0,8,5,0,3,0},{0,12,5,0,6,0},{0,16,7,0,5,0},{0xFF,0,0,0,0,0}}; static Buffer v[9000]; static Buffer x={(char*)groundIx,sizeof groundIx};
+    Dev d={0,&x,24,el,5}; static const short at[4][2]={{0,0},{9,0},{9,9},{0,9}};
+    for(int i=0;i<4;i++) { short *q=(short*)(groundData+24*i); q[0]=at[i][0]; q[1]=at[i][1]; q[3]=30000; }
+    for(int i=0;i<9000;i++) v[i]=(Buffer){groundData,sizeof groundData};
+    frameNo=1000; d.vb=v; if(retry) {      /* a failed index lock is tried again */
+        failIndex=1; CHECK(!patchOf(&d,0,0,4,0,2) && !heap); failIndex=0; frameNo+=200; CHECK(patchOf(&d,0,0,4,0,2)); return 0; }
+    CHECK(patchOf(&d,0,0,4,0,2)); Ce[3].p=(int)(patchOf(&d,0,0,4,0,2)-Pt)+1; Ce[3].at=9;
+    /* Every place taken by districts left behind, all with the same content: new ground still gets grass and its own key. */
+    for(int i=1;i<9000;i++) { d.vb=v+i; frameNo+=i%40==0; patchOf(&d,0,0,4,0,2); }
+    frameNo+=1000; int got=0; for(int i=8801;i<9000;i++) { d.vb=v+i; Patch *p=patchOf(&d,0,0,4,0,2); got+=p && p->vb==v+i; } CHECK(got==199);
+    /* The copies of ground nobody sees go, cells with them, and seen ground stays. */
+    d.vb=v+5; Patch *p=patchOf(&d,0,0,4,0,2); CHECK(p); for(int j=0;j<9000;j++) { frameNo++; CHECK(patchOf(&d,0,0,4,0,2)==p); }
+    CHECK(heap==1); CHECK(!Ce[3].at);
+    d.vb=v+7; p=patchOf(&d,0,0,4,0,2); CHECK(p && p->v && heap==2);      /* and comes back */
+    return 0;
+}
+int main(int c,char **a) { return c!=2 ? 2 : a[1][0]=='h' ? hair() : a[1][0]=='g' ? ground(0) : a[1][0]=='r' ? ground(1) : 2; }

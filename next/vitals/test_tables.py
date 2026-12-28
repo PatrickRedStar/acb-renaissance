@@ -1,4 +1,4 @@
-"""The hair table of blades.c: full of things long gone, it must take new ones. The untouched source must fail."""
+"""Hair and ground tables of blades.c: full of things long gone, they must take new ones. The untouched source must fail."""
 from pathlib import Path
 import contextlib,importlib.util,io,subprocess,sys,tempfile
 HERE=Path(__file__).resolve().parent; ROOT=HERE.parents[1]
@@ -18,10 +18,10 @@ with tempfile.TemporaryDirectory() as t:
     for name in ('old','new'):
         d=t/name; d.mkdir(); (d/'blades.c').write_text(old)
         if name=='new':
-            for edits in (apply.HAIR,): apply.tables(d,edits)
+            for edits in (apply.HAIR,apply.GROUND): apply.tables(d,edits)
         (d/'cut.h').write_text(cut((d/'blades.c').read_text()))
         subprocess.run(['clang','-std=gnu11','-O1','-g','-w','-fsanitize=address,undefined','-fno-sanitize-recover=all','-I'+str(d),str(HERE/'test_tables.c'),'-lm','-o',str(d/'t')],check=True)
-        for part in ('hair',):
+        for part in ('hair','ground','retry'):
             q=subprocess.run([str(d/'t'),part],capture_output=True,text=True,env={'ASAN_OPTIONS':'detect_leaks=0'})
             if (q.returncode==0)!=(name=='new') or q.returncode not in (0,1): raise SystemExit(f'{name} {part}: {q.returncode} {q.stdout}{q.stderr[-1500:]}')
             print(name,part,q.stdout.strip() or 'ok')
