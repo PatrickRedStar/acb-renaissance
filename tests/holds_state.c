@@ -23,8 +23,9 @@ enum { D3DLOCK_READONLY=16,D3DLOCK_NOOVERWRITE=4096,D3DUSAGE_DYNAMIC=512,D3DUSAG
 enum { D3DDECLTYPE_SHORT4,D3DDECLTYPE_UBYTE4,D3DDECLTYPE_SHORT2N,D3DDECLTYPE_D3DCOLOR };
 enum { D3DDECLUSAGE_POSITION,D3DDECLUSAGE_NORMAL,D3DDECLUSAGE_TANGENT,D3DDECLUSAGE_TEXCOORD,D3DDECLUSAGE_COLOR };
 enum { D3DRS_ALPHABLENDENABLE,D3DRS_BLENDOP,D3DRS_SRCBLEND,D3DRS_DESTBLEND,D3DRS_SEPARATEALPHABLENDENABLE,D3DRS_ZWRITEENABLE,D3DRS_ZFUNC,
-    D3DRS_COLORWRITEENABLE,D3DRS_COLORWRITEENABLE1,D3DRS_CULLMODE,D3DRS_STENCILENABLE };
-enum { D3DBLENDOP_ADD=1,D3DBLEND_SRCCOLOR=3,D3DBLEND_DESTCOLOR=9,D3DCMP_LESSEQUAL=4,D3DCULL_NONE=1 };
+    D3DRS_COLORWRITEENABLE,D3DRS_COLORWRITEENABLE1,D3DRS_CULLMODE,D3DRS_STENCILENABLE,
+    D3DRS_DEPTHBIAS,D3DRS_BLENDFACTOR };
+enum { D3DBLENDOP_ADD=1,D3DBLEND_SRCCOLOR=3,D3DBLEND_DESTCOLOR=9,D3DBLEND_BLENDFACTOR=14,D3DCMP_LESSEQUAL=4,D3DCULL_NONE=1 };
 static float ab(float x) { return fabsf(x); }
 static float sq(float x) { return sqrtf(x); }
 static int frameNo=100,draws,objects,reads,fail,pass=1,reported,managed=1;
@@ -54,7 +55,9 @@ static HANDLE CreateFileA(const char *p,int a,int b,void *c,int e,int f,void *g)
 #define GetProcessHeap() 0
 static void *HeapAlloc(int h,int z,DWORD n) { (void)h;(void)z; objects++; return malloc(n); }
 #define HeapFree(h,z,p) (free(p),objects--)
-static int swPass(Dev *d,SwOld *o) { (void)d; const float e[4]={0,eyeY,3,1}; memcpy(o->eye,e,sizeof e); o->scale=1; return pass; }
+static int swPass(Dev *d,SwOld *o) { (void)d; const float e[4]={0,eyeY,3,1}; memcpy(o->eye,e,sizeof e); o->scale=1; return pass && !d->rs[D3DRS_DEPTHBIAS]; }
+/* The guard of the houses layer, tested in house_state.c: the bias of a fading house does not count. */
+static int hwPass(Dev *d,SwOld *o) { Dev q=*d; if(q.rs[D3DRS_ALPHABLENDENABLE] && q.rs[D3DRS_SRCBLEND]==D3DBLEND_BLENDFACTOR) q.rs[D3DRS_DEPTHBIAS]=0; return swPass(&q,o); }
 static int swVS(Dev *d,SwOld *o) { (void)d;(void)o; return 1; }
 static void drop(int *r) { assert(*r>0); --*r; }
 static void swDrop(SwOld *o) { if(o->decl) drop(&o->decl->refs); if(o->vb[0]) drop(&o->vb[0]->refs); if(o->ib) drop(&o->ib->refs); }
@@ -95,7 +98,7 @@ static int layout(D3DVERTEXELEMENT9 *e,UINT *n) { static const D3DVERTEXELEMENT9
 #define IDirect3DDevice9_SetPixelShaderConstantF(d,r,p,n) (assert(!(r) && (n)==1),memcpy((d)->p0,p,16),0)
 #define IDirect3DDevice9_GetRenderState(d,k,o) (*(o)=(d)->rs[k],0)
 #define IDirect3DDevice9_SetRenderState(d,k,v) ((d)->rs[k]=(v),0)
-static float weight;
+static float weight; static DWORD bias;
 static HRESULT base(Dev *d,int t,INT b,UINT mi,UINT nv,UINT s,UINT n) {
     assert(t==4 && !b && !mi && !s && nv==4 && n==2 && d->stride==28 && nv*28==d->vb->size);
     /* 2*source*target, colour only, no depth or second target. */
@@ -104,6 +107,7 @@ static HRESULT base(Dev *d,int t,INT b,UINT mi,UINT nv,UINT s,UINT n) {
     float w=10,z=d->c2[1]/d->c2[5]*w+d->c2[3]-d->c2[1]/d->c2[5]*d->c2[7],near_=1.0001f-.1f*1.008f/w;
     assert(fabsf(z/w-near_)<1e-5f);
     short p[4]; memcpy(p,d->vb->data,8); assert(p[0]==11 && p[3]==44);
+    assert(d->rs[D3DRS_DEPTHBIAS]==bias);
     draws++; weight=d->p0[0]; return fail?E_FAIL:0; }
 #include "../next/holds/holds_d9.h"
 static Object decl; static Buffer vb,ib; static Dev dev;
@@ -115,6 +119,7 @@ static void build(DWORD hash) {
     memcpy(list,h,16); memcpy(list+16,e,96); memcpy(list+112,p,96); listed=208; }
 static void frame(int n) { for(int i=0;i<n;i++) { frameNo++; Dev old=dev; hoDraw(&dev,bv,mi,4,3,2); assert(!memcmp(&old,&dev,sizeof dev)); assert(!decl.refs && !ps.refs && !vb.refs && !ib.refs && !quiet_); } }
 int main(void) {
+    int n;
     for(int i=0;i<24;i++) vert[i]=(short)(i*37);
     vb=(Buffer){0,vert,sizeof vert}; ib=(Buffer){0,ix,sizeof ix};
     dev=(Dev){&decl,&ps,&vb,&ib,0,8,{0,1.0001f,0,-.1f-1.0001f*eyeY*0,0,1,0,0},{5,6,7,8},{0,1,2,1,0,1,4,15,15,3,1}};
@@ -125,8 +130,13 @@ int main(void) {
     tick+=9999; frame(1); assert(!lines); tick++; frame(1); assert(lines==1 && !ho.n.drawn); frame(1); assert(ho.n.houses==1 && ho.n.drawn==1); draws=3;
     pass=0; frame(1); assert(draws==3 && ho.n.state==1 && !lost_); tick+=10000; frame(1); assert(!lost_); tick+=10000; frame(1); assert(lost_==1); pass=1;
     eyeY=-25; frame(1); assert(draws==4 && fabsf(weight-1.4f)<1e-4f); eyeY=-40; frame(1); assert(weight>0 && weight<1); eyeY=-46; frame(1); assert(draws==5 && ho.n.distant==1); eyeY=-3;
+    /* A house fades in by the blend factor with a depth bias. Its edges get as strong as it is, with the same bias. */
+    { DWORD plain[16]; memcpy(plain,dev.rs,sizeof plain); n=draws; dev.rs[D3DRS_ALPHABLENDENABLE]=1; dev.rs[D3DRS_SRCBLEND]=D3DBLEND_BLENDFACTOR; dev.rs[D3DRS_DESTBLEND]=15; dev.rs[D3DRS_DEPTHBIAS]=bias=0xb8d1b717u;
+      for(DWORD f=0;f<=255;f+=51) { dev.rs[D3DRS_BLENDFACTOR]=f*0x01010101u; frame(1); assert(fabsf(weight-(float)f/255)<1e-4f); } assert(draws==n+6);
+      dev.rs[D3DRS_ALPHABLENDENABLE]=0; frame(1); assert(draws==n+6);      /* a bias alone is another pass */
+      memcpy(dev.rs,plain,sizeof plain); bias=0; frame(1); assert(draws==n+7 && weight==1); }
     { unsigned c=ho.n.calls,q=reads; hoDraw(&dev,bv,mi,4,3,1); hoDraw(&dev,bv,mi,5,3,2); assert(ho.n.calls==c && reads==(int)q); }         /* another shape costs nothing */
-    vert[4*3]++; frame(70); assert(ho.n.changed==1 && ho.n.foreign && foreign_==1); int n=draws; frame(5); assert(draws==n); vert[4*3]--;   /* other content: silent */
+    vert[4*3]++; frame(70); assert(ho.n.changed==1 && ho.n.foreign && foreign_==1); n=draws; frame(5); assert(draws==n); vert[4*3]--;   /* other content: silent */
     frame(700); assert(draws>n);                            /* and back */
     /* One failed read must not take the edges away. */
     managed=0; n=draws; { unsigned u=ho.n.unread; frame(70); assert(draws==n+70 && ho.n.unread>u && weight==1); } managed=1;

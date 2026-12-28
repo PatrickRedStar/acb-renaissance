@@ -182,6 +182,11 @@ static void hoSubmit(Dev *d,HoSlot *c,const SwOld *o,float weight) {
     HRESULT r=IDirect3DDevice9_GetVertexShaderConstantF(d,2,P,2),q=0;
     r|=IDirect3DDevice9_GetPixelShaderConstantF(d,0,c0,1);
     for(int i=0;i<STATES;i++) r|=IDirect3DDevice9_GetRenderState(d,K[i],old+i);
+    if(!r && old[0] && old[2]==D3DBLEND_BLENDFACTOR) {      /* the house is only partly there, and its edges with it */
+        DWORD f=0;
+        r|=IDirect3DDevice9_GetRenderState(d,D3DRS_BLENDFACTOR,&f);
+        w[0]*=(float)(f>>8&255)*(1.f/255);
+    }
     if(r || IDirect3DDevice9_GetPixelShader(d,&ps) || !ps) { ho.n.state++; return; }
     /* z = A*w + B. A larger B moves the depth as if the surface stood closer by a fixed share of its distance. */
     float zz=0,ww=0,zw=0;
@@ -239,7 +244,7 @@ static void hoDraw(Dev *d,INT b,UINT mi,UINT nv,UINT s,UINT n) {
     SwOld o={0}; UINT freq=0; HwQuiet quiet;
     hwQuiet(&quiet);
     ho.n.calls++;
-    if(!swPass(d,&o)) { ho.n.state++; goto end; }
+    if(!hwPass(d,&o)) { ho.n.state++; goto end; }      /* window_d9.h: a house that fades in has a depth bias */
     if(!swVS(d,&o)) { ho.n.shader++; goto end; }
     if(IDirect3DDevice9_GetVertexDeclaration(d,&o.decl) || !o.decl || IDirect3DDevice9_GetIndices(d,&o.ib) || !o.ib ||
        IDirect3DDevice9_GetStreamSource(d,0,&o.vb[0],&o.ofs[0],&o.stride[0]) || !o.vb[0] ||
