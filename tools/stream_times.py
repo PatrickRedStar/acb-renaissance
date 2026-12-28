@@ -277,7 +277,36 @@ def report(path, frames=None, *, interval=None):
     def cost(n):
         return seen[n]["ticks"]
 
+    # SBT3 has no dedicated reuse bit. The byte count alone does not
+    # identify DXT5, and a short timed operation can round to zero. Report
+    # the paired signature for inspection, never a definitive cache hit.
+    stage_pattern = None
+    if version == 3:
+        previous = None
+        candidates = paired = slow_second = 0
+        pairs = []
+        for group in events.values():
+            for row in group:
+                a, previous = previous, row
+                if (not a or a[0]+1 != row[0] or a[1]+1 != row[1] or
+                        a[5] != 1 or row[5] != 1 or a[4] != row[4] or
+                        a[4] not in (5592452, 11184868, 22369668)):
+                    continue
+                candidates += 1
+                if a[7] or row[17]:
+                    continue
+                linked = a[1] in matched and row[1] in matched
+                paired += int(linked)
+                slow_second += int(linked and matched[row[1]]['interval_ms'] > 25)
+                pairs.append((a, row))
+        stage_pattern = dict(equal_size_neighbours=candidates, signatures=len(pairs),
+                             matched=paired, second_interval_gt25=slow_second,
+                             second_lock_peak_ms=ms(max((r[19] for _,r in pairs), default=0)),
+                             slowest=[dict(first=ref(a), second=describe(b))
+                                      for a,b in sorted(pairs, key=lambda p: -p[1][24])[:12]])
+
     return dict(rows=rows, errors=rows-outcomes["ok"]-outcomes["stale"], skipped=outcomes["stale"],
+                stage_pattern=stage_pattern,
                 missing=outcomes["missing_or_invalid"], outcomes=dict(outcomes), sources=dict(sources),
                 torn=torn, invalid=invalid, overwritten=overwritten,
                 partial=bool(not rows or overwritten or torn or invalid or mismatches or

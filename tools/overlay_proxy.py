@@ -186,8 +186,8 @@ def protect_pending(text):
 def instrument_proxy(text):
     """Second pass only on the version-checked overlay source.
 
-    Keep the reader protocol, queue size, per-frame budget and release paths
-    identical. The initial rpWait and all loader sleeps are reader-only.
+    Keep the reader protocol, queue size and per-frame budget. Only transfer
+    staging ownership to a matching, ready neighbour. All sleeps are reader-only.
     """
     def change(old, new):
         nonlocal text
@@ -197,7 +197,24 @@ def instrument_proxy(text):
 
     header = (ROOT / "tools/stream_time.h").read_text() + "\n" + (ROOT / "tools/upload_budget.h").read_text()
     change("static LONG up;", "static volatile LONG up;")
-    change(LAYER, "\n" + header + "\n" + LAYER)
+    adjacent = (ROOT / "tools/adjacent_stage.h").read_text()
+    change(LAYER, "\n" + header + "\n" + LAYER + adjacent + "\n")
+    change("hook(*d); init9(*d);",
+           'char off[MAX_PATH+32]; path(off,"acbw-stage.off"); '
+           'int skip=GetFileAttributesA(off)!=INVALID_FILE_ATTRIBUTES; '
+           'EnterCriticalSection(&cs); adjDevice(skip); LeaveCriticalSection(&cs); '
+           'hook(*d); init9(*d);')
+    change("if (e) { drop(e); memset(e,", "if (e) { adjForget(e); drop(e); memset(e,")
+    change("drop(e); e->st=0; e->content=0;", "adjForget(e); drop(e); e->st=0; e->content=0;")
+    change("frame++; upload(d);",
+           "frame++; if (SUCCEEDED(r) && adjLost!=d) upload(d); "
+           "else { EnterCriticalSection(&cs); adjPause(d,r==D3DERR_DEVICELOST); LeaveCriticalSection(&cs); }")
+    change("if(frame>30) warm(d);", "if(frame>30 && SUCCEEDED(r) && adjLost!=d) warm(d);")
+    change("EnterCriticalSection(&cs); int n = 0; for (int i = 0; i < NT;",
+           "EnterCriticalSection(&cs); adjPause(d,1); int n = 0; for (int i = 0; i < NT;")
+    change("EnterCriticalSection(&cs); for (int i = 0; i < NT; i++) if (T[i].st == 9)",
+           "EnterCriticalSection(&cs); if (!r && adjLost==d) adjLost=0; "
+           "for (int i = 0; !r && i < NT; i++) if (T[i].st == 9)")
     gpu = (ROOT / "tools/stream_gpu_time.h").read_text()
     change('#include "telemetry.h"', '#include "telemetry.h"\n' + gpu + "\n")
     change("init9(*d);", "init9(*d); if(nix && tw && td==*d) { stInit(tw->h); "
@@ -221,24 +238,31 @@ def instrument_proxy(text):
            "ticket->source=Q[i].buf?stChosen:0; stStep(ticket,14); InterlockedIncrement(&rd);")
     change("BYTE *b = Q[i].buf; EnterCriticalSection(&cs);",
            "BYTE *b = Q[i].buf; if(b && stDefer(sum,Q[i].n)) break; "
-           "sgCount++; StreamStamp *ticket=stSlots+i; DWORD ready=rd-up; "
-           "stBegin(ticket,ready,(DWORD)(qt-up)); EnterCriticalSection(&cs); stStep(ticket,16);")
-    change("if (live) e->st = 3;", "if (live) { ticket->status=3; e->st = 3; }")
+           "StreamStamp *ticket=stSlots+i; DWORD ready=rd-up; "
+           "stBegin(ticket,ready,(DWORD)(qt-up)); EnterCriticalSection(&cs); "
+           "if(adjLost==d){ LeaveCriticalSection(&cs); break; } sgCount++; stStep(ticket,16);")
+    change("if (live) e->st = 3;", "IDirect3DTexture9 *shared=adjTake(d,i,live); "
+           "if (live) { ticket->status=3; e->st = 3; }")
     change("HRESULT r = O.CreateTexture((void *)d, w, y, m, 0, f, D3DPOOL_SYSTEMMEM, &s, 0);",
-           "stStep(ticket,0); HRESULT r = O.CreateTexture((void *)d, w, y, m, 0, f, "
-           "D3DPOOL_SYSTEMMEM, &s, 0); stStep(ticket,17); if(r) ticket->status=4;")
+           "HRESULT r=0; s=shared; if (!s) { stStep(ticket,0); "
+           "r = O.CreateTexture((void *)d, w, y, m, 0, f, "
+           "D3DPOOL_SYSTEMMEM, &s, 0); stStep(ticket,17); if(r) ticket->status=4; }")
     change("if (!r) r = O.CreateTexture((void *)d, w, y, m, 0, f, D3DPOOL_DEFAULT, &g, 0);",
            "if (!r) { stStep(ticket,0); r = O.CreateTexture((void *)d, w, y, m, 0, f, "
            "D3DPOOL_DEFAULT, &g, 0); stStep(ticket,18); if(r) ticket->status=5; }")
     change("if ((r = OT.LockRect(s, l, &q, 0, 0))) break;",
            "stStep(ticket,0); r = OT.LockRect(s, l, &q, 0, 0); stStep(ticket,19); "
            "if (r) { ticket->status=6; break; }")
-    change("OT.UnlockRect(s, l);", "stStep(ticket,20); OT.UnlockRect(s, l); stStep(ticket,21);")
+    change("for (DWORD j = 0; j < H; j++, p += W) __movsd((DWORD *)((BYTE *)q.pBits + j*q.Pitch), "
+           "(DWORD *)p, W/4); OT.UnlockRect(s, l);",
+           "int ok=adjCopy(q,p,W,H,shared!=0); p+=W*H; stStep(ticket,20); r=OT.UnlockRect(s, l); "
+           "stStep(ticket,21); if (!ok || r) { ticket->status=6; if (!r) r=D3DERR_INVALIDCALL; break; }")
     change("if (!r) r = O.UpdateTexture((void *)d, (void *)s, (void *)g);",
            "if (!r) { if(sgFirst && !sgAttempt) { sgAttempt=1; sgBegin(d,fr9,sgFirst); } "
            "stStep(ticket,0); r = O.UpdateTexture((void *)d, (void *)s, (void *)g); "
            "stStep(ticket,22); ticket->status=r?7:1; }")
     change("if (s) OT.Release(s);",
+           "if (!r && adjGive(d,s,w,y,f,m,tot)) s=0; "
            "if (s) { stStep(ticket,0); OT.Release(s); stStep(ticket,ST_RELEASE_SYSTEM); }")
     change("if (b) HeapFree(GetProcessHeap(), 0, b); Q[i].buf = 0;",
            "if (b) { stStep(ticket,0); HeapFree(GetProcessHeap(), 0, b); "

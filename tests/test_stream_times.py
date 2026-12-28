@@ -72,6 +72,28 @@ class StreamTests(unittest.TestCase):
         struct.pack_into("<6I", self.data, 128 * (1 + (where & 4095)) + 25 * 4,
                          first, last, status, ns, delay, issue)
 
+    def test_adjacent_timing_signature(self):
+        size = 5592452
+        self.v3(2)
+        self.row(1, size=size)
+        self.row(2, frame=11, size=size, edits={17:0, 3:123, 7:34})
+        self.archive([(10, dict(uploaded_bytes=size)), (11, dict(uploaded_bytes=size)),
+                      (12, dict(interval_ms=31))])
+        s = self.measure(True)['stage_pattern']
+        self.assertEqual((s['signatures'], s['matched'], s['second_interval_gt25']), (1, 1, 1))
+        self.assertEqual(s['second_lock_peak_ms'], .04)
+        self.assertEqual(s['slowest'][0]['second']['affected_frame'], 12)
+        self.assertEqual(self.measure()['stage_pattern']['matched'], 0)
+        for change in ({1:12, 2:13}, {4:size+16}, {17:3}, {31:44}):
+            self.row(2, frame=11, size=size, edits={17:0, **change})
+            self.assertFalse(self.measure()['stage_pattern']['signatures'])
+        self.row(2, frame=11, size=size, edits={17:0})
+        self.row(1, size=size, edits={7:25})
+        self.assertEqual(self.measure()['stage_pattern']['equal_size_neighbours'], 1)
+        self.assertFalse(self.measure()['stage_pattern']['signatures'])
+        self.v2(0)
+        self.assertIsNone(self.measure()['stage_pattern'])
+
     def test_v3_cleanup_accounting_peaks_and_interval(self):
         self.v3(2, hz=2000000)
         self.row(1, ticks=380, edits={7: 50, 23: 20})

@@ -82,6 +82,50 @@ def pulse_table(report):
                     f'<td class="new">{diff} %</td></tr>')
     return ''.join(rows)
 
+def staging_view(stream):
+    s=stream['stage']['switch']
+    if not (s['comparison']=='stage_off_to_on' and
+            s['baseline_proxy_sha256']==s['candidate_proxy_sha256']==stream['proxy_sha256'] and
+            s['fixture_sha256']==stream['fixture_sha256'] and
+            s['module_sha256']==stream['module_sha256'] and
+            s['pairs']==stream['stage']['patterns']['series']['matched']==12 and
+            s['readback_levels']==306 and not stream['stage']['patterns']['stage-off']['signatures']):
+        raise ValueError('Staging comparison does not match the measured proxy')
+    controls=s['layouts']
+    if [(r['width'],r['height'])for r in controls]!=[(2048,2048),(2048,4096),(4096,2048),(4096,4096)]:
+        raise ValueError('Invalid staging comparison layouts')
+    def time(t):
+        return f'{t:.2f}'.replace('.',',')
+    cells=[]
+    maximum=max(t for g in controls for p in g['repeats'] for row in p['upload_ms'].values() for t in row)
+    if not 0<maximum<1000:
+        raise ValueError('Invalid upload duration')
+    for g in controls:
+        lines=[]
+        for pair in g['repeats']:
+            v=pair['upload_ms']
+            for mode,label,style in [('baseline','Выкл.','old'),('candidate','Вкл.','new')]:
+                a,b=v[mode]
+                if not 0<a<=maximum or not 0<b<=maximum:
+                    raise ValueError('Invalid staging pair')
+                bars=''.join(f'<td><i style="width:{100*t/maximum:.2f}%"></i>{time(t)}</td>' for t in (a,b))
+                lines.append(f'<tr class="{style}"><td>{int(pair["pair"])} · {label}</td>{bars}</tr>')
+        cells.append(f'<figure><h3>{g["width"]} × {g["height"]}</h3>'
+                     '<table><thead><tr><th>Пара</th><th>Первая</th><th>Вторая</th></tr></thead>'
+                     f'<tbody>{"".join(lines)}</tbody></table></figure>')
+    med=controls[-1]['positions']['second']
+    wins=s['positions']['second']['upload_ms']['lower']
+    return (f'<p>Вторая карта загрузилась быстрее в <strong>{wins} из 12 пар</strong>. '
+            f'Для 4096 × 4096 медиана изменилась с {time(med["baseline"]["median"])} до '
+            f'<strong>{time(med["candidate"]["median"])} мс</strong>. Первая карта по-прежнему требует выделения памяти.</p>'
+            '<details><summary>Сравнить время каждой загрузки</summary>'
+            '<p>Миллисекунды на потоке отрисовки. Одна и та же DLL. '
+            '<span class="old">Выкл.</span> освобождает память сразу. '
+            '<span class="new">Вкл.</span> передаёт её следующей готовой карте того же формата и размера. '
+            'В каждой паре две карты уходят в соседние кадры. Проверены 306 уровней детализации в каждом режиме.</p>'
+            f'<div class="edge loads">{"".join(cells)}</div></details>')
+
+
 def render(where,bundle):
     bench=latest('bench')
     mesh=latest('mesh-time')
@@ -156,7 +200,8 @@ def render(where,bundle):
     arguments['point_cases']=totals['cases']
     plots=dict(edge=edge_plot(edge,4),far=edge_plot(edge,8),
                phase=edge_plot(second,4),distant=edge_plot(second,8))
-    html=dict(rows=rows,grid=grid,pulses=pulse_table(points),tones=tone_rows(bundle),**plots)
+    html=dict(rows=rows,grid=grid,pulses=pulse_table(points),tones=tone_rows(bundle),
+              load_chart=staging_view(stream),**plots)
     for key,value in dict(arguments,**html).items():
         template=template.replace('@@'+key+'@@',str(value) if key in html else escape(str(value)))
     if '@@' in template:

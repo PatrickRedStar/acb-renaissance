@@ -121,7 +121,7 @@ def assets(folder,bulk=False,series=False):
     (hd/'index.bin').write_bytes(b''.join(struct.pack('<II',*row) for row in sorted(entries)))
     (folder/'gfx_auto.txt').write_bytes(b'gfx_roma01.dll')
 
-def prepare(out,bundle,mode):
+def prepare(out,bundle,mode,stage_off=False):
     source=HERE/'stream_gpu.c'
     before_sha=sha(source)
     must(not os.path.lexists(out) and not out.resolve().is_relative_to(bundle.resolve())
@@ -140,6 +140,8 @@ def prepare(out,bundle,mode):
         must(sha(folder/name)==expected,'Input changed during copy')
     assets(folder,mode.startswith('bulk'),mode=='series')
     if mode=='series':
+        if stage_off:
+            (folder/'acbw-stage.off').touch()
         # Valid SBT2 with stale records beyond the new run's extent.
         old=bytearray(4097*128)
         struct.pack_into('<7I',old,0,0x31544253,2,91,10000000,256,57,0)
@@ -339,7 +341,18 @@ def check(out,mode):
         sent=int(lines[-1].split()[1].split('=')[1])
         must(collector.stats['frames']==sent and not collector.stats['missing'],'Lost series engine frames')
         samples=check_series(lab,archive,doc,lines[3:-1],bulk_sizes,grouped,hz)
-        result.update(address_space=address_space(lab/'x86-space.txt'),
+        # A skipped operation leaves its original SBT3 counter untouched.
+        # Check both sides. A zero by itself could just be timer granularity.
+        off='acbw-stage.off' in before
+        must(off==(lab/'acbw-stage.off').exists(),'Changed staging selector')
+        for i,sample in enumerate(samples):
+            p=sample['phases_ms']
+            must((p['create_system']==0)==(not off and i%2==1) and
+                 (p['release_system']==0)==(not off and i%2==0),
+                 'Unexpected staging phase pattern')
+        result.update(stage_off=off,zero_create=sum(s['phases_ms']['create_system']==0 for s in samples),
+                      zero_release=sum(s['phases_ms']['release_system']==0 for s in samples),
+                      address_space=address_space(lab/'x86-space.txt'),
                       series=samples,pairs=len(samples)//2,mips_verified=sum(x['mips'] for x in samples))
     elif extra:
         bulk=[]
@@ -374,10 +387,12 @@ def main():
                                           'bulk','bulk-reference','series'),
                         default='enabled')
     parser.add_argument('--run',action='store_true')
+    parser.add_argument('--stage-off',action='store_true',help='Use immediate release in the series fixture')
     args=parser.parse_args()
+    must(not args.stage_off or args.mode=='series','--stage-off requires series')
     if args.run:
         must(os.environ.get('ACB_STREAM_GUARD')=='active','Use tools/pack_guard.py stream')
-    folder,inputs=prepare(args.out,args.bundle,args.mode)
+    folder,inputs=prepare(args.out,args.bundle,args.mode,args.stage_off)
     if not args.run:
         print('Built synthetic stream fixture without starting a device.')
         return 0

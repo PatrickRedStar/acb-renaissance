@@ -29,6 +29,9 @@ footer{padding-top:12px;border-top:1px solid #5b6157}
 .edge h3{display:flex;justify-content:space-between;font-size:1rem;margin:0 0 10px}
 .edge strong,.new{color:#7cdbc4}.old{color:#dfb784}
 .edge svg{display:block;width:100%}.edge figure{min-width:0}
+.loads td{font-size:.87rem;padding:8px 0}.loads td+td{width:31%;position:relative}
+.loads i{position:absolute;height:3px;bottom:2px;left:0;background:currentColor}
+.loads tr.old td{border-bottom:0}
 summary{cursor:pointer;color:#ecd1a3;padding:10px 0}
 details{border-top:1px solid #444d42}
 @media(max-width:580px){body{padding-top:18px}.metric div{flex-basis:142px}.metric div:first-child{flex-basis:100%}section{gap:12px}td{font-size:.9rem}}
@@ -78,6 +81,9 @@ details{border-top:1px solid #444d42}
 <p>В каталоге 9 749 карт HD01 с разными назначениями. В архиве встречались @@seen@@ пар из комплекта. Ещё @@lab@@ пары архитектурных материалов проверены отдельно, их пока нельзя уверенно связать с нужными шейдерами в городе.</p></article>
 <article><h2>Время кадра</h2>
 <p>Для @@chunks@@ порций геометрии 95-й процентиль составил @@p95@@ мс. На стенде крупные карты 2К и 4К уходят в соседние кадры. В проверке смешанных пар самая долгая загрузка заняла @@hdpeak@@ мс на CPU. В журнале отдельно видны создание, копирование и освобождение памяти. Для поиска причин игровых микрофризов нужны записи прохождения.</p></article>
-</section></main>
+</section>
+<h2>Как загружаются большие текстуры на стенде</h2>
+@@load_chart@@
+</main>
 <footer><span>ВЕТКА NEXT · DLL @@package@@</span><span>Срез на момент последней проверки</span></footer>
 </body></html>
