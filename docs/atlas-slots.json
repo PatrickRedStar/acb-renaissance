@@ -1,0 +1,106 @@
+{
+  "archive": "ec37a17ed4117bae0220d32a839b8ce2faf19a0c94bac31239106593275df89c",
+  "pairs": {
+    "cd433d35": {
+      "counts": {
+        "single_input": 677,
+        "unknown": 246
+      },
+      "normal": {
+        "source": {
+          "packing": "RG",
+          "pixels": 2796203,
+          "nonunit": 0
+        },
+        "result": {
+          "packing": "RG",
+          "pixels": 2796203,
+          "nonunit": 0
+        }
+      }
+    },
+    "839bd90c": {
+      "counts": {
+        "single_temporary": 1061,
+        "unknown": 206,
+        "single_input": 176
+      },
+      "normal": {
+        "source": {
+          "packing": "AG",
+          "pixels": 5592407,
+          "nonunit": 0
+        },
+        "result": {
+          "packing": "AG",
+          "pixels": 5592407,
+          "nonunit": 0
+        }
+      }
+    },
+    "f0359df5": {
+      "counts": {
+        "single_input": 1297,
+        "unknown": 397
+      },
+      "normal": {
+        "source": {
+          "packing": "RG",
+          "pixels": 174763,
+          "nonunit": 0
+        },
+        "result": {
+          "packing": "RG",
+          "pixels": 174763,
+          "nonunit": 0
+        }
+      }
+    },
+    "e8a3f3e4": {
+      "counts": {
+        "dual_blend": 689,
+        "unknown": 148
+      },
+      "normal": {
+        "source": {
+          "packing": "RG",
+          "pixels": 87383,
+          "nonunit": 0
+        },
+        "result": {
+          "packing": "RG",
+          "pixels": 87383,
+          "nonunit": 0
+        }
+      }
+    }
+  },
+  "programs": {
+    "fd72b085": "single_input",
+    "94412e3e": "single_input",
+    "4ed5e883": "single_temporary",
+    "ab503169": "single_temporary",
+    "427af05d": "single_temporary",
+    "32db17e6": "single_temporary",
+    "ddf9e5a0": "single_temporary",
+    "f185d863": "single_temporary",
+    "142a02ad": "single_temporary",
+    "7834cbd1": "single_temporary",
+    "8f7ae655": "single_temporary",
+    "6047b0e4": "single_temporary",
+    "a16eadf2": "single_temporary",
+    "43ac1311": "single_temporary",
+    "ef6c7c61": "single_input",
+    "46ad5689": "single_temporary",
+    "c04f4090": "single_temporary",
+    "d166a6d7": "single_input",
+    "8fcb8f22": "dual_blend",
+    "750e0d5e": "dual_blend"
+  },
+  "totals": {
+    "single_input": 2150,
+    "unknown": 997,
+    "single_temporary": 1061,
+    "dual_blend": 689
+  }
+}

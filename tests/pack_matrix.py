@@ -13,6 +13,8 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0,str(HERE))
 import pack_lab
 
+SUNS={'main':(.90,-.30,.32),'high':(.28,.64,.71),'reverse':(-.90,.30,.32)}
+
 def check(ok,why):
     if not ok:
         raise ValueError(why)
@@ -96,6 +98,7 @@ def main():
     arg.add_argument('inventory',type=Path)
     arg.add_argument('output',type=Path)
     arg.add_argument('--run',action='store_true',help='Only via tools/pack_guard.py matrix')
+    arg.add_argument('--lighting',choices=SUNS,default='main')
     arg.add_argument('--first',type=int,default=1)
     arg.add_argument('--last',type=int,default=9999)
     a=arg.parse_args()
@@ -112,7 +115,9 @@ def main():
         folder=root/('batch-%02d'%idx)
         pairs=[r['diffuse']+':'+r['normal'] for r in rows]
         print('Preparing',idx,'of',len(jobs),len(rows),'pairs',flush=True)
-        pack_lab.prepare(a.gfx_hd,pack/'gfx_r01',folder,pairs,a.inventory)
+        pack_lab.prepare(a.gfx_hd,pack/'gfx_r01',folder,pairs,a.inventory,direction=SUNS[a.lighting])
+        check((folder/'fixture.h').read_text().startswith('#define SIDE 512\n'+pack_lab.lighting(SUNS[a.lighting])[0]),
+              'Different light direction')
         doc=verify_inputs(folder,rows,manifest)
         if not a.run: continue
         wait_idle()

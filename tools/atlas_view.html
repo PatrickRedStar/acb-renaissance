@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="ru"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'">
+<title>Четыре атласа · Rome 01</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#141b20;color:#f4ede2;font:16px/1.53 system-ui,sans-serif}
+main{width:min(1200px,93%);margin:0 auto;padding:32px 0 46px}header,.toolbar,.pair,figcaption,.line,.notes{display:flex;justify-content:space-between;align-items:center;gap:20px}
+header{color:#ebc493;letter-spacing:.11em;font-size:.8rem}a{color:inherit;text-underline-offset:5px}
+h1{font:normal clamp(38px,5.3vw,67px)/1.07 Georgia,serif;margin:30px 0 12px}
+h2{font:normal 28px Georgia,serif;margin:24px 0 8px}p{color:#c3cbca;max-width:85ch}
+.toolbar{border-block:1px solid #485255;padding:15px 0;margin:18px 0;flex-wrap:wrap}
+select,button{padding:9px 13px;background:#233039;border:1px solid #5b686d;color:inherit;font:inherit;border-radius:4px}
+select{margin-left:9px}button{cursor:pointer}button[aria-pressed=true]{color:#212629;background:#e7bc84}
+.pair{align-items:flex-start}figure{min-width:0;flex:1;margin:0}figcaption{font-size:.96rem;margin-bottom:8px;color:#afd0ec}
+figure+figure figcaption,#details{color:#ffb87e}canvas{display:block;width:100%;height:auto;max-width:512px;margin:auto}
+small,.line,footer{font-size:.86rem;color:#bac4c6}small{font-variant-numeric:tabular-nums}
+.line{margin-top:13px;flex-wrap:wrap}.notes{gap:4%;align-items:flex-start}.notes>*{flex:1;min-width:0}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}th,td{text-align:right;font-size:.94rem;padding:10px 0;border-bottom:1px solid #3e474b}
+th:first-child,td:first-child{text-align:left}th{font-weight:500;color:#bdc7ca}.warn{color:#ffbf88}
+footer{margin-top:28px;border-top:1px solid #485255;padding-top:17px}
+@media(max-width:820px){.notes{display:block}.toolbar,.pair,.line{gap:12px}figcaption{display:block}small{display:block}header{font-size:.68rem}select{font-size:.9rem}}
+</style></head>
+<body><main>
+<header><span>ROME 01 · СТЕНД D3D9</span><a href="progress.html">Все изменения ↗</a></header>
+<h1>Четыре атласа под светом</h1>
+<p>На одном листе размещены разные участки модели. Здесь сравниваются центральные фрагменты на плоскости. Оба снимка получены при одной экспозиции после сжатия. Эти карты проходят отдельную проверку и пока не включены в пробный комплект.</p>
+<div class="toolbar">
+<label>Материал<select id="pick"><option value="f0359df5">Дальняя черепица</option><option value="e8a3f3e4">Металлическая кровля</option><option value="cd433d35">Скала</option><option value="839bd90c">Деревянные предметы</option></select></label>
+<label>Свет<select id="sun"><option value="main">Боковой</option><option value="high">Верхний</option><option value="reverse">Встречный</option></select></label>
+<button type="button" aria-pressed="false" id="difference">Разница ×8</button>
+</div>
+<section class="pair">
+<figure><figcaption>Исходная карта <small id="scale"></small></figcaption><canvas width="512" height="512" id="left" aria-label="Исходный материал"></canvas></figure>
+<figure><figcaption><span id="mode"></span> <small id="pixels"></small></figcaption><canvas width="512" height="512" id="right" aria-label="Пробная обработка"></canvas></figure>
+</section>
+<div class="line"><span id="details"></span><span id="coverage"></span></div>
+<section class="notes"><article><h2>Проверка движения</h2>
+<table><thead><tr><th>Траектория</th><th>До</th><th>После</th><th>Пик</th></tr></thead><tbody id="results"></tbody></table>
+</article><article><h2>Что изменилось</h2><p id="method"></p>
+<p>Считаем короткие возвраты яркости на 8 уровней и больше за три кадра. В последнем столбце показан самый сильный возврат до и после. Рост выделен цветом.</p>
+<p id="series"></p></article></section>
+<footer>В каждом режиме пять кадров и возврат в начальную точку. Второй проход меняет направление, место измерения и момент переключения уровней. Счётчики относятся к этому стенду. Охват на экране, кадровое время и видимость в городе требуют проверки в игре.</footer>
+<script>
+'use strict';
+const data=@@REPORT@@;
+const images=@@IMAGES@@;
+const el=id=>document.getElementById(id);
+const fmt=x=>x.toLocaleString('ru-RU');
+const text=(id,value)=>{el(id).textContent=value};
+const methods={
+ '839bd90c':['Масштаб 1∶1','На широких участках дерева волокна идут вдоль доски. Для резьбы и мелких предметов используется исходный рельеф. Границы размеченных полос сохранены.'],
+ 'cd433d35':['Масштаб 1∶1','Слабые минеральные полосы повторяют характер изломов. Выступы светлее, углубления темнее. Вдали добавленная фактура плавно ослабевает.'],
+ 'e8a3f3e4':['Увеличение ×4','На фальцах добавлен износ. Нормали согласованы со следующим уровнем детализации. Число перепадов осталось прежним.'],
+ 'f0359df5':['Увеличение ×2','Выступы и выемки меняют тон глины. Наклон гребней согласован с уменьшенным уровнем. Блоки с недостоверными направлениями сохранены.']
+};
+let difference=false;
+function render(){
+ const k=el('pick').value,s=el('sun').value;
+ const raw=atob(images[s][k]),group=data.lights[s];
+ if(raw.length!==1024*512*3)throw Error('Размер кадра');
+ const [a,b]=['left','right'].map(id=>el(id).getContext('2d'));
+ const old=a.createImageData(512,512),next=b.createImageData(512,512);
+ for(let i=0;i<512*512;i++){
+   const j=3*(Math.floor(i/512)*1024+i%512);
+   for(let c=0;c<3;c++){
+     const x=raw.charCodeAt(j+c),y=raw.charCodeAt(j+1536+c);
+     old.data[4*i+c]=x;next.data[4*i+c]=difference?8*Math.abs(y-x):y;
+   }
+   old.data[4*i+3]=255;next.data[4*i+3]=255;
+ }
+ a.putImageData(old,0,0);b.putImageData(next,0,0);
+ text('mode',difference?'Абсолютная разница ×8':'После обработки');
+ text('scale',methods[k][0]);text('method',methods[k][1]);
+ text('pixels',fmt(group.lit[k])+' из '+fmt(512*512)+' пикселей изменились');
+ const item=data.materials[k];
+ text('details',k+'  /  изменённых текселей цвета '+fmt(item.diffuse.changed_texels)+' · нормалей '+fmt(item.normal.changed_texels));
+ text('coverage',fmt(item.calls)+' вызовов в '+fmt(item.frames)+' архивных снимках');
+ const names={near:'Вблизи',mid:'Средняя дистанция',mip:'Смена уровня'};
+ const table=el('results');table.replaceChildren();
+ for(const r of group.samples.filter(r=>r.key===k)){
+   const row=table.insertRow();
+   for(const v of [names[r.path]+' · '+(r.cross?'2':'1'),fmt(r.before),fmt(r.after),r.old_peak+' → '+r.peak])
+     row.insertCell().textContent=v;
+   if(r.after>r.before||r.peak>r.old_peak)row.className='warn';
+ }
+ const m=data.motion;
+ text('series','По всем материалам и направлениям света число возвратов изменилось с '+fmt(m.before)+' до '+fmt(m.after)+'. Рост в '+m.more+' из '+m.series+' сравнений.');
+}
+el('difference').addEventListener('click',()=>{
+ difference=!difference;el('difference').setAttribute('aria-pressed',String(difference));render();
+});
+for(const k of ['pick','sun'])el(k).addEventListener('change',render);
+render();
+</script></body></html>

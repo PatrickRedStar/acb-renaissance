@@ -41,6 +41,10 @@ static DWORD dim(DWORD x, DWORD level) {
     return (x >> level) ? x >> level : 1;
 }
 
+static int strip_size(DWORD w,DWORD h) {
+    return (w==1024 && h==128) || (w==512 && (h==128 || h==256));
+}
+
 static void verify_file(const Map *m, const char *name) {
     FILE *f = fopen(name, "rb");
     BYTE chunk[16384];
@@ -67,7 +71,7 @@ static Map upload(DWORD key, int overlay) {
     memcpy(head, m.blob, sizeof(head));
     m.w=head[1]; m.h=head[2]; m.format=head[3]; m.levels=head[4];
     REQUIRE(m.levels >= 2 && m.levels <= 15);
-    REQUIRE((m.w >= SIDE && m.h >= SIDE) || (m.w == 1024 && m.h == 128));
+    REQUIRE((m.w >= SIDE && m.h >= SIDE) || strip_size(m.w,m.h));
     REQUIRE(m.format == D3DFMT_DXT1 || m.format == D3DFMT_DXT5);
     m.bytes = m.format == D3DFMT_DXT1 ? 8 : 16;
     Texture *stage = NULL;
@@ -107,13 +111,16 @@ static int expand(int x, int bits) {
 static int channel(DWORD pixel, unsigned shift) {
     return (int)((pixel >> shift) & 255);
 }
-/* One virtual UV grid for both maps. The 1024x128 strip is zoomed by four
-   on both axes, preserving its aspect ratio and the 512x512 output. */
+/* Shared UV grid. Show a centred square of full native strip height.
+   A step in virtual pixels moves 1/scale as far in native texels on
+   both axes. The textures, sampler and explicit LOD remain unchanged. */
 typedef struct { DWORD w,h; } Grid;
 static Grid sampling_grid(const Map *a, const Map *b) {
     if (a->w<SIDE || a->h<SIDE || b->w<SIDE || b->h<SIDE) {
-        REQUIRE(a->w==1024 && a->h==128 && b->w==a->w && b->h==a->h);
-        return (Grid){4*a->w,4*a->h};
+        REQUIRE(strip_size(a->w,a->h) && b->w==a->w && b->h==a->h);
+        REQUIRE(SIDE%a->h==0);
+        DWORD scale=SIDE/a->h;
+        return (Grid){scale*a->w,scale*a->h};
     }
     REQUIRE((a->w==b->w && a->h==b->h) || (a->w==2*b->w && a->h==2*b->h) ||
             (b->w==2*a->w && b->h==2*a->h));

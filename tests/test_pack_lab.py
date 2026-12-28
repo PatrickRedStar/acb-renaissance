@@ -1,16 +1,18 @@
 #!/usr/bin/env python3
 """Exercise the D3D9 lab's real UV and BC lookup code on a CPU. No local assets."""
 from pathlib import Path
+import struct
 import subprocess
 import tempfile
 import unittest
 
-from pack_lab import SIDE, compatible_grid, lighting
+from pack_lab import SIDE, compatible_grid, inspect_map, lighting
 
 
 HERE = Path(__file__).resolve().parent
 HEADER = r'''
 #include <assert.h>
+#include <math.h>
 #include <stdint.h>
 #define REQUIRE assert
 typedef uint32_t DWORD;
@@ -50,20 +52,41 @@ static void check_grid(DWORD width, DWORD height, DWORD scale) {
         }
     }
 }
-static void check_strip(void) {
-    Map strip={.w=1024,.h=128};
+static void check_strip(DWORD width, DWORD height, DWORD scale) {
+    Map strip={.w=width,.h=height};
     Grid grid=sampling_grid(&strip,&strip);
     Vertex q[4];
     make_quad(q,grid);
-    assert(grid.w==4096 && grid.h==512);
+    assert(grid.w==scale*width && grid.h==scale*height && grid.h==SIDE);
+    DWORD left=(width-height)/2;
     for (DWORD i=0;i<SIDE;++i) {
         double u=uv(q,0,i), v=uv(q,1,i);
-        assert(u*1024==448+(i+.5)/4 && v*128==(i+.5)/4);
+        assert(u*width==left+(i+.5)/scale && v*height==(i+.5)/scale);
         for (DWORD l=0;l<=10;++l) {
-            DWORD w=dim(1024,l), h=dim(128,l);
+            DWORD w=dim(width,l), h=dim(height,l);
             DWORD x=texel(grid.w,w,i), y=texel(grid.h,h,i);
-            assert(x==((448+i/4)>>l) && y==((i/4)>>l));
+            assert(x==((left+i/scale)>>l) && y==((i/scale)>>l));
             assert(x<u*w && u*w<x+1 && y<v*h && v*h<y+1);
+        }
+    }
+    /* Use the actual perspective-free motion quad. Check every pose on
+       both paths, including the border of the coarsest bilinear footprint. */
+    for(int cross=0;cross<2;cross++) for(int path=0;path<3;path++) {
+        double previous[2]={0};
+        for(int step=0;step<5;step++){
+            double level=motion_quad(q,grid,path,cross,step);
+            double zoom=path==1?512./268:1.;
+            for(int axis=0;axis<2;axis++){
+                DWORD size=axis?height:width;
+                double start=uv(q,axis,128)*size,end=uv(q,axis,383)*size;
+                double margin=(1u<<(unsigned)ceil(level))*.5;
+                assert(start>margin && end<size-margin);
+                assert(fabs((end-start)/255.-zoom/scale)<1.e-5);
+                double pan=cross?(axis?-.4:.3):(axis?.3:.4);
+                double delta=path==2?0.:pan*zoom/scale;
+                if(step)assert(fabs(start-previous[axis]-delta)<1.e-4);
+                previous[axis]=start;
+            }
         }
     }
 }
@@ -91,7 +114,10 @@ int main(void) {
     }
     check_half_bc3(0);
     check_half_bc3(3);
-    check_strip();
+    check_strip(1024,128,4);
+    check_strip(512,128,4);
+    check_strip(512,256,2);
+    assert(!strip_size(512,64) && !strip_size(1024,256) && !strip_size(256,512));
     return 0;
 }
 '''
@@ -117,9 +143,38 @@ class TestPackLab(unittest.TestCase):
         strip = dict(width=1024, height=128)
         self.assertTrue(compatible_grid(strip, strip))
         self.assertFalse(compatible_grid(strip, dict(width=2048, height=256)))
-        self.assertFalse(compatible_grid(dict(width=512, height=128), dict(width=512, height=128)))
+        for height in (128,256):
+            row=dict(width=512, height=height)
+            self.assertTrue(compatible_grid(row,row))
+            for w,h in ((1024,2*height),(512,height//2),(height,512),(512,2*height)):
+                other=dict(width=w,height=h)
+                self.assertFalse(compatible_grid(row,other))
+                self.assertFalse(compatible_grid(other,row))
+        for w,h in ((512,64),(1024,256),(256,512),(512,192)):
+            row=dict(width=w,height=h)
+            self.assertFalse(compatible_grid(row,row))
         for width, height in ((1024, 2048), (2048, 1024), (512, 512), (8192, 8192)):
             self.assertFalse(compatible_grid(diffuse, dict(width=width, height=height)))
+
+    def test_native_strip_header_and_tail(self):
+        with tempfile.TemporaryDirectory() as name:
+            folder=Path(name)
+            old,new=folder/'old',folder/'new'
+            for path in (old,new,folder/'gfx_hd',folder/'gfx_r01'):
+                path.mkdir()
+            for h in (128,256,64,192):
+                header=struct.pack('<4sII4sI',b'HD01',512,h,b'DXT1',2)
+                level=bytes(512*h//2)
+                tail=bytes(512*h//8)
+                (old/'deadbeef.tex').write_bytes(header+level+tail)
+                args=folder,old,new,'deadbeef','diffuse',None
+                out=new/'deadbeef.tex'
+                out.write_bytes(header+b'x'+level[1:]+tail)
+                if h in (128,256):
+                    self.assertEqual(inspect_map(*args)['changed'],[0])
+                    out.write_bytes(header+b'x'+level[1:]+b'x'+tail[1:])
+                with self.assertRaises(ValueError):
+                    inspect_map(*args)
 
     def test_native_lookup(self):
         source = (HERE / 'pack_gpu.c').read_text(encoding='utf-8')
@@ -128,12 +183,16 @@ class TestPackLab(unittest.TestCase):
                            ('static int expand(', 'static unsigned matched_fixed'),
                            ('static void make_quad(', 'static void capture(')):
             parts.append(source[source.index(start):source.index(end)])
+        motion = source[source.index('static void run_motion('):]
+        quad = motion[motion.index('float zoom='):motion.index('draw(q,level,ag,LIT')]
+        parts.extend(['static float motion_quad(Vertex q[4], Grid grid, int path, int cross, int step){',
+                      quad.replace('Vertex q[4];',''), 'return level;}'])
         with tempfile.TemporaryDirectory() as name:
             path = Path(name)
             (path / 'test.c').write_text(''.join(parts)+DRIVER, encoding='utf-8')
             subprocess.run(['clang', '-std=c11', '-O1', '-Wall', '-Wextra', '-Werror',
                             '-fsanitize=address,undefined', '-fno-sanitize-recover=all',
-                            'test.c', '-o', 'check'], cwd=path, check=True)
+                            'test.c', '-lm', '-o', 'check'], cwd=path, check=True)
             subprocess.run(['./check'], cwd=path, check=True)
 
 

@@ -12,11 +12,19 @@ ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT/'tools'))
 from material_bundle import read, sha, shortlist, require
 
-def stage(batch,checks,dest):
+def stage(batch,checks,dest,*,atlas=False):
     record=read(batch/'batch.json')
     require(record.get('lab_only') is True,'Expected a lab-only batch')
     files,pairs=shortlist(record,read(checks))
-    require(all(p['kind']=='profile' and type(p['frames']) is int and type(p['calls']) is int
+    if atlas:
+        from atlas_rules import valid, MANIFEST, QUEUE_SHA256
+        recipe=('worker.cpp','bc.hpp','signal.hpp','contour.hpp','mip_selection.json','tone_selection.json')
+        require(record['recipe']=={k:sha(ROOT/'tools/reliefpack'/k) for k in recipe}
+                and record['queue']==QUEUE_SHA256 and record['mip_policy']=='atlas'
+                and valid(pairs) and record['inputs']==MANIFEST and record['atlas_sources']=={
+            k:sha(ROOT/'tools'/k) for k in ('atlas_rules.py','atlas_surface.cpp')
+        },'Different atlas experiment')
+    require(all((atlas or p['kind']=='profile') and type(p['frames']) is int and type(p['calls']) is int
                 and 0<=p['frames']<=p['calls'] and bool(p['frames'])==bool(p['calls'])
                 for p in pairs),'Expected profile candidates with consistent sample counts')
     out=dest.resolve()
@@ -43,5 +51,6 @@ if __name__=='__main__':
     cli=argparse.ArgumentParser(description=__doc__)
     for name in ('batch','checks','out'):
         cli.add_argument(name,type=Path)
+    cli.add_argument('--atlas',action='store_true')
     args=cli.parse_args()
-    print(stage(args.batch,args.checks,args.out))
+    print(stage(args.batch,args.checks,args.out,atlas=args.atlas))

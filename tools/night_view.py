@@ -183,7 +183,15 @@ def render(where,bundle):
             and film['fixture']['film_d9.h']==sha(ROOT/'next/pools/film_d9.h')
             and all(row['changed_coverage']==0 for group in film['groups'].values() for row in group['paths'])):
         raise ValueError('Different puddle evidence')
-    links=[('film','Сравнить отражения при движении камеры'),
+    atlas=latest('atlas')
+    if not (atlas['lab_only'] and atlas['release_pairs_added']==0
+            and atlas['viewer_sha256']==sha(where/'atlas.html')
+            and atlas['draw_report']==sha(ROOT/'docs/atlas-draws.json')
+            and all(atlas['atlas'][k]==sha(ROOT/'tools'/k) for k in ('atlas_rules.py','atlas_surface.cpp'))
+            and data('atlas-rebuild')['identical_files']==atlas['files']):
+        raise ValueError('Different atlas comparison or rebuild')
+    links=[('atlas','Сравнить материалы под тремя углами света'),
+           ('film','Сравнить отражения при движении камеры'),
            ('courses','Сравнить ряды черепицы при скользящем свете'),
            ('pebble','Повернуть камень и сравнить силуэты'),
            ('coarse','Сравнить восемь фактур под двумя углами света'),
@@ -205,6 +213,8 @@ def render(where,bundle):
     tested=data('architecture-lab')['colour']['pairs']+data('architecture-extra')['pairs']
     assembly=f'{num(batch["files"])} карт · {num(batch["pairs"])} пар'
     arguments=dict(stamp=stamp,assembly=assembly,count=count,shots=len(bench['fixtures']),
+                   atlas_before=num(atlas['motion']['before']),atlas_after=num(atlas['motion']['after']),
+                   atlas_texels=num(atlas['changed_texels']),atlas_motions=atlas['motion']['series'],
                    package=h[:12],lab=tested,seen=batch['observed'],pauses=pauses,
                    chunks=mesh['chunks']['n'],p95=str(round(mesh['chunks']['p95_ms'],3)).replace('.',','))
     template=(ROOT/'tools/night_view.html').read_text()

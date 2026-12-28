@@ -38,7 +38,11 @@ def sha(path):
     with path.open('rb') as f:return hashlib.file_digest(f,'sha256').hexdigest()
 
 
-def select(doc):
+ATLAS=runpy.run_path(str(ROOT/'tools/atlas_rules.py'))
+ATLAS_KEYS=set(ATLAS['PAIRS']) | {n for n,_ in ATLAS['PAIRS'].values()}
+
+
+def select(doc,*,atlas=False):
     tasks=[]
     used=set()
     for item in doc['items']:
@@ -47,6 +51,8 @@ def select(doc):
         if (item['kind'] not in KINDS or d==n or not TOKEN.fullmatch(d) or not TOKEN.fullmatch(n)
                 or d in used or n in used):
             raise ValueError('Unclassified, reused or invalid keys')
+        if not atlas and {d,n}&ATLAS_KEYS:
+            raise ValueError('Reserved atlas pair requires --atlas')
         if item['kind']=='contour' or d in QUEUE['CONTOURS']:
             if item['kind']!='contour' or not QUEUE['contour_candidate'](
                     d,n,item.get('stem'),item.get('signal'),item.get('invalid')):
@@ -121,7 +127,14 @@ def run(a):
     if not 1<=a.jobs<=4 or (a.limit is not None and a.limit<=0):
         raise ValueError('Check --limit and --jobs')
     request=json.loads(a.queue.read_text())
-    jobs=select(request)[:a.limit]
+    worker=SRC/'worker.cpp'
+    atlas=getattr(a,'atlas',False)
+    if atlas:
+        if a.limit is not None or a.mip_policy!='base':
+            raise ValueError('Atlas experiments require the full group and --mip-policy base')
+        request=ATLAS['atlas_queue'](request,sha(a.manifest),sha(a.queue))
+        worker=ROOT/'tools/atlas_surface.cpp'
+    jobs=select(request,atlas=atlas)[:a.limit]
     if not jobs:raise ValueError('Empty material selection')
     hashes=expected(a.manifest)
     target.mkdir(mode=0o700,parents=True,exist_ok=False)
@@ -130,11 +143,14 @@ def run(a):
     flags=['-std=c++17','-O3','-Wall','-Wextra','-Werror','-ffp-contract=off']
     recipe={name:sha(SRC/name) for name in ['worker.cpp','bc.hpp','signal.hpp','contour.hpp','mip_selection.json','tone_selection.json']}
     selection=json.loads((SRC/'mip_selection.json').read_text())
-    subprocess.run(['g++',*flags,SRC/'worker.cpp','-o',target/'worker'],check=True)
+    atlas_files={p.name:sha(p) for p in (worker,ROOT/'tools/atlas_rules.py')} if atlas else {}
+    subprocess.run(['g++',*flags,worker,'-o',target/'worker'],check=True)
     print('Selected',len(jobs),'pairs. Building privately.',flush=True)
     start=time.monotonic()
     report={'schema':1,'queue':sha(a.queue),'inputs':sha(a.manifest),'recipe':recipe,
             'selected':len(jobs),'items':[],'flags':flags,'mip_policy':a.mip_policy}
+    if atlas:
+        report.update(atlas_sources=atlas_files,mip_policy='atlas')
     if request.get('lab_only') or request.get('approved_for_game') is False:
         report['lab_only']=True
     with (target/'progress.jsonl').open('x') as log:
@@ -143,6 +159,8 @@ def run(a):
             try:
                 for future in concurrent.futures.as_completed(jobs_by_result):
                     item=future.result()
+                    if atlas and item['status']=='encoded':
+                        item.update(strong_mips=True,tone_filter='pyramid-tone-all')
                     report['items'].append(item)
                     print(json.dumps(item,sort_keys=True),file=log,flush=True)
                     n=len(report['items'])
@@ -153,6 +171,8 @@ def run(a):
                 raise
     for name,digest in recipe.items():
         if sha(SRC/name)!=digest:raise ValueError('Source changed during build')
+    for name,digest in atlas_files.items():
+        if sha(ROOT/'tools'/name)!=digest:raise ValueError('Atlas source changed during build')
     report['items'].sort(key=lambda i:i['diffuse'])
     report['totals']=Counter(i['status'] for i in report['items'])
     report['accepted_kinds']=Counter(i['kind'] for i in report['items'] if i['status']=='encoded')
@@ -170,4 +190,5 @@ if __name__=='__main__':
     cli.add_argument('--jobs',type=int,default=2)
     cli.add_argument('--limit',type=int)
     cli.add_argument('--mip-policy',choices=('tuned','base','strong'),default='tuned')
+    cli.add_argument('--atlas',action='store_true',help='Lab-only guarded atlas study on a full draw queue')
     run(cli.parse_args())

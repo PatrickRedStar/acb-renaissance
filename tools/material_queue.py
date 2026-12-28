@@ -122,7 +122,7 @@ def load_pairs(folder, signals_path):
     return items
 
 
-def read_snapshot(path, lookup):
+def read_snapshot(path, lookup, observe=None):
     """HD bits are mandatory. Count a pair once per draw even if bound twice."""
     counts = Counter()
     digest = hashlib.sha256()
@@ -164,6 +164,8 @@ def read_snapshot(path, lookup):
                 if flags & 2:
                     counts[key, "ordered_calls"] += 1
                 if flags & 4:
+                    if observe is not None:
+                        observe(key,int(parts[8],16),int(parts[10],16),int(parts[6],16))
                     counts[key, "s0_s1_calls"] += 1
                     if int(parts[6], 16) == 0x402:
                         counts[key, "triangle_s0_s1_calls"] += 1

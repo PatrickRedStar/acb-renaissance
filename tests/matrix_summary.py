@@ -21,7 +21,9 @@ def summary(bundle,root):
         for c in doc['cases']:
             d,n=c['diffuse'],c['normal']
             t='same_grid'
-            if d['height']==128:t='strip'
+            if d['width']==512 and d['height'] in (128,256):
+                t=f"strip_512x{d['height']}_{m.pack_lab.SIDE//d['height']}x"
+            elif d['height']==128:t='strip'
             elif d['width']>n['width']:t='larger_diffuse'
             elif d['width']<n['width']:t='larger_normal'
             dimensions[t]+=1

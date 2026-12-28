@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Prepare a private D3D9 lab for matched grids or a 2:1 resolution ratio.
 
-The denser map sets the central 512-texel crop. Matched 1024x128 strips
-instead show their central 128x128 texels at 4x. Both maps share normalized
-UVs and the explicit mip index. Never launch Windows or upload results.
+The denser map sets the central 512-texel crop. For matched short strips
+the crop side equals the map height, displayed isotropically at 2x or 4x.
+Both maps share normalized UVs and the explicit mip index. Never launch Windows or upload results.
 """
 import argparse
 import ast
@@ -28,6 +28,7 @@ DEFAULT = (
     '570fea68:f7b6c587',  # plaster, RG normal
 )
 SIDE = 512
+STRIPS = ((1024, 128), (512, 128), (512, 256))
 VS = """
 void main(float4 p : POSITION0, float2 uv : TEXCOORD0,
           out float4 clip : POSITION0, out float2 tc : TEXCOORD0) {
@@ -89,7 +90,7 @@ def compatible_grid(diffuse, normal):
     a = diffuse['width'], diffuse['height']
     b = normal['width'], normal['height']
     if min(*a, *b) < SIDE:
-        return a == b == (1024, 128)
+        return a == b and a in STRIPS
     return a == b or a == (2*b[0], 2*b[1]) or b == (2*a[0], 2*a[1])
 
 
@@ -103,7 +104,7 @@ def inspect_map(folder, base, overlay, key, role, index):
     require(a[:20] == b[:20] and len(a) == len(b), 'Mismatched HD01 header or length ' + key)
     magic, w, h, tag, levels = struct.unpack_from('<4sII4sI', a)
     require(magic == b'HD01' and tag in (b'DXT1', b'DXT5'), 'Unsupported format ' + key)
-    require(((w, h) == (1024, 128) or all(SIDE <= d <= 8192 and not d & (d-1) for d in (w, h)))
+    require(((w, h) in STRIPS or all(SIDE <= d <= 8192 and not d & (d-1) for d in (w, h)))
             and 2 <= levels <= max(w, h).bit_length(), 'Expected power-of-two mip chain ' + key)
     if index is not None:
         entry = index.get(name, {})
