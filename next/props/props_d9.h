@@ -23,7 +23,7 @@ typedef struct { IDirect3DVertexBuffer9 *v; IDirect3DIndexBuffer9 *i; int nv, nt
 typedef struct { PrSpot spot; PrSlot slot; int used, check, dead, close; float fade, dist; PrGpu own; int fate; unsigned sig; float foot; } PrItem;      /* check: с какого кадра перепроверить; fate: место стало другим, убрать, когда отвернутся */
 static struct {
     int init, on, hang, lamps, cloths, error, nf, late, full, frame, mesh, face, count, nohost, hostF, drawn, tris, lap[3], reads, evals, put, tex, us, tinted, calls, hung, hungDrawn, nsh, shF, shLost, shCalls;
-    float cam[3], amb[24], spread, night, shP[16], shW[12]; int ambient;
+    float cam[3], amb[24], spread, night, shP[16], shW[12]; int ambient, ambF;
     int why[2][PR_REASONS], wait[2][PR_WKINDS], skip[PR_XKINDS], got, packs, lost, said, probes, load, readUs, blind, nLive, nSoil; float keep;
     PrFace *f;
     IDirect3DVertexShader9 *vs; IDirect3DPixelShader9 *ps[2];      /* пятно тени, стекло фонаря */
@@ -293,6 +293,10 @@ static void prSeek(void) {
     for (int k = 0; k < 16 && pr.seek < 4096; pr.seek++) { IDirect3DPixelShader9 *ps = Su[pr.seek].ps; if (!ps) continue; k++; DWORD h = psHash(ps); int i = h == 0x90aab900u ? 1 : h == 0x7bccb436u ? 0 : -1; if (i >= 0 && !pr.wall[i]) { pr.wall[i] = ps; IDirect3DPixelShader9_AddRef(ps); } }
     if (pr.seek == 4096) pr.seek = 0; LeaveCriticalSection(&suL); }
 static const D3DSAMPLERSTATETYPE prSmp[5] = { D3DSAMP_MAGFILTER, D3DSAMP_MINFILTER, D3DSAMP_MIPFILTER, D3DSAMP_MAXANISOTROPY, D3DSAMP_SRGBTEXTURE };
+/* Свет неба (c24–c29) берём от стены 90aab900: у других ведущих он другой, и предметы меняли бы яркость вместе с ведущим. Стены нет 120 кадров (туннель) — от того, кто есть. */
+static void prSky(const float *amb, int rank) {
+    if (rank != 3 && pr.ambient && frameNo - pr.ambF <= 120) return; if (rank == 3) pr.ambF = frameNo;
+    for (int i = 0; i < 24; i++) { float q = amb[i] - pr.amb[i]; if (pr.ambient && ab(q) > pr.spread) pr.spread = ab(q); pr.amb[i] += pr.ambient ? q*.05f : q; } pr.ambient = 1; }
 static void prDraw(Dev *d, D3DPRIMITIVETYPE t) {
     if (busy || t != D3DPT_TRIANGLELIST || (pr.hostF == frameNo && pr.best == 3) || !prOn() || !bd) return;
     IDirect3DPixelShader9 *ps = 0; IDirect3DDevice9_GetPixelShader(d, &ps); if (!ps) return; int rank = prRank(ps), plain = rank & 4; IDirect3DPixelShader9_Release(ps); rank &= 3;
@@ -300,15 +304,13 @@ static void prDraw(Dev *d, D3DPRIMITIVETYPE t) {
     /* Ждём того же, кто вёл прошлый кадр, иначе свет предметов менялся бы от порядка рисования. Не дождались вдвое дольше прежнего — его в кадре нет, рисуем с тем, что есть. */
     if (pr.seenF != frameNo) { pr.seenF = frameNo; if (pr.best | pr.low) pr.want = pr.best ? pr.best : pr.low; pr.best = pr.low = pr.held = 0; prSeek(); }
     if (pr.hostF != frameNo && rank < pr.want && pr.held++ < pr.room) { if (rank > pr.low) pr.low = rank; return; }
-    SwOld h = {0}; if (!swPass(d, &h)) return; const float *W = h.id.world; float s2 = h.scale*h.scale; if (rank > pr.best) pr.best = rank; if (pr.hostF == frameNo) return;
+    SwOld h = {0}; if (!swPass(d, &h)) return; const float *W = h.id.world; float s2 = h.scale*h.scale; if (rank > pr.best) pr.best = rank; float cam[4], amb[24]; if (pr.hostF == frameNo) { if (rank == 3 && !IDirect3DDevice9_GetPixelShaderConstantF(d, 24, amb, 6)) prSky(amb, 3); return; }
     if (!pr.vs && (rank == 3 || !(++pr.tries & 7)) && matchVS(d, 1680, 0x4d76bef0u)) IDirect3DDevice9_GetVertexShader(d, &pr.vs);
     if (rank == 3 && !pr.wall[1]) { IDirect3DDevice9_GetPixelShader(d, &pr.wall[1]); if (!pr.wall[1]) return; }
     IDirect3DPixelShader9 *face = pr.wall[rank > 1]; if (!pr.vs || !face) { pr.lack++; return; } if (rank >= pr.want) pr.room = 2*pr.held + 24; pr.by[rank]++;
     if (plain) { int e = 0; for (int i = 0; i < 10; i++) e |= IDirect3DDevice9_GetSamplerState(d, i/5, prSmp[i%5], &pr.smp[i/5][i%5]) != 0; pr.smpOn = !e; }
     unsigned long long t0 = tsc(), t1 = t0; if (pr.hostF > 0 && frameNo - pr.hostF > 1) pr.nohost += frameNo - pr.hostF - 1; pr.hostF = frameNo;
-    float cam[4], amb[24]; if (IDirect3DDevice9_GetPixelShaderConstantF(d, 12, cam, 1) || IDirect3DDevice9_GetPixelShaderConstantF(d, 24, amb, 6)) return; memcpy(pr.cam, cam, 12);
-    /* shortcut: свет неба берём от первого камня кадра и сглаживаем. Если ambient_milli в журнале велик, брать от ближайшей стены. */
-    for (int i = 0; i < 24; i++) { float q = amb[i] - pr.amb[i]; if (pr.ambient && ab(q) > pr.spread) pr.spread = ab(q); pr.amb[i] += pr.ambient ? q*.05f : q; } pr.ambient = 1;
+    if (IDirect3DDevice9_GetPixelShaderConstantF(d, 12, cam, 1) || IDirect3DDevice9_GetPixelShaderConstantF(d, 24, amb, 6)) return; prSky(amb, rank); memcpy(pr.cam, cam, 12);
     { float n = frameNo - ltF < 60 ? 1 - ltDay : 1; pr.night += ((n < 0 ? 0 : n) - pr.night)*.03f; }      /* тот же признак ночи, что у фонарей игры: нет солнца — ночь или помещение */
     if (pr.shF > 0 && pr.nsh) pr.shLost++; pr.nsh = 0; pr.shF = -9999;
     /* сперва карты и сетки, потом поиск: в одном кадре их время не складывается */

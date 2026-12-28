@@ -167,7 +167,7 @@ static void realMaps(void) {
         printf("real maps, %s: %d of %d compared\n", b ? "installed" : "PROPS_MAPS", n, NMAPS); } }
 /* Кадр из нескольких рисований игры разными шейдерами: сколько раз и чем нарисован слой. */
 static int crowd(Obj *const *p, int n) {
-    int times = 0; frameNo++; for (int i = 0; i < n; i++) { bind(1); D.s.ps = p[i]; if (p[i] != &hostPS && p[i] != &darkWall) D.s.sm[1][D3DSAMP_SRGBTEXTURE] = 0; for (int k = 0; k < 3; k++) for (int c = 0; c < 4; c++) D.s.vc[k][c] = host[4*k+c] - (c == 3 ? D.s.pc[12][k] : 0); D.s.vc[3][3] = 100;
+    int times = 0; readNow = 0; frameNo++; for (int i = 0; i < n; i++) { bind(1); D.s.ps = p[i]; if (p[i] != &hostPS && p[i] != &darkWall) D.s.sm[1][D3DSAMP_SRGBTEXTURE] = 0; for (int k = 0; k < 3; k++) for (int c = 0; c < 4; c++) D.s.vc[k][c] = host[4*k+c] - (c == 3 ? D.s.pc[12][k] : 0); D.s.vc[3][3] = 100;
         State a = D.s; D.draws = 0; prDraw(&D, D3DPT_TRIANGLELIST); times += D.draws > 0; CHECK(!busy && !pr.error && !memcmp(&a, &D.s, sizeof a)); } return times; }
 /* Туннель: стен 90aab900 в кадре нет, а предметы рядом стоят. Каждый кадр они обязаны быть нарисованы, и ровно один раз. */
 static void tunnel(void) {
@@ -178,6 +178,14 @@ static void tunnel(void) {
     Obj *mix[] = { &otherPS, &darkPS, &sunPS, &sunPS, &hostPS }; CHECK(crowd(mix, 5) == 1); CHECK(crowd(mix, 5) == 1 && drawn_ == &hostPS); suPass = &hostPS; CHECK(crowd(mix, 5) == 1 && drawn_ == &hostPS); suPass = 0;
     for (int i = 0; i < 3; i++) CHECK(crowd(mix + 3, 1) == (i > 0)); CHECK(drawn_ == &hostPS); suPass = &sunPS; CHECK(crowd(mix + 3, 1) == 1 && drawn_ == &softPS); suPass = 0;      /* стена другого материала: шейдер свой, тень мягкая */
     CHECK(!crowd(mix, 1)); mainPass = 0; CHECK(!crowd(many, 200)); mainPass = 1; prRelease(); memset(Su, 0, sizeof Su); }
+/* Свет неба предметов — всегда от стены, даже когда кадр ведёт другой материал с другими числами. Нет стены 2 секунды — берём, что есть. */
+static void sky(void) {
+    Obj *sun[] = { &sunPS }, *wall[] = { &hostPS }; float (*c)[4] = D.s.pc; float old = c[24][0]; for (int i = 0; i < 1500; i++) frame();
+    for (int i = 0; i < 300; i++) { c[24][0] = .5f; crowd(wall, 1); } CHECK(fabsf(pr.amb[0] - .5f) < .001f);
+    for (int i = 0; i < 300; i++) { c[24][0] = i % 60 < 30 ? .9f : .5f; crowd(i % 60 < 30 ? sun : wall, 1); CHECK(fabsf(pr.amb[0] - .5f) < .001f); }
+    for (int i = 0; i < 400; i++) { c[24][0] = .9f; crowd(sun, 1); } CHECK(fabsf(pr.amb[0] - .9f) < .001f);
+    for (int i = 0; i < 200; i++) { frameNo++; for (int k = 0; k < 2; k++) { bind(1); D.s.ps = k ? &hostPS : &sunPS; c[24][0] = k ? .5f : .9f; for (int q = 0; q < 3; q++) for (int e = 0; e < 4; e++) D.s.vc[q][e] = host[4*q+e] - (e == 3 ? c[12][q] : 0); D.s.vc[3][3] = 100; prDraw(&D, D3DPT_TRIANGLELIST); } } CHECK(fabsf(pr.amb[0] - .5f) < .001f);      /* стена идёт в кадре после того, кто его ведёт */
+    c[24][0] = old; D.s.ps = &hostPS; prRelease(); }
 /* Пока отбор треугольников растянут на кадры, из памяти может уйти другая сетка. Отобрать надо то же, что без перерыва. */
 static void resume(void) {
     static PrFace f[2000]; int n[2]; PrSlot s = { { 10, 10, 9 }, { 1, 0, 0 }, 9, 0, 1, 1, 1 }; frameNo += 5000; for (int i = 0; i < 2000; i++) { float y = 9 + (i % 40)*.05f, z = .1f + (i/40)*.05f; f[i] = (PrFace){ .p = { 10, y, z, 10, y + .05f, z, 10, y, z + .05f }, .n = { 1, 0, 0 } }; }
@@ -194,7 +202,7 @@ int main(void) {
     for (int k = 0; k < 2; k++) { int n[2] = {0}; lamps = k ? "1" : 0; env[0] = "0"; env[1] = 0; for (int i = 0; i < 1500; i++) frame(); for (int i = 0; i < PR_ACTIVE; i++) if (prItem[i].used) n[prItem[i].spot.kind == PR_LANTERN]++; CHECK(n[0] && !n[1] == !k); prRelease(); } CHECK(refs() == r0); env[1] = "0";
     /* выключатели независимы */
     env[0] = 0; for (int i = 0; i < 1500; i++) frame(); CHECK(pr.drawn >= 4 && !pr.hungDrawn && D.shades == 1); prRelease();
-    env[0] = "0"; env[1] = 0; for (int i = 0; i < 1500; i++) frame(); CHECK(pr.hungDrawn >= 1 && pr.hungDrawn == pr.drawn && !D.shades); prRelease(); CHECK(refs() == r0); env[0] = 0; order(); r0 = refs(); resume(); CHECK(refs() == r0);
+    env[0] = "0"; env[1] = 0; for (int i = 0; i < 1500; i++) frame(); CHECK(pr.hungDrawn >= 1 && pr.hungDrawn == pr.drawn && !D.shades); prRelease(); CHECK(refs() == r0); env[0] = 0; order(); r0 = refs(); resume(); sky(); CHECK(refs() == r0);
     for (int i = 0; i < 4000; i++) frame();
     printf("mock street: %d active, %d drawn (%d hanging), %d triangles, %d draw calls, %d shadow batch\n", pr.count, pr.drawn, pr.hungDrawn, pr.tris, D.draws + D.shades, D.shades);
     CHECK(pr.count >= 4 && pr.drawn >= 4 && !pr.error && pr.drawn <= PR_ACTIVE && D.draws + D.shades <= PR_CALLS && D.shades == 1 && pr.calls == D.draws + D.shades && pr.tris <= PR_ACTIVE*PR_MAXT);
