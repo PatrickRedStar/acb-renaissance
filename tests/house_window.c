@@ -70,7 +70,7 @@ static void check(unsigned n,float k,float close,float support) {
         float p[4][3],a[3],b[3],g[3],n_[3],t[3],e[3],tu[3],tv[3];
         for(int i=0;i<4;i++) {
             for(int j=0;j<3;j++) p[i][j]=v[i].p[j]*fabsf(v[i].p[3]*HW_UNIT)*unit;
-            assert(-p[i][1]<=support+(f<solids?.12f:.25f)+.004f && -p[i][1]>=-.05f);
+            assert(-p[i][1]<=support+(f<solids?HW_OUT+HW_LEAF+.03f:.25f)+.004f && -p[i][1]>=-.05f);
         }
         for(int j=0;j<3;j++) { n_[j]=(v->normal[j]-127)/127.f; t[j]=(v->tangent[j]-127)/127.f; }
         assert(fabsf(hwDot(n_,t))<.03f && hwDot(n_,n_)>.97f && hwDot(t,t)>.97f);
@@ -90,7 +90,7 @@ static void check(unsigned n,float k,float close,float support) {
     /* Shutters keep the glass free; only the flower box may stand before it. */
     for(unsigned i=0;i<n;i++) for(unsigned j=0;j<solids*4;j++) {
         float x=out[j].p[0]*o.step*unit-win[i].o[0],z=out[j].p[2]*o.step*unit-win[i].o[2];
-        assert(!(fabsf(x)<win[i].w*.5f-.005f && z>(win[i].seed?.15f:.005f) && z<win[i].h-.005f));
+        assert(!(fabsf(x)<win[i].w*.5f-.012f && z>(win[i].seed?.15f:.005f) && z<win[i].h-.005f));
     }
 }
 /* No vertex may jump between neighbouring sizes. */
@@ -122,7 +122,8 @@ int main(void) {
         reset(scales[s],turn); pane(2.5f,3.5f,5,6.4f,0); glazed(); solid(0,6,3,8,-.02f);
         assert(find()==1 && win->leaf[0]>.4f && win->leaf[0]==win->leaf[1]);
         assert(fabsf(win->w-1)<.01f && fabsf(win->h-1.4f)<.01f && fabsf(win->o[0]-3)<.01f && win->n[1]<-.99f && win->u[2]>.99f);
-        assert(fabsf(win->hinge[1])>=.54f);
+        /* Hinged at the glass, 5 to 15 degrees open. */
+        for(int i=0;i<2;i++) assert(fabsf(win->hinge[i])<.52f && win->sn[i]>=.087f && win->sn[i]<=.26f && win->sn[i]*win->leaf[i]<=HW_OUT+.001f);
         for(int k=0;k<=64;k+=4) check(1,k/64.f,0,0);
         for(int k=0;k<=64;k+=16) check(1,1,k/64.f,0);
         smooth(0); smooth(1);
@@ -134,34 +135,41 @@ int main(void) {
     glazed(); solid(-3,3,0,5,-.02f); solid(-.15f,.15f,1.9f,3.3f,.1f);
     assert(find()==1 && fabsf(win->w-1.2f)<.01f && win->leaf[0]>.5f && !why.barred && win->skin==1);
     check(1,1,1,0); cases++;
-    /* A modelled frame stays in full view: shutters hang on the wall outside it.
-       The real sill keeps its front edge, a flower box stands behind that. */
+    /* Shutters hang over the sides of a modelled frame; its sill and lintel stay
+       clear. The sill keeps its front edge, a flower box stands behind that. */
     reset(1,0); pane(-.5f,.5f,2,3.4f,0); glazed(); solid(-3,3,0,5,-.02f);
     solid(-.65f,-.5f,1.9f,3.6f,.1f); solid(.5f,.65f,1.9f,3.6f,.1f); solid(-.5f,.5f,3.4f,3.6f,.1f); solid(-.7f,.7f,1.8f,1.95f,.25f);
     for(int k=0;k<8;k++) {                          /* some whole metres have flowers, some not */
         find();
-        assert(win->leaf[0]>.4f && fabsf(win->hinge[0])>=.68f && fabsf(win->hinge[1])>=.68f && win->hi[0]<.01f);
+        assert(win->leaf[0]>.4f && fabsf(win->hinge[0])<.52f && fabsf(win->hinge[1])<.52f && win->foot>=0 && win->head<=1.4f);
         if(win->seed) break;
         for(unsigned i=0;i<in.count;i++) in.v[i].p[0]+=1;
     }
-    assert(win->seed && fabsf(win->top+.05f)<.01f && win->back+win->depth<=.25f-HW_EDGE+.001f && win->depth>=HW_BOX*.5f);
+    assert(win->seed && fabsf(win->top+.05f)<.01f && win->back+win->depth<=.25f-HW_EDGE+.001f && win->depth>=HW_BOX_MIN);
     { HwOut o; unsigned plants,q=emit(1,1,1,&o,&plants);
       assert(plants>40);
       for(unsigned i=0;i<o.quads*4;i++) {
           float x=fabsf(out[i].p[0]*o.step-win->o[0]),z=out[i].p[2]*o.step,h=-out[i].p[1]*o.step;
-          assert(i<q*4 ? x>.68f-.004f || h<=.25f-HW_EDGE+.004f : h<=.25f-HW_EDGE*.5f+.004f);
-          assert(x>.68f-.004f || z>=1.95f-.012f);     /* nothing on the face of the sill */
+          if(x>.505f) assert(z>=2-.004f && z<=3.4f+.004f);
+          else assert(h<=.25f-(i<q*4?HW_EDGE:HW_EDGE*.4f)+.004f && z>=1.95f-.012f);     /* nothing on the face of the sill */
       } }
     cases++;
     /* A shallow sill gets no box. */
     reset(1,0); pane(-.5f,.5f,2,3.4f,0); glazed(); solid(-3,3,0,5,-.02f); solid(-.7f,.7f,1.8f,1.95f,.1f);
     assert(find()==1 && !win->seed && why.noseat==1); cases++;
-    /* A thin bulge or a string course on the wall is not covered. */
-    solid(-.75f,-.74f,2.41f,2.42f,.4f); solid(-3,3,2.8f,2.9f,.08f);
+    /* A stone beside the lower part: shorter leaves above it, still a pair. */
+    solid(.6f,.9f,2.1f,2.3f,.06f);
+    assert(find()==1 && win->leaf[0]>.4f && win->leaf[0]==win->leaf[1] && win->foot>.3f && win->foot<.4f && win->head>1.3f); check(1,1,1,.1f); cases++;
+    /* A cornice end further out: narrower leaves. */
+    reset(1,0); pane(-.5f,.5f,2,3.4f,0); glazed(); solid(-3,3,0,5,-.02f); solid(.85f,1.2f,2.6f,2.8f,.06f);
+    assert(find()==1 && win->leaf[0]>.25f && win->leaf[0]<.36f && win->leaf[0]==win->leaf[1] && win->head>1.3f && win->foot<.1f); check(1,1,1,0); cases++;
+    /* A string course right across leaves too little height. */
+    reset(1,0); pane(-.5f,.5f,2,3.4f,0); glazed(); solid(-3,3,0,5,-.02f);
+    solid(-3,3,2.65f,2.75f,.08f);
     assert(!find() || !win->leaf[0]); cases++;
     /* A grille in front of the glass: no box, shutters only beside it. */
     reset(1,0); pane(-.5f,.5f,2,3.4f,0); glazed(); solid(-3,3,0,5,-.02f); solid(-.8f,.8f,1.9f,3.5f,.2f);
-    assert(find()==1 && why.barred==1 && !win->seed && fabsf(win->hinge[0])>=.83f && fabsf(win->hinge[1])>=.83f); cases++;
+    assert(find()==1 && why.barred==1 && !win->seed && fabsf(win->hinge[0])>=.8f && fabsf(win->hinge[1])>=.8f); cases++;
     /* Two mirrored halves and a transom make one window. */
     reset(1,0);
     for(int i=0;i<2;i++) { quad(-.5f,0,2+i*.8f,2.7f+i*.8f,0,1590,500,1770,760); quad(0,.5f,2+i*.8f,2.7f+i*.8f,0,1770,500,1590,760); }
@@ -183,9 +191,10 @@ int main(void) {
     for(int i=0;i<5;i++) { float x=.5f*sqrtf(1-(i+1)*(i+1)/36.f); quad(-x,x,3.4f+.08f*i,3.48f+.08f*i,0,1400,1240,1500,1280); }
     glazed(); solid(-3,3,0,5,-.02f);
     assert(find()==1 && why.arch==1 && fabsf(win->h-1.4f)<.02f && win->leaf[0]>.4f); check(1,1,1,0); cases++;
-    /* A stone transom right across is no grille. */
+    /* A stone transom right across is no grille. Its ends stay clear: leaves hang outside the frame. */
     reset(1,0); pane(-.5f,.5f,2,3.4f,0); glazed(); solid(-3,3,0,5,-.02f); solid(-.5f,.5f,2.95f,3.05f,.1f);
-    assert(find()==1 && !why.barred); cases++;
+    solid(-.65f,-.5f,1.9f,3.5f,.1f); solid(.5f,.65f,1.9f,3.5f,.1f);
+    assert(find()==1 && !why.barred && win->leaf[0]>.4f && fabsf(win->hinge[0])>=.65f && fabsf(win->hinge[1])>=.65f); cases++;
     /* Refusals: half a pane, leaning wall, picture upside down, loose casement. */
     reset(1,0); pane(-.5f,.5f,2,3.4f,0); in.faces--; glazed(); assert(!find() && why.ragged);
     reset(1,0); pane(-.5f,.5f,2,3.4f,0); glazed(); for(unsigned i=0;i<in.count;i++) in.v[i].p[1]+=.3f*in.v[i].p[2];

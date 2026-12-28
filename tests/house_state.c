@@ -173,9 +173,9 @@ int main(void) {
     hwInit(&dev); placeX=0; frame(1); assert(hw.job);
     for(int i=0;i<12;i++) { frameNo++; placeX=5; hwDraw(&dev,0,0,4,0,panes); }
     assert(hw.meshes==1);
-    /* Flower boxes: about one in two, with their own draw. Not without the cloth. */
+    /* Flower boxes: seven in eight, with their own draw. Not without the cloth. */
     planted=0; hwInit(&dev); for(int i=0;i<400;i++) frame(40);
-    assert(hw.why.boxes>=10 && hw.why.boxes<=30 && planted);
+    assert(hw.why.boxes>=30 && hw.why.boxes<hw.meshes && planted);
     planted=0; noFile=1; hwInit(&dev); for(int i=0;i<200;i++) frame(40);
     assert(hw.meshes && !planted); noFile=0;
     /* Another copy of a house in the same place appears at full size. */
