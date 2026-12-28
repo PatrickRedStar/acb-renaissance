@@ -11,6 +11,7 @@
 #include "stone_vs.h"
 #include "stone_stencil.h"
 #define SW_SLOTS SW_ACTIVE
+enum { SW_KNOWN=256 };
 typedef struct {
     unsigned candidate, gate, render, shader, source, budget, distant, invalid, busy, pending, drawn;
     unsigned stamp, details, blend, view;
@@ -31,7 +32,8 @@ typedef struct {
 } SwSlot;
 static struct {
     Dev *dev;
-    IDirect3DVertexShader9 *vs[4],*orig[4]; /* indexed like swPrograms */
+    IDirect3DVertexShader9 *vs[4]; /* indexed like swPrograms */
+    struct { IDirect3DVertexShader9 *vs; int k; } known[SW_KNOWN];
     SwBudget budget;
     SwBuildQueue builds;
     SwView sight;
@@ -100,7 +102,7 @@ static void swRelease(void) {
     for(int i=0;i<SW_SLOTS;i++) swFreeSlot(sw.slot+i);
     if(sw.decl) IDirect3DVertexDeclaration9_Release(sw.decl);
     for(int k=0;k<4;k++) if(sw.vs[k]) IDirect3DVertexShader9_Release(sw.vs[k]);
-    for(int k=0;k<4;k++) if(sw.orig[k]) IDirect3DVertexShader9_Release(sw.orig[k]);
+    for(int k=0;k<SW_KNOWN;k++) if(sw.known[k].vs) IDirect3DVertexShader9_Release(sw.known[k].vs);
     memset(&sw,0,sizeof(sw));
 }
 static void swInit(Dev *d) {
@@ -212,33 +214,47 @@ static int swPass(Dev *d,SwOld *o) {
     for(int i=0;i<3;i++) o->ahead[i]=o->eye[i]+clipW[i]*g;
     return 1;
 }
-static int swVS(Dev *d, SwOld *o) {
-    static DWORD code[458]; UINT size=sizeof(code);
-    if(IDirect3DDevice9_GetVertexShader(d,&o->vs) || !o->vs) return 0;
-    for(int k=0;k<4;k++) if(sw.orig[k]==o->vs && sw.vs[k]) {
-        o->program=k; o->colored=k&1;
-        return 1;
+/* Which of the four programs, 4 = none of them. Holds, houses and relief ask for
+   nearly every wall, so the answer is kept, a negative one too. The reference keeps
+   the program alive: its address cannot pass to another one while it is listed. */
+static int swProgramOf(IDirect3DVertexShader9 *vs,DWORD *code,UINT room) {
+    UINT_PTR a=(UINT_PTR)vs;
+    int at=(int)((a>>4^a>>12)&(SW_KNOWN-1)),k=0;
+    if(!code) {
+        if(sw.known[at].vs==vs) return sw.known[at].k;
+        static DWORD own[458]; code=own; room=sizeof(own);
     }
     /* Query the actual size using COM. The host redefines GetFunction's
        C macro as a bounded copy, which refuses a zero byte capacity.
        Keep the bounded copy below, even for an already checked size. */
     UINT need=0;
-    if(o->vs->lpVtbl->GetFunction(o->vs,0,&need) || need>sizeof(code)) { swDetail(2,need,0); return 0; }
-    size=need;
-    if(IDirect3DVertexShader9_GetFunction(o->vs,code,&size) || size!=need) return 0;
+    if(vs->lpVtbl->GetFunction(vs,0,&need)) return 4;
+    UINT size=need;
     DWORD hash=2166136261u;
-    for(UINT j=0;j<size;j++) hash=(hash^((BYTE*)code)[j])*16777619u;
-    int k=0;
-    while(k<4 && (size!=swPrograms[k].words*4 || hash!=swPrograms[k].hash)) k++;
-    if(k==4) { swDetail(2,size,hash); return 0; }
-    if(sw.lit[k]<0) return 0;
+    if(need>room) k=4;
+    else {
+        if(IDirect3DVertexShader9_GetFunction(vs,code,&size) || size!=need) return 4;
+        for(UINT j=0;j<size;j++) hash=(hash^((BYTE*)code)[j])*16777619u;
+        while(k<4 && (size!=swPrograms[k].words*4 || hash!=swPrograms[k].hash)) k++;
+    }
+    if(k==4) swDetail(2,need,need>room?0:hash);
+    if(sw.known[at].vs!=vs) {
+        IDirect3DVertexShader9_AddRef(vs);
+        if(sw.known[at].vs) IDirect3DVertexShader9_Release(sw.known[at].vs);
+        sw.known[at].vs=vs;
+    }
+    return sw.known[at].k=k;
+}
+static int swVS(Dev *d, SwOld *o) {
+    static DWORD code[458];
+    if(IDirect3DDevice9_GetVertexShader(d,&o->vs) || !o->vs) return 0;
+    int k=swProgramOf(o->vs,0,0);
+    if(k==4 || sw.lit[k]<0) return 0;
     int color=k&1;
     o->program=k; o->colored=color;
-    if(sw.mode==1) return 1;
-    if(sw.orig[k]) IDirect3DVertexShader9_Release(sw.orig[k]);
-    sw.orig[k]=o->vs;
-    IDirect3DVertexShader9_AddRef(o->vs);
-    if(sw.vs[k]) return 1;
+    if(sw.mode==1 || sw.vs[k]) return 1;
+    if(swProgramOf(o->vs,code,sizeof(code))!=k) return 0;
+    UINT size=swPrograms[k].words*4;
     static DWORD program[SW_PROGRAM_WORDS];
     static const D3DVERTEXELEMENT9 el[]={
         {0,0,D3DDECLTYPE_FLOAT4,0,D3DDECLUSAGE_POSITION,0},

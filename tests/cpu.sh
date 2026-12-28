@@ -124,6 +124,7 @@ python3 -B tests/test_paving.py
 python3 -IB tests/film_state.py
 python3 -B tests/test_activation.py
 python3 -B tests/test_map_isolation.py
+python3 -B tests/test_program_table.py
 python3 -B tests/test_lab_suite.py
 clang -std=c11 -O1 -g -fsanitize=address,undefined -fno-sanitize-recover=all -Wall -Wextra -Werror -Wno-unused-function -Wno-unused-variable -Wno-unused-parameter -Wno-unused-but-set-variable -Wno-unused-const-variable -Wno-misleading-indentation tests/plaster_state.c -lm -o "$T/plaster"
 ASAN_OPTIONS=detect_leaks=0 "$T/plaster"
