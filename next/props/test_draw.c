@@ -67,17 +67,26 @@ static int mainPass = 1; static int inMain(Dev *d) { (void)d; return mainPass; }
 static DWORD samples(Obj *p) { (void)p; return 3; } static Obj hostPS, lastPS, otherPS; static DWORD psHash(Obj *p) { return p == &hostPS ? 0x90aab900u : p == &lastPS ? 0xc1463849u : 7; }
 static int coloured = 1; static int matchVS(Dev *d, UINT z, DWORD k) { (void)d; return coloured ? z == 1680 && k == 0x4d76bef0u : z == 1668 && k == 0x3ca97557u; }
 static DWORD HdKey(void *x) { return ((Obj *)x)->key; }
-/* Файл карты: 512x512 DXT5, 10 мипов, байты по месту. broken: 1 — короткий, 2 — чужой заголовок, 3 — обрыв чтения. */
+/* Настоящие заголовки всех карт слоя в порядке prTex: сторона, высота, формат, мипы, размер файла. realMaps сверяет их с файлами на диске.
+   broken: 1 — короткий, 2 — чужой заголовок, 3 — обрыв чтения, 4 — файла нет; bad — у какой карты, -1 — у всех. */
 typedef struct { int Pitch; void *pBits; } D3DLOCKED_RECT; typedef Obj IDirect3DTexture9; typedef struct File *HANDLE; struct File { DWORD at; };
 #define INVALID_HANDLE_VALUE ((HANDLE)-1)
 enum { GENERIC_READ = 1, FILE_SHARE_READ = 1, OPEN_EXISTING = 3, MAX_PATH = 260, D3DFMT_DXT1 = 0x31545844, D3DFMT_DXT3 = 0x33545844, D3DFMT_DXT5 = 0x35545844 };
-static const char *dir = "C:\\game\\"; static int files, broken, readMax, readNow; static BYTE wants(DWORD i) { return (BYTE)(i*7 + (i >> 9)); }
-static DWORD mapSize(void) { DWORD z = 20; for (int l = 0; l < 10; l++) { DWORD x = ((512 >> l) + 3)/4; z += x*x*16; } return z; }
-static HANDLE CreateFileA(const char *p, DWORD a, DWORD b, void *c, DWORD e, DWORD f, void *g) { (void)a; (void)b; (void)c; (void)e; (void)f; (void)g; CHECK(strlen(p) == 8 + 19 && !strcmp(p + 23, ".tex")); files++; return calloc(1, sizeof(struct File)); }
-static int CloseHandle(HANDLE h) { files--; free(h); return 1; } static DWORD GetFileSize(HANDLE h, void *p) { (void)h; (void)p; return mapSize() - (broken == 1); }
-static int ReadFile(HANDLE h, void *o, DWORD n, DWORD *g, void *p) { (void)p; const DWORD H[5] = { broken == 2 ? 7 : 0x31304448, 512, 512, D3DFMT_DXT5, 10 }; readNow += n; if (broken == 3 && h->at > 20) { *g = 0; return 1; } CHECK(h->at + n <= mapSize()); for (DWORD i = 0; i < n; i++) ((BYTE *)o)[i] = h->at + i < 20 ? ((const BYTE *)H)[h->at + i] : wants(h->at + i); h->at += n; *g = n; return 1; }
-static int IDirect3DDevice9_CreateTexture(Dev *d, UINT w, UINT h, UINT m, DWORD u, DWORD f, int p, Obj **o, void *s) { (void)d; (void)u; (void)s; CHECK(w == 512 && h == 512 && m == 10 && f == D3DFMT_DXT5 && p == 1); *o = mk(mapSize() - 20); return 0; }
-static int IDirect3DTexture9_LockRect(Obj *o, DWORD l, D3DLOCKED_RECT *k, void *r, DWORD f) { (void)r; (void)f; DWORD at = 0; for (DWORD i = 0; i < l; i++) { DWORD x = ((512 >> i) + 3)/4; at += x*x*16; } k->Pitch = (((512 >> l) + 3)/4)*16; k->pBits = o->data + at; return 0; }
+static const DWORD maps[][6] = {
+    { 0x4e8ba9ea, 2048, 2048, D3DFMT_DXT5, 12, 5592452 }, { 0x22ed1b1d, 2048, 2048, D3DFMT_DXT1, 12, 2796236 }, { 0x59f46c5f, 1024, 1024, D3DFMT_DXT5, 11, 1398148 }, { 0x2ad49864, 1024, 1024, D3DFMT_DXT1, 11, 699084 },
+    { 0x60ce713b, 512, 512, D3DFMT_DXT1, 10, 174796 }, { 0x9fa29af2, 2048, 2048, D3DFMT_DXT1, 12, 2796236 }, { 0x1bb4e1c3, 1024, 1024, D3DFMT_DXT1, 11, 699084 }, { 0x570e5e63, 1024, 1024, D3DFMT_DXT1, 11, 699084 },
+    { 0x3c525312, 512, 512, D3DFMT_DXT1, 10, 174796 }, { 0xb702a80c, 1024, 1024, D3DFMT_DXT1, 11, 699084 }, { 0x5309fd24, 512, 512, D3DFMT_DXT1, 10, 174796 }, { 0x0973bfdc, 512, 512, D3DFMT_DXT1, 10, 174796 },
+    { 0x8480020e, 512, 512, D3DFMT_DXT1, 10, 174796 }, { 0xaa762694, 2048, 2048, D3DFMT_DXT5, 12, 5592452 }, { 0xa2398d5f, 1024, 1024, D3DFMT_DXT1, 11, 699084 }, { 0xd4c240b2, 1024, 1024, D3DFMT_DXT5, 11, 1398148 },
+    { 0x11c86c9c, 1024, 1024, D3DFMT_DXT1, 11, 699084 }, { 0x75edb025, 1024, 1024, D3DFMT_DXT5, 11, 1398148 }, { 0xf7ea57be, 512, 1024, D3DFMT_DXT1, 11, 349564 }, { 0x401fef72, 1024, 1024, D3DFMT_DXT1, 11, 699084 } };
+enum { NMAPS = sizeof maps/sizeof *maps };
+static const char *dir = "C:\\game\\"; static int files, broken, bad = -1, opened, readMax, readNow; static BYTE wants(DWORD i) { return (BYTE)(i*7 + (i >> 9)); }
+static int fault(int k) { return bad < 0 || bad == opened ? broken == k : 0; }
+static DWORD level(const DWORD *m, DWORD l, DWORD *line) { DWORD w = m[1] >> l, h = m[2] >> l; if (!w) w = 1; if (!h) h = 1; *line = (w + 3)/4*(m[3] == D3DFMT_DXT1 ? 8 : 16); return *line*((h + 3)/4); }
+static HANDLE CreateFileA(const char *p, DWORD a, DWORD b, void *c, DWORD e, DWORD f, void *g) { (void)a; (void)b; (void)c; (void)e; (void)f; (void)g; CHECK(strlen(p) == 8 + 19 && !strcmp(p + 23, ".tex")); DWORD k = (DWORD)strtoul(p + 15, 0, 16); for (opened = 0; opened < NMAPS && maps[opened][0] != k; opened++) {} CHECK(opened < NMAPS); if (fault(4)) return INVALID_HANDLE_VALUE; files++; return calloc(1, sizeof(struct File)); }
+static int CloseHandle(HANDLE h) { files--; free(h); return 1; } static DWORD GetFileSize(HANDLE h, void *p) { (void)h; (void)p; return maps[opened][5] - fault(1); }
+static int ReadFile(HANDLE h, void *o, DWORD n, DWORD *g, void *p) { (void)p; const DWORD *m = maps[opened], H[5] = { fault(2) ? 7 : 0x31304448, m[1], m[2], m[3], m[4] }; readNow += n; if (fault(3) && h->at > 20) { *g = 0; return 1; } CHECK(h->at + n <= m[5]); for (DWORD i = 0; i < n; i++) ((BYTE *)o)[i] = h->at + i < 20 ? ((const BYTE *)H)[h->at + i] : wants(h->at + i); h->at += n; *g = n; return 1; }
+static int IDirect3DDevice9_CreateTexture(Dev *d, UINT w, UINT h, UINT m, DWORD u, DWORD f, int p, Obj **o, void *s) { const DWORD *q = maps[opened]; (void)d; (void)u; (void)s; CHECK(w == q[1] && h == q[2] && m == q[4] && f == q[3] && p == 1); *o = mk(q[5] - 20); (*o)->key = opened; return 0; }
+static int IDirect3DTexture9_LockRect(Obj *o, DWORD l, D3DLOCKED_RECT *k, void *r, DWORD f) { (void)r; (void)f; DWORD at = 0, line; for (DWORD i = 0; i < l; i++) at += level(maps[o->key], i, &line); level(maps[o->key], l, &line); k->Pitch = line; k->pBits = o->data + at; return 0; }
 static void IDirect3DTexture9_UnlockRect(Obj *o, DWORD l) { (void)o; (void)l; }
 typedef struct { struct { float world[12]; } id; float scale; } SwOld;
 static int swPass(Dev *d, SwOld *o) { memcpy(o->id.world, d->s.vc[8], 48); const float *w = o->id.world; o->scale = sqrtf(w[0]*w[0] + w[1]*w[1] + w[2]*w[2]); return 1; }
@@ -124,7 +133,14 @@ static void scene(void) {
     quadMesh(0, g, 0x00FF7F7F, &ground_); quadMesh(1, s, 0x007F007F, &stone_);
     float top[4][3] = { { WX - 8, WY, 12 }, { WX + .5f, WY, 12 }, { WX + .5f, WY + 40, 12 }, { WX - 8, WY + 40, 12 } }; quadMesh(2, top, 0x00FF7F7F, &stone_); }      /* местная -y = мировая +x */
 static int refs(void) { return M[0].vb->refs + M[0].ib->refs + M[1].vb->refs + M[1].ib->refs + M[2].vb->refs + M[2].ib->refs + vs_.refs + dc_.refs + stone_.refs + ground_.refs + hostPS.refs + lastPS.refs + otherPS.refs; }
+/* Файлы на диске: сперва карты сборки (PROPS_MAPS), потом установленные. Чего нет, о том говорим вслух. */
+static void realMaps(void) {
+    char base[2][700]; const char *e = getenv("PROPS_MAPS"), *home = getenv("HOME"); snprintf(base[0], 700, "%s", e ? e : ""); snprintf(base[1], 700, "%s/.local/share/Steam/steamapps/common/Assassins Creed Brotherhood/gfx_hd", home ? home : "");
+    for (int b = 0; b < 2; b++) { int n = 0; for (int i = 0; i < NMAPS; i++) { char p[800]; DWORD h[5]; snprintf(p, sizeof p, "%s/%08x.tex", base[b], maps[i][0]); FILE *f = base[b][0] ? fopen(p, "rb") : 0; if (!f) continue; n++;
+            CHECK(fread(h, 4, 5, f) == 5 && h[0] == 0x31304448); for (int k = 1; k < 5; k++) if (h[k] != maps[i][k]) { printf("map %08x: header %d is %u, the table says %u\n", maps[i][0], k, h[k], maps[i][k]); CHECK(0); } fseek(f, 0, SEEK_END); CHECK(ftell(f) == (long)maps[i][5]); fclose(f); }
+        printf("real maps, %s: %d of %d compared\n", b ? "installed" : "PROPS_MAPS", n, NMAPS); } }
 int main(void) {
+    CHECK(NMAPS == PR_TEX); for (int i = 0; i < PR_TEX; i++) CHECK(prTex[i] == maps[i][0]); realMaps();
     scene(); int r0 = refs();
     env[0] = env[1] = "0"; for (int i = 0; i < 300; i++) frame(); CHECK(!pr.nf && !D.draws && !pr.vs); prRelease(); CHECK(refs() == r0);
     /* выключатели независимы */
@@ -160,6 +176,9 @@ int main(void) {
     /* отказ каждого по очереди изменяющего вызова */
     int calls; D.fail = 0; frame(); calls = D.calls; CHECK(calls > 90); for (int k = 1; k <= calls; k++) { bind(1); State a = D.s; D.fail = k; frame(); CHECK(pr.error); D.fail = 0; pr.error = 0; D.s = a; frame(); CHECK(pr.drawn && !pr.error); }
     CHECK(refs() == r0 + 1);      /* держим только шейдер вершин */
-    prRelease(); for (broken = 1; broken < 4; broken++) { for (int i = 0; i < 20; i++) frame(); CHECK(pr.error && !files && !prL.t && !D.draws); prRelease(); } broken = 0; for (int i = 0; i < 2; i++) frame(); CHECK(files == 1); prRelease(); CHECK(!files);      /* испорченная карта выключает слой, выход посреди чтения закрывает файл */
+    prRelease(); /* одна плохая карта снимает только свои предметы: корзину, а не слой. Причины: обрыв, чужой файл, короткий, нет файла */
+    for (broken = 1; broken < 5; broken++) { bad = 18; for (int i = 0; i < 2500; i++) frame(); CHECK(!pr.error && !files && !prL.t && pr.tex == PR_TEX && !pr.t[18] && pr.t[19] && pr.drawn >= 4 && pr.hungDrawn); for (int i = 0; i < PR_ACTIVE; i++) CHECK(!prItem[i].used || prItem[i].spot.kind != PR_BASKET); prRelease(); }
+    broken = 4; bad = -1; for (int i = 0; i < 1500; i++) frame(); CHECK(!pr.error && !files && !pr.count && !D.draws); prRelease();      /* нет ни одной карты: пусто, но без сбоя */
+    broken = 0; for (int i = 0; i < 2; i++) frame(); CHECK(files == 1); prRelease(); CHECK(!files);      /* испорченная карта выключает слой, выход посреди чтения закрывает файл */
     CHECK(refs() == r0 && !pr.count && !pr.vs); printf("failures injected into %d calls, props draw OK\n", calls); return 0;
 }

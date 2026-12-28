@@ -133,8 +133,10 @@ static int prGather(void) {
         for (; prJob.face < e->n; prJob.face++) { if ((prJob.face & 255) == 255 && prLate()) { if (prJob.face != prJob.search) { prJob.search = prJob.face; return PR_MORE; } } const PrFace *f = pr.f + e->at + prJob.face; if (!prPick(f, &prJob.slot, z, prJob.hung)) continue; if (prJob.n == PR_NEAR) return -1 - PR_WCROWD; PrFace *g = &prClose[prJob.n]; *g = *f; prReach(g, &prJob.slot, prSpan[prJob.n++]);
             if (g->flag & PR_FDOOR && (ab(g->n[2]) > .3f || prMax3(g->p[2], g->p[5], g->p[8]) < z + 1.6f || prMin3(g->p[2], g->p[5], g->p[8]) > z + 1.25f)) g->flag &= ~PR_FDOOR; } }      /* на карте двери есть и камень цоколя, он тянется вдоль всего дома. Сама дверь высокая и начинается у земли */
     return PR_OK; }
+/* Все ли карты вида загружены. Без карты не ставим только его. */
+static int prHas(int kind) { for (int i = 0; i < 4; i++) if (!pr.t[prMat[kind][i]]) return 0; return 1; }
 static int prPut(Dev *d, const PrMesh *mesh, PrSpot spot) {
-    PrSlot z = prJob.slot; int hung = prJob.hung, at = prJob.at;
+    PrSlot z = prJob.slot; int hung = prJob.hung, at = prJob.at; if (!prHas(spot.kind)) { prTried[at].until = frameNo + 3600; return 0; }
             PrItem *o = 0, *lost[PR_ACTIVE]; int nl = 0, wins = 1; for (int j = 0; j < PR_ACTIVE; j++) { PrItem *q = &prItem[j]; if (!q->used) { if (!o) o = q; continue; } if (q->dead || (q->spot.kind >= PR_KINDS) != hung) continue; float x = q->spot.p[0] - spot.p[0], y = q->spot.p[1] - spot.p[1], w = q->spot.kind == PR_LANTERN && spot.kind == PR_LANTERN ? 6 : prWide(q->spot.kind) + prWide(spot.kind); int lap = hung ? q->spot.p[2] + prHung[q->spot.kind - PR_KINDS].up > spot.p[2] - prHung[spot.kind - PR_KINDS].down && q->spot.p[2] - prHung[q->spot.kind - PR_KINDS].down < spot.p[2] + prHung[spot.kind - PR_KINDS].up : ab(q->spot.p[2] - spot.p[2]) < 1; if (x*x + y*y >= w*w || !lap) continue; lost[nl++] = q; wins &= z.h < q->slot.h; }
             if (!wins) { prTried[at].until = frameNo + 300; return 0; } if (o) for (int j = 0; j < nl; j++) lost[j]->dead = 1;      /* проигравший тает, пока победитель проявляется */      /* спор двух мест решает их номер, а не порядок обхода */
             if (!o) return 0; memset(o, 0, sizeof *o); o->used = 1; o->spot = spot; o->slot = z; if (spot.kind >= PR_DRAPE) prFill(d, &o->own, mesh); pr.count++; if (pr.put++ < 300) { static const char *N[PR_ALL] = { "barrel", "crate", "plant", "sack", "rope", "basket", "jug", "boards", "lantern", "line", "cloth", "ivy" }; float x = spot.p[0] - pr.cam[0], y = spot.p[1] - pr.cam[1]; Log("PROPS item=%s at_cm=%d %d %d away_cm=%d", N[spot.kind], (int)(spot.p[0]*100), (int)(spot.p[1]*100), (int)(spot.p[2]*100), (int)(100*sq(x*x + y*y))); } return 1; }
@@ -165,21 +167,22 @@ static void prStep(Dev *d) {
         pr.face++; if (prLate()) return; }
 }
 /* Карта читается кусками по 256 КБ: файл в 5 МБ целиком давал кадр в 7 мс. 1 — готово, 0 — ещё идёт, -1 — карты нет или она испорчена. */
-enum { PR_CHUNK = 262144 }; static struct { IDirect3DTexture9 *t; HANDLE f; DWORD w, m, B, l, row; } prL;
+enum { PR_CHUNK = 262144 }; static struct { IDirect3DTexture9 *t; HANDLE f; DWORD w, h, m, B, l, row; } prL;
+static DWORD prBlocks(DWORD side, DWORD l) { side >>= l; return ((side ? side : 1) + 3)/4; }      /* блоков 4x4 вдоль стороны мипа; карты бывают и не квадратные */
 static void prLoadEnd(void) { if (prL.f) CloseHandle(prL.f); DROP(prL.t); memset(&prL, 0, sizeof prL); }
 static int prLoad(Dev *d, DWORD key, IDirect3DTexture9 **out) {
     static BYTE b[PR_CHUNK]; DWORD g = 0, h[5];
     if (!prL.f) { char p[MAX_PATH + 32], q[] = "gfx_hd\\00000000.tex"; int i = 0, k = 0; for (; k < 8; k++) q[7+k] = "0123456789abcdef"[key >> (28 - 4*k) & 15]; while (dir[i]) { p[i] = dir[i]; i++; } for (k = 0; (p[i++] = q[k]); k++) {}
-        HANDLE f = CreateFileA(p, GENERIC_READ, FILE_SHARE_READ, 0, OPEN_EXISTING, 0, 0); if (f == INVALID_HANDLE_VALUE) return -1; prL.f = f; if (!ReadFile(f, h, 20, &g, 0) || g != 20 || h[0] != 0x31304448 || h[1] != h[2] || h[1] < 4 || h[1] > 4096 || h[1] & (h[1] - 1) || !h[4] || h[4] > 13 || !(h[1] >> (h[4] - 1))) return -1;
-        prL.w = h[1]; prL.m = h[4]; prL.B = h[3] == D3DFMT_DXT1 ? 8 : h[3] == D3DFMT_DXT5 || h[3] == D3DFMT_DXT3 ? 16 : 0; DWORD z = 20; for (DWORD l = 0; l < h[4]; l++) { DWORD x = ((h[1] >> l) + 3)/4; z += x*x*prL.B; } if (!prL.B || GetFileSize(f, 0) != z) return -1;
-        return IDirect3DDevice9_CreateTexture(d, h[1], h[1], h[4], 0, h[3], D3DPOOL_MANAGED, &prL.t, 0) ? -1 : 0; }
-    for (DWORD room = PR_CHUNK; prL.l < prL.m;) { DWORD x = ((prL.w >> prL.l) + 3)/4, line = x*prL.B, n = room/line; if (n > x - prL.row) n = x - prL.row; if (!n) return 0; D3DLOCKED_RECT k;
+        HANDLE f = CreateFileA(p, GENERIC_READ, FILE_SHARE_READ, 0, OPEN_EXISTING, 0, 0); if (f == INVALID_HANDLE_VALUE) return -1; prL.f = f; if (!ReadFile(f, h, 20, &g, 0) || g != 20 || h[0] != 0x31304448 || h[1] < 4 || h[1] > 4096 || h[1] & (h[1] - 1) || h[2] < 4 || h[2] > 4096 || h[2] & (h[2] - 1) || !h[4] || h[4] > 13 || !((h[1] | h[2]) >> (h[4] - 1))) return -1;
+        prL.w = h[1]; prL.h = h[2]; prL.m = h[4]; prL.B = h[3] == D3DFMT_DXT1 ? 8 : h[3] == D3DFMT_DXT5 || h[3] == D3DFMT_DXT3 ? 16 : 0; DWORD z = 20; for (DWORD l = 0; l < h[4]; l++) z += prBlocks(h[1], l)*prBlocks(h[2], l)*prL.B; if (!prL.B || GetFileSize(f, 0) != z) return -1;
+        return IDirect3DDevice9_CreateTexture(d, h[1], h[2], h[4], 0, h[3], D3DPOOL_MANAGED, &prL.t, 0) ? -1 : 0; }
+    for (DWORD room = PR_CHUNK; prL.l < prL.m;) { DWORD y = prBlocks(prL.h, prL.l), line = prBlocks(prL.w, prL.l)*prL.B, n = room/line; if (n > y - prL.row) n = y - prL.row; if (!n) return 0; D3DLOCKED_RECT k;
         if (!ReadFile(prL.f, b, n*line, &g, 0) || g != n*line || IDirect3DTexture9_LockRect(prL.t, prL.l, &k, 0, 0)) return -1; int ok = (DWORD)k.Pitch >= line; for (DWORD j = 0; ok && j < n; j++) memcpy((BYTE *)k.pBits + (prL.row + j)*k.Pitch, b + j*line, line); IDirect3DTexture9_UnlockRect(prL.t, prL.l); if (!ok) return -1;
-        room -= n*line; prL.row += n; if (prL.row == x) { prL.row = 0; prL.l++; } }
+        room -= n*line; prL.row += n; if (prL.row == y) { prL.row = 0; prL.l++; } }
     *out = prL.t; prL.t = 0; prLoadEnd(); return 1; }
 /* Кусок картинки или одна сетка за кадр. 1 — всё готово. */
 static int prReady(Dev *d) {
-    if (pr.tex < PR_TEX) { int r = prLoad(d, prTex[pr.tex], &pr.t[pr.tex]); if (r < 0) { prLoadEnd(); pr.error = 1; Log("PROPS off: no texture %08x", prTex[pr.tex]); } pr.tex += r > 0; return 0; }
+    if (pr.tex < PR_TEX) { int r = prLoad(d, prTex[pr.tex], &pr.t[pr.tex]); if (r < 0) { prLoadEnd(); Log("PROPS no texture %08x: items that use it are off", prTex[pr.tex]); } pr.tex += r != 0; return 0; }
     if (!pr.ps[0] && (IDirect3DDevice9_CreatePixelShader(d, PrShadeCode, &pr.ps[0]) || IDirect3DDevice9_CreatePixelShader(d, PrGlowCode, &pr.ps[1]))) { pr.error = 1; Log("PROPS off: shaders"); return 0; }
     for (int k = 0; k < 2*PR_DRAPE; k++) { PrGpu *g = &pr.g[k/2][k&1]; if (g->v && g->i) continue; PrMesh m = { prV, prI, prN, 0, 0, 0 }; if (k/2 < PR_KINDS) prBuild(&m, k/2, k & 1); else prBuildHung(&m, k/2, k & 1); prFill(d, g, &m); return 0; }
     return 1;
