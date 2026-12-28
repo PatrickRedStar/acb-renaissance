@@ -5,7 +5,7 @@
   "probes": 1105920,
   "fixed_BGRA": [
     0,
-    79802,
+    79808,
     0,
     86328
   ],
@@ -21,7 +21,7 @@
     "lit_rgb_mae_min": 0.059195,
     "lit_rgb_mae_median": 3.0943240000000003,
     "lit_rgb_mae_max": 7.575148,
-    "lit_pixels_changed": 73520855,
+    "lit_pixels_changed": 73521056,
     "pixels": 94371840
   },
   "alpha_changed": 0,
@@ -52,7 +52,7 @@
       "lit_rgb_mae_min": 0.373381,
       "lit_rgb_mae_median": 0.786582,
       "lit_rgb_mae_max": 1.36974,
-      "lit_pixels_changed": 4684828,
+      "lit_pixels_changed": 4683721,
       "pixels": 8650752
     },
     "masonry": {
@@ -70,7 +70,7 @@
       "lit_rgb_mae_min": 0.059195,
       "lit_rgb_mae_median": 0.405918,
       "lit_rgb_mae_max": 1.333038,
-      "lit_pixels_changed": 3536162,
+      "lit_pixels_changed": 3538111,
       "pixels": 11010048
     },
     "plaster": {
@@ -97,7 +97,7 @@
       "lit_rgb_mae_min": 2.219331,
       "lit_rgb_mae_median": 3.84323,
       "lit_rgb_mae_max": 6.369173,
-      "lit_pixels_changed": 18077008,
+      "lit_pixels_changed": 18076367,
       "pixels": 19922944
     },
     "tile": {

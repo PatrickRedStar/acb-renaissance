@@ -85,6 +85,23 @@ class Variants(unittest.TestCase):
     def adjust(self, pairs=(A,)):
         return matrix.adjust(self.pack, self.alternate, pairs, self.manifest)
 
+    def test_color_study_restricts_changes_to_color(self):
+        alt = self.alternate/(A['diffuse']+'.tex')
+        data = alt.read_bytes()
+        alt.write_bytes(flip(data,24))
+        with self.assertRaises(ValueError):
+            self.adjust()
+        def experiment():
+            return matrix.adjust(self.pack,self.alternate,[A],self.manifest,color_study=True)
+        self.assertEqual(experiment()[alt.name]['result'],sha256(alt.read_bytes()).hexdigest())
+        alt.write_bytes(flip(data,12))
+        with self.assertRaisesRegex(ValueError,'color header'):
+            experiment()
+        alt.write_bytes(flip(data,24))
+        self.other.write_bytes(flip(self.other.read_bytes(),self.boundary))
+        with self.assertRaisesRegex(ValueError,'Normal changed'):
+            experiment()
+
     def test_top_level_including_final_partial_block(self):
         # Both top levels extend beyond a 65536-byte read.
         for fmt in (b'DXT1', b'DXT5'):

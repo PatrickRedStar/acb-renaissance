@@ -20,6 +20,11 @@ TOKEN=re.compile('[a-f0-9]{8}')
 # without relying on an import search path or accepting arbitrary queue labels.
 QUEUE=runpy.run_path(str(ROOT/'tools/material_queue.py'))
 MIP_TOKEN=runpy.run_path(str(ROOT/'tools/select_mips.py'))['token']
+# One treatment per signed input pair. Unseen sources retain their original policy.
+TONE_FILTERS=json.loads((SRC/'tone_selection.json').read_text())
+if not all(re.fullmatch('[a-f0-9]{64}',sig) and re.fullmatch('(firm-)?tone-(near|mips|all)',mode)
+           for sig,mode in TONE_FILTERS.items()):
+    raise ValueError('Invalid tone policy')
 # Signatures of the two contour pairs with a repeated mid-distance
 # regression. Include both roles, kind and both source digests.
 PANEL_MIPS=frozenset({
@@ -72,6 +77,9 @@ def prepare(job,src,hashes,folder,policy='base',selection=None):
         strong=not contour and (policy=='strong' or (policy=='tuned' and selection.get(job['diffuse'])==signature))
         panel=contour and policy=='tuned' and signature in PANEL_MIPS
         extra=['--panel-mips'] if panel else ['--strong-mips'] if strong else []
+        tone=TONE_FILTERS.get(signature) if not contour and policy=='tuned' else None
+        if tone:
+            extra.append('--'+tone)
         run=subprocess.run([folder/'worker',src,temp,job['diffuse'],job['normal'],job['kind'],*extra],
                            text=True,capture_output=True,timeout=140)
         if run.returncode:
@@ -96,6 +104,8 @@ def prepare(job,src,hashes,folder,policy='base',selection=None):
             output[name]=dict(source=hashes[name][1],result=digest,bytes=p.stat().st_size)
         for name in files:
             os.link(Path(temp)/name,folder/'gfx_r01'/name)
+        if tone:
+            metrics['tone_filter']=tone
         if panel:
             metrics['panel_mips']=True
         return dict(job,status='encoded',files=output,strong_mips=strong,**metrics)
@@ -117,7 +127,7 @@ def run(a):
     (target/'scratch').mkdir()
     (target/'gfx_r01').mkdir()
     flags=['-std=c++17','-O3','-Wall','-Wextra','-Werror','-ffp-contract=off']
-    recipe={name:sha(SRC/name) for name in ['worker.cpp','bc.hpp','signal.hpp','contour.hpp','mip_selection.json']}
+    recipe={name:sha(SRC/name) for name in ['worker.cpp','bc.hpp','signal.hpp','contour.hpp','mip_selection.json','tone_selection.json']}
     selection=json.loads((SRC/'mip_selection.json').read_text())
     subprocess.run(['g++',*flags,SRC/'worker.cpp','-o',target/'worker'],check=True)
     print('Selected',len(jobs),'pairs. Building privately.',flush=True)

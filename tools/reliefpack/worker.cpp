@@ -168,8 +168,50 @@ struct Prefilter {
     }
 };
 
-static void apply(Texture& input,const Level& dim,const Surface& residual,bool normal,Counts& stats,Kind kind,bool filter,bool strong=false){
+// Limit sub-texel colour reversals around engravings. Gather from an
+// immutable level so a block never depends on its predecessor's BC fit.
+// The artistic residual is integrated separately from the original tone.
+struct ToneFilter {
+    struct Tap { float y,tone; };
+    std::vector<Tap> taps;
+    int width;
+    float integration=0,contrast=0,limit=0;
+    ToneFilter(const Texture& input,const Level& dim,const Surface& surface,int active):
+        width(dim.w){
+        if(!active)return;
+        bool full=dim.w==input.levels.front().w;
+        integration=active==2?(full?.62f:.80f):(full?.42f:.68f);
+        contrast=active==2?(full?.26f:.52f):(full?.18f:.34f);
+        limit=active==2?3.5f:2.25f;
+        taps.resize(dim.w*dim.h);
+        const Byte* ptr=input.bytes.data()+dim.offset;
+        for(int y=0;y<dim.h;y+=4)for(int x=0;x<dim.w;x+=4,ptr+=input.step){
+            Pixel block[16];
+            decode(ptr,input.bc3,block);
+            for(int j=0;j<16;++j){
+                int u=x+j%4,v=y+j/4;
+                taps[v*width+u]={255.f*luma(block[j]),surface.sample(u,v,dim.w,dim.h).tone};
+            }
+        }
+    }
+    void adjust(Detail& d,int x,int y,float weight)const {
+        if(taps.empty())return;
+        int i=y*width+x;
+        float tone=0,light=0;
+        for(int j:{i-1,i+1,i-width,i+width}){
+            float dy=taps[j].y-taps[i].y;
+            float same=1.f-smooth((std::abs(dy)-12.f)/26.f);
+            tone+=same*(taps[j].tone-taps[i].tone);
+            light+=same*dy;
+        }
+        float exposure=std::clamp(.25f*contrast*light,-limit,limit);
+        d.tone+=weight*(.25f*integration*tone+exposure);
+    }
+};
+
+static void apply(Texture& input,const Level& dim,const Surface& residual,bool normal,Counts& stats,Kind kind,bool filter,bool strong=false,int tone=0){
     Prefilter pf(input,dim,kind,filter&&normal,strong);
+    ToneFilter tf(input,dim,residual,normal?0:tone);
     Byte* ptr=input.bytes.data()+dim.offset;
     size_t size=size_t(dim.w)*dim.h/16*input.step;
     std::vector<Byte> source(ptr,ptr+size);
@@ -188,6 +230,7 @@ static void apply(Texture& input,const Level& dim,const Surface& residual,bool n
             if(!normal&&!input.bc3&&!p[i].a){safe=false;break;}
             Detail d=residual.sample(x+i%4,y+i/4,dim.w,dim.h)*mixWeight;
             pf.adjust(d,x+i%4,y+i/4,mixWeight);
+            tf.adjust(d,x+i%4,y+i/4,mixWeight);
             q[i]=update(p[i],d,normal,input.bc3);
         }
         if(!safe)continue;
@@ -262,11 +305,18 @@ static void integratePanelXY(Surface& field){
 }
 int main(int argc,char** argv){
     try{
-        bool panels=argc==7&&std::string(argv[6])=="--panel-mips";
-        bool strong=argc==7&&std::string(argv[6])=="--strong-mips";
-        check(argc==6||strong||panels,"Expected one optional mip policy");
+        std::string mode=argc>=7?argv[6]:"";
+        bool panels=mode=="--panel-mips",strong=mode=="--strong-mips";
+        std::string tone=argc==8?argv[7]:mode;
+        int variant=1;
+        if(tone.rfind("--firm-tone-",0)==0){variant=2;tone.erase(2,5);}
+        bool near=tone=="--tone-near"||tone=="--tone-all";
+        bool far=tone=="--tone-mips"||tone=="--tone-all";
+        check(argc==6||(argc==7&&(strong||panels||near||far))||
+              (argc==8&&strong&&(near||far)),"Expected one optional mip policy");
         std::string color=argv[3],normal=argv[4]; bool contour=std::string(argv[5])=="contour";
         check(!panels||contour,"Panel filtering requires a verified contour");
+        check(!(near||far)||!contour,"Panel tones use a separate filter");
         Kind kind=contour?Profile:kindOf(argv[5]);
         U32 seed=key(color);key(normal);check(color!=normal,"Identical keys");
         fs::path src=fs::canonical(argv[1]),out=fs::canonical(argv[2]);
@@ -299,7 +349,7 @@ int main(int argc,char** argv){
                     for(auto& d:tone.residual)d=d*gain;
                     apply(c,c.match(level),tone,false,sc,kind,false);
                 }
-            }else if(level<=a)apply(c,c.match(level),field,false,sc,kind,false);
+            }else if(level<=a)apply(c,c.match(level),field,false,sc,kind,false,false,(level==a?near:far)?variant:0);
             if(level<=b)apply(n,n.match(level),field,true,sn,kind,!contour||reduced,strong||reduced);
         }
         check(sc.modified>=8&&sn.modified>=8,"Too few recoverable blocks");

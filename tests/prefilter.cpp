@@ -35,6 +35,26 @@ int main(int argc,char **argv){
         assert(out.write((const char*)file.data(),file.size()));
     }
     Texture tex(argv[1]);
+    {
+        Surface field{16,16,std::vector<Detail>(256)};
+        for(int variant:{0,1,2})for(int level:{16,8}){
+            ToneFilter f(tex,tex.match(level),field,variant);
+            Detail d{.1f,.2f,3.f,.4f};
+            f.adjust(d,3,3,1);
+            assert(d.tone==3.f);
+            if(!variant){assert(f.taps.empty());continue;}
+            int i=3*level+3;
+            f.taps[i+1].tone=10;
+            f.taps[i+1].y=f.taps[i].y+45;
+            f.adjust(d,3,3,1);
+            assert(d.tone==3.f);
+            f.taps[i+1].y=f.taps[i].y;
+            f.adjust(d,3,3,1);
+            assert(std::abs(d.tone-(3.f+2.5f*f.integration))<1.e-6f);
+            assert(d.x==.1f && d.y==.2f && d.warm==.4f);
+            assert(field.residual[i+1].tone==0.f);
+        }
+    }
     Prefilter base(tex,tex.match(16),Profile,true);
     Prefilter mid(tex,tex.match(8),Profile,true);
     Prefilter bypass(tex,tex.match(8),Profile,false);

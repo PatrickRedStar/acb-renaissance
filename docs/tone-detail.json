@@ -1,0 +1,97 @@
+{
+  "schema": 1,
+  "checked_pairs": 360,
+  "changed_diffuse": 15,
+  "changed_normal": 0,
+  "mask_changed": 0,
+  "bc3_alpha_blocks_changed": 0,
+  "perimeter_blocks_changed": 0,
+  "changed_levels_at_most_128": 0,
+  "all": {
+    "levels": 33,
+    "pixels": 48562176,
+    "visible": 48366065,
+    "changed_pixels": 18827066,
+    "rgb_mae": 0.7338632025055879,
+    "rgb_max": 28,
+    "visible_luma_shift": -0.06412790202386738,
+    "native": {
+      "edges": 96648513,
+      "rms": [
+        16.42050400164918,
+        16.04729676393554
+      ],
+      "rms_ratio": 0.9772718768147339,
+      "cosine": 0.9956131760933411,
+      "lost_projection": 0.0305362960119388
+    },
+    "block4": {
+      "edges": 6014325,
+      "rms": [
+        23.95931030075531,
+        23.788954175243347
+      ],
+      "rms_ratio": 0.9928897733960819,
+      "cosine": 0.9989754855349985,
+      "lost_projection": 0.013863345959151572
+    }
+  },
+  "mip0": {
+    "levels": 3,
+    "pixels": 29360128,
+    "visible": 29247010,
+    "changed_pixels": 9490870,
+    "rgb_mae": 0.5503599643707275,
+    "rgb_max": 22,
+    "visible_luma_shift": -0.04657868200544263,
+    "native": {
+      "edges": 58462387,
+      "rms": [
+        13.916048007433472,
+        13.702582583649534
+      ],
+      "rms_ratio": 0.984660485241937,
+      "cosine": 0.9967365202396038,
+      "lost_projection": 0.022302131074101103
+    },
+    "block4": {
+      "edges": 3642482,
+      "rms": [
+        25.379766641821742,
+        25.215162606659174
+      ],
+      "rms_ratio": 0.9935143597856677,
+      "cosine": 0.9992536953494383,
+      "lost_projection": 0.011747600266558106
+    }
+  },
+  "lower": {
+    "levels": 30,
+    "pixels": 19202048,
+    "visible": 19119055,
+    "changed_pixels": 9336196,
+    "rgb_mae": 1.0144415324865348,
+    "rgb_max": 28,
+    "visible_luma_shift": -0.09097348687997395,
+    "native": {
+      "edges": 38186126,
+      "rms": [
+        19.645659225693397,
+        19.086894418913513
+      ],
+      "rms_ratio": 0.9715578489700611,
+      "cosine": 0.9947777002938746,
+      "lost_projection": 0.0368617125240251
+    },
+    "block4": {
+      "edges": 2371843,
+      "rms": [
+        21.596742397944052,
+        21.414548315910455
+      ],
+      "rms_ratio": 0.9915638164924846,
+      "cosine": 0.9983855949336943,
+      "lost_projection": 0.018350528056839777
+    }
+  }
+}

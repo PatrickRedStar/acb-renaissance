@@ -68,7 +68,7 @@ def full_level_equal(original, other):
             size -= n
 
 
-def adjust(pack, folder, pairs, manifest):
+def adjust(pack, folder, pairs, manifest, *, color_study=False):
     """Read an experimental overlay without changing the source inventory."""
     out = dict(manifest)
     for pair in pairs:
@@ -80,7 +80,15 @@ def adjust(pack, folder, pairs, manifest):
             m.check(m.sha(current) == entry['result'] and
                     alt.stat().st_size == current.stat().st_size, 'Unexpected variant size or origin')
             digest = m.sha(alt)
-            full_level_equal(current, alt)
+            if color_study:
+                # Only diffuse may change here. HD01 structure and masks
+                # are checked separately by the decoder and the lab.
+                if item == pair['normal']:
+                    m.check(digest==entry['result'], 'Normal changed during color study')
+                with current.open('rb') as a, alt.open('rb') as b:
+                    m.check(a.read(20)==b.read(20),'Changed color header')
+            else:
+                full_level_equal(current, alt)
             out[name] = dict(entry, result=digest)
             changed |= digest != entry['result']
         m.check(changed, 'Redundant candidate')
@@ -96,7 +104,7 @@ def check_inputs(folder, rows, manifest):
     return doc
 
 
-def verify(folder, rows, owners, manifest, variant):
+def verify(folder, rows, owners, manifest, variant, *, color_study=False):
     doc = check_inputs(folder, rows, manifest)
     check = m.measurements(folder, rows, doc)
     pairs = [key(r) for r in rows]
@@ -109,7 +117,7 @@ def verify(folder, rows, owners, manifest, variant):
             reference = [json.loads(s) for s in path.read_text().splitlines()]
             prior = [r for r in reference if key(r) == key(record) and r['path'] == record['path']]
             m.check(len(prior) == 1 and prior[0]['base']==record['stats'][0], 'Changed source image on variant')
-            if record['path']=='near':
+            if record['path']=='near' and not color_study:
                 bins = record['bins']
                 m.check(prior[0]['trial']==record['stats'][3] and
                         prior[0]['added']==sum(bins[8::2]) and prior[0]['removed']==sum(bins[1:8:2]),
@@ -126,9 +134,12 @@ def main(args):
     p.add_argument('--first', type=int, default=1)
     p.add_argument('--last', type=int, default=999)
     p.add_argument('--only', action='append', help='Diffuse key from the repeated regressions')
-    p.add_argument('--variant', type=Path, help='Private variant directory with same mip zero')
+    p.add_argument('--variant', type=Path, help='Private variant directory, preserving mip zero by default')
+    p.add_argument('--color-study',action='store_true',
+                   help='Allow a new top-level diffuse but require a byte-identical normal')
     p.add_argument('--verify', action='store_true', help='Recheck results, without launching D3D9')
     a = p.parse_args(args)
+    m.check(not a.color_study or a.variant, 'Color study needs a variant')
     m.check(os.getenv('ACB_MATRIX_GUARD')=='active', 'Use tools/pack_guard.py matrix mix')
     pack, src, dest = (z.resolve() for z in (a.bundle, a.source, a.output))
     blocked = [HERE.parent, a.gfx_hd.resolve(), pack, src]
@@ -147,7 +158,7 @@ def main(args):
         m.check(a.only and a.variant.is_dir() and not a.variant.is_symlink(),
                 'Specify individual pairs for a private variant')
         overlay = a.variant.resolve()
-        manifest = adjust(pack, overlay, targets, manifest)
+        manifest = adjust(pack, overlay, targets, manifest, color_study=a.color_study)
     jobs = [targets[j:j+15] for j in range(0,len(targets),15)]
     m.check(1 <= a.first <= len(jobs) and a.first <= a.last, 'Invalid job range')
     for i, rows in enumerate(jobs, 1):
@@ -167,7 +178,7 @@ def main(args):
             if code:
                 sys.exit(code)
             m.check(m.read(folder/'inputs.json')==inputs, 'Changed input manifest')
-        report, records = verify(folder, rows, owners, manifest, bool(a.variant))
+        report, records = verify(folder, rows, owners, manifest, bool(a.variant), color_study=a.color_study)
         if a.verify:
             m.check(m.read(folder/'verified-mix.json') == report, 'Stale mix results')
         else:

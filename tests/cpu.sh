@@ -42,6 +42,13 @@ python3 -B tests/test_pack_lab.py
 python3 -B tests/test_pack_matrix.py
 python3 -B tests/test_mix_summary.py
 python3 -B tests/test_mix_matrix.py
+python3 -B tests/test_mix_judge.py
+python3 -B tests/test_mix_light.py
+python3 -B tests/test_tone_detail.py
+python3 -B tests/test_tone_light.py
+python3 -B tests/test_tone_selection.py
+python3 -B tests/test_tone_study.py
+python3 -IB tests/profile_evidence.py --self-test
 python3 -B tests/test_mix_view.py
 python3 -B tests/test_panel_mips.py
 python3 -B tests/test_motion_summary.py

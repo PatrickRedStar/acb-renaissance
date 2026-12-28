@@ -1,0 +1,593 @@
+{
+  "schema": 1,
+  "calibrated": [
+    "motion",
+    "cross",
+    "test"
+  ],
+  "metrics": [
+    "count",
+    "sum",
+    "peak"
+  ],
+  "trials": [
+    {
+      "test": 1,
+      "compared": 42,
+      "eligible": 7,
+      "retained": 7
+    },
+    {
+      "test": 2,
+      "compared": 13,
+      "eligible": 1,
+      "retained": 8
+    },
+    {
+      "test": 3,
+      "compared": 42,
+      "eligible": 7,
+      "retained": 13
+    },
+    {
+      "test": 4,
+      "compared": 13,
+      "eligible": 3,
+      "retained": 15
+    }
+  ],
+  "total": {
+    "y9": [
+      130894,
+      9670770,
+      70
+    ],
+    "previous": [
+      124011,
+      9332561,
+      70
+    ],
+    "candidate": [
+      121589,
+      9182398,
+      70
+    ],
+    "vs_previous": [
+      -2422,
+      -150163,
+      0
+    ],
+    "vs_y9": [
+      -9305,
+      -488372,
+      0
+    ]
+  },
+  "items": [
+    {
+      "diffuse": "055c0fd6",
+      "normal": "42feb946",
+      "kind": "masonry",
+      "signature": "d434a690e0e8376dd949f8159d3d9950f7b9cfacce0d6833cbba67cc245ceb17",
+      "mode": "tone-mips",
+      "result": "70320e81ca36059a0c00f1421171cfcdcceb34c6d0d180052f5c11280966ed62",
+      "total": {
+        "y9": [
+          8991,
+          718554,
+          51
+        ],
+        "previous": [
+          7756,
+          657666,
+          52
+        ],
+        "candidate": [
+          7439,
+          643676,
+          52
+        ],
+        "vs_previous": [
+          -317,
+          -13990,
+          0
+        ],
+        "vs_y9": [
+          -1552,
+          -74878,
+          1
+        ]
+      }
+    },
+    {
+      "diffuse": "17152215",
+      "normal": "b6159cf1",
+      "kind": "stone",
+      "signature": "1e06f0f137eef74bb77d12c6d585d07280384c632057251ed260085e3eca08f4",
+      "mode": "firm-tone-all",
+      "result": "5363a0e28e59c5a70d44aaf9cfa80b7da9e17e29072ca3398039d7c7be04fc9c",
+      "total": {
+        "y9": [
+          3417,
+          505422,
+          28
+        ],
+        "previous": [
+          3083,
+          487150,
+          29
+        ],
+        "candidate": [
+          2769,
+          459192,
+          28
+        ],
+        "vs_previous": [
+          -314,
+          -27958,
+          -1
+        ],
+        "vs_y9": [
+          -648,
+          -46230,
+          0
+        ]
+      }
+    },
+    {
+      "diffuse": "29d49bed",
+      "normal": "d08fab7f",
+      "kind": "ground",
+      "signature": "08c4722b2c4989eea2d30ca5557cb3ec9fa7e96df46b93f79845430d3ee9c3ee",
+      "mode": "firm-tone-mips",
+      "result": "ec5cfea9d61cec899f42c51bf2f8d45904d03d3c6e401ff5c0bdad112b6c787a",
+      "total": {
+        "y9": [
+          3462,
+          569644,
+          46
+        ],
+        "previous": [
+          2985,
+          526769,
+          46
+        ],
+        "candidate": [
+          2790,
+          512545,
+          46
+        ],
+        "vs_previous": [
+          -195,
+          -14224,
+          0
+        ],
+        "vs_y9": [
+          -672,
+          -57099,
+          0
+        ]
+      }
+    },
+    {
+      "diffuse": "2b97c90e",
+      "normal": "b367e551",
+      "kind": "marble",
+      "signature": "60880b037613164c1cc06e0fd16f23237b6d02fa6393f62d97d7c6ce37e5330d",
+      "mode": "tone-all",
+      "result": "24a93eb4686260e9e4ec89e647d4068491c6f85de6631de5de8cad2e09bfb3ea",
+      "total": {
+        "y9": [
+          4590,
+          554448,
+          35
+        ],
+        "previous": [
+          4601,
+          549832,
+          35
+        ],
+        "candidate": [
+          4444,
+          541149,
+          35
+        ],
+        "vs_previous": [
+          -157,
+          -8683,
+          0
+        ],
+        "vs_y9": [
+          -146,
+          -13299,
+          0
+        ]
+      }
+    },
+    {
+      "diffuse": "2fda0cc2",
+      "normal": "36467b5a",
+      "kind": "marble",
+      "signature": "6d30b185535b5824a12c62705e3cf2a8d277e2658f4ab93c9bed2f09f5f3d979",
+      "mode": "firm-tone-mips",
+      "result": "8aad2c733e43dc2e7ae899d8b093e51d5c07497c34841d2e5b6e8fc5ac94ad9f",
+      "total": {
+        "y9": [
+          4677,
+          607925,
+          45
+        ],
+        "previous": [
+          4588,
+          590022,
+          45
+        ],
+        "candidate": [
+          4376,
+          576333,
+          45
+        ],
+        "vs_previous": [
+          -212,
+          -13689,
+          0
+        ],
+        "vs_y9": [
+          -301,
+          -31592,
+          0
+        ]
+      }
+    },
+    {
+      "diffuse": "32bf5d29",
+      "normal": "11a3a3d8",
+      "kind": "metal",
+      "signature": "082ad13af37bd39beddf6952e86f7e7ad651c4a30dbb6850b76ab40f56e25404",
+      "mode": "tone-mips",
+      "result": "e09bea08c347ee37aaee98d74243f9ab89b9466a361efbcd46e3230c5b2eecd0",
+      "total": {
+        "y9": [
+          10069,
+          718706,
+          48
+        ],
+        "previous": [
+          10248,
+          722515,
+          49
+        ],
+        "candidate": [
+          10142,
+          719412,
+          49
+        ],
+        "vs_previous": [
+          -106,
+          -3103,
+          0
+        ],
+        "vs_y9": [
+          73,
+          706,
+          1
+        ]
+      }
+    },
+    {
+      "diffuse": "3c8bcb93",
+      "normal": "5f047322",
+      "kind": "masonry",
+      "signature": "68f5510b4c511d05d8bdda544dfe7e69128bedb51ff2d3f0c29ec51db3a1628a",
+      "mode": "firm-tone-mips",
+      "result": "3964876438db61aff3caa30b1f5b3ed7c3c35b7c255f17042a543f4e6bef07d7",
+      "total": {
+        "y9": [
+          4910,
+          519552,
+          41
+        ],
+        "previous": [
+          4337,
+          482764,
+          45
+        ],
+        "candidate": [
+          4150,
+          467458,
+          45
+        ],
+        "vs_previous": [
+          -187,
+          -15306,
+          0
+        ],
+        "vs_y9": [
+          -760,
+          -52094,
+          4
+        ]
+      }
+    },
+    {
+      "diffuse": "5202293d",
+      "normal": "d5260a6e",
+      "kind": "stone",
+      "signature": "9adc8afa5f0cfdf60dd23ece40ba5583f3aab7cf53767faf4f0afe505e815648",
+      "mode": "firm-tone-mips",
+      "result": "0d1aab5e9a16bf2fa5bebab2af53cce91fb78d63807808fc9f1b3bc7b6e6374e",
+      "total": {
+        "y9": [
+          9635,
+          667365,
+          58
+        ],
+        "previous": [
+          8881,
+          652130,
+          58
+        ],
+        "candidate": [
+          8880,
+          652078,
+          58
+        ],
+        "vs_previous": [
+          -1,
+          -52,
+          0
+        ],
+        "vs_y9": [
+          -755,
+          -15287,
+          0
+        ]
+      }
+    },
+    {
+      "diffuse": "5ed7e8fd",
+      "normal": "ca7d3645",
+      "kind": "masonry",
+      "signature": "5d0d3726418ae3b42931cea4702435070aacf96c9cbf7858454e24ddaf40ccdc",
+      "mode": "tone-mips",
+      "result": "80700c50ea63bd0dc517c6a0641a9b12478ace6faa480c8d92784a919d87de28",
+      "total": {
+        "y9": [
+          9333,
+          741812,
+          40
+        ],
+        "previous": [
+          7992,
+          671690,
+          41
+        ],
+        "candidate": [
+          7714,
+          657486,
+          41
+        ],
+        "vs_previous": [
+          -278,
+          -14204,
+          0
+        ],
+        "vs_y9": [
+          -1619,
+          -84326,
+          1
+        ]
+      }
+    },
+    {
+      "diffuse": "74c75a4e",
+      "normal": "40b08733",
+      "kind": "ground",
+      "signature": "125537f5a82891f7d631fc7ea56e268bec489ff2f97dd311cdd2714076da24f1",
+      "mode": "tone-mips",
+      "result": "bf41eec014f95bc7bb77d2e89db2bd1bd8f7149d22f27af0c283403fb96f6cba",
+      "total": {
+        "y9": [
+          25036,
+          1045745,
+          68
+        ],
+        "previous": [
+          23290,
+          1014165,
+          65
+        ],
+        "candidate": [
+          22920,
+          1004863,
+          65
+        ],
+        "vs_previous": [
+          -370,
+          -9302,
+          0
+        ],
+        "vs_y9": [
+          -2116,
+          -40882,
+          -3
+        ]
+      }
+    },
+    {
+      "diffuse": "982d372f",
+      "normal": "41b73b96",
+      "kind": "metal",
+      "signature": "a501753c0fbe3422fd078fb212e35834bfe1f3e6f8a68d8f7f706fc5ddad1f46",
+      "mode": "tone-mips",
+      "result": "726b03758452a6052c57fa3e49f1850709a14e06b76c59a5e858144598d1c5d9",
+      "total": {
+        "y9": [
+          10000,
+          743971,
+          70
+        ],
+        "previous": [
+          10057,
+          745152,
+          70
+        ],
+        "candidate": [
+          10019,
+          744056,
+          70
+        ],
+        "vs_previous": [
+          -38,
+          -1096,
+          0
+        ],
+        "vs_y9": [
+          19,
+          85,
+          0
+        ]
+      }
+    },
+    {
+      "diffuse": "b97ad268",
+      "normal": "f5ed589d",
+      "kind": "ground",
+      "signature": "c8efca5094d73100f1d35db903e58a046c1cbd878cc6617a2c547ef184f8df3e",
+      "mode": "tone-mips",
+      "result": "52d1836b610aae611f47cb78c65bfd0e53342577bc970eeef03eeb2c86806917",
+      "total": {
+        "y9": [
+          2378,
+          514686,
+          29
+        ],
+        "previous": [
+          1765,
+          470223,
+          34
+        ],
+        "candidate": [
+          1692,
+          463600,
+          34
+        ],
+        "vs_previous": [
+          -73,
+          -6623,
+          0
+        ],
+        "vs_y9": [
+          -686,
+          -51086,
+          5
+        ]
+      }
+    },
+    {
+      "diffuse": "ba50f501",
+      "normal": "76d5883e",
+      "kind": "marble",
+      "signature": "e80851f80ca123df134c6d77b324798f196de3d30181bcccdcca95f2cd5da859",
+      "mode": "tone-mips",
+      "result": "90a9da1133898a2112b1c27d8d46781485cc4c19ef2df44903e46922015cfc8c",
+      "total": {
+        "y9": [
+          691,
+          358987,
+          26
+        ],
+        "previous": [
+          697,
+          357855,
+          26
+        ],
+        "candidate": [
+          673,
+          345279,
+          26
+        ],
+        "vs_previous": [
+          -24,
+          -12576,
+          0
+        ],
+        "vs_y9": [
+          -18,
+          -13708,
+          0
+        ]
+      }
+    },
+    {
+      "diffuse": "e51dcb21",
+      "normal": "9bcebbae",
+      "kind": "metal",
+      "signature": "cd24bda8e4a3aa5bc2ca70ee118e123b7d3585ef7e8c8affcd996e5126e185b0",
+      "mode": "firm-tone-mips",
+      "result": "86d2ada2a8722bfa57782df95ab2c7f4ebd0e5dbebdf3e184e86383b8139f928",
+      "total": {
+        "y9": [
+          23538,
+          870944,
+          53
+        ],
+        "previous": [
+          23568,
+          873807,
+          53
+        ],
+        "candidate": [
+          23566,
+          873793,
+          53
+        ],
+        "vs_previous": [
+          -2,
+          -14,
+          0
+        ],
+        "vs_y9": [
+          28,
+          2849,
+          0
+        ]
+      }
+    },
+    {
+      "diffuse": "e9e6d5a7",
+      "normal": "74492728",
+      "kind": "metal",
+      "signature": "b85f1588f10fcaa87945ae877b8bdd8a86eaaef2c8ca3df56d5278509975fc42",
+      "mode": "firm-tone-all",
+      "result": "dd6f30078ec45c1e16d22bc8f6a48d07069a6772a55746515fdb93f43e23bbb8",
+      "total": {
+        "y9": [
+          10167,
+          533009,
+          56
+        ],
+        "previous": [
+          10163,
+          530821,
+          56
+        ],
+        "candidate": [
+          10015,
+          521478,
+          56
+        ],
+        "vs_previous": [
+          -148,
+          -9343,
+          0
+        ],
+        "vs_y9": [
+          -152,
+          -11531,
+          0
+        ]
+      }
+    }
+  ]
+}

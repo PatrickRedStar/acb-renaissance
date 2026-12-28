@@ -1,0 +1,16 @@
+{
+  "schema": 1,
+  "calibrated": [
+    "motion",
+    "cross",
+    "test"
+  ],
+  "two_views": 60,
+  "three_views": 31,
+  "paths": {
+    "near": 14,
+    "mip": 13,
+    "mid": 9
+  },
+  "observed": 1
+}

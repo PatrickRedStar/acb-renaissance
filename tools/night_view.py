@@ -22,6 +22,24 @@ def delta(path):
     if path['repeat_changed'] or a<=0:
         raise ValueError('Unstable motion fixture')
     return f'{100*(b-a)/a:+.1f} %'.replace('-', '−').replace('.', ',')
+def tone_rows(bundle):
+    maps=data('tone-01')['items']
+    actual=json.loads((bundle/'pack.json').read_text())['files']
+    report=data('tone-light')
+    if set(report['keys'])!={i['diffuse'] for i in maps}:
+        raise ValueError('Different lighting cohort')
+    kinds={'stone':'Камень','metal':'Металл','ground':'Покрытие','marble':'Мрамор','masonry':'Кладка'}
+    rows=[]
+    for item in maps:
+        key=item['diffuse']
+        light=report['keys'][key]
+        if not (actual[key+'.tex']['result']==item['result'] and item['normal']==light['normal']):
+            raise ValueError('Different tone map')
+        delta=light['next'][0]-light['previous'][0]
+        rows.append((delta,f'<tr><td>{escape(kinds[item["kind"]])}</td><td>{escape(key)}</td>'
+                           f'<td>{num(light["previous"][0])}</td><td>{num(light["next"][0])}</td></tr>'))
+    return ''.join(row for _,row in sorted(rows))
+
 def edge_plot(report,distance):
     groups=[g for g in report['groups'] if g['distance']==distance]
     if report['angle_step']!=11.25 or len(groups)!=4:
@@ -86,8 +104,8 @@ def render(where,bundle):
             and stream['proxy_sha256']==gaps['proxy_sha256']):
         raise ValueError('Light or upload test for another release')
     batch=data('material-checks')['batch']
-    motion=data('motion-panels')
-    cross=data('motion-panels-cross')
+    motion=data('motion-tone')
+    cross=data('motion-tone-cross')
     if not (batch==json.loads((bundle/'materials.json').read_text())['summary']
             and motion['pairs']==cross['pairs']==batch['pairs']):
         raise ValueError('Pack changed')
@@ -113,6 +131,10 @@ def render(where,bundle):
                    package=h[:12],lab=tested,seen=batch['observed'],pauses=pauses,
                    chunks=mesh['chunks']['n'],p95=str(round(mesh['chunks']['p95_ms'],3)).replace('.',','))
     template=(ROOT/'tools/night_view.html').read_text()
+    arguments['remaining']=data('tone-review')['three_views']
+    total=data('tone-light')['combined']['total']
+    arguments['earlier'],arguments['later']=num(total['previous'][0]),num(total['next'][0])
+    arguments['risks']=total['trials_vs_previous']['count']['worse']
     peak=max(r['upload_ms'] for r in stream['large_test']['bulk'])
     arguments['hdpeak']=f'{peak:.2f}'.replace('.',',')
     groups=edge['groups']+second['groups']
@@ -125,7 +147,7 @@ def render(where,bundle):
     arguments['point_cases']=totals['cases']
     plots=dict(edge=edge_plot(edge,4),far=edge_plot(edge,8),
                phase=edge_plot(second,4),distant=edge_plot(second,8))
-    html=dict(rows=rows,grid=grid,pulses=pulse_table(points),**plots)
+    html=dict(rows=rows,grid=grid,pulses=pulse_table(points),tones=tone_rows(bundle),**plots)
     for key,value in dict(arguments,**html).items():
         template=template.replace('@@'+key+'@@',str(value) if key in html else escape(str(value)))
     if '@@' in template:

@@ -36,7 +36,7 @@ class PanelPolicy(unittest.TestCase):
         self.assertEqual(batch.PANEL_MIPS, expected)
 
     def exercise(self, pair, policy, expected=None, *, kind='contour',
-                 changed=None, stale=False, trusted=True, selected=False):
+                 changed=None, stale=False, trusted=True, selected=False, tone=False, use_tone=False):
         diffuse, normal = pair
         names = [key + '.tex' for key in pair]
         row = dict(kind=kind, diffuse=diffuse, normal=normal, frames=3, calls=7)
@@ -66,7 +66,8 @@ class PanelPolicy(unittest.TestCase):
             selection = {diffuse: current} if selected else {}
 
             def worker(args, **kwargs):
-                self.assertEqual(args[3:], [*pair, kind] + ([expected] if expected else []))
+                flags=([expected] if expected else [])+(['--firm-tone-all'] if use_tone else [])
+                self.assertEqual(args[3:], [*pair, kind] + flags)
                 for name in names:
                     (Path(args[2]) / name).write_bytes((src / name).read_bytes()[:-1] + b'!')
                 return subprocess.CompletedProcess(args, 0, stdout='{}')
@@ -74,7 +75,8 @@ class PanelPolicy(unittest.TestCase):
             # Only replace the allowlist. Source validation and token computation
             # both use the real implementation and the tiny fixture files.
             allow = frozenset([approved]) if trusted else batch.PANEL_MIPS
-            with patch.object(batch, 'PANEL_MIPS', allow), patch.object(
+            filters={approved:'firm-tone-all'} if tone else batch.TONE_FILTERS
+            with patch.object(batch,'TONE_FILTERS',filters), patch.object(batch, 'PANEL_MIPS', allow), patch.object(
                     batch.subprocess, 'run', side_effect=worker) as run:
                 if stale:
                     with self.assertRaisesRegex(ValueError, 'Source mismatch'):
@@ -84,10 +86,21 @@ class PanelPolicy(unittest.TestCase):
                 result = batch.prepare(job, src, manifest, out, policy, selection)
                 run.assert_called_once()
             self.assertEqual(result['status'], 'encoded')
+            self.assertEqual(result.get('tone_filter'), 'firm-tone-all' if use_tone else None)
             self.assertIs(result.get('panel_mips', False), expected == '--panel-mips')
             self.assertIs(result['strong_mips'], expected == '--strong-mips')
             self.assertEqual(set(result['files']), set(names))
             self.assertEqual({p.name for p in (out / 'gfx_r01').iterdir()}, set(names))
+
+    def test_tone_requires_both_sources_and_tuned_non_panel(self):
+        options = dict(kind='profile',tone=True)
+        self.exercise(PROFILE,'tuned',use_tone=True,**options)
+        self.exercise(PROFILE,'tuned','--strong-mips',use_tone=True,selected=True,**options)
+        for i in (0,1):
+            self.exercise(PROFILE,'tuned',changed=i,**options)
+        self.exercise(PROFILE,'base',**options)
+        self.exercise(PROFILE,'strong','--strong-mips',**options)
+        self.exercise(next(iter(SIGNED)),'tuned','--panel-mips',tone=True)
 
     def test_tuned_exact_pair_only(self):
         for pair in SIGNED:
