@@ -5,11 +5,13 @@ cd "$(dirname "$0")/.."
 T=$(mktemp -d)
 trap 'rm -rf -- "$T"' EXIT
 export TMPDIR="$T" PYTHONDONTWRITEBYTECODE=1 OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1
-for source in tests/gpu_clock.c tests/stream_clock.c tests/map_clock.c tests/motion_metric.c tests/pools.c tests/paving_state.c tests/test_road.c tests/unpack.c tests/test_road_fade.c tests/test_sweep.c tests/mesh.c tests/courses.c tests/rim.c tests/overhang.c tests/relief.c tests/tilt.c tests/budget.c tests/stencil_safe.c next/dressing/test_dressing.c; do
+for source in tests/gpu_clock.c tests/stream_clock.c tests/map_clock.c tests/motion_metric.c tests/pools.c tests/paving_state.c tests/test_road.c tests/unpack.c tests/test_road_fade.c tests/test_sweep.c tests/mesh.c tests/courses.c tests/rim.c tests/overhang.c tests/relief.c tests/tilt.c tests/budget.c tests/stencil_safe.c next/dressing/test_dressing.c next/props/test_props.c; do
     echo "$source"
     clang -std=c11 -O1 -g -fsanitize=address,undefined -fno-sanitize-recover=all -Wall -Wextra -Werror "$source" -lm -o "$T/check"
     "$T/check"
 done
+clang -std=c11 -O1 -g -fsanitize=address,undefined -fno-sanitize-recover=all -Wall -Wextra -Werror -Wno-pointer-to-int-cast -Wno-void-pointer-to-int-cast -Wno-misleading-indentation -Wno-sign-compare next/props/test_draw.c -lm -o "$T/props"
+ASAN_OPTIONS=detect_leaks=0 "$T/props"
 clang -std=c11 -O1 -g -fsanitize=address,undefined -fno-sanitize-recover=all -Wall -Wextra -Werror -Wno-unused-function tests/clay.c -lm -o "$T/clay"
 "$T/clay"
 clang -std=c11 -O1 -g -fsanitize=address,undefined -fno-sanitize-recover=all -Wall -Wextra -Werror -Wno-unused-function tests/layers.c -lm -o "$T/layers"

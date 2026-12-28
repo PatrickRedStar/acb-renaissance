@@ -1,0 +1,120 @@
+/* CPU: весь слой на подставном устройстве D3D9. Чтение сеток, выбор мест, рисование, возврат состояния при любом отказе.
+   Настоящего D3D, шейдеров и картинки здесь нет. */
+#include <math.h>
+#include <stdarg.h>
+#include <stdint.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#define CHECK(v) do { if (!(v)) { fprintf(stderr, "line %d: %s\n", __LINE__, #v); exit(1); } } while (0)
+typedef uint32_t DWORD, UINT; typedef int32_t INT, HRESULT; typedef uint8_t BYTE; typedef uint16_t WORD; typedef int D3DPRIMITIVETYPE;
+typedef struct { float p[3]; DWORD n, t, c, uv, ao; } V;
+typedef struct { int refs, size, key; BYTE *data; } Obj;
+typedef Obj IDirect3DVertexBuffer9, IDirect3DIndexBuffer9, IDirect3DVertexDeclaration9, IDirect3DVertexShader9, IDirect3DPixelShader9, IDirect3DBaseTexture9, IDirect3DTexture9;
+typedef struct { WORD Stream, Offset; BYTE Type, Method, Usage, UsageIndex; } D3DVERTEXELEMENT9;
+typedef struct { int Format, Pool; UINT Size; } D3DVERTEXBUFFER_DESC, D3DINDEXBUFFER_DESC;
+enum { MAXD3DDECLLENGTH = 64, D3DPT_TRIANGLELIST = 4, D3DPOOL_MANAGED = 1, D3DFMT_INDEX16 = 101, D3DUSAGE_WRITEONLY = 8, D3DLOCK_READONLY = 16, D3DLOCK_NOOVERWRITE = 4096, D3DDECLTYPE_SHORT4 = 7, D3DDECLTYPE_UBYTE4 = 5, D3DDECLUSAGE_POSITION = 0, D3DDECLUSAGE_BLENDWEIGHT = 1, D3DDECLUSAGE_BLENDINDICES = 2, D3DDECLUSAGE_NORMAL = 3, D3DTADDRESS_WRAP = 1, D3DCULL_NONE = 1,
+       D3DRS_ALPHATESTENABLE = 0, D3DRS_ALPHABLENDENABLE, D3DRS_ZWRITEENABLE, D3DRS_CULLMODE, D3DSAMP_ADDRESSU = 0, D3DSAMP_ADDRESSV };
+typedef struct { float vc[32][4], pc[140][4]; Obj *vb, *ib, *dc, *vs, *tx[4]; UINT of, st; DWORD rs[4], sm[4][2]; } State;
+typedef struct { State s; int calls, fail, draws, tris; } Dev;
+static int set(Dev *d) { return ++d->calls == d->fail ? -1 : 0; }
+static Obj *ref(Obj *o) { if (o) o->refs++; return o; }
+#define DROP(x) do { if (x) (x)->refs--; } while (0)
+#define REL(T) static void T##_Release(T *o) { o->refs--; }
+REL(IDirect3DVertexBuffer9) REL(IDirect3DIndexBuffer9) REL(IDirect3DVertexDeclaration9) REL(IDirect3DPixelShader9) REL(IDirect3DBaseTexture9)
+static int IDirect3DDevice9_GetStreamSource(Dev *d, int i, Obj **v, UINT *o, UINT *s) { (void)i; *v = ref(d->s.vb); *o = d->s.of; *s = d->s.st; return 0; }
+static int IDirect3DDevice9_SetStreamSource(Dev *d, int i, Obj *v, UINT o, UINT s) { (void)i; if (set(d)) return -1; d->s.vb = v; d->s.of = o; d->s.st = s; return 0; }
+static int IDirect3DDevice9_GetStreamSourceFreq(Dev *d, int i, UINT *f) { (void)d; (void)i; *f = 1; return 0; }
+#define GETSET(N, F) static int IDirect3DDevice9_Get##N(Dev *d, Obj **v) { *v = ref(d->s.F); return 0; } static int IDirect3DDevice9_Set##N(Dev *d, Obj *v) { if (set(d)) return -1; d->s.F = v; return 0; }
+GETSET(Indices, ib) GETSET(VertexDeclaration, dc) GETSET(VertexShader, vs)
+static int IDirect3DDevice9_GetPixelShader(Dev *d, Obj **v) { static Obj ps; (void)d; *v = ref(&ps); return 0; }
+static int IDirect3DDevice9_GetTexture(Dev *d, int i, Obj **v) { *v = ref(d->s.tx[i]); return 0; }
+static int IDirect3DDevice9_SetTexture(Dev *d, int i, void *v) { if (set(d)) return -1; d->s.tx[i] = v; return 0; }
+#define CONST(N, F, M) static int IDirect3DDevice9_Get##N(Dev *d, int r, float *v, int n) { CHECK(r + n <= M); memcpy(v, d->s.F[r], 16*n); return 0; } static int IDirect3DDevice9_Set##N(Dev *d, int r, const float *v, int n) { CHECK(r + n <= M); if (set(d)) return -1; memcpy(d->s.F[r], v, 16*n); return 0; }
+CONST(VertexShaderConstantF, vc, 32) CONST(PixelShaderConstantF, pc, 140)
+static int IDirect3DDevice9_GetRenderState(Dev *d, int r, DWORD *v) { *v = d->s.rs[r]; return 0; }
+static int IDirect3DDevice9_SetRenderState(Dev *d, int r, DWORD v) { if (set(d)) return -1; d->s.rs[r] = v; return 0; }
+static int IDirect3DDevice9_GetSamplerState(Dev *d, int i, int r, DWORD *v) { *v = d->s.sm[i][r]; return 0; }
+static int IDirect3DDevice9_SetSamplerState(Dev *d, int i, int r, DWORD v) { if (set(d)) return -1; d->s.sm[i][r] = v; return 0; }
+static Obj *mk(int size) { Obj *o = calloc(1, sizeof *o); o->refs = 1; o->size = size; o->data = calloc(1, size + 1); return o; }
+static int IDirect3DDevice9_CreateVertexBuffer(Dev *d, UINT z, DWORD u, DWORD f, int p, Obj **o, void *h) { (void)d; (void)u; (void)f; (void)p; (void)h; *o = mk(z); return 0; }
+static int IDirect3DDevice9_CreateIndexBuffer(Dev *d, UINT z, DWORD u, int f, int p, Obj **o, void *h) { (void)d; (void)u; (void)f; (void)p; (void)h; *o = mk(z); return 0; }
+static int lockB(Obj *o, UINT at, UINT n, void **p) { CHECK(at + n <= (UINT)o->size); *p = o->data + at; return 0; }
+#define IDirect3DVertexBuffer9_Lock(o, a, n, p, f) lockB(o, a, n, p)
+#define IDirect3DIndexBuffer9_Lock(o, a, n, p, f) lockB(o, a, n, p)
+static void IDirect3DVertexBuffer9_Unlock(Obj *o) { (void)o; }
+static void IDirect3DIndexBuffer9_Unlock(Obj *o) { (void)o; }
+static int IDirect3DVertexBuffer9_GetDesc(Obj *o, D3DVERTEXBUFFER_DESC *e) { e->Pool = 1; e->Size = o->size; return 0; }
+static int IDirect3DIndexBuffer9_GetDesc(Obj *o, D3DINDEXBUFFER_DESC *e) { e->Pool = 1; e->Format = 101; e->Size = o->size; return 0; }
+static int IDirect3DVertexDeclaration9_GetDeclaration(Obj *o, D3DVERTEXELEMENT9 *e, UINT *n) { (void)o; const D3DVERTEXELEMENT9 k[3] = { { 0, 0, 7, 0, 0, 0 }, { 0, 8, 5, 0, 3, 0 }, { 0xFF, 0, 17, 0, 0, 0 } }; memcpy(e, k, sizeof k); *n = 3; return 0; }
+static const char *envValue; static DWORD GetEnvironmentVariableA(const char *n, char *o, DWORD z) { CHECK(!strcmp(n, "ACB_PROPS")); if (!envValue || strlen(envValue) >= z) return 0; strcpy(o, envValue); return (DWORD)strlen(o); }
+#define GetProcessHeap() 0
+#define HeapAlloc(h, f, n) malloc(n)
+#define HeapFree(h, f, p) free(p)
+static int frameNo, busy; static Obj decl_, *bd = &decl_; static char lastLog[400];
+static void Log(const char *f, ...) { va_list a; va_start(a, f); vsnprintf(lastLog, sizeof lastLog, f, a); va_end(a); }
+static float sinf_(float x) { return sinf(x); } static float sq(float x) { return sqrtf(x); } static float ab(float x) { return fabsf(x); } static int fl(float x) { return (int)floorf(x); }
+static void unit(DWORD c, float *o) { for (int i = 0; i < 3; i++) o[i] = ((int)(c >> 8*i & 255) - 127)*.00787402f; }
+static void wpos(const float *W, const float *q, float *o) { for (int i = 0; i < 3; i++) o[i] = W[4*i]*q[0] + W[4*i+1]*q[1] + W[4*i+2]*q[2] + W[4*i+3]; }
+static int vbFits(Obj *v, UINT o, UINT n) { return o <= (UINT)v->size && n <= v->size - o; }
+static unsigned long long tsc(void) { return 0; }
+static int mainPass = 1; static int inMain(Dev *d) { (void)d; return mainPass; }
+static DWORD samples(Obj *p) { (void)p; return 3; } static DWORD psHash(Obj *p) { (void)p; return 0x90aab900u; }
+static int coloured = 1; static int matchVS(Dev *d, UINT z, DWORD k) { (void)d; return coloured ? z == 1680 && k == 0x4d76bef0u : z == 1668 && k == 0x3ca97557u; }
+static DWORD HdKey(void *x) { return ((Obj *)x)->key; }
+static Obj *load(Dev *d, const char *q) { (void)d; CHECK(strlen(q) == 19); return mk(4); }
+typedef struct { struct { float world[12]; } id; float scale; } SwOld;
+static int swPass(Dev *d, SwOld *o) { memcpy(o->id.world, d->s.vc[8], 48); const float *w = o->id.world; o->scale = sqrtf(w[0]*w[0] + w[1]*w[1] + w[2]*w[2]); return 1; }
+static float seen[4096][3]; static int nseen;
+static HRESULT base0(Dev *d, int t, INT b, UINT mi, UINT nv, UINT s, UINT n) {
+    (void)t; (void)mi; CHECK(busy && !b && d->s.st == sizeof(V) && d->s.dc == bd && nv*sizeof(V) == (UINT)d->s.vb->size && (s + 3*n)*2 <= (UINT)d->s.ib->size && d->s.tx[0] && d->s.tx[1]);
+    if (set(d)) return -1;
+    /* Точка сетки обязана попасть в одно место экрана через обе матрицы. Камера: P = W, масштаб 1. */
+    const V *v = (const V *)d->s.vb->data + nv/2; for (int i = 0; i < 3; i++) { float a = 0, c = 0; for (int k = 0; k < 3; k++) { a += d->s.vc[i][k]*v->p[k]/262136; c += d->s.vc[8+i][k]*v->p[k]/262136; } a += d->s.vc[i][3]; c += d->s.vc[8+i][3] - d->s.pc[12][i]; CHECK(fabsf(a - c) < .002f); if (nseen < 4096) seen[nseen][i] = d->s.vc[8+i][3]; }
+    if (nseen < 4096) nseen++;
+    d->draws++; d->tris += n; return 0; }
+#include "props_d9.h"
+
+static Dev D; static Obj ground_, stone_, vs_, dc_;
+typedef struct { short p[4]; DWORD n; } G;
+static struct { Obj *vb, *ib; int key; } M[2];
+#define WX 640.f
+#define WY (-320.f)
+static float host[12];
+static void quadMesh(int i, float p[4][3], DWORD n, Obj *t) {      /* в осях камня: повёрнут на 90°, масштаб 2 */
+    M[i].vb = mk(4*sizeof(G)); M[i].ib = mk(12); M[i].key = t->key; for (int k = 0; k < 4; k++) { G *g = (G *)M[i].vb->data + k; float q[3]; for (int c = 0; c < 3; c++) { q[c] = 0; for (int r = 0; r < 3; r++) q[c] += host[4*r+c]*(p[k][r] - host[4*r+3])/4; g->p[c] = (short)lrintf(q[c]/(3.81481e-6f*600)); } g->p[3] = 600; g->n = n; }
+    const WORD x[6] = { 0, 1, 2, 0, 2, 3 }; memcpy(M[i].ib->data, x, 12); }
+static void bind(int i) {
+    D.s.vb = M[i].vb; D.s.ib = M[i].ib; D.s.of = 0; D.s.st = sizeof(G); D.s.dc = &dc_; D.s.vs = &vs_; D.s.tx[0] = &stone_; D.s.tx[1] = i ? &stone_ : &ground_; }
+static void frame(void) {
+    frameNo++; for (int i = 0; i < 2; i++) { bind(i); for (int k = 0; k < 3; k++) for (int c = 0; c < 4; c++) D.s.vc[k][c] = host[4*k+c] - (c == 3 ? D.s.pc[12][k] : 0); D.s.vc[3][3] = 100;
+        prNote(&D, 0, 0, 4, 0, 2); if (i) { State a = D.s; D.calls = D.draws = D.tris = 0; prDraw(&D, D3DPT_TRIANGLELIST); CHECK(!busy); if (!D.fail) CHECK(!memcmp(&a, &D.s, sizeof a)); else if (D.calls >= D.fail) CHECK(pr.error); int same_ = memcmp(&a, &D.s, sizeof a) == 0; if (D.fail && pr.error && !same_) CHECK(strstr(lastLog, "restore") && !strstr(lastLog, "restore 0")); } } }
+static void scene(void) {
+    for (int k = 0; k < 140; k++) for (int c = 0; c < 4; c++) D.s.pc[k][c] = .01f*k + .001f*c; for (int k = 0; k < 32; k++) for (int c = 0; c < 4; c++) D.s.vc[k][c] = k + .1f*c;
+    const float w[12] = { 0, -2, 0, WX + 3, 2, 0, 0, WY + 20, 0, 0, 2, 6 }; memcpy(host, w, sizeof w); memcpy(D.s.vc[8], w, sizeof w);
+    D.s.pc[12][0] = WX + 6; D.s.pc[12][1] = WY + 20; D.s.pc[12][2] = 6.7f; D.s.rs[D3DRS_ZWRITEENABLE] = 1; D.s.rs[D3DRS_CULLMODE] = 3; for (int i = 0; i < 4; i++) D.s.sm[i][0] = D.s.sm[i][1] = 3;
+    ground_.key = 0x55b92664; stone_.key = 0x11111111;
+    float g[4][3] = { { WX - 1, WY, 5 }, { WX + 14, WY, 5 }, { WX + 14, WY + 40, 5 }, { WX - 1, WY + 40, 5 } }, s[4][3] = { { WX + .5f, WY, 4.8f }, { WX + .5f, WY + 40, 4.8f }, { WX + .5f, WY + 40, 11 }, { WX + .5f, WY, 11 } };
+    quadMesh(0, g, 0x00FF7F7F, &ground_); quadMesh(1, s, 0x007F007F, &stone_); }      /* местная -y = мировая +x */
+static int refs(void) { return M[0].vb->refs + M[0].ib->refs + M[1].vb->refs + M[1].ib->refs + vs_.refs + dc_.refs + stone_.refs + ground_.refs; }
+int main(void) {
+    scene(); int r0 = refs();
+    envValue = "0"; for (int i = 0; i < 300; i++) frame(); CHECK(!pr.nf && !D.draws && !pr.vs); prRelease(); CHECK(refs() == r0); envValue = 0;
+    for (int i = 0; i < 1500; i++) frame();
+    printf("mock street: %d active, %d drawn, %d triangles, %d draw calls\n", pr.count, pr.drawn, pr.tris, D.draws);
+    CHECK(pr.count >= 4 && pr.drawn >= 4 && !pr.error && pr.drawn <= PR_ACTIVE && D.draws <= 2*PR_ACTIVE && pr.tris <= PR_ACTIVE*PR_MAXT);
+    PrItem keep[PR_ACTIVE]; memcpy(keep, prItem, sizeof keep); int n = pr.count;
+    /* камера ходит: места те же самые */
+    for (int i = 0; i < 2000; i++) { D.s.pc[12][1] = WY + 20 + 12*sinf(i*.01f); D.s.pc[12][0] = WX + 6 + 3*sinf(i*.017f); frame(); }
+    for (int i = 0; i < PR_ACTIVE; i++) if (keep[i].used) { int hit = 0; for (int j = 0; j < PR_ACTIVE; j++) hit |= prItem[j].used && !memcmp(&prItem[j].spot, &keep[i].spot, sizeof(PrSpot)); CHECK(hit); }
+    CHECK(pr.count >= n);
+    /* второй проход и камень без цвета вершин */
+    mainPass = 0; frame(); CHECK(!D.draws); mainPass = 1; coloured = 0; frame(); CHECK(D.draws && pr.drawn); coloured = 1;
+    /* уход далеко: всё снято, возвращение: те же места */
+    D.s.pc[12][0] = WX + 400; for (int i = 0; i < 5; i++) frame(); CHECK(!pr.count && !D.draws); D.s.pc[12][0] = WX + 6; D.s.pc[12][1] = WY + 20; for (int i = 0; i < 2500; i++) frame();
+    for (int i = 0; i < PR_ACTIVE; i++) if (keep[i].used) { int hit = 0; for (int j = 0; j < PR_ACTIVE; j++) hit |= prItem[j].used && fabsf(prItem[j].spot.p[0] - keep[i].spot.p[0]) + fabsf(prItem[j].spot.p[1] - keep[i].spot.p[1]) < .004f && prItem[j].spot.kind == keep[i].spot.kind; CHECK(hit); }
+    /* отказ каждого по очереди изменяющего вызова */
+    int calls; D.fail = 0; frame(); calls = D.calls; CHECK(calls > 40); for (int k = 1; k <= calls; k++) { bind(1); State a = D.s; D.fail = k; frame(); CHECK(pr.error); D.fail = 0; pr.error = 0; D.s = a; frame(); CHECK(pr.drawn && !pr.error); }
+    CHECK(refs() == r0 + 1);      /* держим только шейдер вершин */
+    prRelease(); CHECK(refs() == r0 && !pr.count && !pr.vs); printf("failures injected into %d calls, props draw OK\n", calls); return 0;
+}
