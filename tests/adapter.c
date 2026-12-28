@@ -178,19 +178,22 @@ int stone_test(Dev *d, IDirect3DTexture9 *height, int frame, UINT nv, HRESULT *r
 #if defined(CORNICE_TEST) || defined(CORNICEC_TEST)
 /* Save evidence before swRelease clears the independently rebuilt slot. */
 unsigned cornice_vertices;
-/* Exercise two rejected raster states and a different parent index
-   buffer against the fully populated cache. Keep the saved GPU image. */
+/* The mesh keeps the winding of the game, so any culling of the game fits it.
+   One frame each: a placement gets its relief once a frame.
+   A different parent index buffer must miss the fully populated cache. */
 static int cornice_guards(Dev *d,IDirect3DTexture9 *map,UINT nv) {
     unsigned prior=submits;
     HRESULT r=E_FAIL;
     int ok=1;
     for(DWORD cull=D3DCULL_NONE;cull<=D3DCULL_CW;cull++){
         DWORD actual=0;
+        frameNo++;
         if(IDirect3DDevice9_SetRenderState(d,D3DRS_CULLMODE,cull) ||
-           swDraw(d,map,0,0,nv,0,faces,TARGET_KEY,&r) || r!=E_FAIL || submits!=prior ||
+           !swDraw(d,map,0,0,nv,0,faces,TARGET_KEY,&r) || r || submits!=++prior ||
            IDirect3DDevice9_GetRenderState(d,D3DRS_CULLMODE,&actual) || actual!=cull) ok=0;
     }
     if(IDirect3DDevice9_SetRenderState(d,D3DRS_CULLMODE,D3DCULL_CCW) || !ok) return 0;
+    r=E_FAIL;
     IDirect3DIndexBuffer9 *original=NULL,*partial=NULL;
     void *a=NULL,*b=NULL;
     const UINT bytes=faces*6;
@@ -207,7 +210,7 @@ static int cornice_guards(Dev *d,IDirect3DTexture9 *map,UINT nv) {
     if(IDirect3DDevice9_SetIndices(d,original)) ok=0;
     if(partial) IDirect3DIndexBuffer9_Release(partial);
     IDirect3DIndexBuffer9_Release(original);
-    return ok && !sw.error && (sw.stats[sw.kind].details&0x180u)==0x180u;
+    return ok && !sw.error && (sw.stats[sw.kind].details&0x180u)==0x80u;
 }
 #endif
 #if defined(ROOF_TEST) || defined(DOOR_TEST) || defined(DOOR2_TEST) || defined(CORNICE_TEST) || defined(CORNICEC_TEST) || defined(TRIM2_TEST)

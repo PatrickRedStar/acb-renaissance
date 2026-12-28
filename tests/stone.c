@@ -471,7 +471,7 @@ static void check_cornice(void) {
     OK(IDirect3DDevice9_SetIndices(d,prior));
     IDirect3DIndexBuffer9_Release(ib);
     ib=prior;
-    fprintf(out,"CORNICE_GUARD cold=0 warm=0 cull_none=0 cull_cw=0\n");
+    fprintf(out,"CORNICE_GUARD cold=0 warm=0 cull_none=1 cull_cw=1\n");
     REQUIRE(SetEnvironmentVariableA(flag,n?saved:NULL));
     OK(IDirect3DDevice9_SetVertexShaderConstantF(d,0,view,4));
     IDirect3DTexture9_Release(map);
@@ -513,6 +513,26 @@ static void check_slope(void) {
     IDirect3DSurface9_Release(rt);
     fprintf(out,"SLOPE frame=%d changed=%d\n",frame,changed);
     REQUIRE(frame==1 ? changed==0:changed>1000);
+}
+/* A house fades with half of each pixel. Stones which cover each other on the screen mix in twice. */
+static void fade(void) {
+    IDirect3DSurface9 *rt=NULL,*copy=NULL;
+    D3DLOCKED_RECT lock;
+    OK(IDirect3DDevice9_GetRenderTarget(d,0,&rt));
+    OK(IDirect3DDevice9_CreateOffscreenPlainSurface(d,W,H,D3DFMT_A8R8G8B8,D3DPOOL_SYSTEMMEM,&copy,NULL));
+    OK(IDirect3DDevice9_GetRenderTargetData(d,rt,copy));
+    OK(IDirect3DSurface9_LockRect(copy,&lock,NULL,D3DLOCK_READONLY));
+    int once=0,more=0;
+    for(int y=80;y<H-80;y++) for(int x=60;x<W-60;x++) {
+        DWORD p=((DWORD*)((BYTE*)lock.pBits+lock.Pitch*y))[x];
+        int red=(p>>16)&255;      /* the wall has none, the clear colour 0x12 */
+        once+=red==9; more+=red<9;
+    }
+    OK(IDirect3DSurface9_UnlockRect(copy));
+    IDirect3DSurface9_Release(copy);
+    IDirect3DSurface9_Release(rt);
+    fprintf(out,"FADE frame=%d once=%d more=%d\n",frame,once,more);
+    REQUIRE(once+more==104000 && more<1040);
 }
 static void readback(const char *test) {
     IDirect3DSurface9 *rt=NULL,*copy=NULL;
@@ -556,7 +576,8 @@ static float relief_cut(void) {
 #elif defined(DOOR_TEST) || defined(WOODDOOR_TEST)
     const float cut=.009f;
 #elif defined(EAVES_TEST)
-    const float cut=.007f;
+    /* Faces 59 mm wide, 15 rows each: the climb of 45 degrees within two rows ends at 7.9 mm. */
+    const float cut=.004f;
 #elif defined(BASESTONE_TEST)
     const float cut=.006f;
 #else
@@ -612,6 +633,8 @@ static void local_depth(IDirect3DPixelShader9 *flat) {
     int mid=depth_cut(cut,1);
 #ifdef ROOF_TEST
     int high=depth_cut(.046f,1); /* tiles rise 45 mm, nothing may pass that */
+#elif defined(EAVES_TEST)
+    int high=depth_cut(.008f,1);
 #else
     int high=depth_cut(.040f,1);
 #endif
@@ -657,7 +680,8 @@ static int mould_pixels(IDirect3DTexture9 *map,int enabled,float cut) {
 static void check_moulding(void) {
     IDirect3DTexture9 *map=fixture_height("gfx_hd/w_9f798707.tex");
     const int offset[]={44,96,180,0};
-    const int cut[]={10,4,10};
+    /* Faces 184 mm wide, 28 rows each: the climb of 45 degrees ends at 12.8 mm. Cut the top and the sill at half of that. */
+    const int cut[]={6,4,6};
     for(int i=0;i<4;i++) {
         Vertex *v=NULL;
         OK(IDirect3DVertexBuffer9_Lock(vb[0],0,0,(void**)&v,0));
@@ -753,7 +777,14 @@ int main(void) {
         else {
             HRESULT result=E_FAIL;
             if (frame==79) RS(ZFUNC,D3DCMP_EQUAL);
-            if (frame==80) RS(ALPHABLENDENABLE,TRUE);
+            /* A house fades as a whole: by the constant factor, or by alpha. Relief stays on it.
+               An additive pass is another thing and must be refused. */
+            if (frame==76 || frame==80) {
+                RS(ALPHABLENDENABLE,TRUE);
+                RS(SRCBLEND,frame==76?D3DBLEND_BLENDFACTOR:D3DBLEND_SRCALPHA);
+                RS(DESTBLEND,frame==76?D3DBLEND_INVBLENDFACTOR:D3DBLEND_ONE);
+                RS(BLENDFACTOR,0x80808080);
+            }
 #ifdef RTRIM_TEST
             if(frame==77 || frame==78) {
                 REQUIRE(stone_bad_height(d,bad,frame,NV));
@@ -770,7 +801,8 @@ int main(void) {
             }
 #endif
             REQUIRE(hit==0 || hit==1);
-            if(measure) REQUIRE(hit==(frame==77));
+            if(measure || frame==76) REQUIRE(hit==(frame>1));
+            if(frame==76) RS(ALPHABLENDENABLE,FALSE);
             if (frame>=79) {
                 REQUIRE(!hit);
                 fprintf(out,"REJECT %s frame=%d\n",frame==79?"EQUAL":"blend",frame);
@@ -789,6 +821,7 @@ int main(void) {
             ps=save;
             OK(IDirect3DDevice9_SetPixelShader(d,ps));
         } else if (inspect) readback(frame ? "adapter+depth" : "baseline+depth");
+        if(frame==76) fade();
         if(frame==0 || frame==78) {
 #ifdef RTRIM_TEST
             raised=slice_test();

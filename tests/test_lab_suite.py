@@ -21,6 +21,7 @@ class HostVisibility(unittest.TestCase):
 
 REPORT="""DEPTH frame=0 raised=0 lower=104000 cut_mm=10
 SLOPE frame=1 changed=0
+FADE frame=76 once=103761 more=239
 SLOPE frame=77 changed=50000
 DEPTH frame=78 raised=24527 lower=79473 cut_mm=10
 REJECT EQUAL frame=79
@@ -39,7 +40,7 @@ RTRIM=REPORT.replace('cut_mm=10','cut_mm=1').replace('cut_um=10000','cut_um=1000
 class TestLab(unittest.TestCase):
     def test_moulding(self):
         bands=''.join(f'MOULD offset={k} cut_mm={n} old=371 fit=422 repeat=422\n'
-                      for k,n in [(44,10),(96,4),(180,10)])
+                      for k,n in [(44,6),(96,4),(180,6)])
         text=REPORT.replace('LOCAL frame',bands+'LOCAL frame')
         self.assertEqual(suite.interpret('trim2',text)['moulding']['stone']['cut_mm'],4)
         for bad in [REPORT,text.replace('fit=422','fit=423',1),text.replace('old=371','old=422'),
@@ -88,11 +89,11 @@ class TestLab(unittest.TestCase):
     def test_cornice_lip_controls(self):
         source='CORNICE_RIM before=0 after=41 repeat=41 columns=8 peak=9 vertices=15'
         for name in ('cornice','cornicec'):
-            guard='CORNICE_GUARD cold=0 warm=0 cull_none=0 cull_cw=0'
+            guard='CORNICE_GUARD cold=0 warm=0 cull_none=1 cull_cw=1'
             def read(s):
                 return suite.interpret(name,REPORT.replace('PASS',guard+'\n'+s+'\nPASS'))
             self.assertEqual(read(source)['cornice_lip'],dict(before=0,pixels=41,columns=8,peak=9,vertices=15,
-                             partial_cold=0,partial_warm=0,cull_none=0,cull_cw=0))
+                             partial_cold=0,partial_warm=0,cull_none=1,cull_cw=1))
             with self.assertRaises(ValueError):
                 suite.interpret(name,REPORT.replace('PASS',source+'\nPASS'))
             for bad in ('',source+'\n'+source,source.replace('repeat=41','repeat=40'),
@@ -121,7 +122,7 @@ class TestLab(unittest.TestCase):
                 suite.interpret(name,data.replace('DEPTH frame=78 raised=24527','DEPTH frame=78 raised=0'))
     def test_surface(self):
         self.assertEqual(suite.interpret('stone',REPORT)['wall_mesh'],35)
-        for x in ('REJECT EQUAL','SUMMARY','DEPTH frame=78','WALL','PASS','rejected=2','mesh=35'):
+        for x in ('REJECT EQUAL','FADE','more=239','SUMMARY','DEPTH frame=78','WALL','PASS','rejected=2','mesh=35'):
             with self.assertRaises(ValueError):suite.interpret('stone',REPORT.replace(x,'missing'))
         with self.assertRaises(ValueError):suite.interpret('stone',REPORT+REPORT)
         with self.assertRaises(ValueError):suite.interpret('stone','FAIL\n'+REPORT)

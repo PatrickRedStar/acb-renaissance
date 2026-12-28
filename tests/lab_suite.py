@@ -80,6 +80,8 @@ def interpret(name,text):
             'Invalid draw counters for '+name)
     require('REJECT EQUAL frame=79' in rows and 'REJECT blend frame=80' in rows,
             'Missing fallback checks for '+name)
+    once,more=numbers(r'^FADE frame=76 once=(\d+) more=(\d+)$')
+    require(once+more==104000 and more<1040,'Relief mixes in twice while a house fades in '+name)
     require(any(x.startswith('DEPTH frame=0 raised=0 ') for x in rows)
             and any(re.match(r'DEPTH frame=78 raised=[1-9]\d* ',x) for x in rows),'Missing depth result')
     baseline,=numbers(r'^SLOPE frame=1 changed=(\d+)$')
@@ -91,14 +93,14 @@ def interpret(name,text):
     rim={'local_depth':dict(low=low,mid=mid,high=high,cut_um=cut)}
     if name in ('cornice','cornicec'):
         require([x for x in rows if x.startswith('CORNICE_GUARD ')]==
-                ['CORNICE_GUARD cold=0 warm=0 cull_none=0 cull_cw=0'],'Missing cornice cache guards')
+                ['CORNICE_GUARD cold=0 warm=0 cull_none=1 cull_cw=1'],'Missing cornice cache guards')
         require(sum(x.startswith('CORNICE_RIM ') for x in rows)==1,'Expected one cornice rim result')
         area,repeat,columns,peak,vertices=numbers(
             r'^CORNICE_RIM before=0 after=(\d+) repeat=(\d+) columns=(\d+) peak=(\d+) vertices=(\d+)$')
         require(area==repeat and 1<=columns<=544 and 2<=peak<=27 and columns<=area<=columns*(peak-1)
                 and 1<=vertices<=32400,'Unstable or excessive cornice rim')
         rim['cornice_lip']=dict(before=0,pixels=area,columns=columns,peak=peak,vertices=vertices,
-                                 partial_cold=0,partial_warm=0,cull_none=0,cull_cw=0)
+                                 partial_cold=0,partial_warm=0,cull_none=1,cull_cw=1)
     if name=='rtrim':
         require(sum(x.startswith('ISOLATE ') for x in rows)==1,'Expected one map isolation result')
         rejected,reports,resumed,raised,reinit=numbers(
@@ -113,7 +115,7 @@ def interpret(name,text):
     if name=='trim2':
         require(sum(x.startswith('MOULD ') for x in rows)==3,'Missing moulding depth result')
         rim['moulding']={}
-        for band,offset,cut_mm in [('top',44,10),('stone',96,4),('sill',180,10)]:
+        for band,offset,cut_mm in [('top',44,6),('stone',96,4),('sill',180,6)]:
             old,fit,repeat=numbers(rf'^MOULD offset={offset} cut_mm={cut_mm} old=(\d+) fit=(\d+) repeat=(\d+)$')
             require(0<=old<=104000 and 0<=fit<=104000 and fit!=old and fit==repeat,'Unstable moulding')
             rim['moulding'][band]=dict(offset=offset,cut_mm=cut_mm,before=old,after=fit,repeat=repeat)
