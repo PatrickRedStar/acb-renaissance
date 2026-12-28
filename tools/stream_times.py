@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
-"""Analyze an offline SBT1 HD stream snapshot, optionally against engine-frames.csv.
+"""Analyze an offline SBT1 or SBT2 HD stream snapshot, optionally against engine-frames.csv.
 
 The upload runs after Present(N). The affected interval ends at Present(N+1).
 Only foreground time belongs to that interval. Producer and queue spans can
-overlap other work. Direct3D call duration is not a GPU completion timestamp.
+overlap other work. SBT2 GPU timestamps cover the upload group, never one
+texture. Their elapsed time and issue cost are not added to CPU totals.
 """
 import argparse
 from collections import Counter, defaultdict
@@ -23,6 +24,8 @@ BLOCK = struct.Struct("<32I")
 CAPACITY = 4096
 SIZE = (1 + CAPACITY) * BLOCK.size
 MAGIC = 0x31544253
+GPU_STATUS = (None, "valid", "disabled", "busy", "unsupported", "issue_failed",
+              "read_failed", "disjoint", "timeout", "range", "reset", "incomplete")
 OUTCOMES = (None, "ok", "stale", "missing_or_invalid", "create_system_failed",
             "create_default_failed", "lock_failed", "update_failed")
 SOURCES = ("none", "base", "overlay", "fallback")
@@ -33,19 +36,24 @@ PHASES = ("queue_wait", "activation_wait", "backpressure_wait", "background_read
 
 def _snapshot(path):
     with mesh._regular(path, "rb") as stream:
+        head = stream.read(BLOCK.size)
+        stream.seek(0)
         data = stream.read(SIZE + 1)
         if len(data) != SIZE:
             raise ValueError("unexpected stream ring length")
         h = BLOCK.unpack_from(data)
-        if h[:2] != (MAGIC, 1) or not h[2] or not h[3] or not h[5] or any(h[6:]):
+        # SBT2 updates the GPU fields after publication. An odd revision
+        # means the producer is still modifying a group.
+        if (h[0] != MAGIC or h[1] not in (1, 2) or not h[2] or not h[3] or not h[5]
+                or any(h[7:]) or (h[6] if h[1] == 1 else h[6] & 1)):
             raise ValueError("invalid stream header")
         stream.seek(0)
-        if stream.read(BLOCK.size) != data[:BLOCK.size]:
+        if stream.read(BLOCK.size) != head or head != data[:BLOCK.size]:
             raise ValueError("stream changed during copy")
     return h[2:5], data
 
 
-def _valid(row):
+def _valid(row, version=1):
     return (row[1] > 0 and row[2] == row[1] + 1
             and row[3] and 1 <= row[5] < len(OUTCOMES) and row[6] < len(SOURCES)
             and (not row[4] or 24 <= row[4] <= 32 << 20) and (row[5] != 3 or not row[4])
@@ -53,7 +61,7 @@ def _valid(row):
             and bool(row[4]) == bool(row[6]) and (row[6] or row[5] in (2, 3))
             and not row[7] and 1 <= row[8] <= 4000 and 1 <= row[9] <= 4000
             and 1 <= row[10] <= min(3, row[9]) and not row[23]
-            and row[24] >= sum(row[16:23]) and not any(row[25:31]))
+            and row[24] >= sum(row[16:23]) and (version == 2 or not any(row[25:31])))
 
 
 def _engine(path, run, wanted):
@@ -93,10 +101,64 @@ def _durations(row):
     return (*row[11:23], row[24] - sum(row[16:23]))
 
 
+def _group(rows, broken, dropped, overwritten):
+    """Check only the GPU extension. A bad block must not erase a good CPU row."""
+    start, end = rows[0][0], rows[-1][0]
+    if broken or end - start + 1 != len(rows):
+        return "incomplete", None
+    if any(any(row[25:31]) for row in rows[:-1]):
+        return "invalid", None
+    block = rows[-1][25:31]
+    if not any(block):
+        return "pending", None
+    first, last, status, ns, delay, _ = block
+    if first and first < start and (first <= overwritten or first in dropped):
+        return "incomplete", None
+    if (first != start or last != end or not 1 <= status < len(GPU_STATUS)
+            or bool(ns) != (status == 1) or delay > 60 or (status == 1 and delay < 3)):
+        return "invalid", None
+    return GPU_STATUS[status], block
+
+
+def _gpu(version, events, broken, dropped, overwritten, ms):
+    counts = Counter()
+    details = {}
+    total_ns = issue = orphan_blocks = 0
+    peak = None
+    if version == 2:
+        for n, rows in events.items():
+            if not any(row[5] in (1, 7) for row in rows):
+                # Unrelated errors/stale resources do not trigger UpdateTexture.
+                orphan_blocks += sum(any(row[25:31]) for row in rows)
+                continue
+            status, block = _group(rows, n in broken, dropped, overwritten)
+            counts[status] += 1
+            info = dict(status=status, ms=None, delay_frames=None, issue_cpu_ms=None)
+            if block is not None:
+                issue += block[5]
+                info.update(delay_frames=block[4], issue_cpu_ms=ms(block[5]))
+                if status == "valid":
+                    total_ns += block[3]
+                    info["ms"] = block[3] / 1_000_000
+                    if peak is None or info["ms"] > peak["ms"]:
+                        peak = dict(frame=n, affected_frame=n + 1, **info)
+            details[n] = info
+    partial = version == 2 and bool(overwritten or dropped or orphan_blocks or
+                                    len(details) != counts["valid"])
+    summary = dict(version=version, groups=len(details), counts=dict(counts),
+                   valid_groups=counts["valid"], orphan_blocks=orphan_blocks,
+                   total_ms=total_ns / 1_000_000 if peak else None,
+                   max_ms=peak["ms"] if peak else None, peak=peak,
+                   issue_cpu_ms=ms(issue), partial=partial)
+    return summary, details
+
+
 def report(path, frames=None, *, interval=None):
     if interval is not None and not 2 <= interval < 2**32:
         raise ValueError("invalid affected frame")
     (run, hz, last), data = _snapshot(path)
+    version = BLOCK.unpack_from(data)[1]
+    broken, dropped = set(), set()
 
     def ms(ticks):
         return round(ticks * 1000 / hz, 6)
@@ -115,8 +177,11 @@ def report(path, frames=None, *, interval=None):
         row = BLOCK.unpack_from(data, BLOCK.size * (1 + (seq & (CAPACITY - 1))))
         if row[0] != seq or row[-1] != seq:
             torn += 1
+            dropped.add(seq)
             continue
-        if not _valid(row):
+        if not _valid(row, version):
+            dropped.add(seq)
+            broken.add(row[1])
             invalid += 1
             continue
         rows += 1
@@ -142,6 +207,7 @@ def report(path, frames=None, *, interval=None):
             if ticks > peaks.get(phase, (0,))[0]:
                 peaks[phase] = ticks, row
 
+    gpu, gpu_frames = _gpu(version, events, broken, dropped, overwritten, ms)
     archive = _engine(frames, run, {str(n + offset) for n in seen for offset in (0, 1)})
     matched = {}
     mismatches = Counter()
@@ -176,6 +242,8 @@ def report(path, frames=None, *, interval=None):
                       uploaded_bytes=info["uploaded_bytes"], foreground_ms=ms(info["ticks"]))
         if n in matched:
             result["engine"] = matched[n]
+        if n in gpu_frames:
+            result["gpu"] = gpu_frames[n]
         return result
 
     phases = {}
@@ -207,7 +275,7 @@ def report(path, frames=None, *, interval=None):
                 foreground_ms=ms(total), background_read_ms=ms(sums["background_read"]),
                 upload_frames=len(seen), matched_frames=len(matched),
                 unmatched_frames=len(seen)-len(matched) if frames is not None else None,
-                mismatches=dict(mismatches), phases=phases, longest=describe(longest),
+                gpu=gpu, mismatches=dict(mismatches), phases=phases, longest=describe(longest),
                 longest_frame=frame_detail(max(seen, key=cost)) if seen else None,
                 selected=details(interval-1) if interval is not None else None,
                 slowest_uploads=[details(n, 6) for n in sorted(slow, key=cost, reverse=True)[:12]],

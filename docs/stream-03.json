@@ -1,0 +1,197 @@
+{
+  "proxy_sha256": "17f6fad3c56435b6976a4806d99f09c4638ebf8d3cba1ffa2280d0b067294bd9",
+  "module_sha256": "ed253dd26dac29bb26c82db09ddc5a6c0fd5078a2d95d84ad101816cf647d5a6",
+  "fixture_sha256": "2c61d435db0b71b34617d3d80b0e419f7bfc64a2e5ec49d964fd91884326ad52",
+  "frames": 50,
+  "checked_pixels_per_draw": 76800,
+  "index_misses": 1,
+  "cache_hits": 2,
+  "burst": [
+    {
+      "key": "7300b001",
+      "frame": 42,
+      "ready": 3,
+      "outcome": "stale"
+    },
+    {
+      "key": "7300b002",
+      "frame": 42,
+      "ready": 2,
+      "outcome": "ok"
+    },
+    {
+      "key": "7300b003",
+      "frame": 42,
+      "ready": 1,
+      "outcome": "stale"
+    },
+    {
+      "key": "7300b004",
+      "frame": 43,
+      "ready": 3,
+      "outcome": "stale"
+    },
+    {
+      "key": "7300b005",
+      "frame": 43,
+      "ready": 2,
+      "outcome": "invalid"
+    },
+    {
+      "key": "7300b006",
+      "frame": 43,
+      "ready": 1,
+      "outcome": "ok"
+    }
+  ],
+  "matched_frames": 5,
+  "sources": {
+    "overlay": 1,
+    "fallback": 1,
+    "base": 6,
+    "none": 1
+  },
+  "sequential": [
+    {
+      "key": "7300a001",
+      "request": 29,
+      "upload": 31,
+      "visible": 32,
+      "bytes": 174796,
+      "foreground_ms": 0.1357
+    },
+    {
+      "key": "7300a002",
+      "request": 34,
+      "upload": 34,
+      "visible": 35,
+      "bytes": 349572,
+      "foreground_ms": 0.1979
+    },
+    {
+      "key": "7300a003",
+      "request": 37,
+      "upload": 37,
+      "visible": 38,
+      "bytes": 349544,
+      "foreground_ms": 0.1594
+    }
+  ],
+  "mode": "enabled",
+  "gpu": {
+    "version": 2,
+    "groups": 5,
+    "counts": {
+      "valid": 5
+    },
+    "valid_groups": 5,
+    "orphan_blocks": 0,
+    "total_ms": 0.057984,
+    "max_ms": 0.014624,
+    "peak": {
+      "frame": 37,
+      "affected_frame": 38,
+      "status": "valid",
+      "ms": 0.014624,
+      "delay_frames": 3,
+      "issue_cpu_ms": 0.0005
+    },
+    "issue_cpu_ms": 0.0026,
+    "partial": false
+  },
+  "spans": [
+    {
+      "frame": 31,
+      "first": 1,
+      "last": 1,
+      "ns": 11616,
+      "delay": 3
+    },
+    {
+      "frame": 34,
+      "first": 2,
+      "last": 2,
+      "ns": 14272,
+      "delay": 3
+    },
+    {
+      "frame": 37,
+      "first": 3,
+      "last": 3,
+      "ns": 14624,
+      "delay": 3
+    },
+    {
+      "frame": 42,
+      "first": 4,
+      "last": 6,
+      "ns": 8864,
+      "delay": 3
+    },
+    {
+      "frame": 43,
+      "first": 7,
+      "last": 9,
+      "ns": 8608,
+      "delay": 3
+    }
+  ],
+  "foreground_ms": 0.7043,
+  "background_read_ms": 0.7991,
+  "controls": [
+    {
+      "mode": "nogpu",
+      "frames": 50,
+      "pixels_verified": true,
+      "stream_created": true,
+      "gpu": {
+        "version": 2,
+        "groups": 5,
+        "counts": {
+          "disabled": 5
+        },
+        "valid_groups": 0,
+        "orphan_blocks": 0,
+        "total_ms": null,
+        "max_ms": null,
+        "peak": null,
+        "issue_cpu_ms": 0.0,
+        "partial": true
+      }
+    },
+    {
+      "mode": "stream-cpu",
+      "frames": 50,
+      "pixels_verified": true,
+      "stream_created": true,
+      "gpu": {
+        "version": 2,
+        "groups": 5,
+        "counts": {
+          "disabled": 5
+        },
+        "valid_groups": 0,
+        "orphan_blocks": 0,
+        "total_ms": null,
+        "max_ms": null,
+        "peak": null,
+        "issue_cpu_ms": 0.0,
+        "partial": true
+      }
+    },
+    {
+      "mode": "disabled",
+      "frames": 50,
+      "pixels_verified": true,
+      "stream_created": false,
+      "gpu": null
+    },
+    {
+      "mode": "collision",
+      "frames": 50,
+      "pixels_verified": true,
+      "stream_created": false,
+      "gpu": null
+    }
+  ]
+}

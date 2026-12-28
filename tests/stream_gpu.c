@@ -95,7 +95,10 @@ static DWORD file_bytes(const Probe *p) {
 }
 static DWORD original(const Probe *p) {
     if(p->fmt==D3DFMT_DXT1) return 0xff0000;
-    if(p->fmt==D3DFMT_DXT5) return 0xff00ff;
+    if(p->fmt==D3DFMT_DXT5) {
+        /* Our synthetic endpoints use fully saturated RGB565 channels. */
+        return (p->fill&0xf800?0xff0000:0)|(p->fill&0x07e0?0xff00:0)|(p->fill&31?255:0);
+    }
     return p->fill&0xffffff;
 }
 static void pixels(const Probe *p,int hd) {
@@ -228,6 +231,31 @@ static void rewrite(void) {
     IDirect3DTexture9_Release(bad);
     IDirect3DTexture9_Release(keep);
 }
+/* Queue each pair together, then give the worker a head start BEFORE
+   the measured interval. The analyzer verifies both were ready at drain.
+   Never wait for IO inside either of the two measured intervals. */
+static void bulk(void) {
+    static const DWORD colors[]={0x07e0,0x001f,0xf800,0x07ff,0xffff,0xffe0};
+    for(unsigned k=0;k<6;k+=2) {
+        Probe p[2];
+        IDirect3DTexture9 *tex[2];
+        for(unsigned j=0;j<2;j++) {
+            p[j]=(Probe){0x7300c001+k+j,D3DFMT_DXT5,64,(j && k!=2)?4096:2048,
+                        colors[k+j],{0x0000ff,0xffff00,0x00ffff,0xff00ff}};
+            tex[j]=source(p+j);
+            CHECK(!show(tex[j],p+j));
+        }
+        Sleep(120);
+        present();
+        present();
+        present();
+        for(unsigned j=0;j<2;j++) {
+            CHECK(show(tex[j],p+j));
+            IDirect3DTexture9_Release(tex[j]);
+        }
+        for(int i=0;i<5;i++) present();
+    }
+}
 int main(void) {
     out=fopen("stream-test.txt","wb");
     if(!out) return 1;
@@ -269,6 +297,7 @@ int main(void) {
     IDirect3DTexture9_Release(cached);
     verify_trace();
     rewrite();
+    if(GetFileAttributesW(L"stream-bulk")!=INVALID_FILE_ATTRIBUTES) bulk();
     IDirect3DSurface9_Release(copy);
     IDirect3DDevice9_Release(d);
     IDirect3D9_Release(api);

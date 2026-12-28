@@ -58,13 +58,17 @@ class StreamArchiveTests(unittest.TestCase):
                 stream.seek(base + n * fmt.size)
                 stream.write(fmt.pack(*row))
 
-    def publish(self, frames=(9,), identity=IDENTITY, start=1, broken=0, wrong=0):
+    def publish(self, frames=(9,), identity=IDENTITY, start=1, broken=0, wrong=0,
+                version=1, revision=0, gpu=None):
         run, hz, pid = identity
         data = bytearray(SIZE)
-        struct.pack_into("<6I", data, 0, 0x31544253, 1, run, hz, start + len(frames) - 1, pid)
+        last = start + len(frames) - 1
+        struct.pack_into("<7I", data, 0, 0x31544253, version, run, hz, last, pid, revision)
         for seq, n in enumerate(frames, start):
             row = [seq, n, n + (2 if seq == wrong else 1), 0x7300A001, 174796, 1, 2, 0]
             row += [1]*15 + [0, 9] + [0]*6 + [0 if seq == broken else seq]
+            if seq == last and gpu:
+                row[25:31] = gpu
             BLOCK.pack_into(data, (1 + (seq & 4095)) * BLOCK.size, *row)
         self.ring.write_bytes(data)
         return data
@@ -143,7 +147,7 @@ class StreamArchiveTests(unittest.TestCase):
 
     def test_absence_wrong_identity_header_and_replaced_source(self):
         self.a.collect(False)
-        for index, value in ((0, 0x31524253), (1, 2), (2, 0), (3, 42), (4, 0), (5, 37), (31, 1)):
+        for index, value in ((0, 0x31524253), (1, 3), (2, 0), (3, 42), (4, 0), (5, 37), (6, 2), (31, 1)):
             data = self.publish()
             struct.pack_into("<I", data, index*4, value)
             self.ring.write_bytes(data)
@@ -183,6 +187,115 @@ class StreamArchiveTests(unittest.TestCase):
         self.assertFalse(self.result.exists())
         self.assertEqual(self.a.stats["frames"], 23)
         self.assertNotIn("error", self.a.stats)
+
+    def test_backfill_at_close_with_same_sequence(self):
+        self.publish(version=2)
+        self.a.collect(False)
+        data = self.publish(version=2, revision=2, gpu=(1, 1, 1, 2500000, 3, 1))
+        note = self.finish()
+        self.assertIn("GPU", note)
+        self.assertEqual(self.snapshot.read_bytes(), data)
+        result = json.loads(self.result.read_text())
+        self.assertEqual(result["gpu"]["valid_groups"], 1)
+        self.assertEqual(result["gpu"]["max_ms"], 2.5)
+        self.assertAlmostEqual(result["max_foreground_ms"], .009)
+        self.assertEqual(result["matched_frames"], 1)
+
+    def test_backfill_before_close_cached_even_after_source_disappears(self):
+        self.publish(version=2)
+        self.a.collect(False)
+        data = self.publish(version=2, revision=2, gpu=(1, 1, 1, 1900000, 5, 1))
+        self.a.collect(False)
+        self.ring.unlink()
+        self.finish()
+        self.assertEqual(self.snapshot.read_bytes(), data)
+        self.assertEqual(json.loads(self.result.read_text())["gpu"]["max_ms"], 1.9)
+
+    def test_backfill_during_last_idle_header_read_retries(self):
+        self.publish(version=2)
+        self.a.collect(False)
+        pread = os.pread
+        latest = None
+
+        def changed(fd, amount, offset):
+            nonlocal latest
+            data = pread(fd, amount, offset)
+            if latest is None and amount == BLOCK.size and BLOCK.unpack(data)[0] == 0x31544253:
+                latest = self.publish(version=2, revision=2, gpu=(1, 1, 1, 860000, 4, 1))
+            return data
+
+        with patch("map_archive.os.pread", side_effect=changed):
+            self.finish()
+        self.assertEqual(self.snapshot.read_bytes(), latest)
+        self.assertEqual(json.loads(self.result.read_text())["gpu"]["max_ms"], .86)
+
+    def test_odd_or_reserved_revision_and_mid_copy_change(self):
+        self.publish(version=2, revision=1)
+        self.a.collect(False)
+        self.assertIsNone(self.a.stream.data)
+        reserved = self.publish(version=2)
+        struct.pack_into("<I", reserved, 7*4, 1)
+        self.ring.write_bytes(reserved)
+        self.a.collect(False)
+        self.assertIsNone(self.a.stream.data)
+        stable = self.publish(version=2)
+        self.a.collect(False)
+        pread = os.pread
+        self.publish(version=2, revision=2, gpu=(1, 1, 1, 860000, 4, 1))
+
+        def changed(fd, amount, offset):
+            data = pread(fd, amount, offset)
+            if amount == SIZE:
+                self.publish(version=2, revision=3)
+            return data
+
+        with patch("map_archive.os.pread", side_effect=changed):
+            self.a.collect(False)
+        self.assertEqual(self.a.stream.data, stable)
+        self.finish()
+        self.assertEqual(self.snapshot.read_bytes(), stable)
+        result = json.loads(self.result.read_text())
+        self.assertTrue(result["partial"])
+        self.assertEqual(result["gpu"]["valid_groups"], 0)
+        self.assertIsNone(result["gpu"]["max_ms"])
+
+    def test_fresh_revision_after_switch_and_legacy_snapshot(self):
+        self.publish()
+        self.a.collect(False)
+        for run, ns in ((7, 3000000), (8, 2000000)):
+            identity = (run, IDENTITY[1], run + 1)
+            self.clock(identity=identity)
+            self.publish(version=2, revision=2, identity=identity, gpu=(1, 1, 1, ns, 4, 1))
+            self.a.collect(False)
+        self.finish()
+        result = json.loads(self.result.read_text())
+        self.assertEqual((len(result["snapshots"]), result["rows"], result["matched_frames"]), (3, 3, 3))
+        self.assertEqual(result["gpu"]["valid_groups"], 2)
+        self.assertEqual(result["gpu"]["max_ms"], 3.0)
+
+    def test_disabled_gpu_has_no_fake_duration(self):
+        self.publish(version=2, revision=2, gpu=(1, 1, 2, 0, 0, 0))
+        note = self.finish()
+        result = json.loads(self.result.read_text())
+        self.assertNotIn("GPU", note)
+        self.assertEqual(result["rows"], 1)
+        self.assertEqual(result["gpu"]["valid_groups"], 0)
+        self.assertIsNone(result["gpu"]["max_ms"])
+
+    def test_legacy_cpu_only_analyzer_still_works(self):
+        self.publish()
+        analyze = archive._analyzer("stream")
+
+        def legacy(*args):
+            stats = analyze(*args)
+            stats.pop("gpu", None)
+            return stats
+
+        with patch.object(archive, "_analyzer", return_value=legacy):
+            self.assertIn("stream-report.json", self.finish())
+        result = json.loads(self.result.read_text())
+        self.assertNotIn("gpu", result)
+        self.assertEqual(result["rows"], 1)
 
     def test_existing_file_is_preserved(self):
         self.publish()

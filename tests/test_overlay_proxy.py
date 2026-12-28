@@ -185,6 +185,12 @@ class Overlay(unittest.TestCase):
         self.assertLess(full.index("stStep(ticket,14)"), full.index("InterlockedIncrement(&rd)"))
         self.assertLess(full.index("stEnd(ticket,fr9"), full.index("up++;"))
         self.assertLess(full.index("upload(d);"), full.index("end9(d,ret"))
+        self.assertLess(full.index("stDefer(sum,Q[i].n)"), full.index("stBegin(ticket,ready"))
+        self.assertLess(full.index("sgBegin(d,fr9"), full.index("r = O.UpdateTexture("))
+        self.assertLess(full.index("up++;"), full.index("sgEnd(fr9,stRing"))
+        self.assertLess(full.index("sgReset(); reset9(d);"), full.index("O.Reset((void *)d"))
+        self.assertLess(full.index("O.Reset((void *)d"), full.index("sgInit(d,gpuOff"))
+        self.assertLess(full.index("sgPoll(fr9)"), full.index("end9(d,ret"))
         with self.assertRaises(ValueError):
             proxy.protect_pending(mod.replace("e->st != 1", "changed"))
         with self.assertRaises(ValueError):

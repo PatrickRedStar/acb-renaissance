@@ -1,4 +1,4 @@
-"""CPU-only synthetic SBT1 rows with exact post-Present pairing."""
+"""CPU-only synthetic SBT1 and SBT2 rows with exact post-Present pairing."""
 import contextlib
 import csv
 import io
@@ -8,6 +8,7 @@ import struct
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
 import stream_times as stream
@@ -56,6 +57,172 @@ class StreamTests(unittest.TestCase):
     def measure(self, joins=False):
         self.ring.write_bytes(self.data)
         return stream.report(self.ring, self.csv if joins else None)
+
+    def v2(self, last, revision=2, hz=1000000):
+        self.header(last, hz)
+        struct.pack_into("<I", self.data, 4, 2)
+        struct.pack_into("<I", self.data, 24, revision)
+
+    def gpu(self, first, last, status=1, ns=1234567, delay=3, issue=20, slot=None):
+        where = last if slot is None else slot
+        struct.pack_into("<6I", self.data, 128 * (1 + (where & 4095)) + 25 * 4,
+                         first, last, status, ns, delay, issue)
+
+    def test_version1_reserves_fields_and_has_no_gpu_claims(self):
+        self.row(1)
+        self.assertEqual(self.measure()["gpu"]["groups"], 0)
+        self.gpu(1, 1)
+        self.assertEqual(self.measure()["invalid"], 1)
+        self.header(1)
+        struct.pack_into("<I", self.data, 24, 2)
+        with self.assertRaises(ValueError):
+            self.measure()
+
+    def test_gpu_group_not_attributed_to_a_texture_or_cpu_cost(self):
+        self.v2(4, hz=2000000)
+        self.row(1, outcome=2)
+        self.row(2, outcome=1)
+        self.row(3, outcome=7)
+        self.row(4, outcome=3, source=0, size=0)
+        self.gpu(1, 4)
+        self.archive([(10, dict(upload_ms=1.5)), (11, dict(interval_ms=40))])
+        result = self.measure(True)
+        gpu = result["gpu"]
+        self.assertEqual(gpu["counts"], {"valid": 1})
+        self.assertEqual((gpu["groups"], gpu["valid_groups"], gpu["max_ms"]), (1, 1, 1.234567))
+        self.assertEqual((gpu["total_ms"], gpu["issue_cpu_ms"]), (1.234567, 0.01))
+        self.assertFalse(gpu["partial"])
+        self.assertEqual(result["foreground_ms"], 0.72)
+        self.assertEqual(result["background_read_ms"], 40)
+        self.assertNotIn("gpu", result["longest"])
+        self.assertNotIn("key", gpu["peak"])
+        expected = dict(status="valid", ms=1.234567, delay_frames=3, issue_cpu_ms=0.01)
+        self.assertEqual(result["longest_frame"]["gpu"], expected)
+        self.assertEqual(result["coincidences"]["max_foreground"]["gpu"], expected)
+        self.assertEqual(result["slowest_uploads"][0]["gpu"], expected)
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            stream.main([str(self.ring), "--frames", str(self.csv), "--interval", "11"])
+        selected = json.loads(out.getvalue())["selected"]
+        self.assertEqual((selected["gpu"], selected["affected_frame"]), (expected, 11))
+        self.assertTrue(all("gpu" not in row for row in selected["events"]))
+
+    def test_gpu_statuses_pending_and_no_attempt(self):
+        self.v2(13)
+        for i in range(1, 12):
+            self.row(i, frame=i + 1, outcome=7)
+            self.gpu(i, i, status=i, ns=101 if i == 1 else 0, delay=60 if i == 1 else 0)
+        self.row(12, frame=13)
+        self.row(13, frame=14, outcome=2)
+        gpu = self.measure()["gpu"]
+        self.assertEqual(gpu["counts"], dict.fromkeys((*stream.GPU_STATUS[1:], "pending"), 1))
+        self.assertEqual((gpu["valid_groups"], gpu["groups"], gpu["max_ms"]), (1, 12, 0.000101))
+        self.assertEqual(gpu["issue_cpu_ms"], 0.22)
+        self.assertTrue(gpu["partial"])
+        self.assertIsNone(stream.report(self.ring, interval=14)["selected"]["gpu"]["ms"])
+        self.assertNotIn("gpu", stream.report(self.ring, interval=15)["selected"])
+
+    def test_gpu_multiple_groups_and_zero_stamp_not_valid(self):
+        self.v2(4)
+        self.row(1, frame=50)
+        self.row(2, frame=50)
+        self.gpu(1, 2, ns=2222222)
+        self.row(3, frame=51)
+        self.gpu(3, 3, ns=3333333)
+        self.row(4, frame=52, outcome=4)
+        self.gpu(4, 4)
+        r = self.measure()
+        self.assertEqual((r["rows"], r["invalid"]), (4, 0))
+        gpu = r["gpu"]
+        self.assertEqual((gpu["valid_groups"], gpu["orphan_blocks"]), (2, 1))
+        self.assertEqual((gpu["total_ms"], gpu["max_ms"]), (5.555555, 3.333333))
+        self.assertEqual((gpu["peak"]["frame"], gpu["peak"]["affected_frame"]), (51, 52))
+        self.assertTrue(gpu["partial"])
+
+    def test_bad_gpu_payload_does_not_invalidate_cpu_rows(self):
+        for kwargs in (dict(status=0), dict(status=12), dict(ns=0), dict(status=7),
+                       dict(delay=2), dict(delay=61), dict(status=8, ns=0, delay=61)):
+            with self.subTest(kwargs=kwargs):
+                self.v2(1)
+                self.row(1)
+                self.gpu(1, 1, **kwargs)
+                r = self.measure()
+                self.assertEqual((r["rows"], r["invalid"], r["foreground_ms"]), (1, 0, 0.36))
+                self.assertEqual(r["gpu"]["counts"], {"invalid": 1})
+                self.assertIsNone(r["gpu"]["max_ms"])
+                self.assertIsNone(r["longest_frame"]["gpu"]["ms"])
+                self.assertFalse(r["partial"])
+                self.assertTrue(r["gpu"]["partial"])
+
+    def test_gpu_reject_wrong_location_duplicate_and_cross_frame(self):
+        for bad in ("misplaced", "duplicate", "prefix", "suffix", "other_frame", "zero_first"):
+            with self.subTest(bad=bad):
+                self.v2(3)
+                self.row(1, frame=8, outcome=2)
+                self.row(2, frame=9)
+                self.row(3, frame=9)
+                if bad in ("misplaced", "duplicate"):
+                    self.gpu(2, 3, slot=2)
+                    if bad == "duplicate":
+                        self.gpu(2, 3)
+                else:
+                    start, end = {"prefix": (3, 3), "suffix": (2, 4),
+                                  "other_frame": (1, 3), "zero_first": (0, 3)}[bad]
+                    self.gpu(start, end, slot=3)
+                r = self.measure()
+                self.assertEqual((r["rows"], r["gpu"]["valid_groups"]), (3, 0))
+                self.assertEqual(r["gpu"]["counts"], {"invalid": 1})
+
+    def test_gpu_gaps_in_ranges_are_not_a_success(self):
+        for edits in ({0: 0}, {31: 0}, {24: 0}, {1: 11, 2: 12}):
+            with self.subTest(edits=edits):
+                self.v2(3)
+                self.row(1)
+                self.row(2, edits=edits)
+                self.row(3)
+                self.gpu(1, 3)
+                r = self.measure()
+                self.assertEqual(r["gpu"]["valid_groups"], 0)
+                self.assertEqual(r["gpu"]["counts"]["incomplete"], 1)
+                self.assertGreaterEqual(r["rows"], 2)
+
+    def test_gpu_prefix_overwritten_and_intact_group_after_wrap(self):
+        self.v2(4098)
+        self.row(3, frame=2)
+        self.gpu(1, 3)
+        for n in range(4, 4095):
+            self.row(n, frame=3, outcome=2)
+        for n in range(4095, 4099):
+            self.row(n, frame=4)
+        self.gpu(4095, 4098, ns=3000)
+        r = self.measure()
+        self.assertEqual((r["rows"], r["overwritten"], r["torn"]), (4096, 2, 0))
+        self.assertEqual(r["gpu"]["counts"], {"incomplete": 1, "valid": 1})
+        self.assertEqual(r["gpu"]["total_ms"], 0.003)
+
+    def test_odd_or_changing_header_rejected_even_without_new_cpu_rows(self):
+        self.v2(1, revision=5)
+        self.row(1)
+        with self.assertRaises(ValueError):
+            self.measure()
+        self.v2(1)
+        self.row(1)
+        struct.pack_into("<I", self.data, 28, 1)
+        with self.assertRaises(ValueError):
+            self.measure()
+        self.v2(1)
+        self.row(1)
+
+        class Changed(io.BytesIO):
+            def read(self, size=-1):
+                data = super().read(size)
+                if size > 128:
+                    struct.pack_into("<I", self.getbuffer(), 24, 4)
+                return data
+
+        with patch.object(stream.mesh, "_regular", return_value=Changed(self.data)):
+            with self.assertRaises(ValueError):
+                self.measure()
 
     def test_only_render_ticks_contribute(self):
         self.header(1, hz=2000000)
@@ -155,7 +322,7 @@ class StreamTests(unittest.TestCase):
             self.measure(True)
 
     def test_header_length_and_link_guard(self):
-        for field, value in ((0, 0x31524253), (1, 2), (2, 0), (3, 0), (5, 0), (6, 1), (31, 5)):
+        for field, value in ((0, 0x31524253), (1, 3), (2, 0), (3, 0), (5, 0), (6, 1), (31, 5)):
             self.header(1)
             struct.pack_into("<I", self.data, field * 4, value)
             with self.subTest(field=field), self.assertRaises(ValueError):

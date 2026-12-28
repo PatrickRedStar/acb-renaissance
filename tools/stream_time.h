@@ -14,12 +14,15 @@ static DWORD stChosen; /* only the loader thread writes/reads this */
 static void publish(DWORD *, const DWORD *, int, DWORD);
 
 #ifndef STREAM_TIME_TEST
+static int stNoGpu;
 static void stInit(const DWORD *h) {
     if (stRing || h[0]!=0x39574241u || h[1]!=1 || !h[2] || !h[3] ||
         h[11]!=GetCurrentProcessId()) return;
     char p[MAX_PATH+32];
     path(p,"acbw-stream.off");
     if (GetFileAttributesA(p)!=INVALID_FILE_ATTRIBUTES) return;
+    path(p,"acbw-stream.nogpu");
+    stNoGpu=GetFileAttributesA(p)!=INVALID_FILE_ATTRIBUTES;
     path(p,"acbw-stream.bin");
     HANDLE f=CreateFileA(p,GENERIC_READ|GENERIC_WRITE,FILE_SHARE_READ,0,
                           CREATE_NEW,FILE_FLAG_OPEN_REPARSE_POINT,0);
@@ -29,7 +32,7 @@ static void stInit(const DWORD *h) {
         if (f==INVALID_HANDLE_VALUE) return;
         DWORD b[2], n=0, hi=0;
         if (GetFileSize(f,&hi)!=sizeof(StreamRing) || hi || !ReadFile(f,b,8,&n,0)
-            || n!=8 || b[0]!=ST_MAGIC || b[1]!=1) { CloseHandle(f); return; }
+            || n!=8 || b[0]!=ST_MAGIC || (b[1]!=1 && b[1]!=2)) { CloseHandle(f); return; }
     }
     HANDLE m=CreateFileMappingA(f,0,PAGE_READWRITE,0,sizeof(StreamRing),0);
     CloseHandle(f);
@@ -39,7 +42,7 @@ static void stInit(const DWORD *h) {
     if (!s) return;
     InterlockedExchange((volatile LONG *)s->h,0);
     memset(s,0,sizeof *s);
-    s->h[1]=1; s->h[2]=h[2]; s->h[3]=h[3]; s->h[5]=h[11];
+    s->h[1]=2; s->h[2]=h[2]; s->h[3]=h[3]; s->h[5]=h[11];
     InterlockedExchange((volatile LONG *)s->h,ST_MAGIC);
     stRing=s;
 }

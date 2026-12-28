@@ -16,6 +16,7 @@ static int QueryPerformanceCounter(LARGE_INTEGER *now) {
 static void InterlockedExchange(volatile LONG *d,LONG n) { *d=n; }
 #define STREAM_TIME_TEST
 #include "../tools/stream_time.h"
+#include "../tools/upload_budget.h"
 static StreamRing ring;
 static void publish(DWORD *dst,const DWORD *src,int n,DWORD tag) {
     assert(n==32 && tag==ring.h[4]+1);
@@ -40,6 +41,21 @@ static void request(DWORD k) {
     stEnd(s,k,k+11,2048);
 }
 int main(void) {
+    const DWORD limit=8u<<20;
+    assert(!stDefer(0,22369668) && !stDefer(1,0) && !stDefer(1,limit-1));
+    assert(stDefer(1,limit) && stDefer(5592452,5592452));
+    assert(stDefer(5592452,22369668) && stDefer(limit-1,UINT32_MAX));
+    /* A large head must never permanently block a small, ready follower. */
+    const DWORD sizes[]={1,limit-1,limit,limit+1,0,5592452,5592452,22369668,16,24};
+    const DWORD totals[]={limit,limit,limit+1,5592452,5592452,22369668,40};
+    unsigned next=0;
+    for(unsigned i=0;i<sizeof(totals)/sizeof(*totals);i++) {
+        DWORD sum=0;
+        while(next<sizeof(sizes)/sizeof(*sizes) && sum<limit && !stDefer(sum,sizes[next]))
+            sum+=sizes[next++];
+        assert(sum==totals[i]);
+    }
+    assert(next==sizeof(sizes)/sizeof(*sizes));
     assert(sizeof(StreamRing)==524416);
     request(1);
     assert(!calls);

@@ -1,4 +1,4 @@
-"""Optional SBR1 and SBT1 snapshots on the existing FrameArchive worker, never in the game."""
+"""Optional SBR1 and SBT1/SBT2 snapshots on the existing FrameArchive worker, never in the game."""
 from collections import Counter
 import json
 import os
@@ -18,7 +18,7 @@ TOOLS = Path(__file__).resolve().parents[1] / "tools"
 READ_ERRORS = (OSError, ValueError, struct.error)
 
 
-def _header(path, length, layout, read_data=None):
+def _header(path, length, layout, read_data=None, *, recheck=False):
     """Read an ordinary file only. Reject replacements and mid-copy changes."""
     fd = os.open(path, os.O_RDONLY | os.O_NONBLOCK | os.O_NOFOLLOW)
     try:
@@ -29,9 +29,10 @@ def _header(path, length, layout, read_data=None):
         data = None
         if read_data and read_data(h):
             data = os.pread(fd, length, 0)
-            if (len(data) != length or layout.unpack_from(data) != h or
-                    layout.unpack(os.pread(fd, layout.size, 0)) != h):
+            if len(data) != length or layout.unpack_from(data) != h:
                 raise ValueError("ring publication in progress")
+        if (data is not None or recheck) and layout.unpack(os.pread(fd, layout.size, 0)) != h:
+            raise ValueError("ring publication in progress")
         if not os.path.samestat(info, path.stat(follow_symlinks=False)):
             raise ValueError("source changed")
         return h, data
@@ -66,6 +67,29 @@ class _RingCapture:
         self.partial = self.final_checked = False
         self.runs = Counter()
 
+    def _layout(self, h):
+        return h[1] == 1 and not any(h[6:])
+
+    def _read_ring(self, identity, final):
+        previous = self.block.unpack_from(self.data) if self.data is not None else None
+
+        def newer(h):
+            if (h[0] != self.magic or not self._layout(h) or not h[4] or h[4] < self.last
+                    or (h[2], h[3], h[5]) != identity or (previous and previous[1] != h[1])):
+                raise ValueError("unrelated or uninitialized ring")
+            # An SBT2 backfill can change h[6] without advancing h[4].
+            return h != previous
+
+        # On the last poll even an unchanged stream header merits a second
+        # look. Retry once on concurrent publication, then keep the cached tail.
+        closing = final and self.paired
+        try:
+            return _header(self.ring, self.size, self.block, newer, recheck=closing)
+        except ValueError:
+            if not closing:
+                raise
+            return _header(self.ring, self.size, self.block, newer, recheck=True)
+
     def poll(self, identity, first, final_frame=None):
         if not identity or not all(identity) or first <= 0:
             return
@@ -76,13 +100,7 @@ class _RingCapture:
             self.final_checked = False
             self.runs[identity[0]] += 1
         try:
-            def newer(h):
-                if (h[:2] != (self.magic, 1) or any(h[6:]) or not h[4] or h[4] < self.last
-                        or (h[2], h[3], h[5]) != identity):
-                    raise ValueError("unrelated or uninitialized ring")
-                return h[4] > self.last
-
-            h, data = _header(self.ring, self.size, self.block, newer)
+            h, data = self._read_ring(identity, final_frame is not None)
             # FrameArchive has validated the lower boundary against the
             # capture epoch. Confirm the same identity after the ring copy.
             current, _ = _header(self.source, trace9.LENGTH, trace9.HEADER)
@@ -195,6 +213,11 @@ class StreamCapture(_RingCapture):
     kind, title = "stream", "очереди HD"
     magic, block, paired = 0x31544253, struct.Struct("<32I"), True
 
+    def _layout(self, h):
+        if h[1] == 2:
+            return not (h[6] & 1) and not any(h[7:])
+        return super()._layout(h)
+
     def describe(self, report, results):
         for key in ("skipped", "overwritten", "upload_frames", "foreground_ms", "background_read_ms"):
             report[key] = sum(r[key] for r in results)
@@ -205,6 +228,16 @@ class StreamCapture(_RingCapture):
         text = f" Записей очереди HD — {report['rows']}, ошибок — {report['errors']}."
         if peak:
             text += f" Максимум на потоке отрисовки после Present за кадр — {peak:.3f} мс."
+        # One GPU timestamp span covers a group of transfers. It may
+        # overlap CPU work, so keep its maximum separate from foreground_ms.
+        gpu = [r["gpu"] for r in results if r.get("gpu")]
+        if gpu:
+            valid = sum(g.get("valid_groups", 0) for g in gpu)
+            best = max((g["max_ms"] for g in gpu if g.get("max_ms") is not None), default=None)
+            report["gpu"] = dict(valid_groups=valid, max_ms=best,
+                                 partial=any(g.get("partial", False) for g in gpu))
+            if valid and best is not None:
+                text += f" Групп загрузки с метками GPU — {valid}, максимум — {best:.3f} мс."
         return text
 
 

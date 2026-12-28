@@ -195,10 +195,20 @@ def instrument_proxy(text):
             raise ValueError("Unexpected stream timing anchor: " + old)
         text = text.replace(old, new)
 
-    header = (ROOT / "tools/stream_time.h").read_text()
+    header = (ROOT / "tools/stream_time.h").read_text() + "\n" + (ROOT / "tools/upload_budget.h").read_text()
     change("static LONG up;", "static volatile LONG up;")
     change(LAYER, "\n" + header + "\n" + LAYER)
-    change("init9(*d);", "init9(*d); if(nix && tw && td==*d) stInit(tw->h);")
+    gpu = (ROOT / "tools/stream_gpu_time.h").read_text()
+    change('#include "telemetry.h"', '#include "telemetry.h"\n' + gpu + "\n")
+    change("init9(*d);", "init9(*d); if(nix && tw && td==*d) { stInit(tw->h); "
+           "if(stRing) sgInit(*d,gpuOff || stNoGpu); }")
+    change("reset9(d);", "if(d==td && stRing) sgReset(); reset9(d);")
+    change("O.Reset((void *)d, p); place(p);", "O.Reset((void *)d, p); "
+           "if(!r && stRing && d==td) sgInit(d,gpuOff || stNoGpu); place(p);")
+    change("DWORD sum = 0; while (up < rd",
+           "DWORD sgFirst=(stRing && d==td && mine())?stRing->h[4]+1:0; "
+           "DWORD sgCount=0; int sgAttempt=0; DWORD sum = 0; while (up < rd")
+    change("if(trace){charge(7,tm);end9", "if(trace){if(stRing) sgPoll(fr9); charge(7,tm);end9")
     change("qt++; ReleaseSemaphore", "stEnqueue(i,(DWORD)(qt-up)+1); qt++; ReleaseSemaphore")
     change("if (data) { if (hits++", "if (data) { stChosen=2; if (hits++")
     change('else if (rejects++<4) L("R01 fallback=%08x",key);',
@@ -210,7 +220,8 @@ def instrument_proxy(text):
     change("InterlockedIncrement(&rd);",
            "ticket->source=Q[i].buf?stChosen:0; stStep(ticket,14); InterlockedIncrement(&rd);")
     change("BYTE *b = Q[i].buf; EnterCriticalSection(&cs);",
-           "BYTE *b = Q[i].buf; StreamStamp *ticket=stSlots+i; DWORD ready=rd-up; "
+           "BYTE *b = Q[i].buf; if(b && stDefer(sum,Q[i].n)) break; "
+           "sgCount++; StreamStamp *ticket=stSlots+i; DWORD ready=rd-up; "
            "stBegin(ticket,ready,(DWORD)(qt-up)); EnterCriticalSection(&cs); stStep(ticket,16);")
     change("if (live) e->st = 3;", "if (live) { ticket->status=3; e->st = 3; }")
     change("HRESULT r = O.CreateTexture((void *)d, w, y, m, 0, f, D3DPOOL_SYSTEMMEM, &s, 0);",
@@ -224,10 +235,14 @@ def instrument_proxy(text):
            "if (r) { ticket->status=6; break; }")
     change("OT.UnlockRect(s, l);", "stStep(ticket,20); OT.UnlockRect(s, l); stStep(ticket,21);")
     change("if (!r) r = O.UpdateTexture((void *)d, (void *)s, (void *)g);",
-           "if (!r) { stStep(ticket,0); r = O.UpdateTexture((void *)d, (void *)s, (void *)g); "
+           "if (!r) { if(sgFirst && !sgAttempt) { sgAttempt=1; sgBegin(d,fr9,sgFirst); } "
+           "stStep(ticket,0); r = O.UpdateTexture((void *)d, (void *)s, (void *)g); "
            "stStep(ticket,22); ticket->status=r?7:1; }")
     change("Q[i].buf = 0; up++;", "Q[i].buf = 0; "
            "if(ticket->active && d==td && mine()) stEnd(ticket,fr9,Q[i].key,Q[i].n); up++;")
+    change("Q[i].n); up++; }", "Q[i].n); up++; } "
+           "if(sgAttempt){ if(stRing->h[4]!=sgFirst+sgCount-1) sgIncomplete(); "
+           "sgEnd(fr9,stRing->h[4]); }")
     return text
 
 
