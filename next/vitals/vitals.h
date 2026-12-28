@@ -1,17 +1,19 @@
-/* Address space every 10 s and the place of a crash, for the log. ACB_VITALS=0 turns both off. */
+/* Address space every 10 s and the place of a crash, for the log. ACB_VITALS=0 turns both off.
+   free_mb is only what Wine manages. space.py counts the empty space inside outside_mb too. */
 #define VT_STEP 128             /* regions asked per frame: the whole walk takes about a second */
 #define VT_SEEN 32
 #define VT_STACK 1024           /* words of the stack looked through */
 static struct {
     int on,walk; DWORD ms; size_t at;
-    unsigned regions,free,largest,kind[3];      /* KB. kind: private, mapped, image */
+    unsigned regions,free,largest,kind[3],reserved,outside;      /* KB. kind: committed private, mapped, image */
+    struct { DWORD base; unsigned kb; } idle[3];      /* the largest reserved and unused pieces */
     struct { DWORD code,eip; unsigned n; } seen[VT_SEEN]; int next; volatile LONG busy;
 } vt;
 static void vtPulse(void) {
     if(!vt.on) return;
     if(!vt.walk) {
         if(GetTickCount()-vt.ms<10000u) return;
-        vt.ms=GetTickCount(); vt.walk=1; vt.at=0; vt.regions=vt.free=vt.largest=0; memset(vt.kind,0,sizeof vt.kind);
+        vt.ms=GetTickCount(); vt.walk=1; vt.at=0; vt.regions=vt.free=vt.largest=vt.reserved=vt.outside=0; memset(vt.kind,0,sizeof vt.kind); memset(vt.idle,0,sizeof vt.idle);
     }
     for(int i=0;i<VT_STEP;i++) {
         MEMORY_BASIC_INFORMATION m; size_t end=0;
@@ -19,12 +21,18 @@ static void vtPulse(void) {
         if(end>vt.at) {
             unsigned kb=(unsigned)(m.RegionSize>>10); vt.regions++; vt.at=end;
             if(m.State==MEM_FREE) { vt.free+=kb; if(kb>vt.largest) vt.largest=kb; }
-            else vt.kind[m.Type==MEM_PRIVATE?0:m.Type==MEM_MAPPED?1:2]+=kb;
+            /* Wine calls everything it does not manage reserved and NOACCESS, all of 2 to 4 GB at first: the driver and
+               also empty space it still hands out. A real reservation has Protect 0. */
+            else if(m.State==MEM_RESERVE && m.Protect==PAGE_NOACCESS) vt.outside+=kb;
+            else if(m.State==MEM_RESERVE) {
+                vt.reserved+=kb; int k=vt.idle[1].kb<vt.idle[0].kb?1:0; if(vt.idle[2].kb<vt.idle[k].kb) k=2;
+                if(kb>vt.idle[k].kb) { vt.idle[k].kb=kb; vt.idle[k].base=(DWORD)(size_t)m.AllocationBase; }
+            } else vt.kind[m.Type==MEM_PRIVATE?0:m.Type==MEM_MAPPED?1:2]+=kb;
             continue;
         }
-        MEMORYSTATUSEX s; memset(&s,0,sizeof s); s.dwLength=sizeof s; GlobalMemoryStatusEx(&s);
-        Log("MEMORY frame=%d free_mb=%d largest_mb=%d private_mb=%d mapped_mb=%d image_mb=%d regions=%d api_free_mb=%d short=%d",frameNo,vt.free>>10,vt.largest>>10,
-            vt.kind[0]>>10,vt.kind[1]>>10,vt.kind[2]>>10,vt.regions,(int)(s.ullAvailVirtual>>20),vtShort);
+        Log("MEMORY frame=%d free_mb=%d largest_mb=%d outside_mb=%d reserved_mb=%d private_mb=%d mapped_mb=%d image_mb=%d regions=%d short=%d idle=%x:%d,%x:%d,%x:%d",frameNo,vt.free>>10,vt.largest>>10,
+            vt.outside>>10,vt.reserved>>10,vt.kind[0]>>10,vt.kind[1]>>10,vt.kind[2]>>10,vt.regions,vtShort,
+            vt.idle[0].base,vt.idle[0].kb>>10,vt.idle[1].base,vt.idle[1].kb>>10,vt.idle[2].base,vt.idle[2].kb>>10);
         vtShort=0; vt.walk=0; return;
     }
 }

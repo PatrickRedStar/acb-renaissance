@@ -7,7 +7,7 @@ EDITS=(
  ('blades.c','#include <d3d9.h>\n','#include <d3d9.h>\n#include "vitals_lock.h"\n'),
  ('blades.c',PRES,'#include "vitals.h"\n'+PRES+' vtPulse();'),
  ('blades.c','log; wallInit(d);','log; vtInit(); wallInit(d);'),
- ('plug.sh','GetModuleFileNameA@12;','GetModuleFileNameA@12 VirtualQuery@12 GlobalMemoryStatusEx@4 AddVectoredExceptionHandler@8 GetModuleHandleA@4 GetCurrentThreadId@0;'),
+ ('plug.sh','GetModuleFileNameA@12;','GetModuleFileNameA@12 VirtualQuery@12 AddVectoredExceptionHandler@8 GetModuleHandleA@4 GetCurrentThreadId@0;'),
 )
 def apply(g):
     for name,a,b in EDITS:
