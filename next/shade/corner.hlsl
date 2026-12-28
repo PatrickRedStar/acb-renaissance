@@ -12,7 +12,8 @@ float4 main(float2 uv : TEXCOORD0, float2 vp : VPOS) : COLOR {
     float4 bp = float4(dot(at(uv - float2(e.x, 0)) - c, n), dot(at(uv + float2(e.x, 0)) - c, n), dot(at(uv - float2(0, e.y)) - c, n), dot(at(uv + float2(0, e.y)) - c, n));
     /* край предмета перед ровной землёй или стеной — не листва: с каждой стороны та же плоскость либо сплошной предмет ближе к глазу, и через 18 точек он ещё там. Иначе у силуэта оставалась светлая кайма */
     e *= 3; float4 far = float4(dot(at(uv - float2(e.x, 0)) - c, n), dot(at(uv + float2(e.x, 0)) - c, n), dot(at(uv - float2(0, e.y)) - c, n), dot(at(uv + float2(0, e.y)) - c, n));
-    float tol = .0015*c.z + .003; float4 k4 = saturate(step(abs(bp), .6*tol)*step(-3*tol, far) + step(4*tol, bp)*step(.7*bp, far)*step(far, 2*bp + .1)); float2 leaf = 1 - k4.xz*k4.yw;
+    float tol = .0015*c.z + .003; float4 k4 = saturate(step(abs(bp), 2.5*tol)*step(abs(far), 6*tol) + step(2.5*tol, bp)*step(.7*bp, far)*step(far, 1.6*bp + .1));      /* допуск на булыжник: при .6*tol рельеф мостовой сходил за листву, и у ступней оставался светлый поясок */
+    float2 leaf = 1 - k4.xz*k4.yw;
     float ro = min(abs(q.x + q.y), 2.5*min(m.x, m.y))*leaf.x + min(abs(q.z + q.w), 2.5*min(m.z, m.w))*leaf.y;
     float body = saturate(-(min(max(bp.x, bp.y), 0) + min(max(bp.z, bp.w), 0))/(1.2*T.y*T.w*c.z) - .2);      /* выпуклое тело, а не стена: людям прежняя сила, иначе проваливаются лица */
     ro = saturate(ro/(.009*c.z + .0115) - .4);      /* листва и трава затеняют сами себя */

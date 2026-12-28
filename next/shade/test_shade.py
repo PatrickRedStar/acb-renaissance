@@ -33,6 +33,15 @@ def figure(W=640,H=360,ty=.427,pitch=.28,eye=1.8):      # a person 1.8 m tall 4 
     body=(n<f)&(n<ground); z=np.minimum(np.where(body,n,ground),60.); return z,body,ray*z[...,None],view,(ty*W/H,ty)
 
 
+def step(dist=4,lift=.1,bump=.008,eye=1.8):      # a foot in mid-step over cobbles, the axis of the eye meets the ground under it
+    c,s=np.cos(np.arctan2(eye-.05,dist)),np.sin(np.arctan2(eye-.05,dist)); ray=np.stack([X,c+Y*s,Y*c-s],-1); o=np.array([0,-dist,eye]); z=-eye/ray[...,2]; body=np.full(z.shape,1e9)
+    for _ in range(12): x,y=X*z,ray[...,1]*z-dist; z=(bump*(np.sin(48*x+1.3*np.sin(y*9))*np.sin(57*y)+.35*np.sin(x*151+2*np.sin(y*83)))-eye)/ray[...,2]
+    for lo,hi in (((-.05,-.14,lift),(.05,.14,lift+.08)),((-.045,.03,lift+.08),(.045,.13,lift+.9))):      # the sole and the leg
+        with np.errstate(all='ignore'): a,b=(np.array(lo)-o)/ray,(np.array(hi)-o)/ray
+        n,f=np.minimum(a,b).max(-1),np.maximum(a,b).min(-1); body=np.where(n<f,np.minimum(n,body),body)
+    return np.minimum(z,body),body<z
+
+
 class Shade(unittest.TestCase):
     def test_no_rim_on_the_ground_round_a_figure(self):
         # Paving seen at a slant, 3.6 m away; a coat hangs in front of its left half, and a second one leaves a gap 9 pixels wide.
@@ -42,6 +51,10 @@ class Shade(unittest.TestCase):
             a=corner(P['ShPs'],z)[50:70]; near=a[:,edge+1:edge+(gap or 6)-1].mean()
             if not gap: rest=a[:,edge+9:edge+16].mean()
             self.assertGreater(near,.9*rest)
+    def test_no_rim_under_a_foot_on_rough_paving(self):
+        z,foot=step(); a=corner(P['ShPs'],z); d,cur=np.full(z.shape,99),foot
+        for k in range(1,21): near=np.any([np.roll(cur,q,x) for q in (-1,1) for x in (0,1)],0)|cur; d[near&~cur]=k; cur=near
+        self.assertGreater(a[d<7].mean(),.9*a[(d>9)&(d<21)].mean())
     def test_no_second_shadow_of_a_figure(self):
         z,body,p,view,t=figure(); e=np.radians(35); away=np.array([.6,-.8,0]); sun=(*view((-.6*np.cos(e),.8*np.cos(e),np.sin(e))),K['SH_SUN'])      # low sun ahead on the left: the shadow comes towards the eye
         f=lambda q:q-corner(P['ShPs'],z,scale=360,T=t); d=f(corner(P['ShPs'],z,scale=360,T=t,sun=sun)); q=p-np.array([.1,4,-1.8]); along=q@away; ground=~body&(abs(p[...,2]+1.8)<1e-3)&(abs(q[...,0]*.8+q[...,1]*.6)<.12)
