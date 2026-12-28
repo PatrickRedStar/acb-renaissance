@@ -16,6 +16,8 @@ clang -std=c11 -O1 -g -fsanitize=address,undefined -fno-sanitize-recover=all -Wa
 "$T/eaves" --synthetic "$T/section.csv"
 python3 -B tools/eaves_section.py "$T/section.csv"
 python3 -B next/light/test_light.py
+python3 -B tests/waft_edge.py
+python3 -B tests/test_edge_summary.py
 python3 -B tests/waft_swap.py > "$T/energy.json"
 if [[ -f tests/test_package.py ]]; then python3 -B tests/test_package.py; fi
 python3 -B tests/test_evidence.py

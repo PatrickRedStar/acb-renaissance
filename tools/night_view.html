@@ -25,6 +25,12 @@ th{font-size:.8rem;color:#cac5b4}td:first-child,th:first-child{text-align:left}
 a{color:#f3dec2;text-decoration:none;padding:11px 0;border-bottom:1px solid #434c43;display:flex;justify-content:space-between}
 a:focus,a:hover{color:#fff;background:#232c26}a span{color:#bfa780}strong{color:#e5e9d8}
 footer{padding-top:12px;border-top:1px solid #5b6157}
+.edge{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(235px,100%),1fr));gap:22px;margin:12px 0 36px}
+.edge h3{display:flex;justify-content:space-between;font-size:1rem;margin:0 0 10px}
+.edge strong,.new{color:#7cdbc4}.old{color:#dfb784}
+.edge svg{display:block;width:100%}.edge figure{min-width:0}
+summary{cursor:pointer;color:#ecd1a3;padding:10px 0}
+details{border-top:1px solid #444d42}
 @media(max-width:580px){body{padding-top:18px}.metric div{flex-basis:142px}.metric div:first-child{flex-basis:100%}section{gap:12px}td{font-size:.9rem}}
 </style></head>
 <body>
@@ -40,6 +46,13 @@ footer{padding-top:12px;border-top:1px solid #5b6157}
 <div><span class="big">@@count@@ профилей</span>новой геометрии</div>
 <div><span class="big">@@shots@@ из @@shots@@</span>тестов отрисовки пройдено</div>
 </div>
+<h2>Свет у края стены</h2>
+<p>На стенде край стены заслоняет источник с 32 направлений. Чем ниже линия, тем меньше самый резкий скачок яркости частиц за шаг. <span class="old">Раньше</span> четыре пробы глубины оставались на месте. <span class="new">Теперь</span> они распределены по каждой частице. На горизонтальной оси угол. Три линии сетки снизу вверх соответствуют 0, 2 000 и 4 000 единицам суммы RGB.</p>
+<details open><summary>Ближний свет</summary><div class="edge">@@edge@@</div></details>
+<details><summary>Вдвое дальше</summary><div class="edge">@@far@@</div></details>
+<details><summary>Другие углы и фаза движения · вблизи</summary><div class="edge">@@phase@@</div></details>
+<details><summary>Другие углы и фаза движения · вдали</summary><div class="edge">@@distant@@</div></details>
+<p>Пик суммарного перепада за пределами заслонки снизился в @@wins@@ из @@count_steps@@ проходов. Отдельные искры требуют доработки. Число скачков одного цветового канала на 8 и более уровней уменьшилось (@@ge8@@), а на 16 и более выросло (@@ge16@@). В городе результат пока не проверен.</p>
 <section><article>
 <h2>Перепады яркости</h2>
 <p>Изменение числа коротких перепадов относительно y9 на плоскости. Второе направление камеры исключено из подбора фильтра.</p>
@@ -50,7 +63,7 @@ footer{padding-top:12px;border-top:1px solid #5b6157}
 <article><h2>Что ещё в работе</h2>
 <p>В каталоге 9 749 карт HD01 с разными назначениями. В архиве встречались @@seen@@ пар из комплекта. Ещё @@lab@@ пары архитектурных материалов проверены отдельно, их пока нельзя уверенно связать с нужными шейдерами в городе.</p></article>
 <article><h2>Время кадра</h2>
-<p>Для @@chunks@@ порций геометрии 95-й процентиль составил @@p95@@ мс. На стенде крупные карты 2К и 4К теперь уходят в соседние кадры. Самая тяжёлая передача по-прежнему заняла больше 11 мс. Очередь HD измеряется отдельно на CPU и GPU. Причины оставшихся игровых микрофризов требуют записей из прохождения.</p></article>
+<p>Для @@chunks@@ порций геометрии 95-й процентиль составил @@p95@@ мс. На стенде крупные карты 2К и 4К уходят в соседние кадры. В проверке смешанных пар самая долгая загрузка заняла @@hdpeak@@ мс на CPU. В журнале отдельно видны создание, копирование и освобождение памяти. Для поиска причин игровых микрофризов нужны записи прохождения.</p></article>
 </section></main>
 <footer><span>ВЕТКА NEXT · DLL @@package@@</span><span>Срез на момент последней проверки</span></footer>
 </body></html>

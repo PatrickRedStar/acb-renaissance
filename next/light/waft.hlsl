@@ -24,7 +24,18 @@ float visible(float2 uv) {
 float4 main(float4 shape : TEXCOORD0, float2 pixel : VPOS) : COLOR {
     // Check both the emitter and the receiving pixel. A lamp behind a
     // corner should not paint motes into the open sky beside the building.
-    float2 dx = float2(emitter.z,0), dy = float2(0,emitter.w);
+    // A fixed cross lets a straight edge cut two probes for the whole
+    // plume at once. Centre the two axes at 22.5 and 112.5 degrees and
+    // fan each opposite pair out across the particle's own smooth UVs.
+    // Keep probes near the rim to avoid sudden bright flecks in motion.
+    // With t = u*u in [0,1], 0 < c <= 1-.68*t. Thus c*c+s*s <=
+    // 1-.4764*t+.4624*t*t <= 1. No time or screen jitter.
+    float2 c = .93 + .07*float2(shape.y,-shape.x) - .68*shape.xy*shape.xy;
+    float2 s = .94*shape.xy;
+    float2 x = .9238795*c - .3826834*s;
+    float2 y = .3826834*c + .9238795*s;
+    float2 dx = emitter.zw * float2(x.x, y.x);
+    float2 dy = emitter.zw * float2(-y.y, x.y);
     float sky = .25 * (visible(emitter.xy-dx) + visible(emitter.xy+dx)
                      + visible(emitter.xy-dy) + visible(emitter.xy+dy));
     float scene = readZ((pixel+.5)*lens.zw);

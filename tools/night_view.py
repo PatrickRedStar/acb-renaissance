@@ -22,10 +22,42 @@ def delta(path):
     if path['repeat_changed'] or a<=0:
         raise ValueError('Unstable motion fixture')
     return f'{100*(b-a)/a:+.1f} %'.replace('-', '−').replace('.', ',')
+def edge_plot(report,distance):
+    groups=[g for g in report['groups'] if g['distance']==distance]
+    if report['angle_step']!=11.25 or len(groups)!=4:
+        raise ValueError('Unexpected light test')
+    panels=[]
+    for group in groups:
+        kind={'lamp':'Фонарь','fire':'Огонь'}[group['source']]
+        motion='движение' if group['motion'] else 'покой'
+        pairs=group['outer_by_angle']
+        if (len(pairs)!=32 or any(len(pair)!=2 or not all(type(n)==int and 0<n<=4000 for n in pair)
+                                  for pair in pairs)):
+            raise ValueError('Invalid plot data')
+        before,after=[max(column) for column in zip(*pairs)]
+        if [before,after]!=group['worst']['outer']:
+            raise ValueError('Peak mismatch')
+        label=f'{kind}, {motion}'
+        delta=100*(after-before)/before
+        panels.append(f'<figure><h3>{label} <strong>{delta:+.0f} %</strong></h3>'
+                      f'<svg role="img" aria-label="{label}. Пик {before} и {after}" viewBox="0 0 360 142">'
+                      '<path d="M8 9H349M8 61H349M8 113H349" stroke="#424c42" />')
+        for col,color in enumerate(('#dfb784','#7cdbc4')):
+            coords=' '.join(f'{8+11*i},{113-p[col]*.026:.2f}' for i,p in enumerate(pairs))
+            panels.append(f'<polyline points="{coords}" stroke="{color}" stroke-width="2.3" fill="none"/>')
+        for i in (0,8,16,24):
+            angle=report['first_angle']+i*90
+            panels.append(f'<text x="{8+11*i}" y="133" font-size="12" fill="#c7c5b9">{angle:g}°</text>')
+        panels.append(f'</svg><figcaption>Пик по сумме RGB &nbsp; {num(before)} → {num(after)}</figcaption></figure>')
+    return ''.join(panels)
+
 def render(where,bundle):
     bench=latest('bench')
     mesh=latest('mesh-time')
     gaps=latest('gaps')
+    edge=data('edge-light')
+    second=data('edge-holdout')
+    stream=latest('stream')
     dll='gfx_roma01.dll'
     sha=lambda file:hashlib.sha256(file.read_bytes()).hexdigest()
     h=sha(bundle/'dist'/dll)
@@ -33,6 +65,11 @@ def render(where,bundle):
         raise ValueError('Evidence is for different releases')
     if sha(bundle/'dist'/'d3d9.dll')!=gaps['proxy_sha256'] or not gaps['telemetry']['ok']:
         raise ValueError('Proxy check failed')
+    if not (edge['candidate']==h==second['candidate']==stream['module_sha256']
+            and edge['pixel_sha256']==second['pixel_sha256']
+            and (edge['first_angle'],second['first_angle'])==(0,5.625)
+            and stream['proxy_sha256']==gaps['proxy_sha256']):
+        raise ValueError('Light or upload test for another release')
     batch=data('material-checks')['batch']
     motion=data('motion-after')
     cross=data('motion-cross')
@@ -61,8 +98,19 @@ def render(where,bundle):
                    package=h[:12],lab=tested,seen=batch['observed'],pauses=pauses,
                    chunks=mesh['chunks']['n'],p95=str(round(mesh['chunks']['p95_ms'],3)).replace('.',','))
     template=(ROOT/'tools/night_view.html').read_text()
-    for key,value in dict(arguments,rows=rows,grid=grid).items():
-        template=template.replace('@@'+key+'@@',str(value) if key in ['rows','grid'] else escape(str(value)))
+    peak=max(r['upload_ms'] for r in stream['large_test']['bulk'])
+    arguments['hdpeak']=f'{peak:.2f}'.replace('.',',')
+    groups=edge['groups']+second['groups']
+    arguments['wins']=sum(g['improved'] for g in groups)
+    arguments['count_steps']=len(groups)*32
+    for level in (8,16):
+        counts=[sum(g[f'changes_ge{level}'][i] for g in groups) for i in (0,1)]
+        arguments[f'ge{level}']=' → '.join(map(num,counts))
+    plots=dict(edge=edge_plot(edge,4),far=edge_plot(edge,8),
+               phase=edge_plot(second,4),distant=edge_plot(second,8))
+    html=dict(rows=rows,grid=grid,**plots)
+    for key,value in dict(arguments,**html).items():
+        template=template.replace('@@'+key+'@@',str(value) if key in html else escape(str(value)))
     if '@@' in template:
         raise ValueError('Unresolved placeholder')
     return template
