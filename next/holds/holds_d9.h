@@ -13,10 +13,10 @@
 #define HO_CHECK 60             /* frames between content checks */
 #define HO_LIFT .008f           /* the strip is drawn this share of the distance closer */
 #define HO_QUADS 4096
-typedef struct { DWORD hash,faces,first,quads,edges; float lo[3],hi[3]; } HoEntry;
+typedef struct { DWORD hash,faces,vertices,first,quads,edges; float lo[3],hi[3]; } HoEntry;
 typedef struct { short p[4],uv[2]; } HoPoint;
 typedef struct { short p[4]; SwU8 normal[4],tangent[4]; short uv[2]; SwU8 light[4],color[4]; } HoVertex;
-typedef char HoCheck[sizeof(HoEntry)==44 && sizeof(HoPoint)==12 && sizeof(HoVertex)==28 ? 1 : -1];
+typedef char HoCheck[sizeof(HoEntry)==48 && sizeof(HoPoint)==12 && sizeof(HoVertex)==28 ? 1 : -1];
 typedef struct {
     void *vb,*ib;
     UINT ofs,stride,start,nv,faces;
@@ -39,7 +39,10 @@ static struct {
     struct { unsigned houses,edges,foreign,state,drawn,calls,shader,source,unread,full,changed,distant; } n;     /* since the last line of the log */
 } ho;
 
-static BYTE hoFaces[8192];      /* triangle counts in the list: most draws of a frame stop here */
+/* Shapes, triangles and vertices of a submesh, that are in the list. Two thirds of a frame's draws share a triangle
+   count with some house, so both numbers are asked before the first D3D call. */
+static BYTE hoShape[8192],hoMark[65536];      /* mark: 1 came, 2 drawn or far, since the last line of the log */
+static DWORD hoIndex(DWORD faces,DWORD vertices) { return (faces*2654435761u^vertices*2246822519u)>>16; }
 static void hoFree(HoSlot *s) { if(s->mesh) IDirect3DVertexBuffer9_Release(s->mesh); memset(s,0,sizeof *s); }
 static void hoRelease(void) {
     for(int i=0;i<HO_SLOTS;i++) hoFree(ho.slot+i);
@@ -54,15 +57,15 @@ static int hoParse(const BYTE *b,DWORD size) {
     DWORD h[4];
     if(size<16) return 0;
     memcpy(h,b,16);
-    if(h[0]!=0x48424341u || h[1]!=2 || !h[2] || h[2]>65536 || h[3]>(1u<<22) || size!=16+h[2]*sizeof(HoEntry)+h[3]*sizeof(HoPoint)) return 0;
+    if(h[0]!=0x48424341u || h[1]!=3 || !h[2] || h[2]>65536 || h[3]>(1u<<22) || size!=16+h[2]*sizeof(HoEntry)+h[3]*sizeof(HoPoint)) return 0;
     const HoEntry *e=(const HoEntry*)(b+16);
     for(DWORD i=0;i<h[2];i++) {
-        if(!e[i].quads || e[i].quads>HO_QUADS || e[i].first>h[3] || e[i].quads*4>h[3]-e[i].first || !e[i].faces || e[i].faces>65535) return 0;
+        if(!e[i].quads || e[i].quads>HO_QUADS || e[i].first>h[3] || e[i].quads*4>h[3]-e[i].first || !e[i].faces || e[i].faces>65535 || !e[i].vertices || e[i].vertices>65536) return 0;
         if(i && (e[i].hash<e[i-1].hash || (e[i].hash==e[i-1].hash && e[i].faces<=e[i-1].faces))) return 0;
         for(int k=0;k<3;k++) if(!(e[i].lo[k]<=e[i].hi[k] && ab(e[i].lo[k])<1e4f && ab(e[i].hi[k])<1e4f)) return 0;
     }
-    memset(hoFaces,0,sizeof hoFaces);
-    for(DWORD i=0;i<h[2];i++) hoFaces[e[i].faces/8]|=(BYTE)(1<<e[i].faces%8);
+    memset(hoShape,0,sizeof hoShape); memset(hoMark,0,sizeof hoMark);
+    for(DWORD i=0;i<h[2];i++) { DWORD k=hoIndex(e[i].faces,e[i].vertices); hoShape[k/8]|=(BYTE)(1<<k%8); }
     ho.entry=e; ho.entries=h[2]; ho.points=h[3]; ho.point=(const HoPoint*)(e+h[2]);
     return 1;
 }
@@ -204,17 +207,27 @@ static void hoSubmit(Dev *d,HoSlot *c,const SwOld *o,float weight) {
     IDirect3DPixelShader9_Release(ps);
 }
 /* Every 10 s, counted since the previous line. houses and edges: different submeshes drawn and their holds.
-   foreign: draws of the right size which are not in the list. state: draws in an unknown pass. */
+   foreign: draws of a listed shape with other content. state: draws in another pass, such as shadows. lost: listed
+   shapes that came but were neither drawn nor far, also those which only cast a shadow. */
 static void hoReport(void) {
     DWORD now=GetTickCount();
     if(now-ho.stamp<10000u) return;
-    Log("HOLDS count houses=%d edges=%d foreign=%d state=%d drawn=%d frame=%d calls=%d vs=%d source=%d unread=%d full=%d changed=%d far=%d",
-        ho.n.houses,ho.n.edges,ho.n.foreign,ho.n.state,ho.n.drawn,ho.frame,ho.n.calls,ho.n.shader,ho.n.source,ho.n.unread,ho.n.full,ho.n.changed,ho.n.distant);
+    int lost=0;
+    for(DWORD i=0;i<ho.entries;i++) {
+        const HoEntry *e=ho.entry+i; BYTE *m=hoMark+hoIndex(e->faces,e->vertices);
+        if(*m==1) { lost++; if(ho.named<16) { ho.named++; Log("HOLDS lost faces=%d vertices=%d hash=%x",(int)e->faces,(int)e->vertices,e->hash); } }
+        *m=0;
+    }
+    Log("HOLDS count houses=%d edges=%d foreign=%d state=%d drawn=%d lost=%d frame=%d calls=%d vs=%d source=%d unread=%d full=%d changed=%d far=%d",
+        ho.n.houses,ho.n.edges,ho.n.foreign,ho.n.state,ho.n.drawn,lost,ho.frame,ho.n.calls,ho.n.shader,ho.n.source,ho.n.unread,ho.n.full,ho.n.changed,ho.n.distant);
     memset(&ho.n,0,sizeof ho.n); ho.stamp=now; ho.round++;
 }
 /* Call after a successful game draw, with its state still bound. */
 static void hoDraw(Dev *d,INT b,UINT mi,UINT nv,UINT s,UINT n) {
-    if(!ho.on || ho.error || ho.dev!=d || n>65535 || !(hoFaces[n/8]>>n%8&1)) return;
+    if(!ho.on || ho.error || ho.dev!=d) return;
+    DWORD shape=hoIndex(n,nv);
+    if(!(hoShape[shape/8]>>shape%8&1)) return;
+    hoMark[shape]|=1;
     if(ho.frame!=frameNo) { ho.frame=frameNo; ho.reads=0; }
     SwOld o={0}; UINT freq=0; HwQuiet quiet;
     hwQuiet(&quiet);
@@ -235,7 +248,7 @@ static void hoDraw(Dev *d,INT b,UINT mi,UINT nv,UINT s,UINT n) {
         int read=c->pos>=0 && hoHash(&o,c,mi,&hash);
         const HoEntry *e=read?hoLookup(hash,n):0;
         if(!read) ho.n.unread++;
-        else if(!e && c->state==1 && ho.named<8) { ho.named++; Log("HOLDS foreign faces=%d vertices=%d hash=%x",(int)n,(int)nv,hash); }
+        else if(!e && c->state==1 && ho.named<16) { ho.named++; Log("HOLDS foreign faces=%d vertices=%d hash=%x",(int)n,(int)nv,hash); }
         if(c->state==2 && e!=c->e) { ho.n.changed++; hoFree(c); goto end; }
         if(c->state==1) {
             c->e=e; c->state=e?2:3;
@@ -249,6 +262,7 @@ static void hoDraw(Dev *d,INT b,UINT mi,UINT nv,UINT s,UINT n) {
     float far2=0;
     for(int j=0;j<3;j++) { float x=o.eye[j]*o.scale,l=c->e->lo[j]*o.scale-x,h=x-c->e->hi[j]*o.scale,e=l>0?l:h>0?h:0; far2+=e*e; }
     float dist=sq(far2),weight=swEase((HO_FAR-dist)/HO_RAMP)*(1+HO_BOOST*swEase((dist-12)*.1f));
+    hoMark[shape]|=2;
     if(weight<=0) ho.n.distant++; else hoSubmit(d,c,&o,weight);
 end:
     hwLoud(&quiet);

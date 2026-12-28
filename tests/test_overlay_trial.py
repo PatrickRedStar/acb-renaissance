@@ -178,8 +178,8 @@ class Trial(unittest.TestCase):
         spec.loader.exec_module(writer)
         lists = [root / 'a.bin', root / 'b.bin']
         for n, f in enumerate(lists):
-            writer.write(f, {(n, 2): (0, 1, 1, (0, 0, 0), (1, 1, 1))}, [bytes(48)])
-            self.assertEqual(f.stat().st_size, 16 + 44 + 48)
+            writer.write(f, {(n, 2): (4, 0, 1, 1, (0, 0, 0), (1, 1, 1))}, [bytes(48)])
+            self.assertEqual(f.stat().st_size, 16 + 48 + 48)
         self.assertIn(f'h[1]!={writer.VERSION} ', (app.ROOT / 'next/holds/holds_d9.h').read_text())
         old = root / 'old.bin'
         old.write_bytes(b'ACBH' + struct.pack('<I', writer.VERSION - 1) + bytes(40))

@@ -21,7 +21,7 @@ def main():
         files[f.name] = {'bytes': f.stat().st_size, 'source': sha(source), 'result': sha(f)}
     pack.pop('extra', None); (a.out/'gfx_r01/holds.bin').unlink(missing_ok=True)      # never carry an older list over
     if a.holds:
-        if a.holds.read_bytes()[:8] != b'ACBH\2\0\0\0': raise SystemExit('Not a list of holds for this module: '+a.holds.name)
+        if a.holds.read_bytes()[:8] != b'ACBH\3\0\0\0': raise SystemExit('Not a list of holds for this module: '+a.holds.name)
         shutil.copyfile(a.holds, a.out/'gfx_r01/holds.bin')
         pack['extra'] = {'holds.bin': {'bytes': a.holds.stat().st_size, 'result': sha(a.holds)}}
     for folder, names in ((a.build, ('manifest.json', 'candidate.json', 'gfx_roma01.dll')), (a.proxy, ('overlay.json', 'd3d9.dll'))):
