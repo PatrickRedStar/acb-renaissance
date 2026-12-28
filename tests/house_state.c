@@ -208,6 +208,17 @@ int main(void) {
     for(int i=0;i<2500;i++) { r=reads; frameNo++; for(int j=0;j<HW_SLOTS+40;j++) { placeX=(float)j; hwDraw(&dev,0,0,4,j<HW_SLOTS+20?6:0,2); } assert(reads-r<=2); }
     n=draws; for(int j=0;j<HW_SLOTS+40;j++) { placeX=(float)j; hwDraw(&dev,0,0,4,j<HW_SLOTS+20?6:0,2); }
     assert(draws==n+20);
+    /* Ten houses that all change size every frame take turns: none waits longer than the ten need. */
+    hwInit(&dev); for(int i=0;i<200;i++) frame(10);
+    { unsigned char old[10]; int wait[10]={0};
+      for(int i=0;i<10;i++) old[i]=hw.slot[i].k[0];
+      for(int i=0;i<30;i++) {
+          eyeY=-30-.25f*i; u=uploads; frame(10); assert(uploads-u<=HW_UPLOADS);
+          for(int j=0;j<10;j++) { if(hw.slot[j].k[0]!=old[j]) wait[j]=0; else wait[j]++; old[j]=hw.slot[j].k[0]; assert(wait[j]<=5); }
+      }
+      for(int i=0;i<5;i++) frame(10);
+      for(int j=1;j<10;j++) assert(abs(hw.slot[j].k[0]-hw.slot[0].k[0])<=8);
+      eyeY=-3; }
     /* The mesh being fitted leaves the view: the queue goes on. */
     hwInit(&dev); placeX=0; frame(1); assert(hw.job);
     for(int i=0;i<12;i++) { frameNo++; placeX=5; hwDraw(&dev,0,0,4,0,panes); }

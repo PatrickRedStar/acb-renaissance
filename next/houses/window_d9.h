@@ -18,7 +18,7 @@ typedef struct {
     void *vb,*ib;
     UINT ofs,stride;
     unsigned hash,n,next,quads,plants;  /* next: windows still to fit; plants follow the quads */
-    int state,seen,born,checked,bad,coarse; /* state: 0 free, 1 fitting, 2 ready; bad: buffers not readable */
+    int state,seen,born,checked,bad,coarse,late; /* state: 0 free, 1 fitting, 2 ready; bad: buffers not readable; late: frame of the first refused rewrite */
     float scale,up[3];
     HwWindow w[HW_WINDOWS];
     unsigned char k[HW_WINDOWS],near_[HW_WINDOWS];  /* size and slats of each window in 1/64 as uploaded */
@@ -301,10 +301,15 @@ static int hwUpload(Dev *d,HwSlot *c,const SwOld *o) {
         z[i]=(unsigned char)(64*swEase((HW_CLOSE-far_)/5)+.5f);
         any|=k[i]; change|=k[i]!=c->k[i] || z[i]!=c->near_[i];
     }
-    if(!any) return -1;
-    if(!change) return c->quads>0;
-    if(hw.uploads>=HW_UPLOADS) return c->quads>0;
-    hw.uploads++;
+    if(!any || !change) { c->late=0; return any?c->quads>0:-1; }
+    /* Houses in view that wait longer go first. */
+    int before=0;
+    for(int i=0;i<HW_SLOTS;i++) {
+        const HwSlot *t=hw.slot+i;
+        before+=t->late && hw.frame-t->seen<2 && (!c->late || t->late<c->late);
+    }
+    if(hw.uploads+before>=HW_UPLOADS) { if(!c->late) c->late=hw.frame; return c->quads>0; }
+    c->late=0; hw.uploads++;
     if(!c->mesh && IDirect3DDevice9_CreateVertexBuffer(d,c->n*(HW_QUADS+HW_SLATS+HW_PLANTS)*4*sizeof(HwVertex),D3DUSAGE_WRITEONLY,0,
                                                       D3DPOOL_MANAGED,&c->mesh,0)) { hw.error=1; return 0; }
     HwOut out={0};
