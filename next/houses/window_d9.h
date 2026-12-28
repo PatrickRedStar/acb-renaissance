@@ -237,7 +237,7 @@ static void hwStep(Dev *d,HwSlot *c,const SwOld *o,INT b,UINT mi,UINT nv,UINT s,
         HwWindow w=c->w[c->next];
         float place[3];
         for(int j=0;j<3;j++) place[j]=o->id.world[4*j+3]+hwDot(o->id.world+4*j,w.o)/c->scale;
-        if(hwFit(&hwIn,c->scale,&w,hwPane,hwPanes,place,&hw.why)) {
+        if(hwFit(&hwIn,c->scale,&w,hwPane,hwPanes,c->w,c->next,place,&hw.why)) {
             /* Plants need the vertex colour of the first shader. */
             if(!o->colored || hw.noCloth) w.seed=0;
             c->w[c->next++]=w;
@@ -322,8 +322,8 @@ static void hwReport(void) {
     const HwWhy *y=&hw.why;
     Log("HOUSE count frame=%d calls=%d state=%d vs=%d source=%d span=%d pooled=%d full=%d changed=%d meshes=%d windows=%d leaves=%d sills=%d far=%d drawn=%d",
         hw.frame,hw.calls,hw.state,hw.shader,hw.source,hw.span,hw.pooled,hw.full,hw.changed,hw.meshes,hw.windows,hw.leaves,hw.sills,hw.distant,hw.drawn);
-    Log("HOUSE why glass=%d slanted=%d ragged=%d size=%d crowded=%d part=%d barred=%d noleaf=%d nosill=%d surround=%d boxes=%d",
-        y->glass,y->slanted,y->ragged,y->size,y->crowded,y->part,y->barred,y->noleaf,y->nosill,y->surround,y->boxes);
+    Log("HOUSE why glass=%d slanted=%d ragged=%d size=%d crowded=%d part=%d arch=%d group=%d twin=%d barred=%d noleaf=%d nosill=%d surround=%d boxes=%d",
+        y->glass,y->slanted,y->ragged,y->size,y->crowded,y->part,y->arch,y->group,y->twin,y->barred,y->noleaf,y->nosill,y->surround,y->boxes);
 }
 /* Call after a successful game draw, with its state still bound. */
 static void hwDraw(Dev *d,INT b,UINT mi,UINT nv,UINT s,UINT n) {

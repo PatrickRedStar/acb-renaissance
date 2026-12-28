@@ -46,7 +46,7 @@ static unsigned find(void) {
     unsigned n=hwCollect(&in,unit,up,glass,&why),m=hwWindows(&in,unit,up,glass,n,win,&why),k=0;
     for(unsigned i=0;i<m;i++) {
         HwWindow w=win[i];
-        if(hwFit(&in,unit,&w,glass,n,w.o,&why)) win[k++]=w;
+        if(hwFit(&in,unit,&w,glass,n,win,k,w.o,&why)) win[k++]=w;
     }
     return k;
 }
@@ -109,6 +109,13 @@ static void smooth(int slats) {
 }
 int main(void) {
     int cases=0;
+    /* Three meshes of two materials in one index buffer. */
+    static const SwU16 ix[]={0,1,2, 0,2,3, 4,5,6, 4,6,7,  0,1,2, 2,1,3, 4,5,6, 7,8,9,  0,1,2, 3,4,5};
+    unsigned from,to,count;
+    assert(hwSpan(ix,10,6,1,&from,&to,&count) && from==4 && to==8 && count==10);
+    assert(hwSpan(ix,10,4,2,&from,&to,&count) && from==4 && to==8 && count==10);
+    assert(hwSpan(ix,10,2,2,&from,&to,&count) && from==0 && to==4 && count==8);
+    assert(!hwSpan(ix+3,9,1,2,&from,&to,&count) && !hwSpan(ix,10,9,2,&from,&to,&count));
     for(int turn=0;turn<2;turn++) for(int s=0;s<3;s++) {
         const float scales[3]={1,.25f,3.9f};
         /* Glass in a bare wall: surround, shutters and sill. */
@@ -145,13 +152,22 @@ int main(void) {
     assert(find()==2);
     for(int i=0;i<2;i++) for(int k=0;k<2;k++) assert(!win[i].leaf[k] || fabsf(win[i].hinge[k])+win[i].leaf[k]<=.5f+.3f);
     check(2,1,1,HW_JAMB_H); cases++;
-    /* Refusals: half a pane, leaning wall, picture upside down, more picture above, loose casement. */
+    /* Unknown lights above of the same width belong to the window. */
+    reset(1,0); pane(-.5f,.5f,2,3.4f,0); quad(-.5f,.5f,3.45f,4,0,1400,1240,1500,1280); glazed(); solid(-3,3,0,5,-.02f);
+    assert(find()==1 && why.group==1 && fabsf(win->h-2)<.03f && win->leaf[0]>.4f); check(1,1,1,HW_JAMB_H); cases++;
+    /* An arch above: shutters end where it springs. */
+    reset(1,0); pane(-.5f,.5f,2,3.4f,0);
+    for(int i=0;i<5;i++) { float x=.5f*sqrtf(1-(i+1)*(i+1)/36.f); quad(-x,x,3.4f+.08f*i,3.48f+.08f*i,0,1400,1240,1500,1280); }
+    glazed(); solid(-3,3,0,5,-.02f);
+    assert(find()==1 && why.arch==1 && fabsf(win->h-1.4f)<.02f && win->leaf[0]>.4f && win->right>win->left); check(1,1,1,HW_JAMB_H); cases++;
+    /* A stone transom right across is no grille. */
+    reset(1,0); pane(-.5f,.5f,2,3.4f,0); glazed(); solid(-3,3,0,5,-.02f); solid(-.5f,.5f,2.95f,3.05f,.1f);
+    assert(find()==1 && !why.barred && win->right>win->left); cases++;
+    /* Refusals: half a pane, leaning wall, picture upside down, loose casement. */
     reset(1,0); pane(-.5f,.5f,2,3.4f,0); in.faces--; glazed(); assert(!find() && why.ragged);
     reset(1,0); pane(-.5f,.5f,2,3.4f,0); glazed(); for(unsigned i=0;i<in.count;i++) in.v[i].p[1]+=.3f*in.v[i].p[2];
     assert(!find() && why.slanted);
     reset(1,0); quad(-.5f,.5f,2,3.4f,0,1590,1040,1960,500); glazed(); assert(!find() && why.slanted);
-    reset(1,0); pane(-.5f,.5f,2,3.4f,0); quad(-.5f,.5f,3.4f,3.9f,0,1400,1240,1500,1280); glazed(); solid(-3,3,0,5,-.02f);
-    assert(!find() && why.part);
     reset(1,0); pane(-.5f,.5f,2,3.4f,0); glazed(); solid(-.6f,.6f,1.8f,3.6f,-.02f); assert(!find());
-    printf("house window: %d built cases, 6 refusals\n",cases);
+    printf("house window: %d built cases, 5 refusals\n",cases);
 }

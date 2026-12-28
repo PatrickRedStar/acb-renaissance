@@ -84,7 +84,7 @@ typedef struct {
     HwTone tone[4];                         /* leaves, sill, surround */
 } HwWindow;
 typedef struct {
-    unsigned glass,slanted,ragged,size,crowded,part,barred,noleaf,nosill,surround,boxes;
+    unsigned glass,slanted,ragged,size,crowded,part,arch,group,twin,barred,noleaf,nosill,surround,boxes;
 } HwWhy;
 typedef struct { short p[4]; SwU8 normal[4],tangent[4]; short uv[2]; SwU8 light[4],color[4]; } HwVertex;
 typedef char HwCheck[sizeof(HwVertex)==28 && sizeof(HwSource)==40 && HW_VERTS<65536 ? 1 : -1];
@@ -365,11 +365,18 @@ static int hwEven(const HwMesh *in,const HwNear *s,float x0,float x1,float y0,fl
 /* A grille, balustrade or anything else standing in front of the glass. Mark
    it and whatever touches it, so that nothing is hung over its outer parts. */
 static int hwBarred(HwNear *s,const HwWindow *w) {
-    int any=0;
-    for(int c=0;c<=12;c++) for(int j=0;j<=12;j++) {
-        float h=0;
-        int i=hwTop(s,w->w*(.92f*c/12-.46f),w->h*(.03f+.94f*j/12),&h);
-        if(i>=0 && h>.06f) any=s->t[i].bar=1;
+    int any=0,full=0;
+    for(int pass=0;pass<2;pass++) for(int j=0;j<=12;j++) {
+        int hit[13],n=0;
+        for(int c=0;c<=12;c++) {
+            float h=0;
+            hit[c]=hwTop(s,w->w*(.92f*c/12-.46f),w->h*(.03f+.94f*j/12),&h);
+            if(h<=.06f) hit[c]=-1;
+            n+=hit[c]>=0;
+        }
+        /* A few rows covered from side to side are transoms, not a grille. */
+        if(!pass) { full+=n>=12; continue; }
+        if(n<12 || full>3) for(int c=0;c<=12;c++) if(hit[c]>=0) any=s->t[hit[c]].bar=1;
     }
     if(any) for(int ring=1;ring<=3;ring++) for(unsigned i=0;i<s->n;i++) if(s->t[i].bar==ring)
         for(unsigned j=0;j<s->n;j++) if(!s->t[j].bar) for(int k=0;k<9;k++) {
@@ -391,24 +398,67 @@ static float hwRoom(const HwWindow *w,const HwGlass *g,unsigned n,int side) {
     return room;
 }
 static unsigned hwMix(unsigned h) { h^=h>>16; h*=0x7feb352du; h^=h>>15; h*=0x846ca68bu; return h^h>>16; }
-/* place: world position of the glass, decides about flowers for good.
+/* The picture may go on in the glass plane above or below. Straight sides: more
+   lights of this window, take them in. Narrowing upwards: an arch, shutters end
+   where it springs. Returns 1 for an arch, 2 for a larger window, or their sum;
+   -1 when neither fits. */
+static int hwGrown(const HwMesh *in,float scale,HwWindow *w,HwNear *s) {
+    int arch=0,more=0,most=0;
+    /* An arch already inside the rectangle: glass in the middle of the top, none
+       in its corners. Go down to where both corners are glass. */
+    for(int j=0;j<=(int)(w->h*25);j++) {
+        float y=w->h-.03f-.02f*j,h[3]={1,1,1};
+        for(int x=0;x<3;x++) if(hwTop(s,w->w*(.46f*(x-1)+(x==1?.06f:0)),y,h+x)<0) h[x]=1;
+        int corners=(ab(h[0])<.015f)+(ab(h[2])<.015f);
+        if(!j && (corners || ab(h[1])>.015f)) break;
+        if(corners==2) { w->h=y; arch=1; break; }
+    }
+    const float spring=w->h;
+    for(int side=0;side<2;side++) for(int turn=0;;turn++) {
+        int end=0,wide=0;
+        if(!turn) most=0;
+        for(int j=1;j<=18 && j-end<=8;j++) {        /* 2 cm steps over bars of up to 14 cm */
+            int c=0;
+            for(int x=-2;x<=2;x++) {
+                float h=1;
+                int i=hwTop(s,w->w*(x?x*.23f:.06f),side?-.02f*j:w->h+.02f*j,&h);
+                c+=i>=0 && s->t[i].face-in->first<in->n && ab(h)<.015f;
+            }
+            if(c>most) most=c;
+            if(c) { end=j; wide=c>=3 && (side || c==most); }
+        }
+        if(end<6 && !more) break;                   /* a painted rim, not glass */
+        if(!end) break;
+        if(!wide) {
+            if(side) return -1;
+            arch=1; more=0; w->h=spring;            /* back to where the arch springs */
+            if(turn && !hwGather(in,scale,w,s)) return -1;
+            break;
+        }
+        if(turn==8 || w->h+.02f*end>4) return -1;
+        w->h+=.02f*end;
+        if(side) for(int k=0;k<3;k++) w->o[k]-=.02f*end*w->u[k];
+        more=2;
+        if(!hwGather(in,scale,w,s)) return -1;
+    }
+    return arch+more;
+}
+/* done, nd: windows of this house fitted before. place: world position of the glass, decides about flowers for good.
    Returns whether anything can be built. */
-static int hwFit(const HwMesh *in,float scale,HwWindow *w,const HwGlass *g,unsigned n,const float *place,HwWhy *why) {
+static int hwFit(const HwMesh *in,float scale,HwWindow *w,const HwGlass *g,unsigned n,const HwWindow *done,unsigned nd,const float *place,HwWhy *why) {
     static HwNear s;
     if(!hwGather(in,scale,w,&s)) { why->crowded++; return 0; }
     /* A loose casement has no wall around it, and it may move. */
     float wall;
     if(hwTop(&s,-w->w*.5f-.27f,w->h*.5f,&wall)<0 && hwTop(&s,w->w*.5f+.27f,w->h*.5f,&wall)<0) return 0;
-    /* Picture going on in the glass plane, for example an arched light above:
-       only a part of the window was recognised. */
-    for(int side=0;side<2;side++) {
-        int more=0;
-        for(int j=3;j<6;j++) {
-            float h=1;
-            int i=hwTop(&s,w->w*.23f,side?-.04f*j:w->h+.04f*j,&h);
-            more+=i>=0 && s.t[i].face-in->first<in->n && ab(h)<.015f;
-        }
-        if(more>1) { why->part++; return 0; }
+    int grown=hwGrown(in,scale,w,&s);
+    if(grown<0) { why->part++; return 0; }
+    why->arch+=grown&1; why->group+=grown>>1;
+    /* Each light of a group grows to the same window: keep the first. */
+    for(unsigned i=0;i<nd;i++) {
+        const HwWindow *v=done+i;
+        float d[3]={w->o[0]-v->o[0],w->o[1]-v->o[1],w->o[2]-v->o[2]},y=hwDot(d,v->u);
+        if(hwDot(v->n,w->n)>.99f && ab(hwDot(d,v->n))<.3f && ab(hwDot(d,v->r))<(w->w+v->w)*.5f-.05f && y<v->h-.05f && y+w->h>.05f) { why->twin++; return 0; }
     }
     float room[2]={hwRoom(w,g,n,0),hwRoom(w,g,n,1)},least=room[0]<room[1]?room[0]:room[1];
     w->barred=hwBarred(&s,w);
