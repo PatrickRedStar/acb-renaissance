@@ -27,6 +27,7 @@ static struct {
     int why[2][PR_REASONS], wait[2][PR_WKINDS], skip[PR_XKINDS], got, packs, lost, said, probes, load, readUs, nLive, nSoil; float keep;
     PrFace *f;
     IDirect3DVertexShader9 *vs; IDirect3DPixelShader9 *ps[2];      /* пятно тени, стекло фонаря */
+    IDirect3DPixelShader9 *wall[2]; int best, low, want, held, room, seenF, seek, seekF, tries, by[4], lack, smpOn; DWORD smp[2][5];      /* шейдер стены без солнца и с ним; кто ведёт кадр, см. prRank */
     IDirect3DTexture9 *t[PR_TEX];
     PrGpu g[PR_DRAPE][2];
 } pr;
@@ -40,13 +41,13 @@ static void prLoadEnd(void);
 static void prRelease(void) {
     prLoadEnd();
     if (pr.f) HeapFree(GetProcessHeap(), 0, pr.f);
-    DROP(pr.vs); DROP(pr.ps[0]); DROP(pr.ps[1]); for (int i = 0; i < PR_TEX; i++) DROP(pr.t[i]);
+    DROP(pr.vs); DROP(pr.wall[0]); DROP(pr.wall[1]); DROP(pr.ps[0]); DROP(pr.ps[1]); for (int i = 0; i < PR_TEX; i++) DROP(pr.t[i]);
     for (int i = 0; i < PR_ACTIVE; i++) { DROP(prItem[i].own.v); DROP(prItem[i].own.i); }
     for (int k = 0; k < PR_DRAPE; k++) for (int j = 0; j < 2; j++) { DROP(pr.g[k][j].v); DROP(pr.g[k][j].i); }
     memset(&pr, 0, sizeof pr); memset(prRec, 0, sizeof prRec); memset(prItem, 0, sizeof prItem); memset(prTried, 0, sizeof prTried);
 }
 static int prOn(void) {
-    if (!pr.init) { char e[4]; DWORD n = GetEnvironmentVariableA("ACB_PROPS", e, sizeof e); pr.init = 1; pr.on = !(n == 1 && e[0] == '0'); n = GetEnvironmentVariableA("ACB_HANGING", e, sizeof e); pr.hang = !(n == 1 && e[0] == '0'); pr.keep = PR_KEEP; pr.late = pr.hostF = pr.full = pr.shF = -9999; Log("PROPS on=%d", pr.on); Log("HANGING on=%d", pr.hang); }
+    if (!pr.init) { char e[4]; DWORD n = GetEnvironmentVariableA("ACB_PROPS", e, sizeof e); pr.init = 1; pr.on = !(n == 1 && e[0] == '0'); n = GetEnvironmentVariableA("ACB_HANGING", e, sizeof e); pr.hang = !(n == 1 && e[0] == '0'); pr.keep = PR_KEEP; pr.late = pr.hostF = pr.full = pr.shF = pr.seenF = pr.seekF = -9999; pr.want = 3; Log("PROPS on=%d", pr.on); Log("HANGING on=%d", pr.hang); }
     return (pr.on || pr.hang) && !pr.error;
 }
 static int prFar(const PrFace *f, const float *cam, float R) { for (int k = 0; k < 2; k++) if (prMax3(f->p[k], f->p[3+k], f->p[6+k]) < cam[k] - R || prMin3(f->p[k], f->p[3+k], f->p[6+k]) > cam[k] + R) return 1; return 0; }
@@ -199,6 +200,7 @@ static void prReport(void) {
     Log("PROPS meshes=%d ground=%d ground_faces=%d reads=%d blend=%d low=%d decl=%d skin=%d pool=%d lock=%d packs=%d lost=%d read_us=%d keep_cm=%d", all, gm, gf, pr.got, pr.skip[PR_XBLEND], pr.skip[PR_XLOW], pr.skip[PR_XDECL], pr.skip[PR_XSKIN], pr.skip[PR_XPOOL], pr.skip[PR_XLOCK], pr.packs, pr.lost, pr.readUs, (int)(pr.keep*100));
     Log("PROPS shadows=%d batches=%d missed=%d", pr.nsh/6, pr.shCalls, pr.shLost); pr.shCalls = pr.shLost = 0;
     Log("PROPS worst load_us=%d search_us=%d draw_us=%d maps=%d", pr.lap[0], pr.lap[1], pr.lap[2], pr.tex); memset(pr.lap, 0, sizeof pr.lap);
+    Log("PROPS host wall=%d sun=%d dark=%d none=%d lack=%d shaders=%d%d", pr.by[3], pr.by[2], pr.by[1], pr.nohost, pr.lack, !!pr.wall[0], !!pr.wall[1]); memset(pr.by, 0, sizeof pr.by); pr.lack = 0;
     pr.nohost = pr.us = pr.readUs = 0; pr.spread = 0;
 }
 /* Строки матрицы игры умножаются на (R_h^T·M): сначала разность мест, иначе вдали от нуля теряются миллиметры. */
@@ -207,12 +209,34 @@ static void prMatrix(const float *P, const float *W, float s2, const PrSpot *o, 
     for (int i = 0; i < 3; i++) for (int j = 0; j < 4; j++) { D[4*i+j] = 0; for (int k = 0; k < 3; k++) D[4*i+j] += W[4*k+i]*(M[4*k+j] - (j == 3 ? W[4*k+3] : 0)); D[4*i+j] /= s2; }
     for (int i = 0; i < 4; i++) for (int j = 0; j < 4; j++) { p[4*i+j] = j == 3 ? P[4*i+3] : 0; for (int k = 0; k < 3; k++) p[4*i+j] += P[4*i+k]*D[4*k+j]; }
 }
+/* Чьи постоянные годятся предметам. У игры каждое имя g_* живёт в одном регистре во всех шейдерах, поэтому хватает списка прочитанных регистров.
+   3 — сама стена 90aab900, 2 — читает всё солнце стены, 1 — только свет помещения и туман: в туннелях стены без солнца. +4 — простая стена, её выборки верны для наших карт. */
+static int prRank(IDirect3DPixelShader9 *ps) {
+    static struct { IDirect3DPixelShader9 *ps; int fr, r; } C[1024]; static DWORD a[8192]; int at = (int)(((DWORD)ps >> 4 ^ (DWORD)ps >> 14) & 1023); if (C[at].ps == ps && frameNo - C[at].fr < 300) return C[at].r;
+    static const BYTE dark[] = { 12, 16, 17, 24, 25, 26, 27, 28, 29, 87, 88, 89 }, sun[] = { 52, 53, 64, 65, 74, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 115 };
+    BYTE c[256] = {0}; DWORD smp = 0; UINT sz = sizeof a; int r = 0; if (!IDirect3DPixelShader9_GetFunction(ps, a, &sz) && a[0] == 0xFFFF0300) {
+        for (UINT i = 1; i < 8192 && a[i] != 0xFFFF;) { DWORD op = a[i] & 0xFFFF; if (op == 0xFFFE) { i += 1 + (a[i] >> 16 & 0x7FFF); continue; } UINT l = a[i] >> 24 & 15; if (i + l >= 8192) break;
+            if (op == 0x1F) { if ((a[i+2] & 0x70001800) == 0x20000800) smp |= 1u << (a[i+2] & 15); } else if (op != 0x51) for (UINT q = 2; q <= l; q++) if ((a[i+q] & 0x70001800) == 0x20000000 && (a[i+q] & 0x7FF) < 256) c[a[i+q] & 0x7FF] = 1; i += 1 + l; }
+        r = smp >> 12 & 1; for (UINT i = 0; i < sizeof dark; i++) r &= c[dark[i]]; if (r) { int s = (smp & 0xC040) == 0xC040; for (UINT i = 0; i < sizeof sun; i++) s &= c[sun[i]]; r += s; DWORD h = psHash(ps); if (h == 0x90aab900u) r = 7; if (h == 0x7bccb436u) r = 5; } }
+    C[at].ps = ps; C[at].fr = frameNo; C[at].r = r; return r; }
+/* Оба шейдера стены ищем среди созданных игрой: в туннеле простая стена может ни разу не попасться. По 16 за кадр. */
+static void prSeek(void) {
+    if ((pr.wall[0] && pr.wall[1]) || (!pr.seek && frameNo - pr.seekF < 600)) return; pr.seekF = frameNo; EnterCriticalSection(&suL);
+    for (int k = 0; k < 16 && pr.seek < 4096; pr.seek++) { IDirect3DPixelShader9 *ps = Su[pr.seek].ps; if (!ps) continue; k++; DWORD h = psHash(ps); int i = h == 0x90aab900u ? 1 : h == 0x7bccb436u ? 0 : -1; if (i >= 0 && !pr.wall[i]) { pr.wall[i] = ps; IDirect3DPixelShader9_AddRef(ps); } }
+    if (pr.seek == 4096) pr.seek = 0; LeaveCriticalSection(&suL); }
+static const D3DSAMPLERSTATETYPE prSmp[5] = { D3DSAMP_MAGFILTER, D3DSAMP_MINFILTER, D3DSAMP_MIPFILTER, D3DSAMP_MAXANISOTROPY, D3DSAMP_SRGBTEXTURE };
 static void prDraw(Dev *d, D3DPRIMITIVETYPE t) {
-    if (busy || t != D3DPT_TRIANGLELIST || pr.hostF == frameNo || !prOn() || !bd || !inMain(d)) return;
-    IDirect3DPixelShader9 *ps = 0; IDirect3DDevice9_GetPixelShader(d, &ps); if (!ps) return; DWORD ph = psHash(ps); IDirect3DPixelShader9_Release(ps); if (ph != 0x90aab900u) return;
-    int tint = matchVS(d, 1680, 0x4d76bef0u); if (!tint && !matchVS(d, 1668, 0x3ca97557u)) return;
-    if (tint && !pr.vs) IDirect3DDevice9_GetVertexShader(d, &pr.vs); if (!pr.vs) return;      /* у второй пары нет цвета вершин, а констант столько же */
-    SwOld h = {0}; if (!swPass(d, &h)) return; const float *W = h.id.world; float s2 = h.scale*h.scale;
+    if (busy || t != D3DPT_TRIANGLELIST || (pr.hostF == frameNo && pr.best == 3) || !prOn() || !bd) return;
+    IDirect3DPixelShader9 *ps = 0; IDirect3DDevice9_GetPixelShader(d, &ps); if (!ps) return; int rank = prRank(ps), plain = rank & 4; IDirect3DPixelShader9_Release(ps); rank &= 3;
+    if (!rank || (pr.hostF == frameNo && rank <= pr.best) || !inMain(d)) return;
+    /* Ждём того же, кто вёл прошлый кадр, иначе свет предметов менялся бы от порядка рисования. Не дождались вдвое дольше прежнего — его в кадре нет, рисуем с тем, что есть. */
+    if (pr.seenF != frameNo) { pr.seenF = frameNo; if (pr.best | pr.low) pr.want = pr.best ? pr.best : pr.low; pr.best = pr.low = pr.held = 0; prSeek(); }
+    if (pr.hostF != frameNo && rank < pr.want && pr.held++ < pr.room) { if (rank > pr.low) pr.low = rank; return; }
+    SwOld h = {0}; if (!swPass(d, &h)) return; const float *W = h.id.world; float s2 = h.scale*h.scale; if (rank > pr.best) pr.best = rank; if (pr.hostF == frameNo) return;
+    if (!pr.vs && (rank == 3 || !(++pr.tries & 7)) && matchVS(d, 1680, 0x4d76bef0u)) IDirect3DDevice9_GetVertexShader(d, &pr.vs);
+    if (rank == 3 && !pr.wall[1]) { IDirect3DDevice9_GetPixelShader(d, &pr.wall[1]); if (!pr.wall[1]) return; }
+    IDirect3DPixelShader9 *face = pr.wall[rank > 1]; if (!pr.vs || !face) { pr.lack++; return; } if (rank >= pr.want) pr.room = 2*pr.held + 24; pr.by[rank]++;
+    if (plain) { int e = 0; for (int i = 0; i < 10; i++) e |= IDirect3DDevice9_GetSamplerState(d, i/5, prSmp[i%5], &pr.smp[i/5][i%5]) != 0; pr.smpOn = !e; }
     unsigned long long t0 = tsc(), t1 = t0; if (pr.hostF > 0 && frameNo - pr.hostF > 1) pr.nohost += frameNo - pr.hostF - 1; pr.hostF = frameNo;
     float cam[4], amb[24]; if (IDirect3DDevice9_GetPixelShaderConstantF(d, 12, cam, 1) || IDirect3DDevice9_GetPixelShaderConstantF(d, 24, amb, 6)) return; memcpy(pr.cam, cam, 12);
     /* shortcut: свет неба берём от первого камня кадра и сглаживаем. Если ambient_milli в журнале велик, брать от ближайшей стены. */
@@ -221,15 +245,17 @@ static void prDraw(Dev *d, D3DPRIMITIVETYPE t) {
     if (pr.shF > 0 && pr.nsh) pr.shLost++; pr.nsh = 0; pr.shF = -9999;
     /* сперва карты и сетки, потом поиск: в одном кадре их время не складывается */
     int ready = prReady(d); prLap(0, &t1); if (pr.error || !ready) goto done; if (pr.f) prStep(d); prLap(1, &t1); if (pr.error) goto done; pr.drawn = pr.tris = pr.calls = pr.hung = pr.hungDrawn = 0; if (!pr.count) goto done;
-    float P[16], oldW[12], c0[4], glow[4] = { .5f + 1.4f*pr.night }, tone[4], half[3][4] = { { .5f, .5f, .5f, 1 }, { .72f, .72f, .72f, 1 }, { .6f, .6f, .6f, 1 } }; UINT o0, st0, freq = 0; DWORD cull = 0, addr[4], cut[3]; static const D3DRENDERSTATETYPE cutK[3] = { D3DRS_ALPHATESTENABLE, D3DRS_ALPHAREF, D3DRS_ALPHAFUNC }; static const DWORD cutN[3] = { 1, 90, D3DCMP_GREATEREQUAL }; IDirect3DVertexBuffer9 *vb = 0; IDirect3DIndexBuffer9 *ib = 0; IDirect3DVertexDeclaration9 *dc = 0; IDirect3DVertexShader9 *vs = 0; IDirect3DPixelShader9 *own = 0; IDirect3DBaseTexture9 *tx[2] = {0};
+    float P[16], oldW[12], c0[4], glow[4] = { .5f + 1.4f*pr.night }, tone[4], half[3][4] = { { .5f, .5f, .5f, 1 }, { .72f, .72f, .72f, 1 }, { .6f, .6f, .6f, 1 } }; UINT o0, st0, freq = 0; DWORD cull = 0, addr[4], smp[2][5], cut[3]; static const D3DRENDERSTATETYPE cutK[3] = { D3DRS_ALPHATESTENABLE, D3DRS_ALPHAREF, D3DRS_ALPHAFUNC }; static const DWORD cutN[3] = { 1, 90, D3DCMP_GREATEREQUAL }; IDirect3DVertexBuffer9 *vb = 0; IDirect3DIndexBuffer9 *ib = 0; IDirect3DVertexDeclaration9 *dc = 0; IDirect3DVertexShader9 *vs = 0; IDirect3DPixelShader9 *own = 0; IDirect3DBaseTexture9 *tx[2] = {0};
     HRESULT r = IDirect3DDevice9_GetVertexShaderConstantF(d, 0, P, 4); r |= IDirect3DDevice9_GetVertexShaderConstantF(d, 8, oldW, 3); r |= IDirect3DDevice9_GetPixelShaderConstantF(d, 128, tone, 1); r |= IDirect3DDevice9_GetPixelShaderConstantF(d, 0, c0, 1); r |= d->lpVtbl->GetPixelShader(d, &own); r |= IDirect3DDevice9_GetStreamSourceFreq(d, 0, &freq); r |= IDirect3DDevice9_GetRenderState(d, D3DRS_CULLMODE, &cull); for (int i = 0; i < 3; i++) r |= IDirect3DDevice9_GetRenderState(d, cutK[i], &cut[i]);
     for (int i = 0; i < 4; i++) r |= IDirect3DDevice9_GetSamplerState(d, i/2, i & 1 ? D3DSAMP_ADDRESSV : D3DSAMP_ADDRESSU, &addr[i]);
+    for (int i = 0; i < 10; i++) r |= IDirect3DDevice9_GetSamplerState(d, i/5, prSmp[i%5], &smp[i/5][i%5]); int foreign = !plain && pr.smpOn;
     r |= IDirect3DDevice9_GetStreamSource(d, 0, &vb, &o0, &st0); r |= IDirect3DDevice9_GetIndices(d, &ib); r |= IDirect3DDevice9_GetVertexDeclaration(d, &dc); r |= IDirect3DDevice9_GetVertexShader(d, &vs); r |= IDirect3DDevice9_GetTexture(d, 0, &tx[0]); r |= IDirect3DDevice9_GetTexture(d, 1, &tx[1]);
     /* own — то, что стоит на устройстве: prDraw зовётся до sunEnd, поэтому это уже вариант с мягкой тенью.
        Шейдер стены удваивает цвет: 2*карта*c128, у материалов игры c128 около .5. Единица делала предметы вдвое ярче соседей */
     if (r || freq != 1 || !vb || !ib || !dc || !vs || !own) goto drop;
     if (!pr.tinted) { pr.tinted = 1; Log("PROPS host tone_milli=%d %d %d %d", (int)(tone[0]*1000), (int)(tone[1]*1000), (int)(tone[2]*1000), (int)(tone[3]*1000)); }
-    busy = 1; r = IDirect3DDevice9_SetVertexDeclaration(d, bd); r |= IDirect3DDevice9_SetVertexShader(d, pr.vs); r |= IDirect3DDevice9_SetRenderState(d, D3DRS_CULLMODE, D3DCULL_NONE); r |= IDirect3DDevice9_SetPixelShaderConstantF(d, 24, pr.amb, 6);
+    IDirect3DPixelShader9 *use = rank == 3 ? own : suPass ? sunOf(d, face) : face;      /* мягкая тень включена на время рисования хозяина: берём такой же вариант стены */
+    busy = 1; r = IDirect3DDevice9_SetVertexDeclaration(d, bd); if (use != own) r |= baseSP(d, use); for (int i = 0; foreign && i < 10; i++) r |= IDirect3DDevice9_SetSamplerState(d, i/5, prSmp[i%5], pr.smp[i/5][i%5]); r |= IDirect3DDevice9_SetVertexShader(d, pr.vs); r |= IDirect3DDevice9_SetRenderState(d, D3DRS_CULLMODE, D3DCULL_NONE); r |= IDirect3DDevice9_SetPixelShaderConstantF(d, 24, pr.amb, 6);
     for (int i = 0; i < 4; i++) r |= IDirect3DDevice9_SetSamplerState(d, i/2, i & 1 ? D3DSAMP_ADDRESSV : D3DSAMP_ADDRESSU, D3DTADDRESS_WRAP);
     for (int i = 0; i < PR_ACTIVE; i++) { PrItem *q = &prItem[i]; if (!q->used) continue; int kind = q->spot.kind, hung = kind >= PR_KINDS; float x = q->spot.p[0] - cam[0], y = q->spot.p[1] - cam[1], z = q->spot.p[2] - cam[2], p[16], w[12]; q->dist = sq(x*x + y*y + z*z);
         q->fade += q->dead ? -1/60.f : 1/60.f; if (q->fade > 1) q->fade = 1; if (q->fade <= 0 || q->dist > PR_FAR + 4) { q->used = 0; DROP(q->own.v); DROP(q->own.i); q->own.v = 0; q->own.i = 0; pr.count--; continue; } pr.hung += hung;
@@ -241,10 +267,10 @@ static void prDraw(Dev *d, D3DPRIMITIVETYPE t) {
         for (int k = 0; !r && k < 2; k++) { int from = k ? m->solid : 0, n = k ? m->nt - m->solid : m->solid, lit = k && kind == PR_LANTERN, leaf = kind >= PR_IVY; const BYTE *c = prMat[kind] + 2*k; if (!n) continue; r = IDirect3DDevice9_SetTexture(d, 0, (void *)pr.t[c[0]]); r |= IDirect3DDevice9_SetTexture(d, 1, (void *)pr.t[c[1]]);
             r |= IDirect3DDevice9_SetPixelShaderConstantF(d, 128, half[c[1] == 7 ? 2 : c[1] == 3 || c[1] == 5 || c[1] == 10], 1);      /* карты ящика, горшка и верёвки темнее соседних в полтора раза, бельё светлое */
             for (int j = 0; leaf && j < 3; j++) r |= IDirect3DDevice9_SetRenderState(d, cutK[j], cutN[j]);
-            if (lit) { r |= IDirect3DDevice9_SetPixelShaderConstantF(d, 0, glow, 1); r |= baseSP(d, pr.ps[1]); } if (!r) { r = base0(d, D3DPT_TRIANGLELIST, 0, 0, m->nv, 3*from, n); pr.calls++; } if (lit) { r |= baseSP(d, own); r |= IDirect3DDevice9_SetPixelShaderConstantF(d, 0, c0, 1); } for (int j = 0; leaf && j < 3; j++) r |= IDirect3DDevice9_SetRenderState(d, cutK[j], cut[j]); }
+            if (lit) { r |= IDirect3DDevice9_SetPixelShaderConstantF(d, 0, glow, 1); r |= baseSP(d, pr.ps[1]); } if (!r) { r = base0(d, D3DPT_TRIANGLELIST, 0, 0, m->nv, 3*from, n); pr.calls++; } if (lit) { r |= baseSP(d, use); r |= IDirect3DDevice9_SetPixelShaderConstantF(d, 0, c0, 1); } for (int j = 0; leaf && j < 3; j++) r |= IDirect3DDevice9_SetRenderState(d, cutK[j], cut[j]); }
         if (!r) { pr.drawn++; pr.hungDrawn += hung; pr.tris += m->nt; if (!hung) pr.nsh += prShadow(prSh + pr.nsh, &q->spot, cam, g, .03f); } }
     if (!r && pr.nsh) { PrSpot eye = { { cam[0], cam[1], cam[2] }, 1, 0, { 0, 0 }, 0 }; prMatrix(P, W, s2, &eye, pr.shP, pr.shW); pr.shF = frameNo; }
-    { HRESULT e = r; r = IDirect3DDevice9_SetTexture(d, 0, tx[0]); r |= IDirect3DDevice9_SetTexture(d, 1, tx[1]); for (int i = 0; i < 4; i++) r |= IDirect3DDevice9_SetSamplerState(d, i/2, i & 1 ? D3DSAMP_ADDRESSV : D3DSAMP_ADDRESSU, addr[i]);
+    { HRESULT e = r; r = IDirect3DDevice9_SetTexture(d, 0, tx[0]); r |= IDirect3DDevice9_SetTexture(d, 1, tx[1]); for (int i = 0; i < 4; i++) r |= IDirect3DDevice9_SetSamplerState(d, i/2, i & 1 ? D3DSAMP_ADDRESSV : D3DSAMP_ADDRESSU, addr[i]); for (int i = 0; foreign && i < 10; i++) r |= IDirect3DDevice9_SetSamplerState(d, i/5, prSmp[i%5], smp[i/5][i%5]);
       r |= IDirect3DDevice9_SetPixelShaderConstantF(d, 128, tone, 1); r |= IDirect3DDevice9_SetPixelShaderConstantF(d, 24, amb, 6); r |= IDirect3DDevice9_SetVertexShaderConstantF(d, 0, P, 4); r |= IDirect3DDevice9_SetVertexShaderConstantF(d, 8, oldW, 3); r |= IDirect3DDevice9_SetRenderState(d, D3DRS_CULLMODE, cull); for (int i = 0; i < 3; i++) r |= IDirect3DDevice9_SetRenderState(d, cutK[i], cut[i]);
       r |= IDirect3DDevice9_SetPixelShaderConstantF(d, 0, c0, 1); r |= baseSP(d, own); r |= IDirect3DDevice9_SetVertexShader(d, vs); r |= IDirect3DDevice9_SetIndices(d, ib); r |= IDirect3DDevice9_SetStreamSource(d, 0, vb, o0, st0); r |= IDirect3DDevice9_SetVertexDeclaration(d, dc); busy = 0;
       if (e || r) { pr.error = 1; Log("PROPS off: draw %x restore %x", e, r); } }

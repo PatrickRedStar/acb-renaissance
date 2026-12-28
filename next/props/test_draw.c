@@ -7,15 +7,16 @@
 #include <stdlib.h>
 #include <string.h>
 #define CHECK(v) do { if (!(v)) { fprintf(stderr, "line %d: %s\n", __LINE__, #v); exit(1); } } while (0)
-typedef uint32_t DWORD, UINT; typedef int32_t INT, HRESULT; typedef uint8_t BYTE; typedef uint16_t WORD; typedef int D3DPRIMITIVETYPE, D3DRENDERSTATETYPE, BOOL;
+typedef uint32_t DWORD, UINT; typedef int32_t INT, HRESULT; typedef uint8_t BYTE; typedef uint16_t WORD; typedef int D3DPRIMITIVETYPE, D3DRENDERSTATETYPE, D3DSAMPLERSTATETYPE, BOOL;
 typedef struct { float p[3]; DWORD n, t, c, uv, ao; } V;
 typedef struct { int refs, size, key, cut; BYTE *data; } Obj;
 typedef Obj IDirect3DVertexBuffer9, IDirect3DIndexBuffer9, IDirect3DVertexDeclaration9, IDirect3DVertexShader9, IDirect3DPixelShader9, IDirect3DBaseTexture9, IDirect3DTexture9;
 typedef struct { WORD Stream, Offset; BYTE Type, Method, Usage, UsageIndex; } D3DVERTEXELEMENT9;
 typedef struct { int Format, Pool; UINT Size; } D3DVERTEXBUFFER_DESC, D3DINDEXBUFFER_DESC;
+#define IDirect3DPixelShader9_AddRef(o) ((o)->refs++)
 enum { MAXD3DDECLLENGTH = 64, D3DPT_TRIANGLELIST = 4, D3DPOOL_MANAGED = 1, D3DFMT_INDEX16 = 101, D3DUSAGE_WRITEONLY = 8, D3DLOCK_READONLY = 16, D3DLOCK_NOOVERWRITE = 4096, D3DDECLTYPE_SHORT4 = 7, D3DDECLTYPE_UBYTE4 = 5, D3DDECLUSAGE_POSITION = 0, D3DDECLUSAGE_BLENDWEIGHT = 1, D3DDECLUSAGE_BLENDINDICES = 2, D3DDECLUSAGE_NORMAL = 3, D3DTADDRESS_WRAP = 1, D3DCULL_NONE = 1,
-       D3DRS_ALPHATESTENABLE = 0, D3DRS_ALPHABLENDENABLE, D3DRS_ZWRITEENABLE, D3DRS_CULLMODE, D3DRS_ZENABLE, D3DRS_ZFUNC, D3DRS_STENCILENABLE, D3DRS_SEPARATEALPHABLENDENABLE, D3DRS_BLENDOP, D3DRS_SRCBLEND, D3DRS_DESTBLEND, D3DRS_COLORWRITEENABLE, D3DRS_COLORWRITEENABLE1, D3DRS_DEPTHBIAS, D3DRS_ALPHAREF, D3DRS_ALPHAFUNC, RS_N, D3DCMP_GREATEREQUAL = 7, D3DCMP_LESSEQUAL = 4, D3DBLENDOP_ADD = 1, D3DBLEND_ZERO = 1, D3DBLEND_INVSRCALPHA = 6, D3DSAMP_ADDRESSU = 0, D3DSAMP_ADDRESSV };
-typedef struct { float vc[32][4], pc[140][4]; Obj *vb, *ib, *dc, *vs, *ps, *tx[4]; UINT of, st; DWORD rs[RS_N], sm[4][2]; BOOL b[16]; } State;
+       D3DRS_ALPHATESTENABLE = 0, D3DRS_ALPHABLENDENABLE, D3DRS_ZWRITEENABLE, D3DRS_CULLMODE, D3DRS_ZENABLE, D3DRS_ZFUNC, D3DRS_STENCILENABLE, D3DRS_SEPARATEALPHABLENDENABLE, D3DRS_BLENDOP, D3DRS_SRCBLEND, D3DRS_DESTBLEND, D3DRS_COLORWRITEENABLE, D3DRS_COLORWRITEENABLE1, D3DRS_DEPTHBIAS, D3DRS_ALPHAREF, D3DRS_ALPHAFUNC, RS_N, D3DCMP_GREATEREQUAL = 7, D3DCMP_LESSEQUAL = 4, D3DBLENDOP_ADD = 1, D3DBLEND_ZERO = 1, D3DBLEND_INVSRCALPHA = 6, D3DSAMP_ADDRESSU = 0, D3DSAMP_ADDRESSV, D3DSAMP_MAGFILTER, D3DSAMP_MINFILTER, D3DSAMP_MIPFILTER, D3DSAMP_MAXANISOTROPY, D3DSAMP_SRGBTEXTURE, SM_N };
+typedef struct { float vc[32][4], pc[140][4]; Obj *vb, *ib, *dc, *vs, *ps, *tx[4]; UINT of, st; DWORD rs[RS_N], sm[4][SM_N]; BOOL b[16]; } State;
 typedef struct Dev { const struct Vtbl *lpVtbl; State s; int calls, fail, draws, tris, glows, shades; } Dev; struct Vtbl { HRESULT (*GetPixelShader)(Dev *, Obj **); };
 static int set(Dev *d) { return ++d->calls == d->fail ? -1 : 0; }
 static Obj *ref(Obj *o) { if (o) o->refs++; return o; }
@@ -64,7 +65,15 @@ static int vbFits(Obj *v, UINT o, UINT n) { return o <= (UINT)v->size && n <= v-
 #define MS 1000
 static unsigned long long tsc(void) { return 0; }
 static int mainPass = 1; static int inMain(Dev *d) { (void)d; return mainPass; }
-static DWORD samples(Obj *p) { (void)p; return 3; } static Obj hostPS, lastPS, otherPS; static DWORD psHash(Obj *p) { return p == &hostPS ? 0x90aab900u : p == &lastPS ? 0xc1463849u : 7; }
+static DWORD samples(Obj *p) { (void)p; return 3; } static Obj hostPS, lastPS, otherPS, sunPS, darkPS, darkWall, softPS; static DWORD psHash(Obj *p) { return p == &hostPS ? 0x90aab900u : p == &darkWall ? 0x7bccb436u : p == &lastPS ? 0xc1463849u : 7; }
+/* Как в игре: 90aab900 и sunPS читают всё солнце, darkWall и darkPS только свет помещения, у otherPS нет ни того ни другого. В шейдере есть и таблица имён, её читать не надо. */
+static HRESULT IDirect3DPixelShader9_GetFunction(Obj *p, void *o, UINT *z) {
+    static const BYTE dark[] = { 12, 16, 17, 24, 25, 26, 27, 28, 29, 87, 88, 89 }, sun[] = { 52, 53, 64, 65, 74, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 115 }; DWORD *a = o; UINT n = 0; int lit = p == &hostPS || p == &sunPS, in = lit || p == &darkPS || p == &darkWall; a[n++] = 0xFFFF0300; a[n++] = 0x0002FFFE; a[n++] = 0x42415443; a[n++] = 0xFFFF;
+    #define TEX(i) a[n++] = 0x0200001F, a[n++] = 0x90000000, a[n++] = 0xA00F0800 | (i)
+    TEX(0); TEX(1); if (in) TEX(12); if (lit) { TEX(6); TEX(14); TEX(15); }
+    for (UINT i = 0; in && i < sizeof dark; i++) a[n++] = 0x02000001, a[n++] = 0x800F0000, a[n++] = 0xA0E40000 | dark[i]; for (UINT i = 0; lit && i < sizeof sun; i++) a[n++] = 0x02000001, a[n++] = 0x800F0000, a[n++] = 0xA0E40000 | sun[i];
+    a[n++] = 0xFFFF; CHECK(n*4 <= *z); *z = 4*n; return 0; }
+typedef struct { Obj *ps, *sh; int fr; } Sps; static Sps Su[4096]; static int suL; static Obj *suPass; static Obj *sunOf(struct Dev *d, Obj *p) { (void)d; return p == &hostPS ? &softPS : p; } static void EnterCriticalSection(int *l) { CHECK(!*l); *l = 1; } static void LeaveCriticalSection(int *l) { CHECK(*l); *l = 0; }
 static int coloured = 1; static int matchVS(Dev *d, UINT z, DWORD k) { (void)d; return coloured ? z == 1680 && k == 0x4d76bef0u : z == 1668 && k == 0x3ca97557u; }
 static DWORD HdKey(void *x) { return ((Obj *)x)->key; }
 /* Настоящие заголовки всех карт слоя в порядке prTex: сторона, высота, формат, мипы, размер файла. realMaps сверяет их с файлами на диске.
@@ -90,7 +99,7 @@ static int IDirect3DTexture9_LockRect(Obj *o, DWORD l, D3DLOCKED_RECT *k, void *
 static void IDirect3DTexture9_UnlockRect(Obj *o, DWORD l) { (void)o; (void)l; }
 typedef struct { struct { float world[12]; } id; float scale; } SwOld;
 static int swPass(Dev *d, SwOld *o) { memcpy(o->id.world, d->s.vc[8], 48); const float *w = o->id.world; o->scale = sqrtf(w[0]*w[0] + w[1]*w[1] + w[2]*w[2]); return 1; }
-static float seen[4096][3]; static int nseen;
+static float seen[4096][3]; static int nseen; static Obj *drawn_; static DWORD srgb_;
 static HRESULT baseU(Dev *d, int t, UINT n, const void *v, UINT z);
 static HRESULT base0(Dev *d, int t, INT b, UINT mi, UINT nv, UINT s, UINT n) {
     (void)t; (void)mi; CHECK(busy && !b && d->s.st == sizeof(V) && d->s.dc == bd && nv*sizeof(V) == (UINT)d->s.vb->size && (s + 3*n)*2 <= (UINT)d->s.ib->size && d->s.tx[0] && d->s.tx[1]);
@@ -99,7 +108,7 @@ static HRESULT base0(Dev *d, int t, INT b, UINT mi, UINT nv, UINT s, UINT n) {
     /* Точка сетки обязана попасть в одно место экрана через обе матрицы. Камера: P = W, масштаб 1. */
     const V *v = (const V *)d->s.vb->data + nv/2; for (int i = 0; i < 3; i++) { float a = 0, c = 0; for (int k = 0; k < 3; k++) { a += d->s.vc[i][k]*v->p[k]/262136; c += d->s.vc[8+i][k]*v->p[k]/262136; } a += d->s.vc[i][3]; c += d->s.vc[8+i][3] - d->s.pc[12][i]; CHECK(fabsf(a - c) < .002f); if (nseen < 4096) seen[nseen][i] = d->s.vc[8+i][3]; }
     if (nseen < 4096) nseen++;
-    d->s.tx[1]->cut |= d->s.rs[D3DRS_ALPHATESTENABLE] ? 2 : 1; d->draws++; d->tris += n; if (d->s.ps != &hostPS) d->glows++; return 0; }
+    d->s.tx[1]->cut |= d->s.rs[D3DRS_ALPHATESTENABLE] ? 2 : 1; d->draws++; d->tris += n; drawn_ = d->s.ps; srgb_ = d->s.sm[1][D3DSAMP_SRGBTEXTURE]; CHECK(!d->s.b[15]); if (d->s.ps != &hostPS) d->glows++; return 0; }
 #include "props_d9.h"
 static HRESULT baseU(Dev *d, int t, UINT n, const void *v, UINT z) {      /* пятна: места от глаза, цвет не прибавляется, глубина не пишется */
     const V *q = v; const DWORD *k = d->s.rs; (void)t; CHECK(busy && z == sizeof(V) && n == (UINT)pr.nsh/3 && n <= 2*PR_ACTIVE && d->s.ps == pr.ps[0] && d->s.vs == pr.vs && d->s.dc == bd && !d->s.b[15]);
@@ -118,7 +127,7 @@ static void quadMesh(int i, float p[4][3], DWORD n, Obj *t) {      /* в ося�
     M[i].vb = mk(4*sizeof(G)); M[i].ib = mk(12); M[i].key = t->key; for (int k = 0; k < 4; k++) { G *g = (G *)M[i].vb->data + k; float q[3]; for (int c = 0; c < 3; c++) { q[c] = 0; for (int r = 0; r < 3; r++) q[c] += host[4*r+c]*(p[k][r] - host[4*r+3])/4; g->p[c] = (short)lrintf(q[c]/(3.81481e-6f*600)); } g->p[3] = 600; g->n = n; }
     const WORD x[6] = { 0, 1, 2, 0, 2, 3 }; memcpy(M[i].ib->data, x, 12); }
 static void bind(int i) {
-    D.s.vb = M[i].vb; D.s.ib = M[i].ib; D.s.of = 0; D.s.st = sizeof(G); D.s.dc = &dc_; D.s.vs = &vs_; D.s.ps = &hostPS; D.s.tx[0] = &stone_; D.s.tx[1] = i ? &stone_ : &ground_; }
+    D.s.vb = M[i].vb; D.s.ib = M[i].ib; D.s.of = 0; D.s.st = sizeof(G); D.s.dc = &dc_; D.s.vs = &vs_; D.s.ps = &hostPS; D.s.sm[1][D3DSAMP_SRGBTEXTURE] = 1; D.s.tx[0] = &stone_; D.s.tx[1] = i ? &stone_ : &ground_; }
 static int ending = 1;      /* чем кончается кадр: 0 ничем, 1 лужа, 2 последнее рисование прохода */
 static void frame(void) {
     if (readNow > readMax) readMax = readNow; readNow = 0; frameNo++; for (int i = 0; i < 3; i++) { bind(i); for (int k = 0; k < 3; k++) for (int c = 0; c < 4; c++) D.s.vc[k][c] = host[4*k+c] - (c == 3 ? D.s.pc[12][k] : 0); D.s.vc[3][3] = 100;
@@ -132,13 +141,26 @@ static void scene(void) {
     float g[4][3] = { { WX - 1, WY, 5 }, { WX + 14, WY, 5 }, { WX + 14, WY + 40, 5 }, { WX - 1, WY + 40, 5 } }, s[4][3] = { { WX + .5f, WY, 4.8f }, { WX + .5f, WY + 40, 4.8f }, { WX + .5f, WY + 40, 12 }, { WX + .5f, WY, 12 } };
     quadMesh(0, g, 0x00FF7F7F, &ground_); quadMesh(1, s, 0x007F007F, &stone_);
     float top[4][3] = { { WX - 8, WY, 12 }, { WX + .5f, WY, 12 }, { WX + .5f, WY + 40, 12 }, { WX - 8, WY + 40, 12 } }; quadMesh(2, top, 0x00FF7F7F, &stone_); }      /* местная -y = мировая +x */
-static int refs(void) { return M[0].vb->refs + M[0].ib->refs + M[1].vb->refs + M[1].ib->refs + M[2].vb->refs + M[2].ib->refs + vs_.refs + dc_.refs + stone_.refs + ground_.refs + hostPS.refs + lastPS.refs + otherPS.refs; }
+static int refs(void) { return M[0].vb->refs + M[0].ib->refs + M[1].vb->refs + M[1].ib->refs + M[2].vb->refs + M[2].ib->refs + vs_.refs + dc_.refs + stone_.refs + ground_.refs + hostPS.refs + lastPS.refs + otherPS.refs + sunPS.refs + darkPS.refs + darkWall.refs + softPS.refs; }
 /* Файлы на диске: сперва карты сборки (PROPS_MAPS), потом установленные. Чего нет, о том говорим вслух. */
 static void realMaps(void) {
     char base[2][700]; const char *e = getenv("PROPS_MAPS"), *home = getenv("HOME"); snprintf(base[0], 700, "%s", e ? e : ""); snprintf(base[1], 700, "%s/.local/share/Steam/steamapps/common/Assassins Creed Brotherhood/gfx_hd", home ? home : "");
     for (int b = 0; b < 2; b++) { int n = 0; for (int i = 0; i < NMAPS; i++) { char p[800]; DWORD h[5]; snprintf(p, sizeof p, "%s/%08x.tex", base[b], maps[i][0]); FILE *f = base[b][0] ? fopen(p, "rb") : 0; if (!f) continue; n++;
             CHECK(fread(h, 4, 5, f) == 5 && h[0] == 0x31304448); for (int k = 1; k < 5; k++) if (h[k] != maps[i][k]) { printf("map %08x: header %d is %u, the table says %u\n", maps[i][0], k, h[k], maps[i][k]); CHECK(0); } fseek(f, 0, SEEK_END); CHECK(ftell(f) == (long)maps[i][5]); fclose(f); }
         printf("real maps, %s: %d of %d compared\n", b ? "installed" : "PROPS_MAPS", n, NMAPS); } }
+/* Кадр из нескольких рисований игры разными шейдерами: сколько раз и чем нарисован слой. */
+static int crowd(Obj *const *p, int n) {
+    int times = 0; frameNo++; for (int i = 0; i < n; i++) { bind(1); D.s.ps = p[i]; if (p[i] != &hostPS && p[i] != &darkWall) D.s.sm[1][D3DSAMP_SRGBTEXTURE] = 0; for (int k = 0; k < 3; k++) for (int c = 0; c < 4; c++) D.s.vc[k][c] = host[4*k+c] - (c == 3 ? D.s.pc[12][k] : 0); D.s.vc[3][3] = 100;
+        State a = D.s; D.draws = 0; prDraw(&D, D3DPT_TRIANGLELIST); times += D.draws > 0; CHECK(!busy && !pr.error && !memcmp(&a, &D.s, sizeof a)); } return times; }
+/* Туннель: стен 90aab900 в кадре нет, а предметы рядом стоят. Каждый кадр они обязаны быть нарисованы, и ровно один раз. */
+static void tunnel(void) {
+    Obj *many[200]; for (int i = 0; i < 200; i++) many[i] = &darkPS; Su[700].ps = &hostPS; Su[2900].ps = &darkWall; Su[2901].ps = &otherPS; for (int i = 0; i < 4000; i++) frame(); CHECK(pr.drawn >= 4);      /* шейдер стены без солнца найден заранее, на улице */
+    CHECK(crowd(many, 200) == 1 && drawn_ == &darkWall && srgb_ == 1);      /* первый же кадр без улицы */
+    for (int i = 0; i < 50; i++) CHECK(crowd(many, 3) == 1 && drawn_ == &darkWall); CHECK(crowd((Obj *[]){ &darkWall }, 1) == 1 && drawn_ == &darkWall);
+    /* выход на улицу: сперва попадается вещь из туннеля, со второго кадра ждём солнца */
+    Obj *mix[] = { &otherPS, &darkPS, &sunPS, &sunPS, &hostPS }; CHECK(crowd(mix, 5) == 1); CHECK(crowd(mix, 5) == 1 && drawn_ == &hostPS); suPass = &hostPS; CHECK(crowd(mix, 5) == 1 && drawn_ == &hostPS); suPass = 0;
+    for (int i = 0; i < 3; i++) CHECK(crowd(mix + 3, 1) == (i > 0)); CHECK(drawn_ == &hostPS); suPass = &sunPS; CHECK(crowd(mix + 3, 1) == 1 && drawn_ == &softPS); suPass = 0;      /* стена другого материала: шейдер свой, тень мягкая */
+    CHECK(!crowd(mix, 1)); mainPass = 0; CHECK(!crowd(many, 200)); mainPass = 1; prRelease(); memset(Su, 0, sizeof Su); }
 int main(void) {
     CHECK(NMAPS == PR_TEX); for (int i = 0; i < PR_TEX; i++) CHECK(prTex[i] == maps[i][0]); realMaps();
     scene(); int r0 = refs();
@@ -175,9 +197,10 @@ int main(void) {
     for (int i = 0; i < PR_ACTIVE; i++) if (keep[i].used) { int hit = 0; for (int j = 0; j < PR_ACTIVE; j++) hit |= prItem[j].used && fabsf(prItem[j].spot.p[0] - keep[i].spot.p[0]) + fabsf(prItem[j].spot.p[1] - keep[i].spot.p[1]) < .004f && prItem[j].spot.kind == keep[i].spot.kind; CHECK(hit); }
     /* отказ каждого по очереди изменяющего вызова */
     int calls; D.fail = 0; frame(); calls = D.calls; CHECK(calls > 90); for (int k = 1; k <= calls; k++) { bind(1); State a = D.s; D.fail = k; frame(); CHECK(pr.error); D.fail = 0; pr.error = 0; D.s = a; frame(); CHECK(pr.drawn && !pr.error); }
-    CHECK(refs() == r0 + 1);      /* держим только шейдер вершин */
+    CHECK(refs() == r0 + 2);      /* держим шейдер вершин и шейдер стены */
     prRelease(); /* одна плохая карта снимает только свои предметы: корзину, а не слой. Причины: обрыв, чужой файл, короткий, нет файла */
     for (broken = 1; broken < 5; broken++) { bad = 18; for (int i = 0; i < 2500; i++) frame(); CHECK(!pr.error && !files && !prL.t && pr.tex == PR_TEX && !pr.t[18] && pr.t[19] && pr.drawn >= 4 && pr.hungDrawn); for (int i = 0; i < PR_ACTIVE; i++) CHECK(!prItem[i].used || prItem[i].spot.kind != PR_BASKET); prRelease(); }
+    tunnel(); CHECK(refs() == r0);
     broken = 4; bad = -1; for (int i = 0; i < 1500; i++) frame(); CHECK(!pr.error && !files && !pr.count && !D.draws); prRelease();      /* нет ни одной карты: пусто, но без сбоя */
     broken = 0; for (int i = 0; i < 2; i++) frame(); CHECK(files == 1); prRelease(); CHECK(!files);      /* испорченная карта выключает слой, выход посреди чтения закрывает файл */
     CHECK(refs() == r0 && !pr.count && !pr.vs); printf("failures injected into %d calls, props draw OK\n", calls); return 0;
