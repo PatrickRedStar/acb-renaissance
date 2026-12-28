@@ -37,12 +37,12 @@ static struct {
     IDirect3DVertexDeclaration9 *decl;
     SwSlot slot[SW_SLOTS];
     int lastSlice, mode, logged, error, courses, doors, trim;
-    int doorSteps;
+    int doorSteps,clay,clayReady,clayReported;
     int tilt,lit[2],eaves,corniceLip;
     unsigned seenKeys, drawnKeys, litKeys;
     unsigned badMaps;
     DWORD stagedKey;
-    SwU8 stagedMap[SW_SIDE*SW_SIDE];
+    SwU8 stagedMap[SW_SIDE*SW_SIDE],clayMap[SW_SIDE*SW_SIDE];
     unsigned drawn, attempted;
 } sw;
 typedef struct {
@@ -103,6 +103,8 @@ static void swInit(Dev *d) {
     sw.mode=!len ? 2 : (len==1 && v[0]=='2' ? 2 : len==1 && v[0]=='1' ? 1 : 0);
     len=GetEnvironmentVariableA("ACB_COURSES",v,8);
     sw.courses=!len || (len==1 && v[0]=='1');
+    len=GetEnvironmentVariableA("ACB_CLAY",v,8);
+    sw.clay=!len || (len==1 && v[0]=='1');
     len=GetEnvironmentVariableA("ACB_OVERHANG",v,8);
     sw.eaves=!len || (len==1 && v[0]=='1');
     len=GetEnvironmentVariableA("ACB_CORNICE_LIP",v,8);
@@ -230,6 +232,9 @@ static int swMapRead(IDirect3DTexture9 *tex) {
     return valid?0:5;
 }
 static const SwU8 *swHeight(DWORD key,IDirect3DTexture9 *tex) {
+    /* Retain the single immutable tile field across slot evictions.
+       swRelease clears the fit and the cache on device reinit. */
+    if(key==0xfc1f7b74u && sw.clayReady) return sw.clayMap;
     if(sw.stagedKey==key) return sw.stagedMap;
     for(int i=0;i<SW_SLOTS;i++) {
         SwSlot *s=sw.slot+i;
@@ -242,6 +247,16 @@ static const SwU8 *swHeight(DWORD key,IDirect3DTexture9 *tex) {
         sw.stats[sw.kind].invalid++;
         Log("STONE code=14 frame=%d a=%d b=%d key=%08x",frameNo,sw.kind,reason,key);
         return 0;
+    }
+    if(key==0xfc1f7b74u && sw.courses && sw.clay) {
+        sw.clayReady=swClayPrepare(sw.stagedMap);
+        if(!sw.clayReported || sw.clayReady)
+            Log("CLAY fit=%d frame=%d key=%08x",sw.clayReady,frameNo,key);
+        sw.clayReported=1;
+        if(sw.clayReady) {
+            memcpy(sw.clayMap,sw.stagedMap,sizeof sw.clayMap);
+            return sw.clayMap;
+        }
     }
     swPrepareMap(key,sw.stagedMap);
     sw.stagedKey=key;
@@ -404,6 +419,8 @@ static SwSlot *swFind(const SwInput *in,const SwOld *o,DWORD key,float *weight,i
         c->amplitude=m->height;
         c->plan=plan;
         c->plan.courses=sw.courses && m->form==SW_TILES;
+        if(c->plan.courses && key==0xfc1f7b74u && sw.clayReady)
+            c->plan.courses=SW_CLAY_PROFILE;
         c->plan.cornice=lip;
         c->plan.panels=swPanelMode(m,sw.doorSteps);
         c->plan.trim=m->form==SW_CASTLE ? 3 : m->form==SW_ORNAMENT ? 2 : m->form==SW_TRIM;
@@ -538,6 +555,8 @@ static int swDraw(Dev *d,IDirect3DTexture9 *tex,INT b,UINT mi,UINT nv,UINT s,UIN
     else z->pending++;
     if(done && !sw.error && !(sw.drawnKeys&bit)) {
         sw.drawnKeys|=bit;
+        if(c->plan.courses==SW_CLAY_PROFILE)
+            Log("CLAY draw=%08x frame=%d vertices=%d",key,frameNo,c->plan.vertices);
         Log("RELIEF draw=%x faces=%d out=%d color=%d",key,(int)faces,c->plan.indices/3,o.colored);
     }
 end:

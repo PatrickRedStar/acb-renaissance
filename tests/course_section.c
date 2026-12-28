@@ -30,7 +30,11 @@ static void heightmap(const char *name){
     CHECK(!fseek(f,0,SEEK_END) && ftell(f)==1398121);
     CHECK(!fseek(f,20+1024*1024+512*512,SEEK_SET));
     CHECK(fread(map,1,sizeof map,f)==sizeof map && !fclose(f));
+#ifdef SW_CLAY_PROFILE
+    CHECK(swClayPrepare(map));
+#else
     swPrepareMap(0xfc1f7b74u,map);
+#endif
 }
 static double cpu_ms(void){
     struct timespec ts;
@@ -65,7 +69,11 @@ static double build(int phase){
     double start=cpu_ms();
     CHECK(swPlan(&src,&plan) && plan.div==DIV && src.faces==216);
     CHECK(plan.vertices==33048 && plan.indices==3*55296 && swDist2(&plan,src.v[0].p)==0);
+#ifdef SW_CLAY_PROFILE
+    plan.courses=SW_CLAY_PROFILE;
+#else
     plan.courses=1;
+#endif
     plan.overhang=&projected;
     plan.tilts=&tilts;
     swRimBoundaries(&src,plan.exposed);

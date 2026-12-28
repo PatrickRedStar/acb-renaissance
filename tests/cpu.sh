@@ -10,6 +10,9 @@ for source in tests/gpu_clock.c tests/stream_clock.c tests/map_clock.c tests/mot
     clang -std=c11 -O1 -g -fsanitize=address,undefined -fno-sanitize-recover=all -Wall -Wextra -Werror "$source" -lm -o "$T/check"
     "$T/check"
 done
+clang -std=c11 -O1 -g -fsanitize=address,undefined -fno-sanitize-recover=all -Wall -Wextra -Werror -Wno-unused-function tests/clay.c -lm -o "$T/clay"
+"$T/clay"
+python3 -IB tools/course_cross.py
 clang -std=c11 -O1 -g -fsanitize=address,undefined -fno-sanitize-recover=all -Wall -Wextra -Werror -Wno-unused-function tests/cornice_slice.c -lm -o "$T/cornice_lip"
 "$T/cornice_lip" --synthetic "$T/section-lip.csv"
 python3 -IB tools/cornice_view.py "$T/section-lip.csv" "$T/cornice.html"

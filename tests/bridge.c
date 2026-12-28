@@ -40,9 +40,21 @@ int TestStoneWall(Dev *device, int fr, UINT count, UINT faces,
     int x=sw.drawn!=before ? 2:did;
     if(fr==80) {
         int passed=sw.drawnKeys==material[m].bit && sw.litKeys==material[m].bit;
-        if(faces==216) passed=passed && (sw.logged&0xd8000)==0xd8000;
+        if(faces==216) {
+            int formed=0;
+            for(int i=0;i<SW_SLOTS;i++) {
+                SwSlot *s=sw.slot+i;
+                if(s->key==0xfc1f7b74u && s->plan.courses==SW_CLAY_PROFILE && s->done==216) {
+                    unsigned diff=0;
+                    for(unsigned j=0;j<sizeof s->map;j++) diff|=s->map[j]^sw.clayMap[j];
+                    formed+=!diff;
+                }
+            }
+            passed=passed && (sw.logged&0xd8000)==0xd8000 && formed && sw.clayReady
+                   && swHeight(0xfc1f7b74u,NULL)==sw.clayMap;
+        } else if(sw.clayReady) passed=0;
         swRelease();
-        if(!passed) return -1;
+        if(!passed || sw.clayReady) return -1;
     }
     return x;
 }

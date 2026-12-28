@@ -169,14 +169,17 @@ def render(where,bundle):
             and f"ROME 01 · {stones['candidate'][:12]}" in (where/'pebble.html').read_text()):
         raise ValueError('Different ground geometry in pebble report')
     roof=latest('courses')
-    if not (roof['candidate']==data('bench-17')['candidate']
+    if not (roof['candidate']==h and roof['control']==data('bench-18')['candidate']
+            and roof['clay_sha256']==sha(ROOT/'next/surfaces/stone_clay.h')
+            and roof['normal_sha256']==sha(bundle/'gfx_r01/c3e1033c.tex')
             and roof['mesh_sha256']==sha(ROOT/'next/surfaces/stone_mesh.h')
             and roof['colour_sha256']==sha(bundle/'gfx_r01/fc1f7b74.tex')
             and roof['candidate_depth']==bench['fixtures']['roof']['local_depth']
+            and roof['eaves']['cuts']==100 and (where/'eaves.html').is_file()
             and json.dumps(roof,allow_nan=False) in (where/'courses.html').read_text()):
         raise ValueError('Different roof geometry in course report')
     film=latest('film')
-    if not (film['candidate']==h and film['viewer_sha256']==sha(where/'film.html')
+    if not (film['candidate']==data('bench-18')['candidate'] and film['viewer_sha256']==sha(where/'film.html')
             and film['fixture']['film_d9.h']==sha(ROOT/'next/pools/film_d9.h')
             and all(row['changed_coverage']==0 for group in film['groups'].values() for row in group['paths'])):
         raise ValueError('Different puddle evidence')
@@ -211,8 +214,8 @@ def render(where,bundle):
     arguments['night_before'],arguments['night_after']=[num(directions['paths'][2][v]['returns8'])
                                                        for v in ('before','after')]
     arguments['film_frames']=num(film['frames']*sum(len(g['paths']) for g in film['groups'].values()))
-    arguments.update(course_before=f"{roof['main']['before']['contrast_mm']:.2f}".replace('.',','),
-                     course_after=f"{roof['main']['after']['contrast_mm']:.2f}".replace('.',','),
+    arguments.update(course_before=f"{roof['main']['before']['cross']['crown_mm']:.2f}".replace('.',','),
+                     course_after=f"{roof['main']['after']['cross']['crown_mm']:.2f}".replace('.',','),
                      course_changed=num(roof['main']['over5']),course_samples=num(roof['samples']))
     first,second_sweep=stones['primary'],stones['holdout']
     arguments.update(rock_views_changed=sum(row['close_changed'] for group in (first,second_sweep)

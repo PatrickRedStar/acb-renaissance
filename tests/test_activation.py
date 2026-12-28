@@ -3,6 +3,18 @@ import sys,unittest
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'tools'))
 from activation import report, PROFILE_KEYS
 class Activation(unittest.TestCase):
+    def test_clay_draw_and_fit(self):
+        fit='CLAY fit=1 frame=1033 key=fc1f7b74\n'
+        draw='CLAY draw=fc1f7b74 frame=1048 vertices=33048\n'
+        self.assertEqual(report([fit,draw])['clay'],dict(fit=1,fit_frame=1033,draw_frame=1048,vertices=33048))
+        self.assertIsNone(report([draw])['clay']['fit'])
+        self.assertNotIn('draw_frame',report([fit])['clay'])
+        self.assertNotIn('clay',report([fit,draw,'module gfx_y9.dll: init\n']))
+        self.assertNotIn('draw_frame',report([fit.replace('fit=1','fit=0'),draw])['clay'])
+        for bad in [draw.rstrip(),draw.replace('1048','0'),draw.replace('33048','0'),
+                    draw.replace('33048','34301'),draw.replace('fc1f7b74','0'),draw.replace('frame','fit=1 frame')]:
+            self.assertNotIn('draw_frame',report([fit,bad])['clay'])
+
     def test_reflection_fallback_is_not_an_active_variant(self):
         x=report(['POOL draw=1 frame=34 faces=104\n','FILM failed=1 frame=37 input=2\n'])
         self.assertIn('POOL',x['effects'])

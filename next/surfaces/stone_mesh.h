@@ -86,6 +86,7 @@ static float swUnit(float t) { return t>0 ? (t<1 ? t : 1) : 0; }
 static float swEase(float t) { t=swUnit(t); return t*t*(3-2*t); }
 static int swFloor(float x) { int i=(int)x; return i-(x<(float)i); }
 static int swLarger(int a,int b) { return a>b ? a:b; }
+#include "stone_clay.h"
 static float swMap(const SwU8 *h,float u,float v) {
     float x=u*(16*SW_SIDE)-.5f,y=v*(16*SW_SIDE)-.5f;
     int a=swFloor(x),b=swFloor(y);
@@ -285,7 +286,7 @@ static float swCorniceSupport(const SwVertex *a,const SwVertex *b,const SwVertex
     return swEase((lower-.62f)/.19f);
 }
 static float swShape(const SwPlan *p,float h,float v) {
-    return p->courses ? swCourse(h,v) :
+    return p->courses==SW_CLAY_PROFILE ? h : p->courses ? swCourse(h,v) :
            p->panels==2 ? swPanelSteps(h) :
            p->panels ? swPanel(h) :
            p->trim==3 ? swCastle(h) :
@@ -398,7 +399,7 @@ static int swFace(const SwInput *in,const SwPlan *p,const SwU8 *map,
                 /* Read ten texels into this course. Preserve the dark gaps
                    between neighbouring tiles, including at the rolled end. */
                 float inner=swMap(map,out->uv[0],out->uv[1]+10.f/4096.f);
-                float rim=.76f*swEase((inner-.33f)*1.9f);
+                float rim=p->courses==SW_CLAY_PROFILE ? .76f*swEase((inner-.04f)*1.6f) : .76f*swEase((inner-.33f)*1.9f);
                 if(rim>rise) rise=rim;
                 /* Keep a dark channel open. Two vertices one strip back
                    support this lip. Bound its rise over the lower one to
@@ -409,7 +410,7 @@ static int swFace(const SwInput *in,const SwPlan *p,const SwU8 *map,
                     w[edge]++; w[side]--;
                     float u=swMix(a->uv[0],b->uv[0],c->uv[0],w[0],w[1],w[2],inv);
                     float v=swMix(a->uv[1],b->uv[1],c->uv[1],w[0],w[1],w[2],inv);
-                    float support=swCourse(swMap(map,u,v),v);
+                    float support=swShape(p,swMap(map,u,v),v);
                     if(w[side]==1 && (border & (1<<side))) support*=.5f;
                     if(rise>support+.12f) rise=support+.12f;
                 }

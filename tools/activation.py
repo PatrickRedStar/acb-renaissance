@@ -172,11 +172,24 @@ def report(lines):
                 except (ValueError,KeyError):
                     out['bad_rows']+=1
             continue
-        if not parts or parts[0] not in ('STONE','RELIEF','ATMOS','DRESS','PAVE','POOL','FILM','WAFT','POST'):continue
+        if not parts or parts[0] not in ('STONE','CLAY','RELIEF','ATMOS','DRESS','PAVE','POOL','FILM','WAFT','POST'):continue
         if not line.endswith('\n'):continue # a live writer may be halfway through
         try:
             values=dict(x.split('=',1) for x in parts[1:] if '=' in x)
-            if parts[0]=='STONE':
+            if parts[0]=='CLAY':
+                if len(parts)!=4 or len(values)!=3:raise ValueError()
+                frame=int(values['frame'])
+                if frame<0:raise ValueError()
+                if 'fit' in values:
+                    if values['fit'] not in ('0','1') or values['key'].lower()!='fc1f7b74':raise ValueError()
+                    out['clay']=dict(fit=int(values['fit']),fit_frame=frame)
+                else:
+                    n=int(values['vertices'])
+                    if values['draw'].lower()!='fc1f7b74' or not 3<=n<=34300:raise ValueError()
+                    state=out.get('clay',{})
+                    if state and (not state['fit'] or state['fit_frame']>frame):raise ValueError()
+                    out.setdefault('clay',dict(fit=None)).update(draw_frame=frame,vertices=n)
+            elif parts[0]=='STONE':
                 if sum(x.startswith('code=') for x in parts)>1:raise ValueError()
                 code=int(values.get('code','-1'))
                 if code==14:

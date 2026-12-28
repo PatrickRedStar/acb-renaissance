@@ -14,10 +14,10 @@ for(const id of ["prev","next","plot"]){
     getContext(){return this},createImageData(w,h){return {data:new Uint8ClampedArray(w*h*4)}},
     putImageData(img){this.pixels=Buffer.from(img.data)},
     beginPath(){},moveTo(x,y){assert(Number.isFinite(x+y))},lineTo(x,y){this.moveTo(x,y)},
-    stroke(){},fillText(){},setLineDash(){},getBoundingClientRect(){return {left:20,width:820}}});
+    stroke(){},fillText(){},setLineDash(){},getBoundingClientRect(){return {left:20,width:820,top:15,height:257}}});
 }
 const ctx=vm.createContext({document:{getElementById:id=>ui[id]},window:{addEventListener(){}},atob});
-ui.colour.checked=true;
+ui.colour.checked=ui.across.checked=true;
 vm.runInContext(js,ctx);
 assert.deepEqual(JSON.parse(vm.runInContext('JSON.stringify(info)',ctx)),metrics);
 assert.equal(ui.build.textContent,'ROME 01 · '+metrics.candidate.slice(0,12));
@@ -27,6 +27,16 @@ assert.notDeepEqual(first,second);
 ui.colour.checked=false;ui.colour.change();
 assert(!first.equals(ui.prev.pixels) && !second.equals(ui.next.pixels));
 const changes=[];
+for(const across of [true,false]){
+ui.across.checked=across;ui.across.change();
+assert.equal(ui.cut.max,across?257:128);
+if(across){
+  for(const clientY of [15,272]){
+    ui.next.pointerdown({target:ui.next,clientY});
+    assert.equal(+ui.cut.value,clientY===15?1:257);
+    assert.equal(ui.newMark.style.top,ui.oldMark.style.top);
+  }
+}
 for(const row of [1,2,3,4]){
   ui.row.value=row;ui.row.input();
   let shadow;
@@ -48,6 +58,7 @@ for(const row of [1,2,3,4]){
     ui.cut.value=cut;ui.cut.input();
     assert(!ui.gap.textContent.includes("NaN"));
   }
+}
 }
 for(const clientX of [20,840]){
   ui.prev.pointerdown({target:ui.prev,clientX});
