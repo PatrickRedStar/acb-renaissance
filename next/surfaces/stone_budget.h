@@ -176,14 +176,20 @@ static inline float swRank(float close,float ahead,float size) {
    without reading its vertices, so only the best SW_ACTIVE of the frame are
    ever inspected. need = their weakest rank in the previous frame. */
 enum { SW_GUESSES=4096, SW_BINS=64 };
-typedef struct { unsigned tag,dead; float lo[3],hi[3]; } SwGuess;
+typedef struct { unsigned tag,dead,seen; float lo[3],hi[3]; } SwGuess;
 typedef struct { SwGuess mesh[SW_GUESSES]; unsigned frame,bin[SW_BINS]; float need; } SwView;
 static inline SwGuess *swGuess(SwView *v,const SwPlace *p,unsigned buffer) {
     unsigned h=2166136261u,k[6]={p->key,p->first,p->start,p->nv,p->faces,buffer};
     for(int i=0;i<6;i++) h=(h^k[i])*16777619u;
     h^=h>>15; if(!h) h=1;
-    SwGuess *g=v->mesh+(h&(SW_GUESSES-1));
-    if(g->tag!=h) { memset(g,0,sizeof *g); g->tag=h; g->hi[0]=-1; }      /* hi<lo: not read yet */
+    /* Four places per mesh. The one seen longest ago gives way, so visible meshes do not erase each other. */
+    SwGuess *g=0;
+    for(unsigned i=0;i<4;i++) {
+        SwGuess *q=v->mesh+((h+i)&(SW_GUESSES-1));
+        if(q->tag==h) { q->seen=v->frame; return q; }
+        if(!g || v->frame-q->seen>v->frame-g->seen) g=q;
+    }
+    memset(g,0,sizeof *g); g->tag=h; g->seen=v->frame; g->hi[0]=-1;      /* hi<lo: not read yet */
     return g;
 }
 static inline void swViewTick(SwView *v,unsigned frame) {

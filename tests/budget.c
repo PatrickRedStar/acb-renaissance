@@ -265,6 +265,15 @@ static void walk(void) {
     assert(g->hi[0]<g->lo[0]); g->lo[0]=0; g->hi[0]=1;
     SwPlace other=id[0]; other.world[3]=9;
     assert(swGuess(&v,&other,7)==g && g->hi[0]==1);
+    /* Boxes of visible meshes stay, also when their slots meet and the table is full of meshes seen long ago. */
+    static SwView w; unsigned lost=0;
+    for(w.frame=1;w.frame<=200;w.frame++) for(unsigned i=0;i<100;i++) { SwPlace p={0}; p.first=1000+100*w.frame+i; swGuess(&w,&p,3)->hi[0]=1; }
+    for(;w.frame<=300;w.frame++) for(unsigned i=0;i<150;i++) {
+        SwPlace p={0}; p.first=i; SwGuess *e=swGuess(&w,&p,3);
+        if(e->hi[0]<e->lo[0]) { lost+=w.frame>201; e->hi[0]=1; }
+    }
+    printf("boxes: 150 visible meshes, %u read again in 99 frames\n",lost);
+    assert(!lost);
     assert(swRank(5,1,4)>swRank(5,9,4) && swRank(5,5,4)>swRank(5,5,.5f) && swRank(3,3,4)>swRank(9,9,4));
 }
 /* Distant draws ahead of the visible group in submission order. */
