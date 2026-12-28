@@ -1,0 +1,250 @@
+{
+  "criteria": {
+    "active": 4,
+    "capacity": 28,
+    "division": 48,
+    "max_faces": 768,
+    "recorded_ps": "4ed5e883",
+    "vs": [
+      "3ca97557",
+      "4d76bef0"
+    ]
+  },
+  "duplicates": 0,
+  "inclusive": {
+    "above_active": 42,
+    "calls": 834,
+    "frames": 83,
+    "peak": 61
+  },
+  "incomplete": 87,
+  "indexed": 300273,
+  "missing_rows": 451,
+  "profiles": {
+    "8e294ee9": {
+      "bound": 578,
+      "candidates": 314,
+      "common_triangles": {
+        "136": 14,
+        "160": 34,
+        "206": 17,
+        "289": 20,
+        "379": 23,
+        "418": 16,
+        "477": 11,
+        "64": 23,
+        "731": 49,
+        "8": 21
+      },
+      "complete_candidates": 182,
+      "complete_frames": 31,
+      "frames": 70,
+      "legacy_candidates": 0,
+      "normal": "6bd034a2",
+      "other_ps": 209,
+      "other_topology": 0,
+      "other_vs": 38,
+      "over_limit": 17,
+      "strict_candidates": 314,
+      "strict_common_triangles": {
+        "136": 14,
+        "160": 34,
+        "206": 17,
+        "289": 20,
+        "379": 23,
+        "418": 16,
+        "477": 11,
+        "64": 23,
+        "731": 49,
+        "8": 21
+      },
+      "strict_complete_candidates": 182,
+      "strict_complete_frames": 31,
+      "strict_divisions": {
+        "10": 12,
+        "11": 51,
+        "12": 1,
+        "13": 20,
+        "14": 5,
+        "16": 18,
+        "19": 34,
+        "20": 14,
+        "21": 4,
+        "22": 1,
+        "23": 13,
+        "26": 1,
+        "27": 1,
+        "28": 2,
+        "29": 1,
+        "31": 29,
+        "36": 6,
+        "39": 6,
+        "42": 2,
+        "48": 34,
+        "8": 49,
+        "9": 10
+      },
+      "strict_frames": 70,
+      "strict_vs": {
+        "3ca97557": {
+          "calls": 107,
+          "common_triangles": {
+            "112": 2,
+            "126": 4,
+            "160": 34,
+            "206": 15,
+            "26": 2,
+            "40": 6,
+            "418": 16,
+            "48": 6,
+            "597": 9,
+            "76": 2
+          }
+        },
+        "4d76bef0": {
+          "calls": 207,
+          "common_triangles": {
+            "108": 9,
+            "136": 14,
+            "16": 10,
+            "289": 20,
+            "379": 23,
+            "402": 10,
+            "477": 11,
+            "64": 23,
+            "731": 49,
+            "8": 21
+          }
+        }
+      },
+      "tagged": 578,
+      "unknown_ps": 85,
+      "unknown_vs": 0
+    },
+    "9f798707": {
+      "bound": 967,
+      "candidates": 520,
+      "common_triangles": {
+        "10": 20,
+        "164": 20,
+        "188": 21,
+        "20": 22,
+        "200": 44,
+        "220": 16,
+        "278": 30,
+        "371": 25,
+        "4": 38,
+        "76": 72
+      },
+      "complete_candidates": 290,
+      "complete_frames": 27,
+      "frames": 60,
+      "legacy_candidates": 0,
+      "normal": "d8486d16",
+      "other_ps": 322,
+      "other_topology": 0,
+      "other_vs": 38,
+      "over_limit": 87,
+      "strict_candidates": 520,
+      "strict_common_triangles": {
+        "10": 20,
+        "164": 20,
+        "188": 21,
+        "20": 22,
+        "200": 44,
+        "220": 16,
+        "278": 30,
+        "371": 25,
+        "4": 38,
+        "76": 72
+      },
+      "strict_complete_candidates": 290,
+      "strict_complete_frames": 27,
+      "strict_divisions": {
+        "10": 6,
+        "11": 16,
+        "12": 39,
+        "13": 10,
+        "14": 39,
+        "15": 16,
+        "16": 16,
+        "17": 100,
+        "18": 26,
+        "19": 6,
+        "21": 3,
+        "23": 20,
+        "28": 72,
+        "32": 14,
+        "37": 1,
+        "42": 15,
+        "48": 80,
+        "8": 18,
+        "9": 23
+      },
+      "strict_frames": 60,
+      "strict_vs": {
+        "3ca97557": {
+          "calls": 75,
+          "common_triangles": {
+            "112": 9,
+            "132": 3,
+            "154": 5,
+            "174": 6,
+            "193": 7,
+            "196": 7,
+            "252": 9,
+            "270": 4,
+            "35": 15,
+            "506": 4
+          }
+        },
+        "4d76bef0": {
+          "calls": 445,
+          "common_triangles": {
+            "10": 20,
+            "164": 20,
+            "188": 21,
+            "20": 22,
+            "200": 44,
+            "220": 16,
+            "278": 30,
+            "371": 25,
+            "4": 38,
+            "76": 72
+          }
+        }
+      },
+      "tagged": 967,
+      "unknown_ps": 258,
+      "unknown_vs": 0
+    }
+  },
+  "reference_y6": {
+    "profiles": {
+      "8e294ee9": {
+        "bound": 216,
+        "candidates": 166,
+        "frames": 21,
+        "over_limit": 8
+      },
+      "9f798707": {
+        "bound": 368,
+        "candidates": 285,
+        "frames": 24,
+        "over_limit": 44
+      }
+    },
+    "snapshots": 29
+  },
+  "runtime_verified": false,
+  "schema": 1,
+  "snapshots": 155,
+  "strict": {
+    "above_active": 42,
+    "calls": 834,
+    "frames": 83,
+    "peak": 61
+  },
+  "strict_frames_with_both": 47,
+  "visibility_verified": false
+}

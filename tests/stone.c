@@ -265,7 +265,7 @@ static void original(void) {
     OK(IDirect3DDevice9_DrawIndexedPrimitive(d,D3DPT_TRIANGLELIST,0,0,NV,0,NT));
 }
 
-#if defined(ROOF_TEST) || defined(DOOR_TEST) || defined(DOOR2_TEST) || defined(CORNICE_TEST) || defined(CORNICEC_TEST)
+#if defined(ROOF_TEST) || defined(DOOR_TEST) || defined(DOOR2_TEST) || defined(CORNICE_TEST) || defined(CORNICEC_TEST) || defined(TRIM2_TEST)
 extern int stone_sample(IDirect3DDevice9 *d, IDirect3DTexture9 *height, int step, UINT nv);
 #endif
 #if defined(ROOF_TEST)
@@ -340,11 +340,14 @@ static void check_rim(void) {
 extern unsigned cornice_vertices;
 enum { RIM_LEFT=48, RIM_RIGHT=W-48, RIM_HEIGHT=27 };
 typedef struct { int pixels,columns,peak; unsigned vertices; } CorniceRim;
+#endif
+
+#if defined(CORNICE_TEST) || defined(CORNICEC_TEST) || defined(TRIM2_TEST)
 
 /* Preserve the original synthetic adapter controls. A separate managed
    texture feeds the same HD01 data as the subsequent full wall test. */
-static IDirect3DTexture9 *cornice_height(void) {
-    FILE *f=fopen("gfx_hd/w_99ec77c0.tex","rb");
+static IDirect3DTexture9 *fixture_height(const char *file) {
+    FILE *f=fopen(file,"rb");
     DWORD h[5];
     REQUIRE(f && fread(h,sizeof h,1,f)==1 && !memcmp(h,"HD01",4));
     REQUIRE(h[1]==1024 && h[2]==1024 && h[3]==D3DFMT_L8 && h[4]==11);
@@ -364,6 +367,8 @@ static IDirect3DTexture9 *cornice_height(void) {
     return map;
 }
 
+#endif
+#if defined(CORNICE_TEST) || defined(CORNICEC_TEST)
 static void cornice_state(const float *matrix) {
     restored();
     float actual[16];
@@ -431,7 +436,7 @@ static CorniceRim cornice_pixels(IDirect3DTexture9 *map,const float *matrix,int 
 
 static void check_cornice(void) {
     _Static_assert(NX==15 && NY==9 && NT==270,"unexpected cornice chart");
-    IDirect3DTexture9 *map=cornice_height();
+    IDirect3DTexture9 *map=fixture_height("gfx_hd/w_99ec77c0.tex");
     char saved[32];
     const char *flag="ACB_CORNICE_LIP";
     DWORD n=GetEnvironmentVariableA(flag,saved,sizeof saved);
@@ -628,6 +633,41 @@ static int panel_pixels(int stepped) {
     return slice_test();
 }
 #endif
+#ifdef TRIM2_TEST
+static int mould_pixels(IDirect3DTexture9 *map,int enabled,float cut) {
+    REQUIRE(SetEnvironmentVariableA("ACB_MOULDING",enabled?"1":"0"));
+    int done=0;
+    for(int step=1;step<=80 && !done;step++) {
+        OK(IDirect3DDevice9_Clear(d,0,NULL,D3DCLEAR_TARGET|D3DCLEAR_ZBUFFER,0xff122338,1,0));
+        OK(IDirect3DDevice9_BeginScene(d));
+        done=stone_sample(d,map,step,NV);
+        OK(IDirect3DDevice9_EndScene(d));
+        REQUIRE(done>=0);
+        restored();
+    }
+    REQUIRE(done==1);
+    return depth_cut(cut,1);
+}
+static void check_moulding(void) {
+    IDirect3DTexture9 *map=fixture_height("gfx_hd/w_9f798707.tex");
+    const int offset[]={44,96,180,0};
+    const int cut[]={10,4,10};
+    for(int i=0;i<4;i++) {
+        Vertex *v=NULL;
+        OK(IDirect3DVertexBuffer9_Lock(vb[0],0,0,(void**)&v,0));
+        for(int j=0;j<NV;j++) v[j].uv[1]=(SHORT)((896*(j/(NX+1))+NY/2)/NY+8*offset[i]);
+        OK(IDirect3DVertexBuffer9_Unlock(vb[0]));
+        if(i==3) break; /* Restore the full wall UVs. */
+        int old=mould_pixels(map,0,cut[i]*.001f);
+        int fit=mould_pixels(map,1,cut[i]*.001f);
+        int repeat=mould_pixels(map,1,cut[i]*.001f);
+        fprintf(out,"MOULD offset=%d cut_mm=%d old=%d fit=%d repeat=%d\n",offset[i],cut[i],old,fit,repeat);
+        REQUIRE(old!=fit && fit==repeat);
+    }
+    REQUIRE(SetEnvironmentVariableA("ACB_MOULDING",NULL));
+    IDirect3DTexture9_Release(map);
+}
+#endif
 static void logger(const char *fmt,...) {
     va_list ap; va_start(ap,fmt); vprintf(fmt,ap); va_end(ap); puts(""); fflush(stdout);
 }
@@ -773,6 +813,9 @@ int main(void) {
     fprintf(out,"PANEL old=%d stepped=%d repeat=%d\n",old,stepped,repeat);
     REQUIRE(old>stepped && stepped==repeat);
     REQUIRE(SetEnvironmentVariableA("ACB_DOOR_STEPS",NULL));
+#endif
+#ifdef TRIM2_TEST
+    check_moulding();
 #endif
     fullwall();
     IDirect3DTexture9_Release(height);

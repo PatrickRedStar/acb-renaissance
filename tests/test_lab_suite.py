@@ -37,6 +37,14 @@ RTRIM=REPORT.replace('cut_mm=10','cut_mm=1').replace('cut_um=10000','cut_um=1000
 
 
 class TestLab(unittest.TestCase):
+    def test_moulding(self):
+        bands=''.join(f'MOULD offset={k} cut_mm={n} old=371 fit=422 repeat=422\n'
+                      for k,n in [(44,10),(96,4),(180,10)])
+        text=REPORT.replace('LOCAL frame',bands+'LOCAL frame')
+        self.assertEqual(suite.interpret('trim2',text)['moulding']['stone']['cut_mm'],4)
+        for bad in [REPORT,text.replace('fit=422','fit=423',1),text.replace('old=371','old=422'),
+                    text.replace('offset=96','offset=44'),text.replace(bands,bands*2)]:
+            with self.assertRaises(ValueError): suite.interpret('trim2',bad)
     def test_map_isolation(self):
         self.assertEqual(suite.interpret('rtrim',RTRIM)['map_isolation'],
                          dict(rejected=2,reports=1,resumed=2,raised=24527,reinit=True))

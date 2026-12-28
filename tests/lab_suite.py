@@ -109,6 +109,13 @@ def interpret(name,text):
                 'Height failure affected the healthy mesh')
         rim['map_isolation']=dict(rejected=rejected,reports=reports,resumed=resumed,
                                   raised=raised,reinit=bool(reinit))
+    if name=='trim2':
+        require(sum(x.startswith('MOULD ') for x in rows)==3,'Missing moulding depth result')
+        rim['moulding']={}
+        for band,offset,cut_mm in [('top',44,10),('stone',96,4),('sill',180,10)]:
+            old,fit,repeat=numbers(rf'^MOULD offset={offset} cut_mm={cut_mm} old=(\d+) fit=(\d+) repeat=(\d+)$')
+            require(0<=old<=104000 and 0<=fit<=104000 and fit!=old and fit==repeat,'Unstable moulding')
+            rim['moulding'][band]=dict(offset=offset,cut_mm=cut_mm,before=old,after=fit,repeat=repeat)
     if name in ('door','door2'):
         old,stepped,repeat=numbers(r'^PANEL old=(\d+) stepped=(\d+) repeat=(\d+)$')
         require(104000>old>stepped>10000 and stepped==repeat,'Invalid door depth result')

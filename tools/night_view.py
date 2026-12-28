@@ -200,7 +200,8 @@ def render(where,bundle):
             and f"ROME 01 · {stones['candidate'][:12]}" in (where/'pebble.html').read_text()):
         raise ValueError('Different ground geometry in pebble report')
     roof=latest('courses')
-    if not (roof['candidate']==h and roof['control']==data('bench-18')['candidate']
+    if not (roof['candidate']==data('bench-19')['candidate'] and roof['control']==data('bench-18')['candidate']
+            and bench['fixtures']['roof']==data('bench-19')['fixtures']['roof']
             and roof['clay_sha256']==sha(ROOT/'next/surfaces/stone_clay.h')
             and roof['normal_sha256']==sha(bundle/'gfx_r01/c3e1033c.tex')
             and roof['mesh_sha256']==sha(ROOT/'next/surfaces/stone_mesh.h')
@@ -249,7 +250,20 @@ def render(where,bundle):
             and roof_view['viewer']==sha(where/'zinc.html')
             and all(zinc[k]['combined']['changed_vs_initial']==0 for k in ('top','tail'))):
         raise ValueError('Different folded metal evidence')
-    links=[('zinc','Сравнить блики на сгибах кровли'),
+    mould=latest('moulding')
+    if not (mould['candidate']==h and mould['depth']==bench['fixtures']['trim2']['moulding']
+            and mould['profile']==sha(ROOT/'next/surfaces/stone_moulding.h')
+            and mould['mesh']==sha(ROOT/'next/surfaces/stone_mesh.h')
+            and mould['fixture']==sha(ROOT/'tests/moulding.c')
+            and mould['shader_calls']==sha(ROOT/'docs/trim-calls.json')
+            and mould['colour']==sha(bundle/'gfx_r01/9f798707.tex')
+            and mould['normal']==sha(bundle/'gfx_r01/d8486d16.tex')
+            and mould['template']==sha(ROOT/'tools/moulding_view.html')
+            and mould['viewer_code']==sha(ROOT/'tests/moulding_view.py')
+            and mould['viewer']==sha(where/'moulding.html')):
+        raise ValueError('Different moulding evidence')
+    links=[('moulding','Проверить шесть блоков и профиль каменных поясов'),
+           ('zinc','Сравнить блики на сгибах кровли'),
            ('atlas','Сравнить материалы под тремя углами света'),
            ('film','Сравнить отражения при движении камеры'),
            ('courses','Сравнить ряды черепицы при скользящем свете'),
@@ -284,6 +298,8 @@ def render(where,bundle):
     arguments['night_before'],arguments['night_after']=[num(directions['paths'][2][v]['returns8'])
                                                        for v in ('before','after')]
     arguments['film_frames']=num(film['frames']*sum(len(g['paths']) for g in film['groups'].values()))
+    faces=[p[1] for p in mould['median_faces_mm']]
+    arguments.update(block_min=f'{min(faces):.2f}'.replace('.',','),block_max=f'{max(faces):.2f}'.replace('.',','))
     arguments.update(course_before=f"{roof['main']['before']['cross']['crown_mm']:.2f}".replace('.',','),
                      course_after=f"{roof['main']['after']['cross']['crown_mm']:.2f}".replace('.',','),
                      course_changed=num(roof['main']['over5']),course_samples=num(roof['samples']))

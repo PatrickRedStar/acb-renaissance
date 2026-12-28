@@ -172,23 +172,25 @@ def report(lines):
                 except (ValueError,KeyError):
                     out['bad_rows']+=1
             continue
-        if not parts or parts[0] not in ('STONE','CLAY','RELIEF','ATMOS','DRESS','PAVE','POOL','FILM','WAFT','POST'):continue
+        if not parts or parts[0] not in ('STONE','CLAY','MOULD','RELIEF','ATMOS','DRESS','PAVE','POOL','FILM','WAFT','POST'):continue
         if not line.endswith('\n'):continue # a live writer may be halfway through
         try:
             values=dict(x.split('=',1) for x in parts[1:] if '=' in x)
-            if parts[0]=='CLAY':
+            if parts[0] in ('CLAY','MOULD'):
+                field=parts[0].lower()
+                target='fc1f7b74' if field=='clay' else '9f798707'
                 if len(parts)!=4 or len(values)!=3:raise ValueError()
                 frame=int(values['frame'])
                 if frame<0:raise ValueError()
                 if 'fit' in values:
-                    if values['fit'] not in ('0','1') or values['key'].lower()!='fc1f7b74':raise ValueError()
-                    out['clay']=dict(fit=int(values['fit']),fit_frame=frame)
+                    if values['fit'] not in ('0','1') or values['key'].lower()!=target:raise ValueError()
+                    out[field]=dict(fit=int(values['fit']),fit_frame=frame)
                 else:
                     n=int(values['vertices'])
-                    if values['draw'].lower()!='fc1f7b74' or not 3<=n<=34300:raise ValueError()
-                    state=out.get('clay',{})
+                    if values['draw'].lower()!=target or not 3<=n<=34300:raise ValueError()
+                    state=out.get(field,{})
                     if state and (not state['fit'] or state['fit_frame']>frame):raise ValueError()
-                    out.setdefault('clay',dict(fit=None)).update(draw_frame=frame,vertices=n)
+                    out.setdefault(field,dict(fit=None)).update(draw_frame=frame,vertices=n)
             elif parts[0]=='STONE':
                 if sum(x.startswith('code=') for x in parts)>1:raise ValueError()
                 code=int(values.get('code','-1'))

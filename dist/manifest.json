@@ -1,7 +1,7 @@
 {
   "module": "gfx_roma01.dll",
   "base": "gfx_y9.dll",
-  "module_sha256": "c45593756b6808dbdab2d211c6fb9401f83162f932b0485dca4f2b11e96c31d3",
+  "module_sha256": "58a57fb6193480877f1a30ce1a91b94d2fe2185bd2c2dc4c1539919d6f6dacca",
   "base_sha256": "246a0703f5c3304bf45293ef3a63106c731f49b6c6c79ce7c6dcd51c8cd16ad7",
   "proxy_sha256": "b9399dac2aaf3b8a061424a2462928f0e012edc3c1e1c0434961c09ae989a7e6",
   "height_sha256": "d45d91c7cf507ad645e90bb2ef867a43ef338fec06589c67a987d6dd409cc6f6",

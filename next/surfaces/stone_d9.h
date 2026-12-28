@@ -4,6 +4,7 @@
 #ifndef STONE_D9_H
 #define STONE_D9_H
 #include "stone_mesh.h"
+#include "stone_moulding.h"
 #include "stone_rim.h"
 #include "stone_time.h"
 #include "stone_budget.h"
@@ -38,6 +39,8 @@ static struct {
     SwSlot slot[SW_SLOTS];
     int lastSlice, mode, logged, error, courses, doors, trim;
     int doorSteps,clay,clayReady,clayReported;
+    int mould,mouldReady,mouldReported;
+    SwU8 mouldMap[SW_SIDE*SW_SIDE];
     int tilt,lit[2],eaves,corniceLip;
     unsigned seenKeys, drawnKeys, litKeys;
     unsigned badMaps;
@@ -115,6 +118,8 @@ static void swInit(Dev *d) {
     sw.doorSteps=!len || (len==1 && v[0]=='1');
     len=GetEnvironmentVariableA("ACB_TRIM",v,8);
     sw.trim=!len || (len==1 && v[0]=='1');
+    len=GetEnvironmentVariableA("ACB_MOULDING",v,8);
+    sw.mould=sw.trim && (!len || (len==1 && v[0]=='1'));
     len=GetEnvironmentVariableA("ACB_PRIORITY",v,8);
     sw.budget.enabled=!len || (len==1 && v[0]=='1');
     len=GetEnvironmentVariableA("ACB_RELIEF_LIGHT",v,8);
@@ -232,9 +237,10 @@ static int swMapRead(IDirect3DTexture9 *tex) {
     return valid?0:5;
 }
 static const SwU8 *swHeight(DWORD key,IDirect3DTexture9 *tex) {
-    /* Retain the single immutable tile field across slot evictions.
+    /* Retain the two immutable fitted fields across slot evictions.
        swRelease clears the fit and the cache on device reinit. */
     if(key==0xfc1f7b74u && sw.clayReady) return sw.clayMap;
+    if(key==SW_MOULD_KEY && sw.mouldReady) return sw.mouldMap;
     if(sw.stagedKey==key) return sw.stagedMap;
     for(int i=0;i<SW_SLOTS;i++) {
         SwSlot *s=sw.slot+i;
@@ -256,6 +262,16 @@ static const SwU8 *swHeight(DWORD key,IDirect3DTexture9 *tex) {
         if(sw.clayReady) {
             memcpy(sw.clayMap,sw.stagedMap,sizeof sw.clayMap);
             return sw.clayMap;
+        }
+    }
+    if(key==SW_MOULD_KEY && sw.mould) {
+        sw.mouldReady=swMouldPrepare(key,sw.stagedMap);
+        if(!sw.mouldReported || sw.mouldReady)
+            Log("MOULD fit=%d frame=%d key=%08x",sw.mouldReady,frameNo,key);
+        sw.mouldReported=1;
+        if(sw.mouldReady) {
+            memcpy(sw.mouldMap,sw.stagedMap,sizeof sw.mouldMap);
+            return sw.mouldMap;
         }
     }
     swPrepareMap(key,sw.stagedMap);
@@ -555,6 +571,8 @@ static int swDraw(Dev *d,IDirect3DTexture9 *tex,INT b,UINT mi,UINT nv,UINT s,UIN
     else z->pending++;
     if(done && !sw.error && !(sw.drawnKeys&bit)) {
         sw.drawnKeys|=bit;
+        if(key==SW_MOULD_KEY && sw.mouldReady)
+            Log("MOULD draw=%08x frame=%d vertices=%d",key,frameNo,c->plan.vertices);
         if(c->plan.courses==SW_CLAY_PROFILE)
             Log("CLAY draw=%08x frame=%d vertices=%d",key,frameNo,c->plan.vertices);
         Log("RELIEF draw=%x faces=%d out=%d color=%d",key,(int)faces,c->plan.indices/3,o.colored);

@@ -160,6 +160,10 @@ int stone_test(Dev *d, IDirect3DTexture9 *height, int frame, UINT nv, HRESULT *r
 #else
         if(sw.logged&0x18000) hit=-1;
 #endif
+#ifdef TRIM2_TEST
+        /* The first 80 frames deliberately use a different elevation map. */
+        if(sw.mouldReady || sw.mouldReported!=sw.mould) hit=-1;
+#endif
 #ifdef RTRIM_TEST
         if(sw.badMaps!=(1u<<15) || badReports!=1 || !badSize) hit=-1;
         swInit(d);
@@ -205,7 +209,7 @@ static int cornice_guards(Dev *d,IDirect3DTexture9 *map,UINT nv) {
     return ok && !sw.error && (sw.stats[sw.kind].details&0x180u)==0x180u;
 }
 #endif
-#if defined(ROOF_TEST) || defined(DOOR_TEST) || defined(DOOR2_TEST) || defined(CORNICE_TEST) || defined(CORNICEC_TEST)
+#if defined(ROOF_TEST) || defined(DOOR_TEST) || defined(DOOR2_TEST) || defined(CORNICE_TEST) || defined(CORNICEC_TEST) || defined(TRIM2_TEST)
 /* Each comparison starts with an empty cache. Require
    an actual full-weight submission, independently of the 80 main frames. */
 int stone_sample(Dev *d, IDirect3DTexture9 *height, int step, UINT nv) {
@@ -216,6 +220,11 @@ int stone_sample(Dev *d, IDirect3DTexture9 *height, int step, UINT nv) {
     int hit=swDraw(d,height,0,0,nv,0,faces,TARGET_KEY,&result);
     if(sw.error || submits!=prior+(unsigned)hit || (hit && FAILED(result))) return -1;
     if(!hit || sw.stats[swClass(TARGET_NORMAL,TARGET_KEY)].pace.peak<1000) return 0;
+#ifdef TRIM2_TEST
+    if(sw.mould) {
+        if(!sw.mouldReady || !sw.mouldReported || swHeight(SW_MOULD_KEY,NULL)!=sw.mouldMap)return -1;
+    } else if(sw.mouldReady || sw.mouldReported)return -1;
+#endif
 #if defined(CORNICE_TEST) || defined(CORNICEC_TEST)
     unsigned matched=0;
     cornice_vertices=0;

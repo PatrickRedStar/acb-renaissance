@@ -9,5 +9,5 @@ import pack_guard
 
 if __name__=='__main__':
     pack_guard.COMMANDS={n:str(HERE/(n+'.py')) for n in
-                        ('tone_selection','tone_review','tone_detail','profile_evidence','atlas_evidence','atlas_draws','atlas_rebuild','atlas_slots','zinc_calls','zinc_fit','zinc_view')}
+                        ('tone_selection','tone_review','tone_detail','profile_evidence','atlas_evidence','atlas_draws','atlas_rebuild','atlas_slots','zinc_calls','zinc_fit','zinc_view','trim_calls','moulding_view')}
     sys.exit(pack_guard.main(sys.argv[1:]))

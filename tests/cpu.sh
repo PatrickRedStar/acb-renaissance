@@ -12,6 +12,8 @@ for source in tests/gpu_clock.c tests/stream_clock.c tests/map_clock.c tests/mot
 done
 clang -std=c11 -O1 -g -fsanitize=address,undefined -fno-sanitize-recover=all -Wall -Wextra -Werror -Wno-unused-function tests/clay.c -lm -o "$T/clay"
 "$T/clay"
+clang -std=c11 -O1 -g -fsanitize=address,undefined -fno-sanitize-recover=all -Wall -Wextra -Werror -Wno-unused-function tests/moulding.c -lm -o "$T/moulding"
+"$T/moulding"
 python3 -IB tools/course_cross.py
 clang -std=c11 -O1 -g -fsanitize=address,undefined -fno-sanitize-recover=all -Wall -Wextra -Werror -Wno-unused-function tests/cornice_slice.c -lm -o "$T/cornice_lip"
 "$T/cornice_lip" --synthetic "$T/section-lip.csv"
@@ -46,6 +48,7 @@ python3 -B tests/test_atlas_mix.py
 python3 -B tests/test_metal.py
 python3 -B tests/test_zinc_calls.py
 python3 -B tests/test_zinc.py
+python3 -B tests/test_trim_calls.py
 clang++ -std=c++17 -Wall -Wextra -Werror -fsanitize=address,undefined -fno-sanitize-recover=all -O1 tests/zinc.cpp -o "$T/zinc"
 "$T/zinc"
 clang++ -std=c++17 -Wall -Wextra -Werror -fsanitize=address,undefined -fno-sanitize-recover=all -O1 tests/cliff.cpp -o "$T/cliff"

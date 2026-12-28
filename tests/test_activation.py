@@ -3,6 +3,19 @@ import sys,unittest
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'tools'))
 from activation import report, PROFILE_KEYS
 class Activation(unittest.TestCase):
+    def test_moulding(self):
+        fit='MOULD fit=1 frame=20 key=9f798707\n'
+        draw='MOULD draw=9f798707 frame=24 vertices=33060\n'
+        pair=[fit,'CLAY fit=1 frame=21 key=fc1f7b74\n',draw]
+        r=report(pair)
+        self.assertEqual(r['mould'],dict(fit=1,fit_frame=20,draw_frame=24,vertices=33060))
+        self.assertEqual(r['clay'],dict(fit=1,fit_frame=21))
+        self.assertNotIn('mould',report(pair+['module gfx_y9.dll: init\n']))
+        self.assertIsNone(report([draw])['mould']['fit'])
+        self.assertNotIn('draw_frame',report([fit.replace('fit=1','fit=0'),draw])['mould'])
+        for bad in [draw.rstrip(),draw.replace('24','19'),draw.replace('33060','34301'),
+                    draw.replace('9f798707','fc1f7b74'),fit.replace('9f798707','8e294ee9')]:
+            self.assertNotIn('draw_frame',report([fit,bad])['mould'])
     def test_clay_draw_and_fit(self):
         fit='CLAY fit=1 frame=1033 key=fc1f7b74\n'
         draw='CLAY draw=fc1f7b74 frame=1048 vertices=33048\n'

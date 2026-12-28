@@ -8,6 +8,7 @@
 #include <stdarg.h>
 #include <math.h>
 #include "stone_mesh.h"
+#include "stone_moulding.h"
 #include "stone_budget.h"
 enum { OLD=1,TRIM=16,TRIM_BIT=65536 };
 _Static_assert(SW_KINDS>TRIM && (1u<<TRIM)==TRIM_BIT,"Check 17th material");
