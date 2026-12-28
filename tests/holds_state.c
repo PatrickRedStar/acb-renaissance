@@ -107,7 +107,7 @@ static HRESULT base(Dev *d,int t,INT b,UINT mi,UINT nv,UINT s,UINT n) {
     draws++; weight=d->p0[0]; return fail?E_FAIL:0; }
 #include "../next/holds/holds_d9.h"
 static Object decl; static Buffer vb,ib; static Dev dev;
-static short vert[6*4+12]; static SwU16 ix[]={9,9,9, 2,3,4, 2,4,5};
+static short vert[4*2100]; static SwU16 ix[]={9,9,9, 2,3,4, 2,4,5};
 static INT bv=0; static UINT mi=2;
 static DWORD hash_(void) { DWORD h=0,w[2]; for(int i=3;i<9;i++) { memcpy(w,vert+4*(ix[i]+bv),8); h=h*0x01000193u+w[0]; h=h*0x01000193u+w[1]; } return h; }
 static void build(DWORD hash) {
@@ -121,13 +121,18 @@ int main(void) {
     build(hash_());
     env="0"; hoInit(&dev); frame(2); assert(!draws && !objects);
     env=0; present=0; hoInit(&dev); frame(2); assert(!ho.on && !draws && !objects); present=1;
-    hoInit(&dev); assert(ho.on); frame(3); assert(draws==3 && weight==1 && ho.n.houses==1 && ho.n.edges==3 && ho.n.drawn==3 && reads==2 && !lines);
+    hoInit(&dev); assert(ho.on); frame(1); assert(draws==1 && weight>0 && weight<.1f); frame(29); assert(draws==30 && weight==1 && ho.n.houses==1 && ho.n.edges==3 && ho.n.drawn==30 && reads==2 && !lines);
     tick+=9999; frame(1); assert(!lines); tick++; frame(1); assert(lines==1 && !ho.n.drawn); frame(1); assert(ho.n.houses==1 && ho.n.drawn==1); draws=3;
     pass=0; frame(1); assert(draws==3 && ho.n.state==1 && !lost_); tick+=10000; frame(1); assert(!lost_); tick+=10000; frame(1); assert(lost_==1); pass=1;
     eyeY=-25; frame(1); assert(draws==4 && fabsf(weight-1.4f)<1e-4f); eyeY=-40; frame(1); assert(weight>0 && weight<1); eyeY=-46; frame(1); assert(draws==5 && ho.n.distant==1); eyeY=-3;
     { unsigned c=ho.n.calls,q=reads; hoDraw(&dev,bv,mi,4,3,1); hoDraw(&dev,bv,mi,5,3,2); assert(ho.n.calls==c && reads==(int)q); }         /* another shape costs nothing */
     vert[4*3]++; frame(70); assert(ho.n.changed==1 && ho.n.foreign && foreign_==1); int n=draws; frame(5); assert(draws==n); vert[4*3]--;   /* other content: silent */
     frame(700); assert(draws>n);                            /* and back */
+    /* One failed read must not take the edges away. */
+    managed=0; n=draws; { unsigned u=ho.n.unread; frame(70); assert(draws==n+70 && ho.n.unread>u && weight==1); } managed=1;
+    /* A crowded street: many other submeshes of the listed shape come first in every frame. */
+    hoInit(&dev); n=draws; for(int j=0;j<300;j++) { frameNo++; for(int i=1;i<=400;i++) hoDraw(&dev,bv+5*i,mi,4,3,2); frameNo--; frame(1); if(j==210) n=draws; }
+    assert(!ho.n.full && draws==n+89 && weight==1);
     managed=0; hoInit(&dev); n=draws; frame(3); assert(draws==n && ho.n.unread==1); managed=1;
     ix[8]=6; hoInit(&dev); frame(3); assert(draws==n); ix[8]=5;                 /* index outside the declared vertices */
     dev.c2[0]=.5f; hoInit(&dev); frame(1); assert(draws==n && ho.n.state==1); dev.c2[0]=0;      /* oblique clip plane */

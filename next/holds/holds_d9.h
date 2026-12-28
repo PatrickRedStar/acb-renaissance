@@ -5,7 +5,10 @@
 #ifndef HOLDS_D9_H
 #define HOLDS_D9_H
 #include "holds_code.h"
-#define HO_SLOTS 256
+#define HO_SLOTS 1024           /* power of two. 256 overflowed in a crowded street and houses lost their edges */
+#define HO_WINDOW 32            /* places a submesh may take from its own one on */
+#define HO_KEEP 300             /* frames an unseen submesh keeps its place */
+#define HO_RISE 20              /* frames in which new edges appear */
 #define HO_FAR 45.f             /* metres: gone here, fading over the last HO_RAMP */
 #define HO_RAMP 13.f
 #define HO_BOOST .4f            /* more strength from 12 to 22 m, where the band is only two pixels high */
@@ -21,7 +24,7 @@ typedef struct {
     void *vb,*ib;
     UINT ofs,stride,start,nv,faces;
     INT64 first;
-    int state,seen,checked,pos,told;         /* state: 0 free, 1 waiting, 2 known, 3 not a listed mesh */
+    int state,seen,checked,pos,told,born;         /* state: 0 free, 1 waiting, 2 known, 3 not a listed mesh */
     const HoEntry *e;
     IDirect3DVertexBuffer9 *mesh;
 } HoSlot;
@@ -145,11 +148,15 @@ static int hoPosition(IDirect3DVertexDeclaration9 *decl) {
 }
 static HoSlot *hoFind(const HoSlot *k) {
     HoSlot *c=0;
-    for(int i=0;i<HO_SLOTS;i++) {
-        HoSlot *s=ho.slot+i;
+    DWORD h=2166136261u,w[]={(DWORD)(size_t)k->vb,(DWORD)(size_t)k->ib,k->ofs,k->start,k->nv,k->faces,(DWORD)k->first};
+    for(int i=0;i<7;i++) h=(h^w[i])*16777619u;
+    h^=h>>15;
+    /* Freed places leave gaps, so the whole window is searched for the submesh. */
+    for(int i=0;i<HO_WINDOW;i++) {
+        HoSlot *s=ho.slot+((h+i)&(HO_SLOTS-1));
         if(!s->state) { if(!c || c->state) c=s; continue; }
         if(s->vb==k->vb && s->ib==k->ib && s->ofs==k->ofs && s->stride==k->stride && s->start==k->start && s->nv==k->nv && s->faces==k->faces && s->first==k->first) return s;
-        if(ho.frame-s->seen>120 && (!c || (c->state && s->seen<c->seen))) c=s;
+        if(ho.frame-s->seen>HO_KEEP && (!c || (c->state && s->seen<c->seen))) c=s;
     }
     if(!c) { ho.n.full++; return 0; }
     hoFree(c); *c=*k; c->state=1; return c;
@@ -242,16 +249,17 @@ static void hoDraw(Dev *d,INT b,UINT mi,UINT nv,UINT s,UINT n) {
     HoSlot *c=hoFind(&k);
     if(!c) goto end;
     c->seen=ho.frame;
-    if((c->state==1 || (c->state==2 && ho.frame-c->checked>=HO_CHECK)) && ho.reads<HO_READS) {
+    /* A mesh that cannot be read waits like the others, or it would take every read from new houses. */
+    if(c->state<3 && (!c->checked || ho.frame-c->checked>=HO_CHECK) && ho.reads<HO_READS) {
         DWORD hash=0;
         ho.reads++; c->checked=ho.frame; c->pos=hoPosition(o.decl);
         int read=c->pos>=0 && hoHash(&o,c,mi,&hash);
         const HoEntry *e=read?hoLookup(hash,n):0;
         if(!read) ho.n.unread++;
         else if(!e && c->state==1 && ho.named<16) { ho.named++; Log("HOLDS foreign faces=%d vertices=%d hash=%x",(int)n,(int)nv,hash); }
-        if(c->state==2 && e!=c->e) { ho.n.changed++; hoFree(c); goto end; }
+        if(c->state==2 && read && e!=c->e) { ho.n.changed++; hoFree(c); goto end; }
         if(c->state==1) {
-            c->e=e; c->state=e?2:3;
+            c->e=e; c->state=e?2:3; c->born=ho.frame;
             if(e && !hoMesh(d,c)) { ho.error=1; Log("HOLDS error mesh"); goto end; }
         }
     }
@@ -261,7 +269,7 @@ static void hoDraw(Dev *d,INT b,UINT mi,UINT nv,UINT s,UINT n) {
     if(c->state!=2) goto end;
     float far2=0;
     for(int j=0;j<3;j++) { float x=o.eye[j]*o.scale,l=c->e->lo[j]*o.scale-x,h=x-c->e->hi[j]*o.scale,e=l>0?l:h>0?h:0; far2+=e*e; }
-    float dist=sq(far2),weight=swEase((HO_FAR-dist)/HO_RAMP)*(1+HO_BOOST*swEase((dist-12)*.1f));
+    float dist=sq(far2),weight=swEase((HO_FAR-dist)/HO_RAMP)*(1+HO_BOOST*swEase((dist-12)*.1f))*swEase((ho.frame-c->born+1)*(1.f/HO_RISE));
     hoMark[shape]|=2;
     if(weight<=0) ho.n.distant++; else hoSubmit(d,c,&o,weight);
 end:
