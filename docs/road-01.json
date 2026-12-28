@@ -1,0 +1,5115 @@
+{
+  "schema": 1,
+  "scene": "D3D9 synthetic packed charts, local mixed VS, diagnostic PS",
+  "installed": false,
+  "city_verified": false,
+  "vs": "eccbb5a1",
+  "frames": 49,
+  "shots": 45,
+  "chosen": 6,
+  "paths": [
+    "turn",
+    "slide",
+    "turn opposite light",
+    "diagonal opposite slide"
+  ],
+  "modes": [
+    "native",
+    "flat",
+    "12 mm",
+    "10 mm",
+    "14 mm",
+    "16 mm",
+    "12 mm +0.125",
+    "12 mm +0.25"
+  ],
+  "sources": {
+    "tests/road_gpu.c": "5f633035638f8a98895725e503e47dcb64ac03eab67be68616693c51aff6b057",
+    "tests/road.hlsl": "f3620850944cca7a28fab7195e8a6db0ff1cc9df64ac060146e89534e431e0ca",
+    "tests/film_device.h": "fe845825b29dd0c8367093897fc404b6d71f087afeed8e5824a9604209e25b6e",
+    "tests/trim_metric.h": "2dbe9ffe18afef0447f9ae38f0ab93ef52c39922575689ad0e8df6f58bd3b222",
+    "next/paving/rp_road.h": "c939ecda1254f4a761ed2e6848e31fd943f943ac8a98fe9dc3941bb2a3cb08f5",
+    "next/paving/paving_shader.h": "04a10de361cdaa76b244d94a6775c3674994f449199eed5c6f505c751883d96f",
+    "next/surfaces/stone_mesh.h": "650bd212e55eb6943d2f25bb413c78ceefd779582625192b24b6fc1fc25b30fd",
+    "next/surfaces/stone_clay.h": "459159aaa778e08cd7a68f59dc35dfc59f4dfb896fcfab158e0c90a72f9c4698",
+    "next/surfaces/stone_tilt.h": "fa768b9c3c5d0975077b57ba794cc3156ef771149fb76caf9786a0ae5ad43f45"
+  },
+  "inputs": {
+    "eccbb5a1.vs": "78807fb8c184f0588cdfe97a17381ce38dd28182f15ce05ee2b1053f85f35e49",
+    "w_55b92664.tex": "78507a5878981db9631dd7fbee25a483591b5766c60976bb45185e5eadb701df",
+    "329d5179.tex": "61f5c7c9a0da6fc090e85b9ba9f45f696978cbf7ac31ee740416e55b4dc36181",
+    "ec862f5e.tex": "5ae7aaae20453674a94e2296022762a8b6ccf4a6723c31bbbb175a8a84e4a8e0",
+    "55b92664.tex": "3c3de385e182c6d678cdab97fdf82e9a5422553495091dbe4ec54bf6e1c24492",
+    "672b6a85.tex": "269dc85c91fe03e4edfddae76ca3cb2105ba74a8cd6794c3dce16b3626a2d0de",
+    "25beef0d.tex": "3b4c4cb1e2e816891c59ab194cb6f17f7ff973c7b6fdf77623882eb57fae1290",
+    "a4ab8819.tex": "92097f811c27689da2fac8cc8e4491e106f83d61e13a12ce92558290b029a061",
+    "a81d52d0.tex": "70c546f09d179f1ff41ad5b73a8e2dcb70ff97e3656ef2c4c5e04ae6f3f59ad8",
+    "58cfcca4.tex": "3635d70e43ac1d6654d52e182dd0135567bce6aa3726320db5c05e0fb64251e5",
+    "run.sh": "f74e58605830869980370a769526560ff6a618d07191d8e69045d6e6a06946cc",
+    "launch.sh": "a2add336cadc94ec1c75350cdaf943eadfed4a97c1ea1451c41bc2c65f10ab8d",
+    "road.bin": "0d50c55a19f506f954b05104464b131cf102facf0406d17b696bfbf1267d40c5",
+    "road.exe": "22004994830a0d6bd044b2e4282b08e51041048525f01a03737f83bd392d1589"
+  },
+  "results": {
+    "road.bgra": "0879b0f378fd82ead1ab3d6dd428c719a039cf07d1a776a2244e99017599ed65",
+    "road.jsonl": "d8ea8c445a0709c43bcc9a953576ee06cd23acb6a392dd3a5f4f7ce12f657a2a",
+    "status.txt": "1b086a721e94f77a93d1652c6fab03b1dd24c00db3363f9a735e5bbb40b5c15d",
+    "detail-grass.bgra": "0883ef85e1e57bcf7ddf4575d8f7d5d1eef5bb2e3bb36569d0866a114743dcbd",
+    "detail-dirt.bgra": "23eb083e66fbaf0b2586d969355ee6f82e74e0336e44f02f43cf35f3633d0162",
+    "detail-sand.bgra": "c93a516069fe0d35b1e37aee08ec95a38456e165800c76fd111de312dfdb3a99"
+  },
+  "template": "95a882ba9af1bf3ab8a00235596ad1d42e7f5db6f738eefaf5df052be6b6ee6e",
+  "viewer": "0f221bbd7b170f97bcc9facb5e1c3ea177a9fcf81f08bd55ab7c8137f526ae03",
+  "cases": [
+    {
+      "family": 1,
+      "stride": 24,
+      "faces": 128,
+      "flat": 64,
+      "div": 21,
+      "vertices": 32384,
+      "triangles": 56448,
+      "raised": 13944,
+      "peak_mm": 12.0,
+      "build_us": [
+        1143.4,
+        1139.3,
+        1157.2,
+        1139.6,
+        1136.7,
+        1144.9,
+        1136.7,
+        1152.1,
+        1210.9,
+        1189.3,
+        1176.1
+      ],
+      "slice_faces": 10,
+      "slices_us": [
+        123.4,
+        82.3,
+        81.1,
+        130.1,
+        55.5,
+        105.1,
+        102.5,
+        55.7,
+        126.0,
+        80.0,
+        78.6,
+        122.6,
+        24.9
+      ],
+      "pixels": 43071,
+      "lifted": 19222,
+      "blend": 17743,
+      "overlap": 0,
+      "delta": [
+        0,
+        1,
+        1,
+        0,
+        1,
+        0,
+        1,
+        0
+      ],
+      "above4": 13134,
+      "above9": 8240,
+      "over": 0,
+      "level": 0,
+      "mm": [
+        0,
+        0,
+        12,
+        10,
+        14,
+        16
+      ],
+      "motion": [
+        {
+          "all": {
+            "n": 2707200,
+            "sum": 1900234,
+            "peak": 119,
+            "ge4": 152312,
+            "ge8": 68517,
+            "ge16": 21639,
+            "upper": 218747,
+            "upper8": 44347
+          },
+          "covered": {
+            "n": 2104033,
+            "sum": 1783979,
+            "peak": 119,
+            "ge4": 144787,
+            "ge8": 63428,
+            "ge16": 19226,
+            "upper": 207749,
+            "upper8": 39258
+          },
+          "edge": {
+            "n": 0,
+            "sum": 0,
+            "peak": 0,
+            "ge4": 0,
+            "ge8": 0,
+            "ge16": 0,
+            "upper": 0,
+            "upper8": 0
+          },
+          "depth": {
+            "n": 2104033,
+            "sum": 0,
+            "peak": 0,
+            "ge4": 0,
+            "ge8": 0,
+            "ge16": 0,
+            "upper": 0,
+            "upper8": 0
+          },
+          "isolated": 0,
+          "holes": 0,
+          "invalid": 0,
+          "jumps": 0,
+          "jumpWindows": 0,
+          "jumpPeak": 0,
+          "coincident8": 0
+        },
+        {
+          "all": {
+            "n": 2707200,
+            "sum": 1901819,
+            "peak": 120,
+            "ge4": 152387,
+            "ge8": 68606,
+            "ge16": 21682,
+            "upper": 218800,
+            "upper8": 44427
+          },
+          "covered": {
+            "n": 2104033,
+            "sum": 1785589,
+            "peak": 120,
+            "ge4": 144876,
+            "ge8": 63508,
+            "ge16": 19266,
+            "upper": 207807,
+            "upper8": 39329
+          },
+          "edge": {
+            "n": 0,
+            "sum": 0,
+            "peak": 0,
+            "ge4": 0,
+            "ge8": 0,
+            "ge16": 0,
+            "upper": 0,
+            "upper8": 0
+          },
+          "depth": {
+            "n": 2104033,
+            "sum": 0,
+            "peak": 0,
+            "ge4": 0,
+            "ge8": 0,
+            "ge16": 0,
+            "upper": 0,
+            "upper8": 0
+          },
+          "isolated": 0,
+          "holes": 0,
+          "invalid": 0,
+          "jumps": 0,
+          "jumpWindows": 0,
+          "jumpPeak": 0,
+          "coincident8": 0
+        },
+        {
+          "all": {
+            "n": 2707200,
+            "sum": 1840617,
+            "peak": 120,
+            "ge4": 147046,
+            "ge8": 65989,
+            "ge16": 20918,
+            "upper": 214695,
+            "upper8": 42765
+          },
+          "covered": {
+            "n": 2104507,
+            "sum": 1732632,
+            "peak": 120,
+            "ge4": 140020,
+            "ge8": 61280,
+            "ge16": 18719,
+            "upper": 204065,
+            "upper8": 38056
+          },
+          "edge": {
+            "n": 0,
+            "sum": 0,
+            "peak": 0,
+            "ge4": 0,
+            "ge8": 0,
+            "ge16": 0,
+            "upper": 0,
+            "upper8": 0
+          },
+          "depth": {
+            "n": 2104507,
+            "sum": 92383,
+            "peak": 37,
+            "ge4": 7116,
+            "ge8": 2647,
+            "ge16": 573,
+            "upper": 15954,
+            "upper8": 1615
+          },
+          "isolated": 0,
+          "holes": 0,
+          "invalid": 0,
+          "jumps": 415572,
+          "jumpWindows": 253156,
+          "jumpPeak": 191,
+          "coincident8": 12267
+        },
+        {
+          "all": {
+            "n": 2707200,
+            "sum": 1851430,
+            "peak": 120,
+            "ge4": 148014,
+            "ge8": 66507,
+            "ge16": 20987,
+            "upper": 215576,
+            "upper8": 43091
+          },
+          "covered": {
+            "n": 2104210,
+            "sum": 1741645,
+            "peak": 120,
+            "ge4": 140860,
+            "ge8": 61680,
+            "ge16": 18738,
+            "upper": 204882,
+            "upper8": 38264
+          },
+          "edge": {
+            "n": 0,
+            "sum": 0,
+            "peak": 0,
+            "ge4": 0,
+            "ge8": 0,
+            "ge16": 0,
+            "upper": 0,
+            "upper8": 0
+          },
+          "depth": {
+            "n": 2104210,
+            "sum": 79037,
+            "peak": 37,
+            "ge4": 5867,
+            "ge8": 2054,
+            "ge16": 356,
+            "upper": 15270,
+            "upper8": 1313
+          },
+          "isolated": 0,
+          "holes": 0,
+          "invalid": 0,
+          "jumps": 348461,
+          "jumpWindows": 215903,
+          "jumpPeak": 159,
+          "coincident8": 11065
+        },
+        {
+          "all": {
+            "n": 2707200,
+            "sum": 1831645,
+            "peak": 120,
+            "ge4": 146111,
+            "ge8": 65640,
+            "ge16": 20865,
+            "upper": 213816,
+            "upper8": 42624
+          },
+          "covered": {
+            "n": 2104924,
+            "sum": 1724732,
+            "peak": 120,
+            "ge4": 139125,
+            "ge8": 61024,
+            "ge16": 18689,
+            "upper": 203227,
+            "upper8": 38008
+          },
+          "edge": {
+            "n": 0,
+            "sum": 0,
+            "peak": 0,
+            "ge4": 0,
+            "ge8": 0,
+            "ge16": 0,
+            "upper": 0,
+            "upper8": 0
+          },
+          "depth": {
+            "n": 2104924,
+            "sum": 104420,
+            "peak": 37,
+            "ge4": 8173,
+            "ge8": 3108,
+            "ge16": 745,
+            "upper": 16868,
+            "upper8": 1831
+          },
+          "isolated": 0,
+          "holes": 0,
+          "invalid": 0,
+          "jumps": 471278,
+          "jumpWindows": 283658,
+          "jumpPeak": 223,
+          "coincident8": 13087
+        },
+        {
+          "all": {
+            "n": 2707200,
+            "sum": 1827752,
+            "peak": 120,
+            "ge4": 145779,
+            "ge8": 65554,
+            "ge16": 20791,
+            "upper": 213506,
+            "upper8": 42596
+          },
+          "covered": {
+            "n": 2105411,
+            "sum": 1722276,
+            "peak": 120,
+            "ge4": 138933,
+            "ge8": 60992,
+            "ge16": 18678,
+            "upper": 202983,
+            "upper8": 38034
+          },
+          "edge": {
+            "n": 0,
+            "sum": 0,
+            "peak": 0,
+            "ge4": 0,
+            "ge8": 0,
+            "ge16": 0,
+            "upper": 0,
+            "upper8": 0
+          },
+          "depth": {
+            "n": 2105411,
+            "sum": 118323,
+            "peak": 43,
+            "ge4": 9273,
+            "ge8": 3769,
+            "ge16": 1012,
+            "upper": 17458,
+            "upper8": 2166
+          },
+          "isolated": 0,
+          "holes": 0,
+          "invalid": 0,
+          "jumps": 520904,
+          "jumpWindows": 310368,
+          "jumpPeak": 255,
+          "coincident8": 13712
+        },
+        {
+          "all": {
+            "n": 2707200,
+            "sum": 1793517,
+            "peak": 120,
+            "ge4": 144376,
+            "ge8": 64184,
+            "ge16": 19931,
+            "upper": 212008,
+            "upper8": 41542
+          },
+          "covered": {
+            "n": 2104507,
+            "sum": 1687696,
+            "peak": 120,
+            "ge4": 137383,
+            "ge8": 59502,
+            "ge16": 17801,
+            "upper": 201407,
+            "upper8": 36860
+          },
+          "edge": {
+            "n": 0,
+            "sum": 0,
+            "peak": 0,
+            "ge4": 0,
+            "ge8": 0,
+            "ge16": 0,
+            "upper": 0,
+            "upper8": 0
+          },
+          "depth": {
+            "n": 2104507,
+            "sum": 92383,
+            "peak": 37,
+            "ge4": 7116,
+            "ge8": 2647,
+            "ge16": 573,
+            "upper": 15954,
+            "upper8": 1615
+          },
+          "isolated": 0,
+          "holes": 0,
+          "invalid": 0,
+          "jumps": 415572,
+          "jumpWindows": 253156,
+          "jumpPeak": 191,
+          "coincident8": 11731
+        },
+        {
+          "all": {
+            "n": 2707200,
+            "sum": 1756135,
+            "peak": 120,
+            "ge4": 142676,
+            "ge8": 62640,
+            "ge16": 18844,
+            "upper": 210460,
+            "upper8": 40522
+          },
+          "covered": {
+            "n": 2104507,
+            "sum": 1652521,
+            "peak": 120,
+            "ge4": 135638,
+            "ge8": 58014,
+            "ge16": 16770,
+            "upper": 199870,
+            "upper8": 35896
+          },
+          "edge": {
+            "n": 0,
+            "sum": 0,
+            "peak": 0,
+            "ge4": 0,
+            "ge8": 0,
+            "ge16": 0,
+            "upper": 0,
+            "upper8": 0
+          },
+          "depth": {
+            "n": 2104507,
+            "sum": 92383,
+            "peak": 37,
+            "ge4": 7116,
+            "ge8": 2647,
+            "ge16": 573,
+            "upper": 15954,
+            "upper8": 1615
+          },
+          "isolated": 0,
+          "holes": 0,
+          "invalid": 0,
+          "jumps": 415572,
+          "jumpWindows": 253156,
+          "jumpPeak": 191,
+          "coincident8": 11186
+        },
+        {
+          "all": {
+            "n": 2707200,
+            "sum": 948021,
+            "peak": 56,
+            "ge4": 78726,
+            "ge8": 24644,
+            "ge16": 4158,
+            "upper": 166242,
+            "upper8": 16884
+          },
+          "covered": {
+            "n": 1739265,
+            "sum": 927980,
+            "peak": 56,
+            "ge4": 76913,
+            "ge8": 23607,
+            "ge16": 3869,
+            "upper": 163503,
+            "upper8": 15847
+          },
+          "edge": {
+            "n": 0,
+            "sum": 0,
+            "peak": 0,
+            "ge4": 0,
+            "ge8": 0,
+            "ge16": 0,
+            "upper": 0,
+            "upper8": 0
+          },
+          "depth": {
+            "n": 1739265,
+            "sum": 0,
+            "peak": 0,
+            "ge4": 0,
+            "ge8": 0,
+            "ge16": 0,
+            "upper": 0,
+            "upper8": 0
+          },
+          "isolated": 0,
+          "holes": 0,
+          "invalid": 0,
+          "jumps": 0,
+          "jumpWindows": 0,
+          "jumpPeak": 0,
+          "coincident8": 0
+        },
+        {
+          "all": {
+            "n": 2707200,
+            "sum": 949374,
+            "peak": 56,
+            "ge4": 78836,
+            "ge8": 24699,
+            "ge16": 4170,
+            "upper": 166544,
+            "upper8": 16932
+          },
+          "covered": {
+            "n": 1739265,
+            "sum": 929397,
+            "peak": 56,
+            "ge4": 77021,
+            "ge8": 23664,
+            "ge16": 3884,
+            "upper": 163811,
+            "upper8": 15897
+          },
+          "edge": {
+            "n": 0,
+            "sum": 0,
+            "peak": 0,
+            "ge4": 0,
+            "ge8": 0,
+            "ge16": 0,
+            "upper": 0,
+            "upper8": 0
+          },
+          "depth": {
+            "n": 1739265,
+            "sum": 0,
+            "peak": 0,
+            "ge4": 0,
+            "ge8": 0,
+            "ge16": 0,
+            "upper": 0,
+            "upper8": 0
+          },
+          "isolated": 0,
+          "holes": 0,
+          "invalid": 0,
+          "jumps": 0,
+          "jumpWindows": 0,
+          "jumpPeak": 0,
+          "coincident8": 0
+        },
+        {
+          "all": {
+            "n": 2707200,
+            "sum": 982454,
+            "peak": 56,
+            "ge4": 81349,
+            "ge8": 25818,
+            "ge16": 4532,
+            "upper": 171588,
+            "upper8": 17635
+          },
+          "covered": {
+            "n": 1739265,
+            "sum": 962341,
+            "peak": 56,
+            "ge4": 79533,
+            "ge8": 24755,
+            "ge16": 4248,
+            "upper": 168844,
+            "upper8": 16572
+          },
+          "edge": {
+            "n": 0,
+            "sum": 0,
+            "peak": 0,
+            "ge4": 0,
+            "ge8": 0,
+            "ge16": 0,
+            "upper": 0,
+            "upper8": 0
+          },
+          "depth": {
+            "n": 1739265,
+            "sum": 42838,
+            "peak": 20,
+            "ge4": 2998,
+            "ge8": 531,
+            "ge16": 25,
+            "upper": 9811,
+            "upper8": 295
+          },
+          "isolated": 0,
+          "holes": 0,
+          "invalid": 0,
+          "jumps": 402174,
+          "jumpWindows": 236235,
+          "jumpPeak": 118,
+          "coincident8": 2985
+        },
+        {
+          "all": {
+            "n": 2707200,
+            "sum": 967683,
+            "peak": 56,
+            "ge4": 79630,
+            "ge8": 25432,
+            "ge16": 4394,
+            "upper": 170051,
+            "upper8": 17429
+          },
+          "covered": {
+            "n": 1739265,
+            "sum": 947520,
+            "peak": 56,
+            "ge4": 77807,
+            "ge8": 24375,
+            "ge16": 4110,
+            "upper": 167308,
+            "upper8": 16372
+          },
+          "edge": {
+            "n": 0,
+            "sum": 0,
+            "peak": 0,
+            "ge4": 0,
+            "ge8": 0,
+            "ge16": 0,
+            "upper": 0,
+            "upper8": 0
+          },
+          "depth": {
+            "n": 1739265,
+            "sum": 34729,
+            "peak": 15,
+            "ge4": 2239,
+            "ge8": 285,
+            "ge16": 0,
+            "upper": 8794,
+            "upper8": 188
+          },
+          "isolated": 0,
+          "holes": 0,
+          "invalid": 0,
+          "jumps": 334976,
+          "jumpWindows": 199505,
+          "jumpPeak": 68,
+          "coincident8": 2135
+        },
+        {
+          "all": {
+            "n": 2707200,
+            "sum": 995397,
+            "peak": 60,
+            "ge4": 82235,
+            "ge8": 26339,
+            "ge16": 4637,
+            "upper": 172812,
+            "upper8": 17946
+          },
+          "covered": {
+            "n": 1741012,
+            "sum": 975031,
+            "peak": 60,
+            "ge4": 80393,
+            "ge8": 25275,
+            "ge16": 4356,
+            "upper": 170008,
+            "upper8": 16882
+          },
+          "edge": {
+            "n": 0,
+            "sum": 0,
+            "peak": 0,
+            "ge4": 0,
+            "ge8": 0,
+            "ge16": 0,
+            "upper": 0,
+            "upper8": 0
+          },
+          "depth": {
+            "n": 1741012,
+            "sum": 48290,
+            "peak": 26,
+            "ge4": 3619,
+            "ge8": 810,
+            "ge16": 55,
+            "upper": 9939,
+            "upper8": 420
+          },
+          "isolated": 0,
+          "holes": 0,
+          "invalid": 0,
+          "jumps": 456992,
+          "jumpWindows": 266921,
+          "jumpPeak": 185,
+          "coincident8": 3921
+        },
+        {
+          "all": {
+            "n": 2707200,
+            "sum": 1007680,
+            "peak": 74,
+            "ge4": 83250,
+            "ge8": 26801,
+            "ge16": 4787,
+            "upper": 174054,
+            "upper8": 18237
+          },
+          "covered": {
+            "n": 1741462,
+            "sum": 987203,
+            "peak": 74,
+            "ge4": 81413,
+            "ge8": 25728,
+            "ge16": 4504,
+            "upper": 171214,
+            "upper8": 17164
+          },
+          "edge": {
+            "n": 0,
+            "sum": 0,
+            "peak": 0,
+            "ge4": 0,
+            "ge8": 0,
+            "ge16": 0,
+            "upper": 0,
+            "upper8": 0
+          },
+          "depth": {
+            "n": 1741462,
+            "sum": 55512,
+            "peak": 37,
+            "ge4": 4323,
+            "ge8": 1209,
+            "ge16": 179,
+            "upper": 10382,
+            "upper8": 631
+          },
+          "isolated": 0,
+          "holes": 0,
+          "invalid": 0,
+          "jumps": 504488,
+          "jumpWindows": 292972,
+          "jumpPeak": 235,
+          "coincident8": 4708
+        },
+        {
+          "all": {
+            "n": 2707200,
+            "sum": 980280,
+            "peak": 56,
+            "ge4": 81264,
+            "ge8": 25992,
+            "ge16": 4605,
+            "upper": 169730,
+            "upper8": 17799
+          },
+          "covered": {
+            "n": 1739265,
+            "sum": 960725,
+            "peak": 56,
+            "ge4": 79523,
+            "ge8": 24957,
+            "ge16": 4325,
+            "upper": 167002,
+            "upper8": 16764
+          },
+          "edge": {
+            "n": 0,
+            "sum": 0,
+            "peak": 0,
+            "ge4": 0,
+            "ge8": 0,
+            "ge16": 0,
+            "upper": 0,
+            "upper8": 0
+          },
+          "depth": {
+            "n": 1739265,
+            "sum": 42838,
+            "peak": 20,
+            "ge4": 2998,
+            "ge8": 531,
+            "ge16": 25,
+            "upper": 9811,
+            "upper8": 295
+          },
+          "isolated": 0,
+          "holes": 0,
+          "invalid": 0,
+          "jumps": 402174,
+          "jumpWindows": 236235,
+          "jumpPeak": 118,
+          "coincident8": 2861
+        },
+        {
+          "all": {
+            "n": 2707200,
+            "sum": 964450,
+            "peak": 56,
+            "ge4": 79486,
+            "ge8": 25348,
+            "ge16": 4514,
+            "upper": 168790,
+            "upper8": 17258
+          },
+          "covered": {
+            "n": 1739265,
+            "sum": 945373,
+            "peak": 56,
+            "ge4": 77796,
+            "ge8": 24343,
+            "ge16": 4238,
+            "upper": 166085,
+            "upper8": 16253
+          },
+          "edge": {
+            "n": 0,
+            "sum": 0,
+            "peak": 0,
+            "ge4": 0,
+            "ge8": 0,
+            "ge16": 0,
+            "upper": 0,
+            "upper8": 0
+          },
+          "depth": {
+            "n": 1739265,
+            "sum": 42838,
+            "peak": 20,
+            "ge4": 2998,
+            "ge8": 531,
+            "ge16": 25,
+            "upper": 9811,
+            "upper8": 295
+          },
+          "isolated": 0,
+          "holes": 0,
+          "invalid": 0,
+          "jumps": 402174,
+          "jumpWindows": 236235,
+          "jumpPeak": 118,
+          "coincident8": 2662
+        },
+        {
+          "all": {
+            "n": 2707200,
+            "sum": 1498644,
+            "peak": 99,
+            "ge4": 126171,
+            "ge8": 54858,
+            "ge16": 16054,
+            "upper": 168495,
+            "upper8": 29060
+          },
+          "covered": {
+            "n": 2408460,
+            "sum": 1447613,
+            "peak": 99,
+            "ge4": 122502,
+            "ge8": 52278,
+            "ge16": 14959,
+            "upper": 163858,
+            "upper8": 26480
+          },
+          "edge": {
+            "n": 0,
+            "sum": 0,
+            "peak": 0,
+            "ge4": 0,
+            "ge8": 0,
+            "ge16": 0,
+            "upper": 0,
+            "upper8": 0
+          },
+          "depth": {
+            "n": 2408460,
+            "sum": 0,
+            "peak": 0,
+            "ge4": 0,
+            "ge8": 0,
+            "ge16": 0,
+            "upper": 0,
+            "upper8": 0
+          },
+          "isolated": 0,
+          "holes": 0,
+          "invalid": 0,
+          "jumps": 0,
+          "jumpWindows": 0,
+          "jumpPeak": 0,
+          "coincident8": 0
+        },
+        {
+          "all": {
+            "n": 2707200,
+            "sum": 1502012,
+            "peak": 99,
+            "ge4": 126351,
+            "ge8": 55025,
+            "ge16": 16100,
+            "upper": 168841,
+            "upper8": 29179
+          },
+          "covered": {
+            "n": 2408460,
+            "sum": 1450966,
+            "peak": 99,
+            "ge4": 122672,
+            "ge8": 52441,
+            "ge16": 15008,
+            "upper": 164210,
+            "upper8": 26595
+          },
+          "edge": {
+            "n": 0,
+            "sum": 0,
+            "peak": 0,
+            "ge4": 0,
+            "ge8": 0,
+            "ge16": 0,
+            "upper": 0,
+            "upper8": 0
+          },
+          "depth": {
+            "n": 2408460,
+            "sum": 0,
+            "peak": 0,
+            "ge4": 0,
+            "ge8": 0,
+            "ge16": 0,
+            "upper": 0,
+            "upper8": 0
+          },
+          "isolated": 0,
+          "holes": 0,
+          "invalid": 0,
+          "jumps": 0,
+          "jumpWindows": 0,
+          "jumpPeak": 0,
+          "coincident8": 0
+        },
+        {
+          "all": {
+            "n": 2707200,
+            "sum": 1416737,
+            "peak": 99,
+            "ge4": 119850,
+            "ge8": 51228,
+            "ge16": 14599,
+            "upper": 163555,
+            "upper8": 26572
+          },
+          "covered": {
+            "n": 2408495,
+            "sum": 1368955,
+            "peak": 97,
+            "ge4": 116420,
+            "ge8": 48947,
+            "ge16": 13630,
+            "upper": 159019,
+            "upper8": 24291
+          },
+          "edge": {
+            "n": 0,
+            "sum": 0,
+            "peak": 0,
+            "ge4": 0,
+            "ge8": 0,
+            "ge16": 0,
+            "upper": 0,
+            "upper8": 0
+          },
+          "depth": {
+            "n": 2408495,
+            "sum": 37635,
+            "peak": 32,
+            "ge4": 2105,
+            "ge8": 578,
+            "ge16": 132,
+            "upper": 9492,
+            "upper8": 499
+          },
+          "isolated": 0,
+          "holes": 0,
+          "invalid": 0,
+          "jumps": 272368,
+          "jumpWindows": 164813,
+          "jumpPeak": 181,
+          "coincident8": 10011
+        },
+        {
+          "all": {
+            "n": 2707200,
+            "sum": 1428481,
+            "peak": 111,
+            "ge4": 120813,
+            "ge8": 51718,
+            "ge16": 14772,
+            "upper": 164061,
+            "upper8": 26822
+          },
+          "covered": {
+            "n": 2408460,
+            "sum": 1380536,
+            "peak": 97,
+            "ge4": 117323,
+            "ge8": 49397,
+            "ge16": 13789,
+            "upper": 159509,
+            "upper8": 24501
+          },
+          "edge": {
+            "n": 0,
+            "sum": 0,
+            "peak": 0,
+            "ge4": 0,
+            "ge8": 0,
+            "ge16": 0,
+            "upper": 0,
+            "upper8": 0
+          },
+          "depth": {
+            "n": 2408460,
+            "sum": 32797,
+            "peak": 31,
+            "ge4": 1732,
+            "ge8": 484,
+            "ge16": 116,
+            "upper": 8694,
+            "upper8": 452
+          },
+          "isolated": 0,
+          "holes": 0,
+          "invalid": 0,
+          "jumps": 216123,
+          "jumpWindows": 132862,
+          "jumpPeak": 147,
+          "coincident8": 8995
+        },
+        {
+          "all": {
+            "n": 2707200,
+            "sum": 1408659,
+            "peak": 103,
+            "ge4": 119182,
+            "ge8": 50713,
+            "ge16": 14512,
+            "upper": 163081,
+            "upper8": 26086
+          },
+          "covered": {
+            "n": 2408604,
+            "sum": 1361328,
+            "peak": 97,
+            "ge4": 115790,
+            "ge8": 48488,
+            "ge16": 13572,
+            "upper": 158587,
+            "upper8": 23861
+          },
+          "edge": {
+            "n": 0,
+            "sum": 0,
+            "peak": 0,
+            "ge4": 0,
+            "ge8": 0,
+            "ge16": 0,
+            "upper": 0,
+            "upper8": 0
+          },
+          "depth": {
+            "n": 2408604,
+            "sum": 41870,
+            "peak": 33,
+            "ge4": 2494,
+            "ge8": 645,
+            "ge16": 145,
+            "upper": 10058,
+            "upper8": 504
+          },
+          "isolated": 0,
+          "holes": 0,
+          "invalid": 0,
+          "jumps": 325835,
+          "jumpWindows": 194721,
+          "jumpPeak": 217,
+          "coincident8": 10926
+        },
+        {
+          "all": {
+            "n": 2707200,
+            "sum": 1404729,
+            "peak": 106,
+            "ge4": 118714,
+            "ge8": 50497,
+            "ge16": 14570,
+            "upper": 162494,
+            "upper8": 25821
+          },
+          "covered": {
+            "n": 2408836,
+            "sum": 1357080,
+            "peak": 97,
+            "ge4": 115303,
+            "ge8": 48282,
+            "ge16": 13643,
+            "upper": 157964,
+            "upper8": 23606
+          },
+          "edge": {
+            "n": 0,
+            "sum": 0,
+            "peak": 0,
+            "ge4": 0,
+            "ge8": 0,
+            "ge16": 0,
+            "upper": 0,
+            "upper8": 0
+          },
+          "depth": {
+            "n": 2408836,
+            "sum": 46443,
+            "peak": 33,
+            "ge4": 2912,
+            "ge8": 760,
+            "ge16": 164,
+            "upper": 10536,
+            "upper8": 540
+          },
+          "isolated": 0,
+          "holes": 0,
+          "invalid": 0,
+          "jumps": 374590,
+          "jumpWindows": 222088,
+          "jumpPeak": 244,
+          "coincident8": 11634
+        },
+        {
+          "all": {
+            "n": 2707200,
+            "sum": 1368160,
+            "peak": 101,
+            "ge4": 116476,
+            "ge8": 49238,
+            "ge16": 13774,
+            "upper": 159957,
+            "upper8": 25507
+          },
+          "covered": {
+            "n": 2408495,
+            "sum": 1321439,
+            "peak": 97,
+            "ge4": 113094,
+            "ge8": 46997,
+            "ge16": 12838,
+            "upper": 155452,
+            "upper8": 23266
+          },
+          "edge": {
+            "n": 0,
+            "sum": 0,
+            "peak": 0,
+            "ge4": 0,
+            "ge8": 0,
+            "ge16": 0,
+            "upper": 0,
+            "upper8": 0
+          },
+          "depth": {
+            "n": 2408495,
+            "sum": 37635,
+            "peak": 32,
+            "ge4": 2105,
+            "ge8": 578,
+            "ge16": 132,
+            "upper": 9492,
+            "upper8": 499
+          },
+          "isolated": 0,
+          "holes": 0,
+          "invalid": 0,
+          "jumps": 272368,
+          "jumpWindows": 164813,
+          "jumpPeak": 181,
+          "coincident8": 9719
+        },
+        {
+          "all": {
+            "n": 2707200,
+            "sum": 1344700,
+            "peak": 97,
+            "ge4": 114813,
+            "ge8": 48376,
+            "ge16": 13248,
+            "upper": 158594,
+            "upper8": 25027
+          },
+          "covered": {
+            "n": 2408495,
+            "sum": 1298727,
+            "peak": 97,
+            "ge4": 111413,
+            "ge8": 46166,
+            "ge16": 12346,
+            "upper": 154103,
+            "upper8": 22817
+          },
+          "edge": {
+            "n": 0,
+            "sum": 0,
+            "peak": 0,
+            "ge4": 0,
+            "ge8": 0,
+            "ge16": 0,
+            "upper": 0,
+            "upper8": 0
+          },
+          "depth": {
+            "n": 2408495,
+            "sum": 37635,
+            "peak": 32,
+            "ge4": 2105,
+            "ge8": 578,
+            "ge16": 132,
+            "upper": 9492,
+            "upper8": 499
+          },
+          "isolated": 0,
+          "holes": 0,
+          "invalid": 0,
+          "jumps": 272368,
+          "jumpWindows": 164813,
+          "jumpPeak": 181,
+          "coincident8": 9575
+        },
+        {
+          "all": {
+            "n": 2707200,
+            "sum": 2790350,
+            "peak": 154,
+            "ge4": 262888,
+            "ge8": 105122,
+            "ge16": 23458,
+            "upper": 306751,
+            "upper8": 54955
+          },
+          "covered": {
+            "n": 2147090,
+            "sum": 2673446,
+            "peak": 102,
+            "ge4": 254563,
+            "ge8": 99395,
+            "ge16": 20995,
+            "upper": 296257,
+            "upper8": 49228
+          },
+          "edge": {
+            "n": 20,
+            "sum": 2237,
+            "peak": 154,
+            "ge4": 20,
+            "ge8": 20,
+            "ge16": 20,
+            "upper": 20,
+            "upper8": 20
+          },
+          "depth": {
+            "n": 2147090,
+            "sum": 0,
+            "peak": 0,
+            "ge4": 0,
+            "ge8": 0,
+            "ge16": 0,
+            "upper": 0,
+            "upper8": 0
+          },
+          "isolated": 20,
+          "holes": 0,
+          "invalid": 0,
+          "jumps": 0,
+          "jumpWindows": 0,
+          "jumpPeak": 0,
+          "coincident8": 0
+        },
+        {
+          "all": {
+            "n": 2707200,
+            "sum": 2795517,
+            "peak": 154,
+            "ge4": 263496,
+            "ge8": 105299,
+            "ge16": 23528,
+            "upper": 307171,
+            "upper8": 55056
+          },
+          "covered": {
+            "n": 2147090,
+            "sum": 2678565,
+            "peak": 102,
+            "ge4": 255179,
+            "ge8": 99570,
+            "ge16": 21057,
+            "upper": 296673,
+            "upper8": 49327
+          },
+          "edge": {
+            "n": 20,
+            "sum": 2233,
+            "peak": 154,
+            "ge4": 20,
+            "ge8": 20,
+            "ge16": 20,
+            "upper": 20,
+            "upper8": 20
+          },
+          "depth": {
+            "n": 2147090,
+            "sum": 0,
+            "peak": 0,
+            "ge4": 0,
+            "ge8": 0,
+            "ge16": 0,
+            "upper": 0,
+            "upper8": 0
+          },
+          "isolated": 20,
+          "holes": 0,
+          "invalid": 0,
+          "jumps": 0,
+          "jumpWindows": 0,
+          "jumpPeak": 0,
+          "coincident8": 0
+        },
+        {
+          "all": {
+            "n": 2707200,
+            "sum": 2682016,
+            "peak": 154,
+            "ge4": 252502,
+            "ge8": 99276,
+            "ge16": 21963,
+            "upper": 300339,
+            "upper8": 52187
+          },
+          "covered": {
+            "n": 2147216,
+            "sum": 2560512,
+            "peak": 102,
+            "ge4": 243947,
+            "ge8": 93338,
+            "ge16": 19351,
+            "upper": 289549,
+            "upper8": 46249
+          },
+          "edge": {
+            "n": 20,
+            "sum": 2233,
+            "peak": 154,
+            "ge4": 20,
+            "ge8": 20,
+            "ge16": 20,
+            "upper": 20,
+            "upper8": 20
+          },
+          "depth": {
+            "n": 2147216,
+            "sum": 89573,
+            "peak": 34,
+            "ge4": 5619,
+            "ge8": 1388,
+            "ge16": 383,
+            "upper": 21532,
+            "upper8": 1199
+          },
+          "isolated": 20,
+          "holes": 0,
+          "invalid": 0,
+          "jumps": 573336,
+          "jumpWindows": 339837,
+          "jumpPeak": 184,
+          "coincident8": 15373
+        },
+        {
+          "all": {
+            "n": 2707200,
+            "sum": 2695263,
+            "peak": 154,
+            "ge4": 253880,
+            "ge8": 100234,
+            "ge16": 22072,
+            "upper": 300785,
+            "upper8": 52589
+          },
+          "covered": {
+            "n": 2147090,
+            "sum": 2572794,
+            "peak": 102,
+            "ge4": 245292,
+            "ge8": 94249,
+            "ge16": 19418,
+            "upper": 289964,
+            "upper8": 46604
+          },
+          "edge": {
+            "n": 20,
+            "sum": 2233,
+            "peak": 154,
+            "ge4": 20,
+            "ge8": 20,
+            "ge16": 20,
+            "upper": 20,
+            "upper8": 20
+          },
+          "depth": {
+            "n": 2147090,
+            "sum": 76807,
+            "peak": 31,
+            "ge4": 4305,
+            "ge8": 1123,
+            "ge16": 330,
+            "upper": 20080,
+            "upper8": 1036
+          },
+          "isolated": 20,
+          "holes": 0,
+          "invalid": 0,
+          "jumps": 468580,
+          "jumpWindows": 282343,
+          "jumpPeak": 157,
+          "coincident8": 13900
+        },
+        {
+          "all": {
+            "n": 2707200,
+            "sum": 2666898,
+            "peak": 154,
+            "ge4": 250630,
+            "ge8": 98633,
+            "ge16": 21874,
+            "upper": 299387,
+            "upper8": 51837
+          },
+          "covered": {
+            "n": 2147551,
+            "sum": 2545541,
+            "peak": 102,
+            "ge4": 242090,
+            "ge8": 92728,
+            "ge16": 19251,
+            "upper": 288576,
+            "upper8": 45932
+          },
+          "edge": {
+            "n": 20,
+            "sum": 2233,
+            "peak": 154,
+            "ge4": 20,
+            "ge8": 20,
+            "ge16": 20,
+            "upper": 20,
+            "upper8": 20
+          },
+          "depth": {
+            "n": 2147551,
+            "sum": 102082,
+            "peak": 37,
+            "ge4": 7010,
+            "ge8": 1814,
+            "ge16": 455,
+            "upper": 22509,
+            "upper8": 1453
+          },
+          "isolated": 20,
+          "holes": 0,
+          "invalid": 0,
+          "jumps": 659057,
+          "jumpWindows": 386292,
+          "jumpPeak": 223,
+          "coincident8": 16720
+        },
+        {
+          "all": {
+            "n": 2707200,
+            "sum": 2660675,
+            "peak": 154,
+            "ge4": 249753,
+            "ge8": 98283,
+            "ge16": 21842,
+            "upper": 298986,
+            "upper8": 51655
+          },
+          "covered": {
+            "n": 2148182,
+            "sum": 2538697,
+            "peak": 102,
+            "ge4": 241214,
+            "ge8": 92340,
+            "ge16": 19203,
+            "upper": 288159,
+            "upper8": 45712
+          },
+          "edge": {
+            "n": 20,
+            "sum": 2233,
+            "peak": 154,
+            "ge4": 20,
+            "ge8": 20,
+            "ge16": 20,
+            "upper": 20,
+            "upper8": 20
+          },
+          "depth": {
+            "n": 2148182,
+            "sum": 115220,
+            "peak": 36,
+            "ge4": 8514,
+            "ge8": 2339,
+            "ge16": 568,
+            "upper": 23377,
+            "upper8": 1753
+          },
+          "isolated": 20,
+          "holes": 0,
+          "invalid": 0,
+          "jumps": 730825,
+          "jumpWindows": 425105,
+          "jumpPeak": 255,
+          "coincident8": 17733
+        },
+        {
+          "all": {
+            "n": 2707200,
+            "sum": 2658429,
+            "peak": 154,
+            "ge4": 250328,
+            "ge8": 98147,
+            "ge16": 21623,
+            "upper": 299200,
+            "upper8": 51392
+          },
+          "covered": {
+            "n": 2147216,
+            "sum": 2538076,
+            "peak": 102,
+            "ge4": 241846,
+            "ge8": 92276,
+            "ge16": 19029,
+            "upper": 288401,
+            "upper8": 45521
+          },
+          "edge": {
+            "n": 20,
+            "sum": 2233,
+            "peak": 154,
+            "ge4": 20,
+            "ge8": 20,
+            "ge16": 20,
+            "upper": 20,
+            "upper8": 20
+          },
+          "depth": {
+            "n": 2147216,
+            "sum": 89573,
+            "peak": 34,
+            "ge4": 5619,
+            "ge8": 1388,
+            "ge16": 383,
+            "upper": 21532,
+            "upper8": 1199
+          },
+          "isolated": 20,
+          "holes": 0,
+          "invalid": 0,
+          "jumps": 573336,
+          "jumpWindows": 339837,
+          "jumpPeak": 184,
+          "coincident8": 15168
+        },
+        {
+          "all": {
+            "n": 2707200,
+            "sum": 2652644,
+            "peak": 154,
+            "ge4": 250358,
+            "ge8": 97808,
+            "ge16": 21341,
+            "upper": 299057,
+            "upper8": 51117
+          },
+          "covered": {
+            "n": 2147216,
+            "sum": 2533069,
+            "peak": 102,
+            "ge4": 241865,
+            "ge8": 91948,
+            "ge16": 18782,
+            "upper": 288252,
+            "upper8": 45257
+          },
+          "edge": {
+            "n": 20,
+            "sum": 2233,
+            "peak": 154,
+            "ge4": 20,
+            "ge8": 20,
+            "ge16": 20,
+            "upper": 20,
+            "upper8": 20
+          },
+          "depth": {
+            "n": 2147216,
+            "sum": 89573,
+            "peak": 34,
+            "ge4": 5619,
+            "ge8": 1388,
+            "ge16": 383,
+            "upper": 21532,
+            "upper8": 1199
+          },
+          "isolated": 20,
+          "holes": 0,
+          "invalid": 0,
+          "jumps": 573336,
+          "jumpWindows": 339837,
+          "jumpPeak": 184,
+          "coincident8": 15083
+        }
+      ],
+      "changed": [
+        15444,
+        26970,
+        14316
+      ],
+      "detail": [
+        [
+          {
+            "contrast": 1.0,
+            "error": 0.0
+          },
+          {
+            "contrast": 0.97104,
+            "error": 0.64668
+          },
+          {
+            "contrast": 0.94754,
+            "error": 1.29762
+          }
+        ],
+        [
+          {
+            "contrast": 1.0,
+            "error": 0.0
+          },
+          {
+            "contrast": 0.97146,
+            "error": 0.62417
+          },
+          {
+            "contrast": 0.94694,
+            "error": 1.24963
+          }
+        ],
+        [
+          {
+            "contrast": 1.0,
+            "error": 0.0
+          },
+          {
+            "contrast": 0.94386,
+            "error": 0.73631
+          },
+          {
+            "contrast": 0.88875,
+            "error": 1.48672
+          }
+        ]
+      ]
+    },
+    {
+      "family": 2,
+      "stride": 28,
+      "faces": 16,
+      "flat": 8,
+      "div": 48,
+      "vertices": 19600,
+      "triangles": 36864,
+      "raised": 8141,
+      "peak_mm": 12.0,
+      "build_us": [
+        734.1,
+        728.1,
+        728.4,
+        725.7,
+        727.4,
+        727.2,
+        725.6,
+        727.0,
+        726.5,
+        726.3,
+        724.6
+      ],
+      "slice_faces": 2,
+      "slices_us": [
+        167.7,
+        168.6,
+        34.3,
+        34.7,
+        175.8,
+        175.2,
+        34.2,
+        34.0
+      ],
+      "pixels": 43071,
+      "lifted": 19006,
+      "blend": 15837,
+      "overlap": 0,
+      "delta": [
+        0,
+        1,
+        1,
+        0,
+        1,
+        0,
+        1,
+        0
+      ],
+      "above4": 11936,
+      "above9": 7424,
+      "over": 0,
+      "level": 0,
+      "mm": [
+        0,
+        0,
+        12,
+        10,
+        14,
+        16
+      ],
+      "motion": [
+        {
+          "all": {
+            "n": 2707200,
+            "sum": 3016581,
+            "peak": 111,
+            "ge4": 244528,
+            "ge8": 124709,
+            "ge16": 43338,
+            "upper": 252091,
+            "upper8": 65356
+          },
+          "covered": {
+            "n": 2104033,
+            "sum": 2827620,
+            "peak": 111,
+            "ge4": 234667,
+            "ge8": 117173,
+            "ge16": 38775,
+            "upper": 240292,
+            "upper8": 57820
+          },
+          "edge": {
+            "n": 0,
+            "sum": 0,
+            "peak": 0,
+            "ge4": 0,
+            "ge8": 0,
+            "ge16": 0,
+            "upper": 0,
+            "upper8": 0
+          },
+          "depth": {
+            "n": 2104033,
+            "sum": 0,
+            "peak": 0,
+            "ge4": 0,
+            "ge8": 0,
+            "ge16": 0,
+            "upper": 0,
+            "upper8": 0
+          },
+          "isolated": 0,
+          "holes": 0,
+          "invalid": 0,
+          "jumps": 0,
+          "jumpWindows": 0,
+          "jumpPeak": 0,
+          "coincident8": 0
+        },
+        {
+          "all": {
+            "n": 2707200,
+            "sum": 3014873,
+            "peak": 110,
+            "ge4": 244352,
+            "ge8": 124620,
+            "ge16": 43293,
+            "upper": 251958,
+            "upper8": 65321
+          },
+          "covered": {
+            "n": 2104033,
+            "sum": 2826002,
+            "peak": 110,
+            "ge4": 234492,
+            "ge8": 117096,
+            "ge16": 38733,
+            "upper": 240154,
+            "upper8": 57797
+          },
+          "edge": {
+            "n": 0,
+            "sum": 0,
+            "peak": 0,
+            "ge4": 0,
+            "ge8": 0,
+            "ge16": 0,
+            "upper": 0,
+            "upper8": 0
+          },
+          "depth": {
+            "n": 2104033,
+            "sum": 0,
+            "peak": 0,
+            "ge4": 0,
+            "ge8": 0,
+            "ge16": 0,
+            "upper": 0,
+            "upper8": 0
+          },
+          "isolated": 0,
+          "holes": 0,
+          "invalid": 0,
+          "jumps": 0,
+          "jumpWindows": 0,
+          "jumpPeak": 0,
+          "coincident8": 0
+        },
+        {
+          "all": {
+            "n": 2707200,
+            "sum": 3098604,
+            "peak": 110,
+            "ge4": 250291,
+            "ge8": 127875,
+            "ge16": 44815,
+            "upper": 257785,
+            "upper8": 65950
+          },
+          "covered": {
+            "n": 2104033,
+            "sum": 2918300,
+            "peak": 110,
+            "ge4": 240688,
+            "ge8": 120716,
+            "ge16": 40533,
+            "upper": 246121,
+            "upper8": 58791
+          },
+          "edge": {
+            "n": 0,
+            "sum": 0,
+            "peak": 0,
+            "ge4": 0,
+            "ge8": 0,
+            "ge16": 0,
+            "upper": 0,
+            "upper8": 0
+          },
+          "depth": {
+            "n": 2104033,
+            "sum": 120801,
+            "peak": 48,
+            "ge4": 10579,
+            "ge8": 3823,
+            "ge16": 842,
+            "upper": 18544,
+            "upper8": 2240
+          },
+          "isolated": 0,
+          "holes": 0,
+          "invalid": 0,
+          "jumps": 520947,
+          "jumpWindows": 314478,
+          "jumpPeak": 191,
+          "coincident8": 26232
+        },
+        {
+          "all": {
+            "n": 2707200,
+            "sum": 3094613,
+            "peak": 110,
+            "ge4": 250709,
+            "ge8": 127857,
+            "ge16": 44688,
+            "upper": 257835,
+            "upper8": 66154
+          },
+          "covered": {
+            "n": 2104033,
+            "sum": 2913313,
+            "peak": 110,
+            "ge4": 241077,
+            "ge8": 120606,
+            "ge16": 40363,
+            "upper": 246152,
+            "upper8": 58903
+          },
+          "edge": {
+            "n": 0,
+            "sum": 0,
+            "peak": 0,
+            "ge4": 0,
+            "ge8": 0,
+            "ge16": 0,
+            "upper": 0,
+            "upper8": 0
+          },
+          "depth": {
+            "n": 2104033,
+            "sum": 100446,
+            "peak": 37,
+            "ge4": 8642,
+            "ge8": 2758,
+            "ge16": 504,
+            "upper": 17613,
+            "upper8": 1623
+          },
+          "isolated": 0,
+          "holes": 0,
+          "invalid": 0,
+          "jumps": 458279,
+          "jumpWindows": 280743,
+          "jumpPeak": 159,
+          "coincident8": 24478
+        },
+        {
+          "all": {
+            "n": 2707200,
+            "sum": 3106174,
+            "peak": 110,
+            "ge4": 250851,
+            "ge8": 128142,
+            "ge16": 45047,
+            "upper": 258318,
+            "upper8": 65988
+          },
+          "covered": {
+            "n": 2104033,
+            "sum": 2927052,
+            "peak": 110,
+            "ge4": 241301,
+            "ge8": 121021,
+            "ge16": 40831,
+            "upper": 246709,
+            "upper8": 58867
+          },
+          "edge": {
+            "n": 0,
+            "sum": 0,
+            "peak": 0,
+            "ge4": 0,
+            "ge8": 0,
+            "ge16": 0,
+            "upper": 0,
+            "upper8": 0
+          },
+          "depth": {
+            "n": 2104033,
+            "sum": 142549,
+            "peak": 61,
+            "ge4": 12318,
+            "ge8": 4891,
+            "ge16": 1325,
+            "upper": 19200,
+            "upper8": 2779
+          },
+          "isolated": 0,
+          "holes": 0,
+          "invalid": 0,
+          "jumps": 573284,
+          "jumpWindows": 342374,
+          "jumpPeak": 223,
+          "coincident8": 27884
+        },
+        {
+          "all": {
+            "n": 2707200,
+            "sum": 3093525,
+            "peak": 110,
+            "ge4": 249535,
+            "ge8": 127429,
+            "ge16": 44802,
+            "upper": 257983,
+            "upper8": 65517
+          },
+          "covered": {
+            "n": 2104051,
+            "sum": 2915991,
+            "peak": 110,
+            "ge4": 240054,
+            "ge8": 120383,
+            "ge16": 40643,
+            "upper": 246405,
+            "upper8": 58471
+          },
+          "edge": {
+            "n": 0,
+            "sum": 0,
+            "peak": 0,
+            "ge4": 0,
+            "ge8": 0,
+            "ge16": 0,
+            "upper": 0,
+            "upper8": 0
+          },
+          "depth": {
+            "n": 2104051,
+            "sum": 167086,
+            "peak": 64,
+            "ge4": 13976,
+            "ge8": 6061,
+            "ge16": 1893,
+            "upper": 20073,
+            "upper8": 3317
+          },
+          "isolated": 0,
+          "holes": 0,
+          "invalid": 0,
+          "jumps": 619195,
+          "jumpWindows": 366359,
+          "jumpPeak": 255,
+          "coincident8": 28503
+        },
+        {
+          "all": {
+            "n": 2707200,
+            "sum": 2983868,
+            "peak": 110,
+            "ge4": 242296,
+            "ge8": 122056,
+            "ge16": 42282,
+            "upper": 253065,
+            "upper8": 63046
+          },
+          "covered": {
+            "n": 2104033,
+            "sum": 2806359,
+            "peak": 110,
+            "ge4": 232770,
+            "ge8": 114937,
+            "ge16": 38088,
+            "upper": 241425,
+            "upper8": 55927
+          },
+          "edge": {
+            "n": 0,
+            "sum": 0,
+            "peak": 0,
+            "ge4": 0,
+            "ge8": 0,
+            "ge16": 0,
+            "upper": 0,
+            "upper8": 0
+          },
+          "depth": {
+            "n": 2104033,
+            "sum": 120801,
+            "peak": 48,
+            "ge4": 10579,
+            "ge8": 3823,
+            "ge16": 842,
+            "upper": 18544,
+            "upper8": 2240
+          },
+          "isolated": 0,
+          "holes": 0,
+          "invalid": 0,
+          "jumps": 520947,
+          "jumpWindows": 314478,
+          "jumpPeak": 191,
+          "coincident8": 24375
+        },
+        {
+          "all": {
+            "n": 2707200,
+            "sum": 2882554,
+            "peak": 110,
+            "ge4": 234645,
+            "ge8": 116845,
+            "ge16": 40080,
+            "upper": 249204,
+            "upper8": 60475
+          },
+          "covered": {
+            "n": 2104033,
+            "sum": 2707968,
+            "peak": 110,
+            "ge4": 225156,
+            "ge8": 109758,
+            "ge16": 35996,
+            "upper": 237587,
+            "upper8": 53388
+          },
+          "edge": {
+            "n": 0,
+            "sum": 0,
+            "peak": 0,
+            "ge4": 0,
+            "ge8": 0,
+            "ge16": 0,
+            "upper": 0,
+            "upper8": 0
+          },
+          "depth": {
+            "n": 2104033,
+            "sum": 120801,
+            "peak": 48,
+            "ge4": 10579,
+            "ge8": 3823,
+            "ge16": 842,
+            "upper": 18544,
+            "upper8": 2240
+          },
+          "isolated": 0,
+          "holes": 0,
+          "invalid": 0,
+          "jumps": 520947,
+          "jumpWindows": 314478,
+          "jumpPeak": 191,
+          "coincident8": 22701
+        },
+        {
+          "all": {
+            "n": 2707200,
+            "sum": 1082111,
+            "peak": 68,
+            "ge4": 96176,
+            "ge8": 36796,
+            "ge16": 8167,
+            "upper": 141789,
+            "upper8": 20087
+          },
+          "covered": {
+            "n": 1739265,
+            "sum": 1057538,
+            "peak": 63,
+            "ge4": 94332,
+            "ge8": 35546,
+            "ge16": 7743,
+            "upper": 139133,
+            "upper8": 18837
+          },
+          "edge": {
+            "n": 0,
+            "sum": 0,
+            "peak": 0,
+            "ge4": 0,
+            "ge8": 0,
+            "ge16": 0,
+            "upper": 0,
+            "upper8": 0
+          },
+          "depth": {
+            "n": 1739265,
+            "sum": 0,
+            "peak": 0,
+            "ge4": 0,
+            "ge8": 0,
+            "ge16": 0,
+            "upper": 0,
+            "upper8": 0
+          },
+          "isolated": 0,
+          "holes": 0,
+          "invalid": 0,
+          "jumps": 0,
+          "jumpWindows": 0,
+          "jumpPeak": 0,
+          "coincident8": 0
+        },
+        {
+          "all": {
+            "n": 2707200,
+            "sum": 1081344,
+            "peak": 68,
+            "ge4": 96190,
+            "ge8": 36780,
+            "ge16": 8152,
+            "upper": 141647,
+            "upper8": 20078
+          },
+          "covered": {
+            "n": 1739265,
+            "sum": 1056773,
+            "peak": 61,
+            "ge4": 94348,
+            "ge8": 35527,
+            "ge16": 7730,
+            "upper": 138990,
+            "upper8": 18825
+          },
+          "edge": {
+            "n": 0,
+            "sum": 0,
+            "peak": 0,
+            "ge4": 0,
+            "ge8": 0,
+            "ge16": 0,
+            "upper": 0,
+            "upper8": 0
+          },
+          "depth": {
+            "n": 1739265,
+            "sum": 0,
+            "peak": 0,
+            "ge4": 0,
+            "ge8": 0,
+            "ge16": 0,
+            "upper": 0,
+            "upper8": 0
+          },
+          "isolated": 0,
+          "holes": 0,
+          "invalid": 0,
+          "jumps": 0,
+          "jumpWindows": 0,
+          "jumpPeak": 0,
+          "coincident8": 0
+        },
+        {
+          "all": {
+            "n": 2707200,
+            "sum": 1215106,
+            "peak": 68,
+            "ge4": 107381,
+            "ge8": 39064,
+            "ge16": 8512,
+            "upper": 165860,
+            "upper8": 21288
+          },
+          "covered": {
+            "n": 1739265,
+            "sum": 1190617,
+            "peak": 61,
+            "ge4": 105504,
+            "ge8": 37885,
+            "ge16": 8108,
+            "upper": 163142,
+            "upper8": 20109
+          },
+          "edge": {
+            "n": 0,
+            "sum": 0,
+            "peak": 0,
+            "ge4": 0,
+            "ge8": 0,
+            "ge16": 0,
+            "upper": 0,
+            "upper8": 0
+          },
+          "depth": {
+            "n": 1739265,
+            "sum": 30429,
+            "peak": 20,
+            "ge4": 1319,
+            "ge8": 317,
+            "ge16": 25,
+            "upper": 9328,
+            "upper8": 272
+          },
+          "isolated": 0,
+          "holes": 0,
+          "invalid": 0,
+          "jumps": 361032,
+          "jumpWindows": 214925,
+          "jumpPeak": 151,
+          "coincident8": 2215
+        },
+        {
+          "all": {
+            "n": 2707200,
+            "sum": 1182348,
+            "peak": 68,
+            "ge4": 104394,
+            "ge8": 38392,
+            "ge16": 8299,
+            "upper": 161340,
+            "upper8": 20958
+          },
+          "covered": {
+            "n": 1739265,
+            "sum": 1157771,
+            "peak": 61,
+            "ge4": 102505,
+            "ge8": 37186,
+            "ge16": 7893,
+            "upper": 158637,
+            "upper8": 19752
+          },
+          "edge": {
+            "n": 0,
+            "sum": 0,
+            "peak": 0,
+            "ge4": 0,
+            "ge8": 0,
+            "ge16": 0,
+            "upper": 0,
+            "upper8": 0
+          },
+          "depth": {
+            "n": 1739265,
+            "sum": 25076,
+            "peak": 15,
+            "ge4": 917,
+            "ge8": 164,
+            "ge16": 0,
+            "upper": 8458,
+            "upper8": 132
+          },
+          "isolated": 0,
+          "holes": 0,
+          "invalid": 0,
+          "jumps": 305654,
+          "jumpWindows": 184100,
+          "jumpPeak": 114,
+          "coincident8": 1412
+        },
+        {
+          "all": {
+            "n": 2707200,
+            "sum": 1252691,
+            "peak": 68,
+            "ge4": 111334,
+            "ge8": 40425,
+            "ge16": 8615,
+            "upper": 170489,
+            "upper8": 22115
+          },
+          "covered": {
+            "n": 1739265,
+            "sum": 1228342,
+            "peak": 61,
+            "ge4": 109456,
+            "ge8": 39253,
+            "ge16": 8205,
+            "upper": 167803,
+            "upper8": 20943
+          },
+          "edge": {
+            "n": 0,
+            "sum": 0,
+            "peak": 0,
+            "ge4": 0,
+            "ge8": 0,
+            "ge16": 0,
+            "upper": 0,
+            "upper8": 0
+          },
+          "depth": {
+            "n": 1739265,
+            "sum": 37392,
+            "peak": 159,
+            "ge4": 1492,
+            "ge8": 380,
+            "ge16": 80,
+            "upper": 9937,
+            "upper8": 277
+          },
+          "isolated": 0,
+          "holes": 0,
+          "invalid": 0,
+          "jumps": 401509,
+          "jumpWindows": 237575,
+          "jumpPeak": 204,
+          "coincident8": 3357
+        },
+        {
+          "all": {
+            "n": 2707200,
+            "sum": 1285871,
+            "peak": 68,
+            "ge4": 114809,
+            "ge8": 41502,
+            "ge16": 8709,
+            "upper": 174239,
+            "upper8": 22498
+          },
+          "covered": {
+            "n": 1739265,
+            "sum": 1261592,
+            "peak": 61,
+            "ge4": 112939,
+            "ge8": 40346,
+            "ge16": 8295,
+            "upper": 171528,
+            "upper8": 21342
+          },
+          "edge": {
+            "n": 0,
+            "sum": 0,
+            "peak": 0,
+            "ge4": 0,
+            "ge8": 0,
+            "ge16": 0,
+            "upper": 0,
+            "upper8": 0
+          },
+          "depth": {
+            "n": 1739265,
+            "sum": 38610,
+            "peak": 32,
+            "ge4": 2021,
+            "ge8": 470,
+            "ge16": 104,
+            "upper": 9962,
+            "upper8": 274
+          },
+          "isolated": 0,
+          "holes": 0,
+          "invalid": 0,
+          "jumps": 436432,
+          "jumpWindows": 258084,
+          "jumpPeak": 247,
+          "coincident8": 4350
+        },
+        {
+          "all": {
+            "n": 2707200,
+            "sum": 1180246,
+            "peak": 68,
+            "ge4": 103152,
+            "ge8": 37732,
+            "ge16": 8384,
+            "upper": 162476,
+            "upper8": 20389
+          },
+          "covered": {
+            "n": 1739265,
+            "sum": 1156295,
+            "peak": 61,
+            "ge4": 101263,
+            "ge8": 36579,
+            "ge16": 7986,
+            "upper": 159766,
+            "upper8": 19236
+          },
+          "edge": {
+            "n": 0,
+            "sum": 0,
+            "peak": 0,
+            "ge4": 0,
+            "ge8": 0,
+            "ge16": 0,
+            "upper": 0,
+            "upper8": 0
+          },
+          "depth": {
+            "n": 1739265,
+            "sum": 30429,
+            "peak": 20,
+            "ge4": 1319,
+            "ge8": 317,
+            "ge16": 25,
+            "upper": 9328,
+            "upper8": 272
+          },
+          "isolated": 0,
+          "holes": 0,
+          "invalid": 0,
+          "jumps": 361032,
+          "jumpWindows": 214925,
+          "jumpPeak": 151,
+          "coincident8": 2025
+        },
+        {
+          "all": {
+            "n": 2707200,
+            "sum": 1150562,
+            "peak": 68,
+            "ge4": 99201,
+            "ge8": 36496,
+            "ge16": 8270,
+            "upper": 160995,
+            "upper8": 19672
+          },
+          "covered": {
+            "n": 1739265,
+            "sum": 1127263,
+            "peak": 61,
+            "ge4": 97304,
+            "ge8": 35399,
+            "ge16": 7875,
+            "upper": 158376,
+            "upper8": 18575
+          },
+          "edge": {
+            "n": 0,
+            "sum": 0,
+            "peak": 0,
+            "ge4": 0,
+            "ge8": 0,
+            "ge16": 0,
+            "upper": 0,
+            "upper8": 0
+          },
+          "depth": {
+            "n": 1739265,
+            "sum": 30429,
+            "peak": 20,
+            "ge4": 1319,
+            "ge8": 317,
+            "ge16": 25,
+            "upper": 9328,
+            "upper8": 272
+          },
+          "isolated": 0,
+          "holes": 0,
+          "invalid": 0,
+          "jumps": 361032,
+          "jumpWindows": 214925,
+          "jumpPeak": 151,
+          "coincident8": 1877
+        },
+        {
+          "all": {
+            "n": 2707200,
+            "sum": 1930813,
+            "peak": 108,
+            "ge4": 159342,
+            "ge8": 74109,
+            "ge16": 23328,
+            "upper": 194845,
+            "upper8": 42618
+          },
+          "covered": {
+            "n": 2408460,
+            "sum": 1842066,
+            "peak": 108,
+            "ge4": 155181,
+            "ge8": 70759,
+            "ge16": 21216,
+            "upper": 189936,
+            "upper8": 39268
+          },
+          "edge": {
+            "n": 0,
+            "sum": 0,
+            "peak": 0,
+            "ge4": 0,
+            "ge8": 0,
+            "ge16": 0,
+            "upper": 0,
+            "upper8": 0
+          },
+          "depth": {
+            "n": 2408460,
+            "sum": 0,
+            "peak": 0,
+            "ge4": 0,
+            "ge8": 0,
+            "ge16": 0,
+            "upper": 0,
+            "upper8": 0
+          },
+          "isolated": 0,
+          "holes": 0,
+          "invalid": 0,
+          "jumps": 0,
+          "jumpWindows": 0,
+          "jumpPeak": 0,
+          "coincident8": 0
+        },
+        {
+          "all": {
+            "n": 2707200,
+            "sum": 1930228,
+            "peak": 108,
+            "ge4": 159280,
+            "ge8": 74045,
+            "ge16": 23310,
+            "upper": 194864,
+            "upper8": 42589
+          },
+          "covered": {
+            "n": 2408460,
+            "sum": 1841532,
+            "peak": 108,
+            "ge4": 155119,
+            "ge8": 70694,
+            "ge16": 21201,
+            "upper": 189955,
+            "upper8": 39238
+          },
+          "edge": {
+            "n": 0,
+            "sum": 0,
+            "peak": 0,
+            "ge4": 0,
+            "ge8": 0,
+            "ge16": 0,
+            "upper": 0,
+            "upper8": 0
+          },
+          "depth": {
+            "n": 2408460,
+            "sum": 0,
+            "peak": 0,
+            "ge4": 0,
+            "ge8": 0,
+            "ge16": 0,
+            "upper": 0,
+            "upper8": 0
+          },
+          "isolated": 0,
+          "holes": 0,
+          "invalid": 0,
+          "jumps": 0,
+          "jumpWindows": 0,
+          "jumpPeak": 0,
+          "coincident8": 0
+        },
+        {
+          "all": {
+            "n": 2707200,
+            "sum": 1924774,
+            "peak": 104,
+            "ge4": 158378,
+            "ge8": 73885,
+            "ge16": 23400,
+            "upper": 195386,
+            "upper8": 42190
+          },
+          "covered": {
+            "n": 2408460,
+            "sum": 1837818,
+            "peak": 104,
+            "ge4": 154248,
+            "ge8": 70603,
+            "ge16": 21346,
+            "upper": 190518,
+            "upper8": 38908
+          },
+          "edge": {
+            "n": 0,
+            "sum": 0,
+            "peak": 0,
+            "ge4": 0,
+            "ge8": 0,
+            "ge16": 0,
+            "upper": 0,
+            "upper8": 0
+          },
+          "depth": {
+            "n": 2408460,
+            "sum": 47101,
+            "peak": 33,
+            "ge4": 3598,
+            "ge8": 799,
+            "ge16": 77,
+            "upper": 10464,
+            "upper8": 493
+          },
+          "isolated": 0,
+          "holes": 0,
+          "invalid": 0,
+          "jumps": 378400,
+          "jumpWindows": 225703,
+          "jumpPeak": 169,
+          "coincident8": 15990
+        },
+        {
+          "all": {
+            "n": 2707200,
+            "sum": 1933656,
+            "peak": 107,
+            "ge4": 159116,
+            "ge8": 74271,
+            "ge16": 23445,
+            "upper": 195754,
+            "upper8": 42392
+          },
+          "covered": {
+            "n": 2408460,
+            "sum": 1846089,
+            "peak": 107,
+            "ge4": 154969,
+            "ge8": 70953,
+            "ge16": 21384,
+            "upper": 190868,
+            "upper8": 39074
+          },
+          "edge": {
+            "n": 0,
+            "sum": 0,
+            "peak": 0,
+            "ge4": 0,
+            "ge8": 0,
+            "ge16": 0,
+            "upper": 0,
+            "upper8": 0
+          },
+          "depth": {
+            "n": 2408460,
+            "sum": 39221,
+            "peak": 25,
+            "ge4": 2677,
+            "ge8": 487,
+            "ge16": 31,
+            "upper": 9779,
+            "upper8": 310
+          },
+          "isolated": 0,
+          "holes": 0,
+          "invalid": 0,
+          "jumps": 316591,
+          "jumpWindows": 191715,
+          "jumpPeak": 132,
+          "coincident8": 14908
+        },
+        {
+          "all": {
+            "n": 2707200,
+            "sum": 1918485,
+            "peak": 104,
+            "ge4": 157829,
+            "ge8": 73442,
+            "ge16": 23229,
+            "upper": 195197,
+            "upper8": 41887
+          },
+          "covered": {
+            "n": 2408460,
+            "sum": 1832109,
+            "peak": 104,
+            "ge4": 153733,
+            "ge8": 70187,
+            "ge16": 21182,
+            "upper": 190341,
+            "upper8": 38632
+          },
+          "edge": {
+            "n": 0,
+            "sum": 0,
+            "peak": 0,
+            "ge4": 0,
+            "ge8": 0,
+            "ge16": 0,
+            "upper": 0,
+            "upper8": 0
+          },
+          "depth": {
+            "n": 2408460,
+            "sum": 55146,
+            "peak": 44,
+            "ge4": 4561,
+            "ge8": 1183,
+            "ge16": 121,
+            "upper": 11108,
+            "upper8": 713
+          },
+          "isolated": 0,
+          "holes": 0,
+          "invalid": 0,
+          "jumps": 433296,
+          "jumpWindows": 255488,
+          "jumpPeak": 221,
+          "coincident8": 16817
+        },
+        {
+          "all": {
+            "n": 2707200,
+            "sum": 1914175,
+            "peak": 106,
+            "ge4": 157156,
+            "ge8": 73211,
+            "ge16": 23290,
+            "upper": 194683,
+            "upper8": 41675
+          },
+          "covered": {
+            "n": 2408460,
+            "sum": 1828250,
+            "peak": 106,
+            "ge4": 153076,
+            "ge8": 69984,
+            "ge16": 21246,
+            "upper": 189842,
+            "upper8": 38448
+          },
+          "edge": {
+            "n": 0,
+            "sum": 0,
+            "peak": 0,
+            "ge4": 0,
+            "ge8": 0,
+            "ge16": 0,
+            "upper": 0,
+            "upper8": 0
+          },
+          "depth": {
+            "n": 2408460,
+            "sum": 63178,
+            "peak": 47,
+            "ge4": 5396,
+            "ge8": 1592,
+            "ge16": 220,
+            "upper": 11610,
+            "upper8": 954
+          },
+          "isolated": 0,
+          "holes": 0,
+          "invalid": 0,
+          "jumps": 480739,
+          "jumpWindows": 280995,
+          "jumpPeak": 253,
+          "coincident8": 17603
+        },
+        {
+          "all": {
+            "n": 2707200,
+            "sum": 1833477,
+            "peak": 104,
+            "ge4": 151437,
+            "ge8": 69626,
+            "ge16": 21635,
+            "upper": 190843,
+            "upper8": 39867
+          },
+          "covered": {
+            "n": 2408460,
+            "sum": 1748478,
+            "peak": 104,
+            "ge4": 147360,
+            "ge8": 66421,
+            "ge16": 19619,
+            "upper": 185971,
+            "upper8": 36662
+          },
+          "edge": {
+            "n": 0,
+            "sum": 0,
+            "peak": 0,
+            "ge4": 0,
+            "ge8": 0,
+            "ge16": 0,
+            "upper": 0,
+            "upper8": 0
+          },
+          "depth": {
+            "n": 2408460,
+            "sum": 47101,
+            "peak": 33,
+            "ge4": 3598,
+            "ge8": 799,
+            "ge16": 77,
+            "upper": 10464,
+            "upper8": 493
+          },
+          "isolated": 0,
+          "holes": 0,
+          "invalid": 0,
+          "jumps": 378400,
+          "jumpWindows": 225703,
+          "jumpPeak": 169,
+          "coincident8": 14673
+        },
+        {
+          "all": {
+            "n": 2707200,
+            "sum": 1760360,
+            "peak": 104,
+            "ge4": 146231,
+            "ge8": 66255,
+            "ge16": 20317,
+            "upper": 187311,
+            "upper8": 38086
+          },
+          "covered": {
+            "n": 2408460,
+            "sum": 1678155,
+            "peak": 104,
+            "ge4": 142223,
+            "ge8": 63149,
+            "ge16": 18353,
+            "upper": 182482,
+            "upper8": 34980
+          },
+          "edge": {
+            "n": 0,
+            "sum": 0,
+            "peak": 0,
+            "ge4": 0,
+            "ge8": 0,
+            "ge16": 0,
+            "upper": 0,
+            "upper8": 0
+          },
+          "depth": {
+            "n": 2408460,
+            "sum": 47101,
+            "peak": 33,
+            "ge4": 3598,
+            "ge8": 799,
+            "ge16": 77,
+            "upper": 10464,
+            "upper8": 493
+          },
+          "isolated": 0,
+          "holes": 0,
+          "invalid": 0,
+          "jumps": 378400,
+          "jumpWindows": 225703,
+          "jumpPeak": 169,
+          "coincident8": 13486
+        },
+        {
+          "all": {
+            "n": 2707200,
+            "sum": 2969555,
+            "peak": 140,
+            "ge4": 274879,
+            "ge8": 119493,
+            "ge16": 29106,
+            "upper": 302891,
+            "upper8": 61930
+          },
+          "covered": {
+            "n": 2147090,
+            "sum": 2815505,
+            "peak": 81,
+            "ge4": 265023,
+            "ge8": 112179,
+            "ge16": 25457,
+            "upper": 290908,
+            "upper8": 54616
+          },
+          "edge": {
+            "n": 20,
+            "sum": 2231,
+            "peak": 140,
+            "ge4": 20,
+            "ge8": 20,
+            "ge16": 20,
+            "upper": 20,
+            "upper8": 20
+          },
+          "depth": {
+            "n": 2147090,
+            "sum": 0,
+            "peak": 0,
+            "ge4": 0,
+            "ge8": 0,
+            "ge16": 0,
+            "upper": 0,
+            "upper8": 0
+          },
+          "isolated": 20,
+          "holes": 0,
+          "invalid": 0,
+          "jumps": 0,
+          "jumpWindows": 0,
+          "jumpPeak": 0,
+          "coincident8": 0
+        },
+        {
+          "all": {
+            "n": 2707200,
+            "sum": 2969148,
+            "peak": 140,
+            "ge4": 274802,
+            "ge8": 119489,
+            "ge16": 29107,
+            "upper": 302979,
+            "upper8": 61960
+          },
+          "covered": {
+            "n": 2147090,
+            "sum": 2815131,
+            "peak": 81,
+            "ge4": 264949,
+            "ge8": 112183,
+            "ge16": 25462,
+            "upper": 290990,
+            "upper8": 54654
+          },
+          "edge": {
+            "n": 20,
+            "sum": 2230,
+            "peak": 140,
+            "ge4": 20,
+            "ge8": 20,
+            "ge16": 20,
+            "upper": 20,
+            "upper8": 20
+          },
+          "depth": {
+            "n": 2147090,
+            "sum": 0,
+            "peak": 0,
+            "ge4": 0,
+            "ge8": 0,
+            "ge16": 0,
+            "upper": 0,
+            "upper8": 0
+          },
+          "isolated": 20,
+          "holes": 0,
+          "invalid": 0,
+          "jumps": 0,
+          "jumpWindows": 0,
+          "jumpPeak": 0,
+          "coincident8": 0
+        },
+        {
+          "all": {
+            "n": 2707200,
+            "sum": 3009913,
+            "peak": 140,
+            "ge4": 278608,
+            "ge8": 120487,
+            "ge16": 29520,
+            "upper": 307659,
+            "upper8": 62223
+          },
+          "covered": {
+            "n": 2147090,
+            "sum": 2857206,
+            "peak": 84,
+            "ge4": 268870,
+            "ge8": 113239,
+            "ge16": 25904,
+            "upper": 295848,
+            "upper8": 54975
+          },
+          "edge": {
+            "n": 20,
+            "sum": 2230,
+            "peak": 140,
+            "ge4": 20,
+            "ge8": 20,
+            "ge16": 20,
+            "upper": 20,
+            "upper8": 20
+          },
+          "depth": {
+            "n": 2147090,
+            "sum": 111194,
+            "peak": 37,
+            "ge4": 8639,
+            "ge8": 1822,
+            "ge16": 171,
+            "upper": 26719,
+            "upper8": 1337
+          },
+          "isolated": 20,
+          "holes": 0,
+          "invalid": 0,
+          "jumps": 619729,
+          "jumpWindows": 368691,
+          "jumpPeak": 190,
+          "coincident8": 22659
+        },
+        {
+          "all": {
+            "n": 2707200,
+            "sum": 3006809,
+            "peak": 140,
+            "ge4": 278432,
+            "ge8": 120577,
+            "ge16": 29503,
+            "upper": 306582,
+            "upper8": 62251
+          },
+          "covered": {
+            "n": 2147090,
+            "sum": 2853694,
+            "peak": 81,
+            "ge4": 268666,
+            "ge8": 113293,
+            "ge16": 25875,
+            "upper": 294770,
+            "upper8": 54967
+          },
+          "edge": {
+            "n": 20,
+            "sum": 2230,
+            "peak": 140,
+            "ge4": 20,
+            "ge8": 20,
+            "ge16": 20,
+            "upper": 20,
+            "upper8": 20
+          },
+          "depth": {
+            "n": 2147090,
+            "sum": 92691,
+            "peak": 33,
+            "ge4": 6314,
+            "ge8": 1095,
+            "ge16": 69,
+            "upper": 25187,
+            "upper8": 818
+          },
+          "isolated": 20,
+          "holes": 0,
+          "invalid": 0,
+          "jumps": 527183,
+          "jumpWindows": 318036,
+          "jumpPeak": 154,
+          "coincident8": 20326
+        },
+        {
+          "all": {
+            "n": 2707200,
+            "sum": 3011118,
+            "peak": 140,
+            "ge4": 278105,
+            "ge8": 120292,
+            "ge16": 29446,
+            "upper": 307808,
+            "upper8": 61996
+          },
+          "covered": {
+            "n": 2147090,
+            "sum": 2859367,
+            "peak": 88,
+            "ge4": 268398,
+            "ge8": 113097,
+            "ge16": 25838,
+            "upper": 296058,
+            "upper8": 54801
+          },
+          "edge": {
+            "n": 20,
+            "sum": 2230,
+            "peak": 140,
+            "ge4": 20,
+            "ge8": 20,
+            "ge16": 20,
+            "upper": 20,
+            "upper8": 20
+          },
+          "depth": {
+            "n": 2147090,
+            "sum": 129147,
+            "peak": 37,
+            "ge4": 10605,
+            "ge8": 2588,
+            "ge16": 324,
+            "upper": 28153,
+            "upper8": 1870
+          },
+          "isolated": 20,
+          "holes": 0,
+          "invalid": 0,
+          "jumps": 694774,
+          "jumpWindows": 408884,
+          "jumpPeak": 222,
+          "coincident8": 24209
+        },
+        {
+          "all": {
+            "n": 2707200,
+            "sum": 3017390,
+            "peak": 140,
+            "ge4": 278705,
+            "ge8": 120334,
+            "ge16": 29440,
+            "upper": 308383,
+            "upper8": 61893
+          },
+          "covered": {
+            "n": 2147090,
+            "sum": 2866550,
+            "peak": 97,
+            "ge4": 269051,
+            "ge8": 113190,
+            "ge16": 25857,
+            "upper": 296628,
+            "upper8": 54749
+          },
+          "edge": {
+            "n": 20,
+            "sum": 2230,
+            "peak": 140,
+            "ge4": 20,
+            "ge8": 20,
+            "ge16": 20,
+            "upper": 20,
+            "upper8": 20
+          },
+          "depth": {
+            "n": 2147090,
+            "sum": 148367,
+            "peak": 48,
+            "ge4": 12600,
+            "ge8": 3660,
+            "ge16": 531,
+            "upper": 29118,
+            "upper8": 2612
+          },
+          "isolated": 20,
+          "holes": 0,
+          "invalid": 0,
+          "jumps": 757194,
+          "jumpWindows": 441987,
+          "jumpPeak": 255,
+          "coincident8": 25712
+        },
+        {
+          "all": {
+            "n": 2707200,
+            "sum": 2972601,
+            "peak": 140,
+            "ge4": 276044,
+            "ge8": 118348,
+            "ge16": 28573,
+            "upper": 306642,
+            "upper8": 61171
+          },
+          "covered": {
+            "n": 2147090,
+            "sum": 2820402,
+            "peak": 81,
+            "ge4": 266286,
+            "ge8": 111114,
+            "ge16": 24973,
+            "upper": 294809,
+            "upper8": 53937
+          },
+          "edge": {
+            "n": 20,
+            "sum": 2230,
+            "peak": 140,
+            "ge4": 20,
+            "ge8": 20,
+            "ge16": 20,
+            "upper": 20,
+            "upper8": 20
+          },
+          "depth": {
+            "n": 2147090,
+            "sum": 111194,
+            "peak": 37,
+            "ge4": 8639,
+            "ge8": 1822,
+            "ge16": 171,
+            "upper": 26719,
+            "upper8": 1337
+          },
+          "isolated": 20,
+          "holes": 0,
+          "invalid": 0,
+          "jumps": 619729,
+          "jumpWindows": 368691,
+          "jumpPeak": 190,
+          "coincident8": 21887
+        },
+        {
+          "all": {
+            "n": 2707200,
+            "sum": 2938361,
+            "peak": 140,
+            "ge4": 273777,
+            "ge8": 116292,
+            "ge16": 27715,
+            "upper": 306328,
+            "upper8": 60177
+          },
+          "covered": {
+            "n": 2147090,
+            "sum": 2786562,
+            "peak": 81,
+            "ge4": 264016,
+            "ge8": 109086,
+            "ge16": 24119,
+            "upper": 294487,
+            "upper8": 52971
+          },
+          "edge": {
+            "n": 20,
+            "sum": 2230,
+            "peak": 140,
+            "ge4": 20,
+            "ge8": 20,
+            "ge16": 20,
+            "upper": 20,
+            "upper8": 20
+          },
+          "depth": {
+            "n": 2147090,
+            "sum": 111194,
+            "peak": 37,
+            "ge4": 8639,
+            "ge8": 1822,
+            "ge16": 171,
+            "upper": 26719,
+            "upper8": 1337
+          },
+          "isolated": 20,
+          "holes": 0,
+          "invalid": 0,
+          "jumps": 619729,
+          "jumpWindows": 368691,
+          "jumpPeak": 190,
+          "coincident8": 21075
+        }
+      ],
+      "changed": [
+        21427,
+        28117,
+        16547
+      ],
+      "detail": [
+        [
+          {
+            "contrast": 1.0,
+            "error": 0.0
+          },
+          {
+            "contrast": 0.97056,
+            "error": 0.70067
+          },
+          {
+            "contrast": 0.9114,
+            "error": 1.53421
+          }
+        ],
+        [
+          {
+            "contrast": 1.0,
+            "error": 0.0
+          },
+          {
+            "contrast": 0.96612,
+            "error": 0.91409
+          },
+          {
+            "contrast": 0.9373,
+            "error": 1.81314
+          }
+        ],
+        [
+          {
+            "contrast": 1.0,
+            "error": 0.0
+          },
+          {
+            "contrast": 0.95212,
+            "error": 1.06393
+          },
+          {
+            "contrast": 0.91009,
+            "error": 2.11053
+          }
+        ]
+      ]
+    },
+    {
+      "family": 3,
+      "stride": 24,
+      "faces": 256,
+      "flat": 128,
+      "div": 14,
+      "vertices": 30720,
+      "triangles": 50176,
+      "raised": 13378,
+      "peak_mm": 12.0,
+      "build_us": [
+        1213.4,
+        1203.2,
+        1196.1,
+        1198.5,
+        1190.5,
+        1194.4,
+        1190.4,
+        1190.3,
+        1188.8,
+        1187.4,
+        1186.5
+      ],
+      "slice_faces": 21,
+      "slices_us": [
+        124.8,
+        92.1,
+        68.0,
+        128.4,
+        85.8,
+        74.4,
+        128.0,
+        82.8,
+        101.1,
+        145.7,
+        72.9,
+        82.5,
+        6.1
+      ],
+      "pixels": 43071,
+      "lifted": 19516,
+      "blend": 19894,
+      "overlap": 0,
+      "delta": [
+        0,
+        1,
+        1,
+        0,
+        1,
+        0,
+        1,
+        0
+      ],
+      "above4": 13410,
+      "above9": 8450,
+      "over": 0,
+      "level": 0,
+      "mm": [
+        0,
+        0,
+        12,
+        10,
+        14,
+        16
+      ],
+      "motion": [
+        {
+          "all": {
+            "n": 2707200,
+            "sum": 2416091,
+            "peak": 103,
+            "ge4": 199549,
+            "ge8": 99412,
+            "ge16": 32057,
+            "upper": 228106,
+            "upper8": 58055
+          },
+          "covered": {
+            "n": 2104033,
+            "sum": 2273434,
+            "peak": 98,
+            "ge4": 191073,
+            "ge8": 93240,
+            "ge16": 28785,
+            "upper": 216871,
+            "upper8": 51883
+          },
+          "edge": {
+            "n": 0,
+            "sum": 0,
+            "peak": 0,
+            "ge4": 0,
+            "ge8": 0,
+            "ge16": 0,
+            "upper": 0,
+            "upper8": 0
+          },
+          "depth": {
+            "n": 2104033,
+            "sum": 0,
+            "peak": 0,
+            "ge4": 0,
+            "ge8": 0,
+            "ge16": 0,
+            "upper": 0,
+            "upper8": 0
+          },
+          "isolated": 0,
+          "holes": 0,
+          "invalid": 0,
+          "jumps": 0,
+          "jumpWindows": 0,
+          "jumpPeak": 0,
+          "coincident8": 0
+        },
+        {
+          "all": {
+            "n": 2707200,
+            "sum": 2415584,
+            "peak": 103,
+            "ge4": 199475,
+            "ge8": 99415,
+            "ge16": 32032,
+            "upper": 228074,
+            "upper8": 58039
+          },
+          "covered": {
+            "n": 2104033,
+            "sum": 2273009,
+            "peak": 98,
+            "ge4": 191008,
+            "ge8": 93242,
+            "ge16": 28760,
+            "upper": 216832,
+            "upper8": 51866
+          },
+          "edge": {
+            "n": 0,
+            "sum": 0,
+            "peak": 0,
+            "ge4": 0,
+            "ge8": 0,
+            "ge16": 0,
+            "upper": 0,
+            "upper8": 0
+          },
+          "depth": {
+            "n": 2104033,
+            "sum": 0,
+            "peak": 0,
+            "ge4": 0,
+            "ge8": 0,
+            "ge16": 0,
+            "upper": 0,
+            "upper8": 0
+          },
+          "isolated": 0,
+          "holes": 0,
+          "invalid": 0,
+          "jumps": 0,
+          "jumpWindows": 0,
+          "jumpPeak": 0,
+          "coincident8": 0
+        },
+        {
+          "all": {
+            "n": 2707200,
+            "sum": 2351829,
+            "peak": 103,
+            "ge4": 195116,
+            "ge8": 96585,
+            "ge16": 30779,
+            "upper": 224712,
+            "upper8": 55839
+          },
+          "covered": {
+            "n": 2104186,
+            "sum": 2218046,
+            "peak": 98,
+            "ge4": 186951,
+            "ge8": 90887,
+            "ge16": 27812,
+            "upper": 213482,
+            "upper8": 50141
+          },
+          "edge": {
+            "n": 0,
+            "sum": 0,
+            "peak": 0,
+            "ge4": 0,
+            "ge8": 0,
+            "ge16": 0,
+            "upper": 0,
+            "upper8": 0
+          },
+          "depth": {
+            "n": 2104186,
+            "sum": 102126,
+            "peak": 62,
+            "ge4": 7678,
+            "ge8": 2809,
+            "ge16": 780,
+            "upper": 16086,
+            "upper8": 1709
+          },
+          "isolated": 0,
+          "holes": 0,
+          "invalid": 0,
+          "jumps": 413000,
+          "jumpWindows": 251889,
+          "jumpPeak": 191,
+          "coincident8": 10083
+        },
+        {
+          "all": {
+            "n": 2707200,
+            "sum": 2362953,
+            "peak": 103,
+            "ge4": 195905,
+            "ge8": 97081,
+            "ge16": 31029,
+            "upper": 225442,
+            "upper8": 56224
+          },
+          "covered": {
+            "n": 2104033,
+            "sum": 2228104,
+            "peak": 98,
+            "ge4": 187688,
+            "ge8": 91338,
+            "ge16": 28034,
+            "upper": 214254,
+            "upper8": 50481
+          },
+          "edge": {
+            "n": 0,
+            "sum": 0,
+            "peak": 0,
+            "ge4": 0,
+            "ge8": 0,
+            "ge16": 0,
+            "upper": 0,
+            "upper8": 0
+          },
+          "depth": {
+            "n": 2104033,
+            "sum": 85691,
+            "peak": 57,
+            "ge4": 6274,
+            "ge8": 2113,
+            "ge16": 543,
+            "upper": 15149,
+            "upper8": 1364
+          },
+          "isolated": 0,
+          "holes": 0,
+          "invalid": 0,
+          "jumps": 351009,
+          "jumpWindows": 217637,
+          "jumpPeak": 158,
+          "coincident8": 9324
+        },
+        {
+          "all": {
+            "n": 2707200,
+            "sum": 2339642,
+            "peak": 103,
+            "ge4": 194160,
+            "ge8": 96021,
+            "ge16": 30577,
+            "upper": 224100,
+            "upper8": 55442
+          },
+          "covered": {
+            "n": 2104378,
+            "sum": 2206973,
+            "peak": 98,
+            "ge4": 185986,
+            "ge8": 90413,
+            "ge16": 27656,
+            "upper": 212802,
+            "upper8": 49834
+          },
+          "edge": {
+            "n": 0,
+            "sum": 0,
+            "peak": 0,
+            "ge4": 0,
+            "ge8": 0,
+            "ge16": 0,
+            "upper": 0,
+            "upper8": 0
+          },
+          "depth": {
+            "n": 2104378,
+            "sum": 118916,
+            "peak": 68,
+            "ge4": 8927,
+            "ge8": 3524,
+            "ge16": 1127,
+            "upper": 16622,
+            "upper8": 2056
+          },
+          "isolated": 0,
+          "holes": 0,
+          "invalid": 0,
+          "jumps": 467236,
+          "jumpWindows": 281362,
+          "jumpPeak": 223,
+          "coincident8": 10540
+        },
+        {
+          "all": {
+            "n": 2707200,
+            "sum": 2330969,
+            "peak": 103,
+            "ge4": 193503,
+            "ge8": 95739,
+            "ge16": 30457,
+            "upper": 223503,
+            "upper8": 55270
+          },
+          "covered": {
+            "n": 2104900,
+            "sum": 2199193,
+            "peak": 98,
+            "ge4": 185368,
+            "ge8": 90163,
+            "ge16": 27557,
+            "upper": 212198,
+            "upper8": 49694
+          },
+          "edge": {
+            "n": 0,
+            "sum": 0,
+            "peak": 0,
+            "ge4": 0,
+            "ge8": 0,
+            "ge16": 0,
+            "upper": 0,
+            "upper8": 0
+          },
+          "depth": {
+            "n": 2104900,
+            "sum": 135826,
+            "peak": 72,
+            "ge4": 10068,
+            "ge8": 4188,
+            "ge16": 1410,
+            "upper": 17662,
+            "upper8": 2376
+          },
+          "isolated": 0,
+          "holes": 0,
+          "invalid": 0,
+          "jumps": 515793,
+          "jumpWindows": 307487,
+          "jumpPeak": 255,
+          "coincident8": 11003
+        },
+        {
+          "all": {
+            "n": 2707200,
+            "sum": 2294618,
+            "peak": 103,
+            "ge4": 191882,
+            "ge8": 93875,
+            "ge16": 29280,
+            "upper": 223042,
+            "upper8": 53990
+          },
+          "covered": {
+            "n": 2104186,
+            "sum": 2165206,
+            "peak": 98,
+            "ge4": 183747,
+            "ge8": 88296,
+            "ge16": 26437,
+            "upper": 211828,
+            "upper8": 48411
+          },
+          "edge": {
+            "n": 0,
+            "sum": 0,
+            "peak": 0,
+            "ge4": 0,
+            "ge8": 0,
+            "ge16": 0,
+            "upper": 0,
+            "upper8": 0
+          },
+          "depth": {
+            "n": 2104186,
+            "sum": 102126,
+            "peak": 62,
+            "ge4": 7678,
+            "ge8": 2809,
+            "ge16": 780,
+            "upper": 16086,
+            "upper8": 1709
+          },
+          "isolated": 0,
+          "holes": 0,
+          "invalid": 0,
+          "jumps": 413000,
+          "jumpWindows": 251889,
+          "jumpPeak": 191,
+          "coincident8": 9219
+        },
+        {
+          "all": {
+            "n": 2707200,
+            "sum": 2211275,
+            "peak": 103,
+            "ge4": 185846,
+            "ge8": 89534,
+            "ge16": 27412,
+            "upper": 220646,
+            "upper8": 51220
+          },
+          "covered": {
+            "n": 2104186,
+            "sum": 2087784,
+            "peak": 98,
+            "ge4": 177829,
+            "ge8": 84160,
+            "ge16": 24734,
+            "upper": 209431,
+            "upper8": 45846
+          },
+          "edge": {
+            "n": 0,
+            "sum": 0,
+            "peak": 0,
+            "ge4": 0,
+            "ge8": 0,
+            "ge16": 0,
+            "upper": 0,
+            "upper8": 0
+          },
+          "depth": {
+            "n": 2104186,
+            "sum": 102126,
+            "peak": 62,
+            "ge4": 7678,
+            "ge8": 2809,
+            "ge16": 780,
+            "upper": 16086,
+            "upper8": 1709
+          },
+          "isolated": 0,
+          "holes": 0,
+          "invalid": 0,
+          "jumps": 413000,
+          "jumpWindows": 251889,
+          "jumpPeak": 191,
+          "coincident8": 8141
+        },
+        {
+          "all": {
+            "n": 2707200,
+            "sum": 1082668,
+            "peak": 46,
+            "ge4": 96745,
+            "ge8": 25788,
+            "ge16": 3402,
+            "upper": 183584,
+            "upper8": 17967
+          },
+          "covered": {
+            "n": 1739265,
+            "sum": 1064510,
+            "peak": 46,
+            "ge4": 94729,
+            "ge8": 24873,
+            "ge16": 3307,
+            "upper": 180444,
+            "upper8": 17052
+          },
+          "edge": {
+            "n": 0,
+            "sum": 0,
+            "peak": 0,
+            "ge4": 0,
+            "ge8": 0,
+            "ge16": 0,
+            "upper": 0,
+            "upper8": 0
+          },
+          "depth": {
+            "n": 1739265,
+            "sum": 0,
+            "peak": 0,
+            "ge4": 0,
+            "ge8": 0,
+            "ge16": 0,
+            "upper": 0,
+            "upper8": 0
+          },
+          "isolated": 0,
+          "holes": 0,
+          "invalid": 0,
+          "jumps": 0,
+          "jumpWindows": 0,
+          "jumpPeak": 0,
+          "coincident8": 0
+        },
+        {
+          "all": {
+            "n": 2707200,
+            "sum": 1082991,
+            "peak": 46,
+            "ge4": 96853,
+            "ge8": 25814,
+            "ge16": 3384,
+            "upper": 183695,
+            "upper8": 17984
+          },
+          "covered": {
+            "n": 1739265,
+            "sum": 1064829,
+            "peak": 46,
+            "ge4": 94829,
+            "ge8": 24899,
+            "ge16": 3292,
+            "upper": 180556,
+            "upper8": 17069
+          },
+          "edge": {
+            "n": 0,
+            "sum": 0,
+            "peak": 0,
+            "ge4": 0,
+            "ge8": 0,
+            "ge16": 0,
+            "upper": 0,
+            "upper8": 0
+          },
+          "depth": {
+            "n": 1739265,
+            "sum": 0,
+            "peak": 0,
+            "ge4": 0,
+            "ge8": 0,
+            "ge16": 0,
+            "upper": 0,
+            "upper8": 0
+          },
+          "isolated": 0,
+          "holes": 0,
+          "invalid": 0,
+          "jumps": 0,
+          "jumpWindows": 0,
+          "jumpPeak": 0,
+          "coincident8": 0
+        },
+        {
+          "all": {
+            "n": 2707200,
+            "sum": 1095104,
+            "peak": 50,
+            "ge4": 97627,
+            "ge8": 25424,
+            "ge16": 3244,
+            "upper": 188052,
+            "upper8": 17534
+          },
+          "covered": {
+            "n": 1739265,
+            "sum": 1078591,
+            "peak": 50,
+            "ge4": 95762,
+            "ge8": 24608,
+            "ge16": 3186,
+            "upper": 185156,
+            "upper8": 16718
+          },
+          "edge": {
+            "n": 0,
+            "sum": 0,
+            "peak": 0,
+            "ge4": 0,
+            "ge8": 0,
+            "ge16": 0,
+            "upper": 0,
+            "upper8": 0
+          },
+          "depth": {
+            "n": 1739265,
+            "sum": 64740,
+            "peak": 37,
+            "ge4": 4501,
+            "ge8": 914,
+            "ge16": 73,
+            "upper": 14239,
+            "upper8": 302
+          },
+          "isolated": 0,
+          "holes": 0,
+          "invalid": 0,
+          "jumps": 476992,
+          "jumpWindows": 284487,
+          "jumpPeak": 136,
+          "coincident8": 4839
+        },
+        {
+          "all": {
+            "n": 2707200,
+            "sum": 1086085,
+            "peak": 47,
+            "ge4": 96898,
+            "ge8": 25273,
+            "ge16": 3228,
+            "upper": 186757,
+            "upper8": 17475
+          },
+          "covered": {
+            "n": 1739265,
+            "sum": 1069386,
+            "peak": 47,
+            "ge4": 95022,
+            "ge8": 24435,
+            "ge16": 3169,
+            "upper": 183842,
+            "upper8": 16637
+          },
+          "edge": {
+            "n": 0,
+            "sum": 0,
+            "peak": 0,
+            "ge4": 0,
+            "ge8": 0,
+            "ge16": 0,
+            "upper": 0,
+            "upper8": 0
+          },
+          "depth": {
+            "n": 1739265,
+            "sum": 53478,
+            "peak": 29,
+            "ge4": 3271,
+            "ge8": 566,
+            "ge16": 12,
+            "upper": 13202,
+            "upper8": 197
+          },
+          "isolated": 0,
+          "holes": 0,
+          "invalid": 0,
+          "jumps": 410194,
+          "jumpWindows": 247847,
+          "jumpPeak": 64,
+          "coincident8": 3981
+        },
+        {
+          "all": {
+            "n": 2707200,
+            "sum": 1107150,
+            "peak": 56,
+            "ge4": 98793,
+            "ge8": 25701,
+            "ge16": 3337,
+            "upper": 190218,
+            "upper8": 17789
+          },
+          "covered": {
+            "n": 1739265,
+            "sum": 1090770,
+            "peak": 56,
+            "ge4": 96951,
+            "ge8": 24893,
+            "ge16": 3276,
+            "upper": 187326,
+            "upper8": 16981
+          },
+          "edge": {
+            "n": 0,
+            "sum": 0,
+            "peak": 0,
+            "ge4": 0,
+            "ge8": 0,
+            "ge16": 0,
+            "upper": 0,
+            "upper8": 0
+          },
+          "depth": {
+            "n": 1739265,
+            "sum": 74792,
+            "peak": 46,
+            "ge4": 5637,
+            "ge8": 1441,
+            "ge16": 207,
+            "upper": 14710,
+            "upper8": 488
+          },
+          "isolated": 0,
+          "holes": 0,
+          "invalid": 0,
+          "jumps": 531941,
+          "jumpWindows": 314849,
+          "jumpPeak": 204,
+          "coincident8": 5703
+        },
+        {
+          "all": {
+            "n": 2707200,
+            "sum": 1116596,
+            "peak": 47,
+            "ge4": 100126,
+            "ge8": 26063,
+            "ge16": 3311,
+            "upper": 191625,
+            "upper8": 17980
+          },
+          "covered": {
+            "n": 1739265,
+            "sum": 1100369,
+            "peak": 47,
+            "ge4": 98289,
+            "ge8": 25279,
+            "ge16": 3246,
+            "upper": 188741,
+            "upper8": 17196
+          },
+          "edge": {
+            "n": 0,
+            "sum": 0,
+            "peak": 0,
+            "ge4": 0,
+            "ge8": 0,
+            "ge16": 0,
+            "upper": 0,
+            "upper8": 0
+          },
+          "depth": {
+            "n": 1739265,
+            "sum": 85418,
+            "peak": 112,
+            "ge4": 6512,
+            "ge8": 1800,
+            "ge16": 375,
+            "upper": 15496,
+            "upper8": 527
+          },
+          "isolated": 0,
+          "holes": 0,
+          "invalid": 0,
+          "jumps": 575488,
+          "jumpWindows": 338355,
+          "jumpPeak": 227,
+          "coincident8": 6385
+        },
+        {
+          "all": {
+            "n": 2707200,
+            "sum": 1051917,
+            "peak": 45,
+            "ge4": 93273,
+            "ge8": 23222,
+            "ge16": 2758,
+            "upper": 185614,
+            "upper8": 15902
+          },
+          "covered": {
+            "n": 1739265,
+            "sum": 1035692,
+            "peak": 45,
+            "ge4": 91426,
+            "ge8": 22444,
+            "ge16": 2704,
+            "upper": 182699,
+            "upper8": 15124
+          },
+          "edge": {
+            "n": 0,
+            "sum": 0,
+            "peak": 0,
+            "ge4": 0,
+            "ge8": 0,
+            "ge16": 0,
+            "upper": 0,
+            "upper8": 0
+          },
+          "depth": {
+            "n": 1739265,
+            "sum": 64740,
+            "peak": 37,
+            "ge4": 4501,
+            "ge8": 914,
+            "ge16": 73,
+            "upper": 14239,
+            "upper8": 302
+          },
+          "isolated": 0,
+          "holes": 0,
+          "invalid": 0,
+          "jumps": 476992,
+          "jumpWindows": 284487,
+          "jumpPeak": 136,
+          "coincident8": 4023
+        },
+        {
+          "all": {
+            "n": 2707200,
+            "sum": 978344,
+            "peak": 41,
+            "ge4": 85506,
+            "ge8": 19429,
+            "ge16": 1894,
+            "upper": 181261,
+            "upper8": 13335
+          },
+          "covered": {
+            "n": 1739265,
+            "sum": 962502,
+            "peak": 41,
+            "ge4": 83689,
+            "ge8": 18675,
+            "ge16": 1845,
+            "upper": 178339,
+            "upper8": 12581
+          },
+          "edge": {
+            "n": 0,
+            "sum": 0,
+            "peak": 0,
+            "ge4": 0,
+            "ge8": 0,
+            "ge16": 0,
+            "upper": 0,
+            "upper8": 0
+          },
+          "depth": {
+            "n": 1739265,
+            "sum": 64740,
+            "peak": 37,
+            "ge4": 4501,
+            "ge8": 914,
+            "ge16": 73,
+            "upper": 14239,
+            "upper8": 302
+          },
+          "isolated": 0,
+          "holes": 0,
+          "invalid": 0,
+          "jumps": 476992,
+          "jumpWindows": 284487,
+          "jumpPeak": 136,
+          "coincident8": 3213
+        },
+        {
+          "all": {
+            "n": 2707200,
+            "sum": 1987219,
+            "peak": 112,
+            "ge4": 160253,
+            "ge8": 80869,
+            "ge16": 28645,
+            "upper": 171858,
+            "upper8": 41633
+          },
+          "covered": {
+            "n": 2408460,
+            "sum": 1918905,
+            "peak": 97,
+            "ge4": 156306,
+            "ge8": 77922,
+            "ge16": 27051,
+            "upper": 167068,
+            "upper8": 38686
+          },
+          "edge": {
+            "n": 0,
+            "sum": 0,
+            "peak": 0,
+            "ge4": 0,
+            "ge8": 0,
+            "ge16": 0,
+            "upper": 0,
+            "upper8": 0
+          },
+          "depth": {
+            "n": 2408460,
+            "sum": 0,
+            "peak": 0,
+            "ge4": 0,
+            "ge8": 0,
+            "ge16": 0,
+            "upper": 0,
+            "upper8": 0
+          },
+          "isolated": 0,
+          "holes": 0,
+          "invalid": 0,
+          "jumps": 0,
+          "jumpWindows": 0,
+          "jumpPeak": 0,
+          "coincident8": 0
+        },
+        {
+          "all": {
+            "n": 2707200,
+            "sum": 1989336,
+            "peak": 112,
+            "ge4": 160351,
+            "ge8": 81003,
+            "ge16": 28649,
+            "upper": 171884,
+            "upper8": 41724
+          },
+          "covered": {
+            "n": 2408460,
+            "sum": 1920960,
+            "peak": 97,
+            "ge4": 156403,
+            "ge8": 78050,
+            "ge16": 27054,
+            "upper": 167094,
+            "upper8": 38771
+          },
+          "edge": {
+            "n": 0,
+            "sum": 0,
+            "peak": 0,
+            "ge4": 0,
+            "ge8": 0,
+            "ge16": 0,
+            "upper": 0,
+            "upper8": 0
+          },
+          "depth": {
+            "n": 2408460,
+            "sum": 0,
+            "peak": 0,
+            "ge4": 0,
+            "ge8": 0,
+            "ge16": 0,
+            "upper": 0,
+            "upper8": 0
+          },
+          "isolated": 0,
+          "holes": 0,
+          "invalid": 0,
+          "jumps": 0,
+          "jumpWindows": 0,
+          "jumpPeak": 0,
+          "coincident8": 0
+        },
+        {
+          "all": {
+            "n": 2707200,
+            "sum": 1999920,
+            "peak": 112,
+            "ge4": 160150,
+            "ge8": 81469,
+            "ge16": 29118,
+            "upper": 171693,
+            "upper8": 42304
+          },
+          "covered": {
+            "n": 2408460,
+            "sum": 1921175,
+            "peak": 97,
+            "ge4": 155932,
+            "ge8": 78157,
+            "ge16": 27103,
+            "upper": 166710,
+            "upper8": 38992
+          },
+          "edge": {
+            "n": 0,
+            "sum": 0,
+            "peak": 0,
+            "ge4": 0,
+            "ge8": 0,
+            "ge16": 0,
+            "upper": 0,
+            "upper8": 0
+          },
+          "depth": {
+            "n": 2408460,
+            "sum": 40971,
+            "peak": 44,
+            "ge4": 2530,
+            "ge8": 662,
+            "ge16": 152,
+            "upper": 9230,
+            "upper8": 463
+          },
+          "isolated": 0,
+          "holes": 0,
+          "invalid": 0,
+          "jumps": 272667,
+          "jumpWindows": 165122,
+          "jumpPeak": 165,
+          "coincident8": 9242
+        },
+        {
+          "all": {
+            "n": 2707200,
+            "sum": 1997504,
+            "peak": 112,
+            "ge4": 160164,
+            "ge8": 81450,
+            "ge16": 28984,
+            "upper": 171767,
+            "upper8": 42283
+          },
+          "covered": {
+            "n": 2408460,
+            "sum": 1920086,
+            "peak": 97,
+            "ge4": 155962,
+            "ge8": 78175,
+            "ge16": 27015,
+            "upper": 166773,
+            "upper8": 39008
+          },
+          "edge": {
+            "n": 0,
+            "sum": 0,
+            "peak": 0,
+            "ge4": 0,
+            "ge8": 0,
+            "ge16": 0,
+            "upper": 0,
+            "upper8": 0
+          },
+          "depth": {
+            "n": 2408460,
+            "sum": 33823,
+            "peak": 40,
+            "ge4": 1847,
+            "ge8": 418,
+            "ge16": 113,
+            "upper": 8432,
+            "upper8": 328
+          },
+          "isolated": 0,
+          "holes": 0,
+          "invalid": 0,
+          "jumps": 218433,
+          "jumpWindows": 134589,
+          "jumpPeak": 129,
+          "coincident8": 8200
+        },
+        {
+          "all": {
+            "n": 2707200,
+            "sum": 1996581,
+            "peak": 112,
+            "ge4": 159683,
+            "ge8": 81151,
+            "ge16": 29017,
+            "upper": 171691,
+            "upper8": 42124
+          },
+          "covered": {
+            "n": 2408460,
+            "sum": 1918131,
+            "peak": 97,
+            "ge4": 155472,
+            "ge8": 77846,
+            "ge16": 27036,
+            "upper": 166711,
+            "upper8": 38819
+          },
+          "edge": {
+            "n": 0,
+            "sum": 0,
+            "peak": 0,
+            "ge4": 0,
+            "ge8": 0,
+            "ge16": 0,
+            "upper": 0,
+            "upper8": 0
+          },
+          "depth": {
+            "n": 2408460,
+            "sum": 47860,
+            "peak": 48,
+            "ge4": 3262,
+            "ge8": 849,
+            "ge16": 173,
+            "upper": 9867,
+            "upper8": 545
+          },
+          "isolated": 0,
+          "holes": 0,
+          "invalid": 0,
+          "jumps": 321600,
+          "jumpWindows": 192395,
+          "jumpPeak": 196,
+          "coincident8": 10101
+        },
+        {
+          "all": {
+            "n": 2707200,
+            "sum": 1989548,
+            "peak": 115,
+            "ge4": 159451,
+            "ge8": 80772,
+            "ge16": 28797,
+            "upper": 171459,
+            "upper8": 41905
+          },
+          "covered": {
+            "n": 2408460,
+            "sum": 1913961,
+            "peak": 115,
+            "ge4": 155306,
+            "ge8": 77562,
+            "ge16": 26941,
+            "upper": 166512,
+            "upper8": 38695
+          },
+          "edge": {
+            "n": 0,
+            "sum": 0,
+            "peak": 0,
+            "ge4": 0,
+            "ge8": 0,
+            "ge16": 0,
+            "upper": 0,
+            "upper8": 0
+          },
+          "depth": {
+            "n": 2408460,
+            "sum": 54179,
+            "peak": 56,
+            "ge4": 3711,
+            "ge8": 1059,
+            "ge16": 232,
+            "upper": 10608,
+            "upper8": 638
+          },
+          "isolated": 0,
+          "holes": 0,
+          "invalid": 0,
+          "jumps": 365098,
+          "jumpWindows": 216462,
+          "jumpPeak": 238,
+          "coincident8": 10490
+        },
+        {
+          "all": {
+            "n": 2707200,
+            "sum": 1959953,
+            "peak": 112,
+            "ge4": 157652,
+            "ge8": 79553,
+            "ge16": 28104,
+            "upper": 170701,
+            "upper8": 41328
+          },
+          "covered": {
+            "n": 2408460,
+            "sum": 1882608,
+            "peak": 97,
+            "ge4": 153438,
+            "ge8": 76246,
+            "ge16": 26128,
+            "upper": 165710,
+            "upper8": 38021
+          },
+          "edge": {
+            "n": 0,
+            "sum": 0,
+            "peak": 0,
+            "ge4": 0,
+            "ge8": 0,
+            "ge16": 0,
+            "upper": 0,
+            "upper8": 0
+          },
+          "depth": {
+            "n": 2408460,
+            "sum": 40971,
+            "peak": 44,
+            "ge4": 2530,
+            "ge8": 662,
+            "ge16": 152,
+            "upper": 9230,
+            "upper8": 463
+          },
+          "isolated": 0,
+          "holes": 0,
+          "invalid": 0,
+          "jumps": 272667,
+          "jumpWindows": 165122,
+          "jumpPeak": 165,
+          "coincident8": 8523
+        },
+        {
+          "all": {
+            "n": 2707200,
+            "sum": 1889597,
+            "peak": 112,
+            "ge4": 152301,
+            "ge8": 75923,
+            "ge16": 26502,
+            "upper": 168731,
+            "upper8": 39688
+          },
+          "covered": {
+            "n": 2408460,
+            "sum": 1814244,
+            "peak": 97,
+            "ge4": 148123,
+            "ge8": 72621,
+            "ge16": 24601,
+            "upper": 163754,
+            "upper8": 36386
+          },
+          "edge": {
+            "n": 0,
+            "sum": 0,
+            "peak": 0,
+            "ge4": 0,
+            "ge8": 0,
+            "ge16": 0,
+            "upper": 0,
+            "upper8": 0
+          },
+          "depth": {
+            "n": 2408460,
+            "sum": 40971,
+            "peak": 44,
+            "ge4": 2530,
+            "ge8": 662,
+            "ge16": 152,
+            "upper": 9230,
+            "upper8": 463
+          },
+          "isolated": 0,
+          "holes": 0,
+          "invalid": 0,
+          "jumps": 272667,
+          "jumpWindows": 165122,
+          "jumpPeak": 165,
+          "coincident8": 7574
+        },
+        {
+          "all": {
+            "n": 2707200,
+            "sum": 2835677,
+            "peak": 145,
+            "ge4": 270701,
+            "ge8": 110154,
+            "ge16": 23759,
+            "upper": 305243,
+            "upper8": 57123
+          },
+          "covered": {
+            "n": 2147090,
+            "sum": 2726117,
+            "peak": 78,
+            "ge4": 262905,
+            "ge8": 104773,
+            "ge16": 21456,
+            "upper": 295114,
+            "upper8": 51742
+          },
+          "edge": {
+            "n": 20,
+            "sum": 2047,
+            "peak": 145,
+            "ge4": 20,
+            "ge8": 20,
+            "ge16": 20,
+            "upper": 20,
+            "upper8": 20
+          },
+          "depth": {
+            "n": 2147090,
+            "sum": 0,
+            "peak": 0,
+            "ge4": 0,
+            "ge8": 0,
+            "ge16": 0,
+            "upper": 0,
+            "upper8": 0
+          },
+          "isolated": 20,
+          "holes": 0,
+          "invalid": 0,
+          "jumps": 0,
+          "jumpWindows": 0,
+          "jumpPeak": 0,
+          "coincident8": 0
+        },
+        {
+          "all": {
+            "n": 2707200,
+            "sum": 2836378,
+            "peak": 145,
+            "ge4": 270633,
+            "ge8": 110194,
+            "ge16": 23763,
+            "upper": 305353,
+            "upper8": 57153
+          },
+          "covered": {
+            "n": 2147090,
+            "sum": 2726824,
+            "peak": 77,
+            "ge4": 262826,
+            "ge8": 104826,
+            "ge16": 21463,
+            "upper": 295212,
+            "upper8": 51785
+          },
+          "edge": {
+            "n": 20,
+            "sum": 2047,
+            "peak": 145,
+            "ge4": 20,
+            "ge8": 20,
+            "ge16": 20,
+            "upper": 20,
+            "upper8": 20
+          },
+          "depth": {
+            "n": 2147090,
+            "sum": 0,
+            "peak": 0,
+            "ge4": 0,
+            "ge8": 0,
+            "ge16": 0,
+            "upper": 0,
+            "upper8": 0
+          },
+          "isolated": 20,
+          "holes": 0,
+          "invalid": 0,
+          "jumps": 0,
+          "jumpWindows": 0,
+          "jumpPeak": 0,
+          "coincident8": 0
+        },
+        {
+          "all": {
+            "n": 2707200,
+            "sum": 2796458,
+            "peak": 145,
+            "ge4": 266417,
+            "ge8": 108310,
+            "ge16": 23427,
+            "upper": 301574,
+            "upper8": 56128
+          },
+          "covered": {
+            "n": 2147090,
+            "sum": 2680926,
+            "peak": 77,
+            "ge4": 258420,
+            "ge8": 102700,
+            "ge16": 20867,
+            "upper": 291304,
+            "upper8": 50518
+          },
+          "edge": {
+            "n": 20,
+            "sum": 2047,
+            "peak": 145,
+            "ge4": 20,
+            "ge8": 20,
+            "ge16": 20,
+            "upper": 20,
+            "upper8": 20
+          },
+          "depth": {
+            "n": 2147090,
+            "sum": 112598,
+            "peak": 42,
+            "ge4": 8162,
+            "ge8": 2027,
+            "ge16": 446,
+            "upper": 23866,
+            "upper8": 1461
+          },
+          "isolated": 20,
+          "holes": 0,
+          "invalid": 0,
+          "jumps": 640000,
+          "jumpWindows": 380526,
+          "jumpPeak": 187,
+          "coincident8": 15473
+        },
+        {
+          "all": {
+            "n": 2707200,
+            "sum": 2806946,
+            "peak": 145,
+            "ge4": 267659,
+            "ge8": 109052,
+            "ge16": 23497,
+            "upper": 302237,
+            "upper8": 56571
+          },
+          "covered": {
+            "n": 2147090,
+            "sum": 2693579,
+            "peak": 77,
+            "ge4": 259703,
+            "ge8": 103513,
+            "ge16": 21042,
+            "upper": 292028,
+            "upper8": 51032
+          },
+          "edge": {
+            "n": 20,
+            "sum": 2047,
+            "peak": 145,
+            "ge4": 20,
+            "ge8": 20,
+            "ge16": 20,
+            "upper": 20,
+            "upper8": 20
+          },
+          "depth": {
+            "n": 2147090,
+            "sum": 93338,
+            "peak": 33,
+            "ge4": 6201,
+            "ge8": 1293,
+            "ge16": 267,
+            "upper": 22414,
+            "upper8": 1037
+          },
+          "isolated": 20,
+          "holes": 0,
+          "invalid": 0,
+          "jumps": 543440,
+          "jumpWindows": 327572,
+          "jumpPeak": 153,
+          "coincident8": 14069
+        },
+        {
+          "all": {
+            "n": 2707200,
+            "sum": 2790721,
+            "peak": 145,
+            "ge4": 265712,
+            "ge8": 107997,
+            "ge16": 23393,
+            "upper": 301122,
+            "upper8": 56084
+          },
+          "covered": {
+            "n": 2147090,
+            "sum": 2673222,
+            "peak": 77,
+            "ge4": 257632,
+            "ge8": 102338,
+            "ge16": 20776,
+            "upper": 290695,
+            "upper8": 50425
+          },
+          "edge": {
+            "n": 20,
+            "sum": 2047,
+            "peak": 145,
+            "ge4": 20,
+            "ge8": 20,
+            "ge16": 20,
+            "upper": 20,
+            "upper8": 20
+          },
+          "depth": {
+            "n": 2147090,
+            "sum": 129916,
+            "peak": 46,
+            "ge4": 10015,
+            "ge8": 2812,
+            "ge16": 582,
+            "upper": 25211,
+            "upper8": 1894
+          },
+          "isolated": 20,
+          "holes": 0,
+          "invalid": 0,
+          "jumps": 719463,
+          "jumpWindows": 423103,
+          "jumpPeak": 217,
+          "coincident8": 16490
+        },
+        {
+          "all": {
+            "n": 2707200,
+            "sum": 2783353,
+            "peak": 145,
+            "ge4": 265236,
+            "ge8": 107703,
+            "ge16": 23327,
+            "upper": 300572,
+            "upper8": 55991
+          },
+          "covered": {
+            "n": 2147230,
+            "sum": 2665990,
+            "peak": 77,
+            "ge4": 257135,
+            "ge8": 102036,
+            "ge16": 20727,
+            "upper": 290115,
+            "upper8": 50324
+          },
+          "edge": {
+            "n": 20,
+            "sum": 2047,
+            "peak": 145,
+            "ge4": 20,
+            "ge8": 20,
+            "ge16": 20,
+            "upper": 20,
+            "upper8": 20
+          },
+          "depth": {
+            "n": 2147230,
+            "sum": 147513,
+            "peak": 46,
+            "ge4": 12052,
+            "ge8": 3589,
+            "ge16": 718,
+            "upper": 26201,
+            "upper8": 2276
+          },
+          "isolated": 20,
+          "holes": 0,
+          "invalid": 0,
+          "jumps": 784103,
+          "jumpWindows": 457239,
+          "jumpPeak": 255,
+          "coincident8": 17490
+        },
+        {
+          "all": {
+            "n": 2707200,
+            "sum": 2753390,
+            "peak": 145,
+            "ge4": 262851,
+            "ge8": 105526,
+            "ge16": 22694,
+            "upper": 300510,
+            "upper8": 55100
+          },
+          "covered": {
+            "n": 2147090,
+            "sum": 2639144,
+            "peak": 77,
+            "ge4": 254875,
+            "ge8": 99960,
+            "ge16": 20155,
+            "upper": 290206,
+            "upper8": 49534
+          },
+          "edge": {
+            "n": 20,
+            "sum": 2047,
+            "peak": 145,
+            "ge4": 20,
+            "ge8": 20,
+            "ge16": 20,
+            "upper": 20,
+            "upper8": 20
+          },
+          "depth": {
+            "n": 2147090,
+            "sum": 112598,
+            "peak": 42,
+            "ge4": 8162,
+            "ge8": 2027,
+            "ge16": 446,
+            "upper": 23866,
+            "upper8": 1461
+          },
+          "isolated": 20,
+          "holes": 0,
+          "invalid": 0,
+          "jumps": 640000,
+          "jumpWindows": 380526,
+          "jumpPeak": 187,
+          "coincident8": 14333
+        },
+        {
+          "all": {
+            "n": 2707200,
+            "sum": 2683318,
+            "peak": 145,
+            "ge4": 255887,
+            "ge8": 101406,
+            "ge16": 21593,
+            "upper": 298455,
+            "upper8": 53650
+          },
+          "covered": {
+            "n": 2147090,
+            "sum": 2570712,
+            "peak": 77,
+            "ge4": 247942,
+            "ge8": 95894,
+            "ge16": 19122,
+            "upper": 288160,
+            "upper8": 48138
+          },
+          "edge": {
+            "n": 20,
+            "sum": 2047,
+            "peak": 145,
+            "ge4": 20,
+            "ge8": 20,
+            "ge16": 20,
+            "upper": 20,
+            "upper8": 20
+          },
+          "depth": {
+            "n": 2147090,
+            "sum": 112598,
+            "peak": 42,
+            "ge4": 8162,
+            "ge8": 2027,
+            "ge16": 446,
+            "upper": 23866,
+            "upper8": 1461
+          },
+          "isolated": 20,
+          "holes": 0,
+          "invalid": 0,
+          "jumps": 640000,
+          "jumpWindows": 380526,
+          "jumpPeak": 187,
+          "coincident8": 13205
+        }
+      ],
+      "changed": [
+        16276,
+        27026,
+        15533
+      ],
+      "detail": [
+        [
+          {
+            "contrast": 1.0,
+            "error": 0.0
+          },
+          {
+            "contrast": 0.96256,
+            "error": 0.52229
+          },
+          {
+            "contrast": 0.90625,
+            "error": 1.22316
+          }
+        ],
+        [
+          {
+            "contrast": 1.0,
+            "error": 0.0
+          },
+          {
+            "contrast": 0.95193,
+            "error": 0.64483
+          },
+          {
+            "contrast": 0.89544,
+            "error": 1.42047
+          }
+        ],
+        [
+          {
+            "contrast": 1.0,
+            "error": 0.0
+          },
+          {
+            "contrast": 0.94326,
+            "error": 0.81894
+          },
+          {
+            "contrast": 0.88632,
+            "error": 1.69064
+          }
+        ]
+      ]
+    }
+  ]
+}

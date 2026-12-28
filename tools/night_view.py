@@ -269,7 +269,17 @@ def render(where,bundle):
             and mould['viewer_code']==sha(ROOT/'tests/moulding_view.py')
             and mould['viewer']==sha(where/'moulding.html')):
         raise ValueError('Different moulding evidence')
-    links=[('trim-motion','Сравнить поворот камеры над кладкой'),
+    road=latest('road')
+    if not (road['vs']=='eccbb5a1' and road['shots']==45 and road['chosen']==6
+            and road['viewer']==sha(where/'road.html') and road['template']==sha(ROOT/'tools/road_view.html')
+            and not road['city_verified'] and not road['installed']
+            and all(sha(ROOT/k)==v for k,v in road['sources'].items())
+            and all(sha(bundle/'gfx_r01'/(k+'.tex'))==road['inputs'][k+'.tex'] for k in
+                    ('55b92664','672b6a85','25beef0d','a4ab8819','a81d52d0','58cfcca4'))
+            and all(row['overlap']==row['over']==row['level']==0 for row in road['cases'])):
+        raise ValueError('Different paving experiment')
+    links=[('road','Сравнить рельеф мостовой на стенде'),
+           ('trim-motion','Сравнить поворот камеры над кладкой'),
            ('moulding','Проверить шесть блоков и профиль каменных поясов'),
            ('zinc','Сравнить блики на сгибах кровли'),
            ('atlas','Сравнить материалы под тремя углами света'),
@@ -300,6 +310,13 @@ def render(where,bundle):
                    package=h[:12],lab=tested,seen=batch['observed'],pauses=pauses,
                    chunks=mesh['chunks']['n'],p95=str(round(mesh['chunks']['p95_ms'],3)).replace('.',','))
     template=(ROOT/'tools/night_view.html').read_text()
+    arguments['road_blend']=num(sum(row['blend'] for row in road['cases']))
+    arguments['road_high']=num(sum(row['above9'] for row in road['cases']))
+    def samples(mode):
+        return [r['motion'][i+mode]['covered']['ge8'] for r in road['cases'] for i in range(0,32,8)]
+    raw,chosen=samples(0),samples(road['chosen'])
+    arguments['road_less']=sum(y<x for x,y in zip(raw,chosen))
+    arguments['road_paths']=len(raw)
     arguments['remaining']=data('trim-review')['three_views']
     for k in ('primary','other'):
         seq=sweep[k]['total']
