@@ -13,7 +13,9 @@ JOIN=[('float m = dot(env.xyz, float3(.3, .59, .11)),','float m = lerp(l*l, dot(
       ('return float4(r*(1 - o + o*r*.4) + n, c.w);','float3 o3 = o*lerp(float3(1.03, 1, .95), 1, su); return float4(r*(1 - o3 + o3*r*.4) + n, c.w);')]
 EDITS={'ao.h':[('#include "ao_sh.h"\n','#include "ao_sh.h"\n#include "shade_sh.h"\n#include "shade_state.h"\n'),
         ('CreatePixelShader(d, AoPS,','CreatePixelShader(d, shOn() ? ShPs : AoPS,'),
-        ('{ aoT[2] } }; IDirect3DDevice9_SetPixelShaderConstantF(d, 0, k[0], 5);','{ aoT[2] } }; if (shOn()) { float u[2][4]; shConst(k, u, shDay(frameNo, ltF, ltDay), cmF == frameNo ? cmW : 0, ltL, (float)aoH); IDirect3DDevice9_SetPixelShaderConstantF(d, 5, u[0], 2); IDirect3DDevice9_SetTexture(d, 1, (IDirect3DBaseTexture9 *)aoR->r[aC]); } IDirect3DDevice9_SetPixelShaderConstantF(d, 0, k[0], 5);')],
+        ('{ aoT[2] } }; IDirect3DDevice9_SetPixelShaderConstantF(d, 0, k[0], 5);','{ aoT[2] } }; if (shOn()) { float u[3][4]; shConst(k, u, shDay(frameNo, ltF, ltDay), cmF == frameNo ? cmW : 0, ltL, (float)aoH, frameNo - shWaterF < 3 ? cmE[2] - shWater : 1e6f); IDirect3DDevice9_SetPixelShaderConstantF(d, 5, u[0], 3); IDirect3DDevice9_SetTexture(d, 1, (IDirect3DBaseTexture9 *)aoR->r[aC]); } IDirect3DDevice9_SetPixelShaderConstantF(d, 0, k[0], 5);')],
+    'wet.h':[('#ifndef WETLOG\n    if (kind == 1 && n > 60) return 0;\n#endif\n    if (!kind)','    if (!kind)'),
+        ('    e->fr = frameNo;\n','    e->fr = frameNo; if (kind == 1) { DWORD zw = 0; IDirect3DDevice9_GetRenderState(d, D3DRS_ZWRITEENABLE, &zw); if (zw && (shWaterF != frameNo || e->p[2] < shWater)) { shWater = e->p[2]; shWaterF = frameNo; } if (n > 60) return 0; }      /* the river writes depth, ripple squares over puddles do not; of several waters the lowest */\n')],
     'gi.h':[('CreatePixelShader(d, GiAp,','CreatePixelShader(d, shOn() ? ShAp : GiAp,')]}
 
 

@@ -12,12 +12,12 @@ W,H,T,F=160,120,(.0474,.03556),(1.0001,-.1)      # a 160x120 piece of the 1440p 
 X,Y=np.meshgrid(((np.arange(W)+.5)/W*2-1)*T[0],(1-(np.arange(H)+.5)/H*2)*T[1])
 
 
-def corner(code,z,day=1,up=1,scale=1440,sun=(0,0,0,0),light=.8,T=T):
+def corner(code,z,day=1,up=1,scale=1440,sun=(0,0,0,0),light=.8,T=T,water=(0,1,0,1e6)):
     H,W=z.shape
     uv=np.stack([*np.meshgrid((np.arange(W)+.5)/W,(np.arange(H)+.5)/H),0*z,0*z+1],-1).astype('f4'); vp=np.stack([*np.meshgrid(np.arange(W),np.arange(H)),0*z,0*z+1],-1).astype('f4'); d=(F[0]+F[1]/z).astype('f4')
     def tex(q):
         v=d[np.clip(np.floor(q[...,1]*H),0,H-1).astype(int),np.clip(np.floor(q[...,0]*W),0,W-1).astype(int)]; return np.repeat(v[...,None],4,-1)
-    ring={2:(.35,1.5,.5*H/T[1],.13*scale),3:(1.2,1.8,45,1/90)} if code is OLD else {2:(.3,1.8,.5*H/T[1],.18*scale),3:(K['SH_NS']+(K['SH_S']*K['SH_CORNER']-K['SH_NS'])*day,K['SH_NL']+(K['SH_L']*K['SH_CORNER']-K['SH_NL'])*day,45,1/90),5:(0,-.6*up,.82+.12*day,.45-.1*day),6:sun}
+    ring={2:(.35,1.5,.5*H/T[1],.13*scale),3:(1.2,1.8,45,1/90)} if code is OLD else {2:(.3,1.8,.5*H/T[1],.18*scale),3:(K['SH_NS']+(K['SH_S']*K['SH_CORNER']-K['SH_NS'])*day,K['SH_NL']+(K['SH_L']*K['SH_CORNER']-K['SH_NL'])*day,45,1/90),5:(0,-.6*up,.82+.12*day,.45-.1*day),6:sun,7:water}
     return np.nan_to_num(run(code,uv,{0:(*F,0,0),1:(*T,1/W,1/H),**ring},{0:tex,1:lambda q:np.full(q.shape,light,'f4')},vp)[...,0])
 
 
@@ -59,6 +59,10 @@ class Shade(unittest.TestCase):
         z,body,p,view,t=figure(); e=np.radians(35); away=np.array([.6,-.8,0]); sun=(*view((-.6*np.cos(e),.8*np.cos(e),np.sin(e))),K['SH_SUN'])      # low sun ahead on the left: the shadow comes towards the eye
         f=lambda q:q-corner(P['ShPs'],z,scale=360,T=t); d=f(corner(P['ShPs'],z,scale=360,T=t,sun=sun)); q=p-np.array([.1,4,-1.8]); along=q@away; ground=~body&(abs(p[...,2]+1.8)<1e-3)&(abs(q[...,0]*.8+q[...,1]*.6)<.12)
         self.assertGreater(d[ground&(along>.03)&(along<.2)].mean(),.1); self.assertLess(d[~body&(along>.6)].max(),.02)      # touches the feet, ends long before the 2.6 m of the real one
+    def test_water_takes_no_corner_shadow(self):      # a post in the river stood in black smoke
+        z,body,p,view,t=figure(); up=view((0,0,1)); f=lambda h:corner(P['ShPs'],z,scale=360,T=t,water=(*up,h)); dry,wet,low=f(1e6),f(1.8),f(1.6); foot=~body&(abs(p[...,2]+1.8)<1e-3)&(np.hypot(p[...,0],p[...,1]-4.1)<.5)
+        self.assertGreater(dry[foot].mean(),.1); self.assertLess(wet[~body&(z<50)].max(),1e-3); self.assertLess(abs(wet-dry)[body].max(),1e-3)      # the post itself keeps its shading
+        self.assertLess(abs(low-dry).max(),1e-3)      # paving 20 cm below the level of some other water
     def test_small_ledge_shades_wall(self):
         for ledge,least in ((.05,.2),(.14,.33)):
             z=wall(ledge); below=(Y*10<.005)&(Y*10>-.04)&(abs(X*10)<.3); far=(Y*10<-.29)&(abs(X*10)<.3)

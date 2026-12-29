@@ -1,6 +1,6 @@
 /* тени в углах, второй вариант: видит уступ от пары сантиметров, предмет сверху затеняет сильнее, чем земля снизу.
    c5: xy — куда на экране верх мира, длина — насколько верх сильнее низа; zw — предел тени и на сколько он меньше на солнце */
-sampler2D D : register(s0); sampler2D C : register(s1); float4 U : register(c5); float4 S : register(c6);      /* S: к солнцу в осях камеры, сила; s1 кадр: где уже темно, второй раз не затемняем */
+sampler2D D : register(s0); sampler2D C : register(s1); float4 U : register(c5); float4 S : register(c6); float4 A : register(c7);      /* S: к солнцу в осях камеры, сила; s1 кадр: где уже темно, второй раз не затемняем. A: верх мира в осях камеры и высота глаза над водой: гладь отражает, угловой тени на ней не бывает, вокруг свай висел чёрный дым */
 float3 at(float2 uv) { float w = P.y/(tex2Dlod(D, float4(uv, 0, 0)).x - P.x); return float3((uv.x*2 - 1)*T.x*w, (1 - uv.y*2)*T.y*w, w); }
 float4 main(float2 uv : TEXCOORD0, float2 vp : VPOS) : COLOR {
     float3 c = at(uv), l = at(uv - float2(T.z, 0)), r = at(uv + float2(T.z, 0)), t = at(uv - float2(0, T.w)), b = at(uv + float2(0, T.w));
@@ -25,4 +25,5 @@ float4 main(float2 uv : TEXCOORD0, float2 vp : VPOS) : COLOR {
     float hit = 0, len = 2.2, up = 9.5*len*dot(n, S.xyz); float3 p = c + n*(.0015*c.z + .003);
     [unroll] for (int g = 0; g < 24; g++) { float k = (g + j2)/24; k = k*(.25 + .75*k); float3 q = p + S.xyz*(k*len); float2 u = float2(.5 + .5*q.x/(T.x*q.z), .5 - .5*q.y/(T.y*q.z)); float h = q.z - at(saturate(u)).z; hit = max(hit, saturate(h/(.0012*c.z + .003) - 1)*saturate(4 - h*8)*saturate(3 - 3*k)*saturate(3.3 - k*up)); }
     hit *= S.w*saturate(dot(n, S.xyz)*5 - .4)*saturate(lum*3.5 - 1.2)*(1 - ro);
-    return float4(1 - s*(1 - hit), c.z, 0, 1); }
+    s = lerp(1, s*(1 - hit), max(saturate(abs(dot(c, A.xyz) + A.w)/(.02 + .0015*c.z) - 1), step(dot(n, A.xyz), .9)));
+    return float4(1 - s, c.z, 0, 1); }
