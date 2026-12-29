@@ -148,4 +148,5 @@ clang -std=c11 -O1 -g -fsanitize=address,undefined -fno-sanitize-recover=all -Wa
 ASAN_OPTIONS=detect_leaks=0 "$T/plaster"
 python3 -B tests/test_plaster.py
 python3 -B tests/test_holds.py
+bash tests/install.sh
 echo 'CPU suite OK'
