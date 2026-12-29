@@ -60,6 +60,9 @@ class Grade(unittest.TestCase):
         a,b=f((.6,.42,.24),around=moon); self.assertLess(lum(b),.8*lum(a)); a,b=f((.4,.42,.4),around=lamp); self.assertGreater(lum(b),lum(a))
         a,b=f((1,.97,.6),around=(.95,.94,.6)); self.assertGreaterEqual(lum(b),lum(a)); self.assertLessEqual(b[1],b[0])      # lantern glass burnt to lemon has no orange left to tell it by, and went green
         a,b=f((.9,.9,.88),around=moon); self.assertLess(lum(b),.8*lum(a))      # pale moonlit marble is not glass
+        sat=lambda c:1-c.min()/c.max(); dull=lambda c,**k:(lambda a,b:sat(b)/sat(a))(*f(c,**k))      # leaves under the moon were as green as at noon
+        for c in ((.17,.29,.145),(.18,.27,.19)): self.assertLess(dull(c),.72); self.assertGreater(dull(c),.4); self.assertGreater(dull(c,around=lamp),.97)
+        self.assertGreater(dull((.45,.1,.1)),.97); self.assertGreater(dull((.2,.3,.32)),.97)      # the red cloak and the river keep their colour
         for q in (lamp,moon): x=np.sqrt(luma(grade(NEW,self.grey,0,night=1,around=q))); self.assertTrue((np.diff(x)>-1e-6).all())
     def test_night_is_not_tied_to_the_clouds(self):
         s=(HERE/'apply.py').read_text(); q=s[s.index('q4 = '):]; self.assertNotIn('z &&',q[:q.index(';')]); self.assertNotIn('skOn',q[:q.index(';')])      # skOn is every frame: the night was off in the game
@@ -84,7 +87,7 @@ class Grade(unittest.TestCase):
         self.assertLess(abs(near-far).max(),1/255)
     def test_cost(self):
         (a,ta),(b,tb)=count(OLD),count(NEW)
-        self.assertLessEqual(b-a,310); self.assertEqual(tb,ta+15);      # the 15 reads and most of it are behind a branch by day
+        self.assertLessEqual(b-a,325); self.assertEqual(tb,ta+15);      # the 15 reads and most of it are behind a branch by day
         (a,ta),(b,tb)=[count(q) for q in programs(AO,'ClPs')]; print('grade %d, detail pass %d>%d instructions, reads %d>%d'%(count(NEW)[0],a,b,ta,tb)); self.assertEqual(tb,ta+9); self.assertLess(b-a,240)
     def test_glare(self):
         """The shoulder follows the local mean: off is identical, a sunlit wall drops, its relief keeps the ratio."""
