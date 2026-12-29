@@ -53,10 +53,13 @@ class Grade(unittest.TestCase):
         lum=lambda c:np.sqrt(luma(c[None]))[0]
         for c in ((.58,.62,.58),(.3,.33,.34)): a,b=f(c); self.assertLess(lum(b),.76*lum(a)); self.assertGreater(lum(b),.6*lum(a)); self.assertGreater(b[2]/b[0],1.05*a[2]/a[0])      # moonlit stone: darker and cooler, never black
         for c in ((.85,.62,.36),(.6,.42,.24)): a,b=f(c); self.assertGreater(lum(b),lum(a)); self.assertLess(lum(b),1.12*lum(a))      # a wall by a lamp rises a little
+        a,b=f((.11,.1,.11)); self.assertGreater(lum(b),.85*lum(a)); self.assertLess(lum(b),lum(a))      # a wall no lamp reaches keeps its stones
         a,b=f((.05,.06,.12),far=5000); self.assertLess(abs(a-b).max(),1/255)      # the sky
         for d in (500,1200): a,b=f((.5,.55,.55),far=d,around=(0,0,0)); self.assertLess(lum(b),.76*lum(a)); a,b=f((.7,.5,.28),far=d,around=(0,0,0)); self.assertGreater(lum(b),lum(a))      # beyond the quarter frame a lit window stays lit
         lamp,moon=np.array((.7,.5,.3)),np.array((.4,.43,.42))      # one brown brick is no torch, one grey one by a torch is lit
         a,b=f((.6,.42,.24),around=moon); self.assertLess(lum(b),.8*lum(a)); a,b=f((.4,.42,.4),around=lamp); self.assertGreater(lum(b),lum(a))
+        a,b=f((1,.97,.6),around=(.95,.94,.6)); self.assertGreaterEqual(lum(b),lum(a)); self.assertLessEqual(b[1],b[0])      # lantern glass burnt to lemon has no orange left to tell it by, and went green
+        a,b=f((.9,.9,.88),around=moon); self.assertLess(lum(b),.8*lum(a))      # pale moonlit marble is not glass
         for q in (lamp,moon): x=np.sqrt(luma(grade(NEW,self.grey,0,night=1,around=q))); self.assertTrue((np.diff(x)>-1e-6).all())
     def test_night_is_not_tied_to_the_clouds(self):
         s=(HERE/'apply.py').read_text(); q=s[s.index('q4 = '):]; self.assertNotIn('z &&',q[:q.index(';')]); self.assertNotIn('skOn',q[:q.index(';')])      # skOn is every frame: the night was off in the game
@@ -81,7 +84,7 @@ class Grade(unittest.TestCase):
         self.assertLess(abs(near-far).max(),1/255)
     def test_cost(self):
         (a,ta),(b,tb)=count(OLD),count(NEW)
-        self.assertLessEqual(b-a,300); self.assertEqual(tb,ta+15);      # the 15 reads and most of it are behind a branch by day
+        self.assertLessEqual(b-a,310); self.assertEqual(tb,ta+15);      # the 15 reads and most of it are behind a branch by day
         (a,ta),(b,tb)=[count(q) for q in programs(AO,'ClPs')]; print('grade %d, detail pass %d>%d instructions, reads %d>%d'%(count(NEW)[0],a,b,ta,tb)); self.assertEqual(tb,ta+9); self.assertLess(b-a,240)
     def test_glare(self):
         """The shoulder follows the local mean: off is identical, a sunlit wall drops, its relief keeps the ratio."""
