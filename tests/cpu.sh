@@ -54,6 +54,8 @@ python3 -B next/sky/test_sky.py
 python3 -B next/loops/test_loops.py
 python3 -B next/veil/test_veil.py
 python3 -B next/spill/test_spill.py
+python3 -B next/mirror/test_mirror.py
+python3 -B next/reach/test_reach.py
 python3 -B next/horizon/test_horizon.py
 python3 -B tests/test_flame.py
 python3 -B tests/test_redraw.py
