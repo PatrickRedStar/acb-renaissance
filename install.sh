@@ -1,13 +1,15 @@
 #!/usr/bin/env bash
-# ACB Renaissance: install into / remove from the game folder (Linux, Steam Proton). Run it from the unpacked core archive.
-#   ./install.sh [GAME_FOLDER] [--textures FOLDER_WITH_DOWNLOADED_PARTS | --no-textures]
-#   ./uninstall.sh [GAME_FOLDER] [--textures]        (the same as ./install.sh --uninstall ...)
+# ACB Renaissance: install into / remove from the game folder (Linux: Steam Proton, Steam Deck, Lutris, Heroic, Bottles).
+#   acb-renaissance/install.sh [GAME_FOLDER] [--textures FOLDER_WITH_DOWNLOADED_PARTS | --no-textures]
+#   acb-renaissance/uninstall.sh [GAME_FOLDER] [--textures]        (the same as install.sh --uninstall ...)
+# The unpacked core archive is laid out like the game folder: the mod's files lie beside this script's folder.
+# Unpacked straight into the game folder, it is already installed; the script then checks it and adds the textures.
 # Nothing is downloaded. Everything replaced goes to GAME_FOLDER/.acb-renaissance-backup/DATE and comes back on uninstall.
 # Only the game folder is written: saves live elsewhere and are never touched.
 set -euo pipefail
-H=$(cd "$(dirname "$(readlink -f "$0")")" && pwd)
+H=$(cd "$(dirname "$(readlink -f "$0")")" && pwd); F=$(dirname "$H")
 die() { echo "ОШИБКА / ERROR: $*" >&2; exit 1; }
-usage() { sed -n '2,6p' "$0" | sed 's/^# \{0,1\}//'; }
+usage() { sed -n '2,8p' "$0" | sed 's/^# \{0,1\}//'; }
 
 G= X= notex=0 undo=0 purge=0
 while [ $# -gt 0 ]; do
@@ -34,7 +36,7 @@ find_game() {      # the Steam library that holds app 48190
     done
     return 1
 }
-[ -n "$G" ] || G=$(find_game) || die "игра не найдена, укажите папку: $0 /путь/к/Assassins Creed Brotherhood  (game folder not found, pass it as an argument)"
+[ -n "$G" ] || { [ -f "$F/ACBSP.exe" ] && G=$F; } || G=$(find_game) || die "игра не найдена, укажите папку: $0 /путь/к/Assassins Creed Brotherhood  (game folder not found, pass it as an argument)"
 G=$(readlink -f "$G")
 [ -f "$G/ACBSP.exe" ] || die "в папке нет ACBSP.exe (not the game folder): $G"
 pgrep -x 'ACBSP\.exe|ACBMP\.exe' >/dev/null && die "игра запущена, закройте её (the game is running, close it first)"
@@ -48,11 +50,11 @@ if [ $undo = 1 ]; then
         if [ "$(sha256sum < "$G/$name" | cut -d' ' -f1)" = "$sum" ]; then rm -f -- "$G/$name"
         else echo "изменён, оставлен (changed since install, kept): $name" >&2; fi
     done < "$B/meta/installed.sha256"
-    while read -r d; do
+    for d in gfx_hd gfx_r01; do
         if [ -d "$B/files/$d" ]; then rm -rf -- "${G:?}/$d"; mv -- "$B/files/$d" "$G/$d"
         elif [ $purge = 1 ]; then rm -rf -- "${G:?}/$d"
-        else echo "текстуры оставлены (textures kept): $G/$d — удалить: ./uninstall.sh --textures или вручную"; fi
-    done < "$B/meta/textures"
+        elif [ -d "$G/$d" ]; then echo "текстуры оставлены (textures kept): $G/$d — удалить: uninstall.sh --textures или вручную"; fi
+    done
     (cd "$B/files" && find . -type f) | while IFS= read -r f; do
         [ -e "$G/$f" ] && die "не восстановлено, место занято (cannot restore, the name is taken): $f"
         mkdir -p "$(dirname "$G/$f")"; mv -- "$B/files/$f" "$G/$f"
@@ -66,8 +68,8 @@ if [ $undo = 1 ]; then
     exit
 fi
 
-[ -f "$H/manifest.sha256" ] && [ -d "$H/files" ] || die "запускайте из распакованного архива acb-renaissance-*-core.zip (run from the unpacked core archive)"
-(cd "$H/files" && sha256sum --quiet -c ../manifest.sha256) || die "файлы архива повреждены (archive files do not match manifest.sha256), скачайте архив заново"
+[ -f "$H/manifest.sha256" ] || die "запускайте из распакованного архива acb-renaissance-*-core.zip (run from the unpacked core archive)"
+(cd "$F" && sha256sum --quiet -c "$H/manifest.sha256") || die "файлы архива повреждены (archive files do not match manifest.sha256), скачайте архив заново"
 if [ -n "$X" ]; then
     [ -f "$H/textures.sha256" ] || die "в этом архиве нет списка частей textures.sha256"
     command -v unzip >/dev/null || die "нужна программа unzip (install unzip)"
@@ -86,18 +88,18 @@ fi
 
 B="$K/$(date +%Y%m%d-%H%M%S)"
 mkdir -p "$B/files" "$B/meta"
-: > "$B/meta/textures"; cp "$H/manifest.sha256" "$B/meta/installed.sha256"
+cp "$H/manifest.sha256" "$B/meta/installed.sha256"
 trap 'echo "Установка прервана. Вернуть прежнее состояние: ./uninstall.sh (interrupted; run ./uninstall.sh to restore)" >&2' ERR
 if [ -n "$X" ]; then
     for d in $(sed -n 's/.*  acb-renaissance-\(gfx_[a-z0-9]*\)-01\.zip$/\1/p' "$H/textures.sha256"); do
-        [ -e "$G/$d" ] && mv -- "$G/$d" "$B/files/$d"
-        echo "$d" >> "$B/meta/textures"
+        [ -e "$G/$d" ] && [ "$F" != "$G" ] && mv -- "$G/$d" "$B/files/$d"      # in place, holds.bin already lies in gfx_r01
     done
     while read -r sum name; do echo "Распаковываю (unpacking) $name"; unzip -q -o "$X/$name" -d "$G"; done < "$H/textures.sha256"
 fi
 while read -r sum name; do
+    [ "$F" = "$G" ] && continue      # unpacked straight into the game folder: the files are in place
     if [ -e "$G/$name" ]; then mkdir -p "$(dirname "$B/files/$name")"; mv -- "$G/$name" "$B/files/$name"; fi
-    mkdir -p "$(dirname "$G/$name")"; cp -- "$H/files/$name" "$G/$name"
+    mkdir -p "$(dirname "$G/$name")"; cp -- "$F/$name" "$G/$name"
 done < "$H/manifest.sha256"
 [ -d "$G/gfx_sh" ] || { mkdir "$G/gfx_sh"; : > "$B/meta/made-gfx_sh"; }      # the proxy keeps the game's shaders here to warm them up at the next start
 (cd "$G" && sha256sum --quiet -c "$H/manifest.sha256") || die "после копирования файлы не совпали (copied files do not match)"

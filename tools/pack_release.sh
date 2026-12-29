@@ -45,21 +45,22 @@ fi
 
 [ "${1:-}" = core ] && [ $# = 5 ] || { sed -n '2,7p' "$0" >&2; exit 1; }
 V=$2 B=$3 P=$4 O=$5 N=acb-renaissance-$2
+# The archive is laid out like the game folder: unpacked there it is an install. Scripts and texts sit in acb-renaissance/.
 S=$(mktemp -d); trap 'rm -rf -- "$S"' EXIT
-mkdir -p "$O" "$S/$N/files/gfx_r01"
-cp "$P" "$S/$N/files/d3d9.dll"
-cp "$B/module/dist/gfx_roma01.dll" "$R/stable/dxvk.conf" "$S/$N/files/"
-cp "$B/holds.bin" "$S/$N/files/gfx_r01/"
-printf gfx_roma01.dll > "$S/$N/files/gfx_auto.txt"      # no newline: the proxy compares the whole file
-(cd "$S/$N/files" && find . -type f | sed 's|^\./||' | LC_ALL=C sort | xargs -d '\n' sha256sum > ../manifest.sha256)
-[ -f "$O/textures.sha256" ] && cp "$O/textures.sha256" "$S/$N/" || echo "No $O/textures.sha256: this core archive will not accept texture parts" >&2
-cp "$R"/{install.sh,uninstall.sh,README.md,README.en.md,CHANGELOG.md,NOTICE} "$S/$N/"
-echo "$V" > "$S/$N/VERSION"
-python3 -I - "$S" "$N" "$O/$N-core.zip" <<'P'
+mkdir -p "$O" "$S/gfx_r01" "$S/acb-renaissance"
+cp "$P" "$S/d3d9.dll"
+cp "$B/module/dist/gfx_roma01.dll" "$R/stable/dxvk.conf" "$S/"
+cp "$B/holds.bin" "$S/gfx_r01/"
+printf gfx_roma01.dll > "$S/gfx_auto.txt"      # no newline: the proxy compares the whole file
+(cd "$S" && find . -type f -not -path './acb-renaissance/*' | sed 's|^\./||' | LC_ALL=C sort | xargs -d '\n' sha256sum > acb-renaissance/manifest.sha256)
+[ -f "$O/textures.sha256" ] && cp "$O/textures.sha256" "$S/acb-renaissance/" || echo "No $O/textures.sha256: this core archive will not accept texture parts" >&2
+cp "$R"/{install.sh,uninstall.sh,install.bat,uninstall.bat,README.md,README.en.md,CHANGELOG.md,LICENSE,NOTICE,docs/agent-install.md} "$S/acb-renaissance/"
+echo "$V" > "$S/acb-renaissance/VERSION"
+python3 -I - "$S" "$O/$N-core.zip" <<'P'
 import os, sys, zipfile
-root, name, out = sys.argv[1:]
+root, out = sys.argv[1:]
 with zipfile.ZipFile(out, 'w', zipfile.ZIP_DEFLATED, compresslevel=9) as z:
-    for folder, _, files in sorted(os.walk(os.path.join(root, name))):
+    for folder, _, files in sorted(os.walk(root)):
         for f in sorted(files):
             p = os.path.join(folder, f)
             info = zipfile.ZipInfo(os.path.relpath(p, root), (2026, 1, 1, 0, 0, 0))      # same bytes on every run
