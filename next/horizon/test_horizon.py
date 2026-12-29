@@ -39,6 +39,9 @@ class Horizon(unittest.TestCase):
         self.assertGreater(clock(BEFORE,'gold',5.55),.35); self.assertLess(clock(AFTER,'gold',5.55),.1)
         for h in np.arange(5,6.5,.05): self.assertLessEqual(clock(AFTER,'gold',h),clock(AFTER,'lit',h)+1e-9)
         for h in (6.4,8,12,18,19.4,20,20.5,21): self.assertAlmostEqual(clock(BEFORE,'gold',h),clock(AFTER,'gold',h))      # dusk is the one everybody liked
+        for h in np.arange(5.3,7,.1): self.assertGreater(clock(AFTER,'day',h),.45*clock(AFTER,'gold',h))      # the sky lightens first, as it goes out last at dusk
+        self.assertLess(clock(BEFORE,'day',6),.1); self.assertLess(clock(AFTER,'day',4.6),1e-6)
+        for h in (8.2,12,18.6,19.4,20,21,22): self.assertAlmostEqual(clock(BEFORE,'day',h),clock(AFTER,'day',h))
     def test_cost(self): (a,ta),(b,tb)=count(OLD),count(NEW); self.assertEqual(ta,tb); self.assertLessEqual(b-a,22); print('dome %d>%d instructions'%(a,b))
 
 
