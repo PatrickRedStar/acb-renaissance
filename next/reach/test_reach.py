@@ -6,11 +6,15 @@ HERE=Path(__file__).resolve().parent; ROOT=HERE.parents[1]; sys.path.insert(0,st
 from ps3 import run
 spec=importlib.util.spec_from_file_location('reach_apply',HERE/'apply.py'); ap=importlib.util.module_from_spec(spec); spec.loader.exec_module(ap)
 AO=ROOT/'upstream/y8/ao'; PAIR=[struct.pack('<%dI'%len(c),*c) for c in ap.programs(AO if (AO/'wet.hlsl').exists() else ROOT/'upstream/gfx/ao')]
-W,H=320,240; TY=.5; TX=TY*W/H; F=(1.0001,-.1); EYE=np.array([0,0,1.1]); PITCH=-.25      # x to the right, y ahead, z up, the water at 0
-FWD=np.array([0,np.cos(PITCH),np.sin(PITCH)]); UP=np.array([0,-np.sin(PITCH),np.cos(PITCH)]); RT=np.array([1.,0,0])
-X,Y=np.meshgrid(((np.arange(W)+.5)/W*2-1)*TX,(1-(np.arange(H)+.5)/H*2)*TY); RAY=FWD+X[...,None]*RT+Y[...,None]*UP      # length 1 along the axis
-V=np.array([[*(RT/TX),-RT@EYE/TX],[*(UP/TY),-UP@EYE/TY],[*FWD,-FWD@EYE]])
-with np.errstate(all='ignore'): RIVER=np.where(RAY[...,2]<0,-EYE[2]/RAY[...,2],1e4)
+W,H=320,240; TY=.5; TX=TY*W/H; F=(1.0001,-.1)      # x to the right, y ahead, z up, the water at 0
+X,Y=np.meshgrid(((np.arange(W)+.5)/W*2-1)*TX,(1-(np.arange(H)+.5)/H*2)*TY)
+
+
+def look(tilt,height):
+    global EYE,RAY,V,RIVER
+    EYE=np.array([0,0,height]); fwd=np.array([0,np.cos(tilt),np.sin(tilt)]); up=np.array([0,-np.sin(tilt),np.cos(tilt)]); rt=np.array([1.,0,0]); RAY=fwd+X[...,None]*rt+Y[...,None]*up      # length 1 along the axis
+    V=np.array([[*(rt/TX),-rt@EYE/TX],[*(up/TY),-up@EYE/TY],[*fwd,-fwd@EYE]])
+    with np.errstate(all='ignore'): RIVER=np.where(RAY[...,2]<0,-height/RAY[...,2],1e4)
 
 
 def reflected(code,y,half,low,high):      # share of the board's colour in the water, and where a flat mirror would show the board
@@ -26,6 +30,7 @@ def reflected(code,y,half,low,high):      # share of the board's colour in the w
 
 
 class Reach(unittest.TestCase):
+    def setUp(self): look(-.25,1.1)
     def test_arm(self):      # 10 cm thick, 40 cm over the water, 3 m ahead
         got=[]
         for code in PAIR: r,true=reflected(code,3.,.35,.4,.5); mid=slice(W//2-8,W//2+8); got.append(((r[:,mid]>.05).sum()/true[:,mid].sum(),(r[true]>.05).mean()))
@@ -33,6 +38,9 @@ class Reach(unittest.TestCase):
     def test_post_and_crown(self):      # a post that stands in the water near by, a crown 3 m over the water at 20 m
         for name,b,lim in (('post',(4.,.2,-1,.5),.03),('crown',(20.,3.,3.,6.),1e-5)):
             (r0,true),(r1,_)=(reflected(code,*b) for code in PAIR); print('%s: pixels %d, mean %.3f>%.3f'%(name,true.sum(),r0[true].mean(),r1[true].mean())); self.assertGreater((r0[true]>.02).mean(),.7); self.assertLess(np.abs(r0-r1)[true].mean(),lim)
+    def test_wall_from_above(self):      # a wall 1.5 m high near the camera that looks down over the shoulder: no missing rows
+        for tilt,height in ((-.45,2.5),(-.6,2.5),(-.6,3.5)):
+            look(tilt,height); a,b=((lambda r,true:(r[true]>.02).mean())(*reflected(code,3.,2.,-1,1.5)) for code in PAIR); print('wall, tilt %.2f, eye %.1f m: covered %.2f>%.2f'%(tilt,height,a,b)); self.assertGreater(a,.8); self.assertGreater(b,a-.02)
     def test_cost(self): n,m=map(len,PAIR); print('bytecode %d>%d'%(n,m)); self.assertLess(m,1.35*n)
 
 
