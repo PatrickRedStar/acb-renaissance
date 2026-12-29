@@ -51,6 +51,7 @@ python3 -IB next/tail/test_tail.py
 python3 -IB next/hay/test_hay.py
 python3 -IB next/mend/test_mend.py
 python3 -B next/sky/test_sky.py
+python3 -B next/loops/test_loops.py
 python3 -B next/horizon/test_horizon.py
 python3 -B tests/test_flame.py
 python3 -B tests/test_redraw.py
