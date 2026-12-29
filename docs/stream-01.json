@@ -1,0 +1,128 @@
+{
+  "proxy_sha256": "db48996ec8fd7cc81d42cc24a7d531afc9486e88341845023d992448e5147014",
+  "module_sha256": "31ae58ffe0250d63f247ab265f49e1cb9f1ddb45e7f13d0e4b695a621717e705",
+  "fixture_sha256": "e022062a94a91d4b8f7557b75fc385398475fbabed0d1cc725b3287c6d614f92",
+  "frames": 50,
+  "checked_pixels_per_draw": 76800,
+  "index_misses": 1,
+  "cache_hits": 2,
+  "burst": [
+    {
+      "key": "7300b001",
+      "frame": 42,
+      "ready": 3,
+      "outcome": "stale"
+    },
+    {
+      "key": "7300b002",
+      "frame": 42,
+      "ready": 2,
+      "outcome": "ok"
+    },
+    {
+      "key": "7300b003",
+      "frame": 42,
+      "ready": 1,
+      "outcome": "stale"
+    },
+    {
+      "key": "7300b004",
+      "frame": 43,
+      "ready": 3,
+      "outcome": "stale"
+    },
+    {
+      "key": "7300b005",
+      "frame": 43,
+      "ready": 2,
+      "outcome": "invalid"
+    },
+    {
+      "key": "7300b006",
+      "frame": 43,
+      "ready": 1,
+      "outcome": "ok"
+    }
+  ],
+  "matched_frames": 5,
+  "sources": {
+    "overlay": 1,
+    "fallback": 1,
+    "base": 6,
+    "none": 1
+  },
+  "sequential": [
+    {
+      "key": "7300a001",
+      "request": 29,
+      "upload": 31,
+      "visible": 32,
+      "bytes": 174796,
+      "foreground_ms": 0.1619
+    },
+    {
+      "key": "7300a002",
+      "request": 34,
+      "upload": 34,
+      "visible": 35,
+      "bytes": 349572,
+      "foreground_ms": 0.21
+    },
+    {
+      "key": "7300a003",
+      "request": 37,
+      "upload": 37,
+      "visible": 38,
+      "bytes": 349544,
+      "foreground_ms": 0.1701
+    }
+  ],
+  "foreground_ms": 0.7654,
+  "background_read_ms": 0.7929,
+  "reference": {
+    "proxy_sha256": "2fe2385300c77479db5dd9d6aaa594f820efe83871f73d3bd1d032917e3aa0cc",
+    "source_sha256": "ab5fd6a293a0e87c9f8efb5faf336047d5529a337bc2bfa575b8d4d6969c2b55",
+    "same_normalized_probe_sha256": "f0926f6786e8ff72981354bc73ffd65dcd01a8353dc6e0c048b79924e59834ef",
+    "first_wrong_pixel": {
+      "after_present": 42,
+      "x": 0,
+      "y": 0,
+      "expected": "33bb51",
+      "received": "b23224"
+    }
+  },
+  "phases_ms": {
+    "queue_wait": 61.6009,
+    "activation_wait": 46.359,
+    "backpressure_wait": 30.5081,
+    "background_read": 0.7929,
+    "ready_wait": 134.1604,
+    "critical_section_wait": 0.0009,
+    "create_system": 0.3638,
+    "create_default": 0.0633,
+    "lock": 0.0677,
+    "copy": 0.0791,
+    "unlock": 0.008,
+    "update": 0.0673,
+    "other_foreground": 0.1153
+  },
+  "outcomes": {
+    "ok": 5,
+    "stale": 3,
+    "missing_or_invalid": 1
+  },
+  "clock_controls": [
+    {
+      "mode": "disabled",
+      "frames": 50,
+      "pixels_verified": true,
+      "stream_created": false
+    },
+    {
+      "mode": "collision",
+      "frames": 50,
+      "pixels_verified": true,
+      "stream_created": false
+    }
+  ]
+}

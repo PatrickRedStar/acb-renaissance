@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>Колосья среди травы · Rome 01</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#111713;color:#f1ebdc;font:16px/1.5 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+main{width:min(1010px,93%);margin:26px auto 50px}
+header,.row,.switches,figcaption{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+header{border-bottom:1px solid #495047;padding-bottom:14px;font-size:13px;letter-spacing:.08em}
+a{color:#e6cc9a;text-decoration:none}a:hover{text-decoration:underline;text-underline-offset:4px}
+h1,h2{font:400 clamp(36px,5vw,58px)/1.08 Georgia,serif;margin:26px 0 12px}
+h2{font-size:clamp(23px,3vw,32px);margin:22px 0 5px}
+p{color:#c6ccb9;margin:6px 0 21px;max-width:87ch}
+header span,small,footer,output,figcaption{font-size:14px;color:#c6ccb9}
+.switches{justify-content:flex-start;gap:6px}
+.row{margin-bottom:16px}
+button{color:#e4e6d8;border:1px solid #505d51;border-radius:20px;background:#1a221d;padding:8px 16px;font:inherit;cursor:pointer}
+button[aria-pressed=true]{color:#102018;background:#c3dfca;border-color:transparent}
+button:hover{border-color:#d6e0d1}
+:focus-visible{outline:2px solid #ffe2ac;outline-offset:3px}
+[hidden]{display:none!important}
+button:disabled{opacity:.42;cursor:default;border-color:#505d51}
+.old{color:#efc68d}.new{color:#91d7c6}
+#choices{display:grid;grid-template-columns:repeat(16,minmax(0,1fr));gap:5px;margin-bottom:12px}
+#choices button{padding:7px 0;border-radius:4px}
+#strip{margin-bottom:10px}
+#strip button{padding:5px 14px;font-size:19px}
+#strip output{color:#efdfc0;font-size:16px}
+#tools{margin:0 0 6px;padding-top:12px;border-top:1px solid #495047}
+#tools button{padding:7px 12px;font-size:15px}
+#pair{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+#pair.single{grid-template-columns:minmax(0,640px);justify-content:center}
+figure{min-width:0;margin:0}
+figure button{display:block;width:100%;padding:0;border:0;border-radius:4px;overflow:hidden;background:#000;cursor:zoom-in}
+.single figure button{cursor:pointer}
+figure button:hover{outline:1px solid #e6cc9a}
+figure button:focus-visible{outline:2px solid #ffe2ac}
+img{display:block;width:100%;height:auto;aspect-ratio:1}
+#pair.crop img{image-rendering:pixelated}
+figcaption{padding:6px 0}
+#note{display:block;text-align:center;padding:10px 0 0}
+.results{display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-top:12px}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{font-weight:400;text-align:right;border-bottom:1px solid #39483c;padding:7px 0 7px 10px}
+th:first-child{text-align:left;padding-left:0;color:#c6ccb9}
+td:nth-child(2){color:#efc68d}td:nth-child(3){color:#91d7c6}
+.results small{display:block;margin-top:12px}
+footer{margin-top:24px;border-top:1px solid #414a42;padding:16px 0 0}
+@media(max-width:900px){
+ #choices{grid-template-columns:repeat(8,minmax(0,1fr))}
+ #tools{gap:7px}
+ .results{grid-template-columns:1fr;gap:0}
+}
+@media(max-width:630px){
+ main{margin:16px auto 28px}header,header span{font-size:11px}
+ #tools button,#strip button{padding:6px 10px;font-size:14px}
+ #pair{gap:6px}figcaption,strong,small{font-size:13px}
+ #strip{gap:8px}#strip output{font-size:14px}
+ #choices{gap:4px}
+ table{font-size:14px}th,td{padding:6px 0 6px 7px}
+}
+</style>
+</head>
+<body>
+<main>
+<header><a href="progress.html">← ROME 01</a><span>ЭКСПЕРИМЕНТ · D3D9</span></header>
+<h1>Колосья среди травы</h1>
+<p>Сравни прежнюю розетку и вариант с колосьями на том же месте. Нажми на силуэт, чтобы увеличить его, затем нажимай ещё раз для переключения между А и Б.</p>
+<div id="strip" class="row">
+  <output id="sample" aria-live="polite"></output>
+  <div class="switches">
+    <button id="prev" aria-label="Предыдущий образец">←</button>
+    <button id="next" aria-label="Следующий образец">→</button>
+  </div>
+</div>
+<div id="choices" role="group" aria-label="Образцы растений">
+    <button id="s1" aria-pressed="true">1</button>
+    <button id="s2" aria-pressed="false">2</button>
+    <button id="s3" aria-pressed="false">3</button>
+    <button id="s4" aria-pressed="false">4</button>
+    <button id="s5" aria-pressed="false">5</button>
+    <button id="s6" aria-pressed="false">6</button>
+    <button id="s7" aria-pressed="false">7</button>
+    <button id="s8" aria-pressed="false">8</button>
+    <button id="s9" aria-pressed="false">9</button>
+    <button id="s10" aria-pressed="false">10</button>
+    <button id="s11" aria-pressed="false">11</button>
+    <button id="s12" aria-pressed="false">12</button>
+    <button id="s13" aria-pressed="false">13</button>
+    <button id="s14" aria-pressed="false">14</button>
+    <button id="s15" aria-pressed="false">15</button>
+    <button id="s16" aria-pressed="false">16</button>
+</div>
+<div class="row" id="tools">
+  <div class="switches" role="group" aria-label="Ракурс">
+    <button id="a1" aria-pressed="true">Сбоку</button>
+    <button id="a2" aria-pressed="false">С наклоном 14°</button>
+  </div>
+  <div class="switches" role="group" aria-label="Масштаб и дистанция">
+    <button id="large" aria-pressed="true">Крупно</button>
+    <button id="near" aria-pressed="false">4 м</button>
+    <button id="half" aria-pressed="false">6 м</button>
+  </div>
+  <div class="switches" role="group" aria-label="Сравнение">
+    <button id="both" aria-pressed="true">Рядом</button>
+    <button id="old" aria-pressed="false">А</button>
+    <button id="new" aria-pressed="false">Б</button>
+  </div>
+</div>
+<div id="pair">
+  <figure id="oldPanel">
+    <figcaption class="old">А · Розетка</figcaption>
+    <button id="oldZoom"><img id="oldImage" alt="Розетка"></button>
+  </figure>
+  <figure id="newPanel">
+    <figcaption class="new" id="newLabel"></figcaption>
+    <button id="newZoom"><img id="newImage" alt="Колосья"></button>
+  </figure>
+</div>
+<small id="note"></small>
+<div class="results">
+  <section>
+    <h2>При удалении камеры</h2>
+    <table aria-label="Силуэты и возвраты пикселей">
+      <thead><tr><th scope="col">Пиксели</th><th scope="col" class="old">А</th><th scope="col" class="new">Б</th></tr></thead>
+      <tbody>
+      <tr><th scope="row">Силуэт с 4 м</th><td id="old_visible"></td><td id="new_visible"></td></tr>
+      <tr><th scope="row">Силуэт с 6 м</th><td id="old_mid"></td><td id="new_mid"></td></tr>
+      <tr><th scope="row">Возвраты за 65 кадров</th><td id="old_pulses"></td><td id="new_pulses"></td></tr>
+      </tbody>
+    </table>
+    <small>На пути с 4 до 8 м считаем, сколько раз пиксель появился или исчез на один кадр и тут же вернулся в прежнее состояние. Такие возвраты возможны и при обычном движении тонких листьев по экрану.</small>
+  </section>
+  <section>
+    <h2>Проверка глубины</h2>
+    <table aria-label="Разделение по глубине">
+      <thead><tr><th scope="col">Пиксели</th><th scope="col" class="old">А</th><th scope="col" class="new">Б</th></tr></thead>
+      <tbody>
+      <tr><th scope="row">Перед корнем</th><td id="old_front"></td><td id="new_front"></td></tr>
+      <tr><th scope="row">За корнем</th><td id="old_back"></td><td id="new_back"></td></tr>
+      <tr><th scope="row">Перекрытие</th><td id="old_both"></td><td id="new_both"></td></tr>
+      </tbody>
+    </table>
+    <small>Стенд отдельно рисует части растения перед плоскостью через корень и за ней. Перекрытие входит в оба числа. Проверка всегда идёт с выбранной стороны без наклона при масштабе 1 600 пикселей на метр.</small>
+  </section>
+</div>
+<footer>Изолированный стенд D3D9. Цвет условный. Маски показывают только форму, без текстур и освещения. Второй ракурс повёрнут на 90° и наклонён вниз. Это проверка вне игры. <span id="candidate"></span></footer>
+</main>
+<script>
+'use strict';
+const data=__SPIKES__;
+const el=id=>document.getElementById(id);
+const press=(id,on)=>el(id).setAttribute('aria-pressed',String(on));
+const sizes=['large','near','half'],modes=['both','old','new'];
+const notes={
+  large:'640 × 640 · 1 600 пикселей на метр · полная высота',
+  near:'192 × 192 · 4 м · начало перехода',
+  half:'192 × 192 · 6 м · середина перехода'
+};
+let sample=1,axis=1,size='large',mode='both';
+function draw(){
+  const item=data.rows.find(row=>row.id===sample&&row.axis===axis);
+  const title='Образец '+sample+' из 16';
+  const heads=item.heads===1?'Один колос':'Два колоса';
+  el('sample').textContent=title+' · '+heads.toLowerCase();
+  el('newLabel').textContent='Б · '+heads;
+  el('prev').disabled=sample===1;
+  el('next').disabled=sample===16;
+  for(let i=1;i<=16;i++)press('s'+i,i===sample);
+  for(const n of [1,2])press('a'+n,axis===n);
+  for(const key of sizes)press(key,key===size);
+  for(const key of modes)press(key,key===mode);
+  el('pair').className=[mode==='both'?'':'single',size==='large'?'':'crop'].join(' ').trim();
+  el('note').textContent=notes[size];
+  for(const key of ['old','new']){
+    const side=item[key];
+    const panel=el(key+'Panel'),img=el(key+'Image');
+    panel.hidden=mode!=='both'&&mode!==key;
+    if(img.src!==side[size])img.src=side[size];
+    img.alt=title+' · '+(key==='old'?'Розетка':heads)+' · '+el('a'+axis).textContent+' · '+notes[size];
+    const action=mode==='both'?'Увеличить':key==='old'?'Показать Б':'Показать А';
+    el(key+'Zoom').setAttribute('aria-label',img.alt+'. '+action);
+    const [front,back,both]=side.depth;
+    const values={visible:side.visible,mid:side.mid,pulses:side.pulses,front,back,both};
+    for(const [field,n] of Object.entries(values))el(key+'_'+field).textContent=n.toLocaleString('ru-RU');
+  }
+}
+function select(i){sample=Math.min(16,Math.max(1,i));draw()}
+for(let i=1;i<=16;i++)el('s'+i).onclick=()=>select(i);
+el('prev').onclick=()=>select(sample-1);
+el('next').onclick=()=>select(sample+1);
+el('choices').onkeydown=event=>{
+  if(event.key!=='ArrowLeft'&&event.key!=='ArrowRight')return;
+  event.preventDefault();
+  select(sample+(event.key==='ArrowRight'?1:-1));
+  el('s'+sample).focus();
+};
+for(const n of [1,2])el('a'+n).onclick=()=>{axis=n;draw()};
+for(const key of sizes)el(key).onclick=()=>{size=key;draw()};
+for(const key of modes)el(key).onclick=()=>{mode=key;draw()};
+for(const key of ['old','new'])el(key+'Zoom').onclick=()=>{
+  mode=mode==='both'?key:key==='old'?'new':'old';
+  draw();
+  el(mode+'Zoom').focus({preventScroll:true});
+};
+el('candidate').textContent='Сборка '+data.candidate.slice(0,12);
+el('candidate').title=data.candidate;
+draw();
+</script>
+</body>
+</html>

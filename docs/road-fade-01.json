@@ -1,0 +1,1292 @@
+{
+  "cases": [
+    {
+      "activation": {
+        "common_ge8": 7,
+        "common_peak": 11,
+        "coverage_flips": 16,
+        "depth_changed": 5089,
+        "depth_step_peak": 1,
+        "ge16": {
+          "abrupt": 809,
+          "peak": 8,
+          "steps": [
+            0,
+            2,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            8,
+            4,
+            1,
+            1,
+            0
+          ]
+        },
+        "ge4": {
+          "abrupt": 6152,
+          "peak": 26,
+          "steps": [
+            0,
+            2,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
+            0,
+            3,
+            1,
+            1,
+            4,
+            4,
+            2,
+            1,
+            5,
+            3,
+            26,
+            9,
+            3,
+            14,
+            5,
+            3,
+            3,
+            1
+          ]
+        },
+        "ge8": {
+          "abrupt": 3186,
+          "peak": 8,
+          "steps": [
+            0,
+            2,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            4,
+            2,
+            0,
+            8,
+            5,
+            1,
+            1,
+            0
+          ]
+        },
+        "peak": 102,
+        "peak_sum": 3958,
+        "total_abrupt": 70976,
+        "total_ramp": 91428
+      },
+      "asymmetric": 0,
+      "built": 11,
+      "cpu_us": {
+        "activation": {
+          "max": 79.1,
+          "median": 34.8,
+          "n": 33,
+          "p95": 55.96
+        },
+        "allocations": [
+          1333.4,
+          77.2,
+          50.1
+        ],
+        "pair": {
+          "max": 1502.1,
+          "median": 50.8,
+          "n": 68,
+          "p95": 186.74
+        },
+        "pair_sum": {
+          "max": 1542.8,
+          "median": 174.45,
+          "n": 34,
+          "p95": 584.57
+        },
+        "range": {
+          "max": 63.7,
+          "median": 37.9,
+          "n": 193,
+          "p95": 56.5
+        },
+        "warm": {
+          "max": 1333.4,
+          "median": 156.8,
+          "n": 17,
+          "p95": 418.6
+        }
+      },
+      "cpu_vs_gpu": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0
+        ]
+      ],
+      "emitted": 216,
+      "failures": 10,
+      "fallback": 713,
+      "family": 1,
+      "full": 12,
+      "max_spent": 2530,
+      "motion": [
+        {
+          "all": {
+            "ge16": 23526,
+            "ge4": 120792,
+            "ge8": 63023,
+            "n": 11001600,
+            "peak": 114,
+            "sum": 1537378,
+            "upper": 134211,
+            "upper8": 37335
+          },
+          "coincident8": 0,
+          "covered": {
+            "ge16": 19076,
+            "ge4": 107204,
+            "ge8": 53945,
+            "n": 1034476,
+            "peak": 104,
+            "sum": 1337598,
+            "upper": 115997,
+            "upper8": 28269
+          },
+          "depth": {
+            "ge16": 0,
+            "ge4": 0,
+            "ge8": 0,
+            "n": 1034476,
+            "peak": 1,
+            "sum": 312,
+            "upper": 312,
+            "upper8": 0
+          },
+          "edge": {
+            "ge16": 12,
+            "ge4": 12,
+            "ge8": 12,
+            "n": 12,
+            "peak": 114,
+            "sum": 1112,
+            "upper": 0,
+            "upper8": 0
+          },
+          "holes": 12,
+          "invalid": 0,
+          "isolated": 0,
+          "jumpPeak": 5,
+          "jumpWindows": 0,
+          "jumps": 0
+        },
+        {
+          "all": {
+            "ge16": 24434,
+            "ge4": 123852,
+            "ge8": 65443,
+            "n": 11001600,
+            "peak": 119,
+            "sum": 1584382,
+            "upper": 135663,
+            "upper8": 38465
+          },
+          "coincident8": 0,
+          "covered": {
+            "ge16": 20144,
+            "ge4": 109948,
+            "ge8": 56241,
+            "n": 1034478,
+            "peak": 119,
+            "sum": 1384772,
+            "upper": 116915,
+            "upper8": 29275
+          },
+          "depth": {
+            "ge16": 0,
+            "ge4": 0,
+            "ge8": 0,
+            "n": 1034478,
+            "peak": 1,
+            "sum": 312,
+            "upper": 312,
+            "upper8": 0
+          },
+          "edge": {
+            "ge16": 12,
+            "ge4": 12,
+            "ge8": 12,
+            "n": 12,
+            "peak": 114,
+            "sum": 1112,
+            "upper": 0,
+            "upper8": 0
+          },
+          "holes": 12,
+          "invalid": 0,
+          "isolated": 0,
+          "jumpPeak": 4,
+          "jumpWindows": 0,
+          "jumps": 0
+        },
+        {
+          "all": {
+            "ge16": 23538,
+            "ge4": 120832,
+            "ge8": 62978,
+            "n": 11001600,
+            "peak": 114,
+            "sum": 1541276,
+            "upper": 135723,
+            "upper8": 37324
+          },
+          "coincident8": 0,
+          "covered": {
+            "ge16": 19056,
+            "ge4": 107286,
+            "ge8": 53822,
+            "n": 1034476,
+            "peak": 104,
+            "sum": 1340810,
+            "upper": 117603,
+            "upper8": 28180
+          },
+          "depth": {
+            "ge16": 0,
+            "ge4": 0,
+            "ge8": 0,
+            "n": 1034476,
+            "peak": 1,
+            "sum": 331,
+            "upper": 331,
+            "upper8": 0
+          },
+          "edge": {
+            "ge16": 12,
+            "ge4": 12,
+            "ge8": 12,
+            "n": 12,
+            "peak": 114,
+            "sum": 1106,
+            "upper": 0,
+            "upper8": 0
+          },
+          "holes": 12,
+          "invalid": 0,
+          "isolated": 0,
+          "jumpPeak": 5,
+          "jumpWindows": 0,
+          "jumps": 0
+        },
+        {
+          "all": {
+            "ge16": 23538,
+            "ge4": 120920,
+            "ge8": 62893,
+            "n": 11001600,
+            "peak": 114,
+            "sum": 1539932,
+            "upper": 134715,
+            "upper8": 37249
+          },
+          "coincident8": 0,
+          "covered": {
+            "ge16": 19064,
+            "ge4": 107378,
+            "ge8": 53829,
+            "n": 1034474,
+            "peak": 104,
+            "sum": 1339866,
+            "upper": 116485,
+            "upper8": 28197
+          },
+          "depth": {
+            "ge16": 0,
+            "ge4": 0,
+            "ge8": 0,
+            "n": 1034474,
+            "peak": 1,
+            "sum": 312,
+            "upper": 312,
+            "upper8": 0
+          },
+          "edge": {
+            "ge16": 12,
+            "ge4": 12,
+            "ge8": 12,
+            "n": 12,
+            "peak": 114,
+            "sum": 1112,
+            "upper": 0,
+            "upper8": 0
+          },
+          "holes": 12,
+          "invalid": 0,
+          "isolated": 0,
+          "jumpPeak": 5,
+          "jumpWindows": 0,
+          "jumps": 0
+        }
+      ],
+      "outside_orders": 2,
+      "pair_frames": 34,
+      "pair_slices": 26,
+      "range_peak_delta": 0.02232468,
+      "shader": "912e5cc4",
+      "transactions": 943,
+      "vertices": 32384,
+      "zero": 47
+    },
+    {
+      "activation": {
+        "common_ge8": 5,
+        "common_peak": 10,
+        "coverage_flips": 0,
+        "depth_changed": 4310,
+        "depth_step_peak": 1,
+        "ge16": {
+          "abrupt": 541,
+          "peak": 0,
+          "steps": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        "ge4": {
+          "abrupt": 5641,
+          "peak": 15,
+          "steps": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
+            2,
+            3,
+            5,
+            3,
+            1,
+            4,
+            5,
+            5,
+            8,
+            7,
+            5,
+            15,
+            14,
+            5,
+            7,
+            9,
+            4,
+            4,
+            1,
+            2
+          ]
+        },
+        "ge8": {
+          "abrupt": 2807,
+          "peak": 1,
+          "steps": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
+            0,
+            1
+          ]
+        },
+        "peak": 10,
+        "peak_sum": 3621,
+        "total_abrupt": 62389,
+        "total_ramp": 79021
+      },
+      "asymmetric": 0,
+      "built": 11,
+      "cpu_us": {
+        "activation": {
+          "max": 42.2,
+          "median": 31.6,
+          "n": 33,
+          "p95": 38.5
+        },
+        "allocations": [
+          54.9,
+          35.8,
+          32.2
+        ],
+        "pair": {
+          "max": 201.6,
+          "median": 34.65,
+          "n": 48,
+          "p95": 199.19
+        },
+        "pair_sum": {
+          "max": 230.8,
+          "median": 106.6,
+          "n": 24,
+          "p95": 230.74
+        },
+        "range": {
+          "max": 1032.1,
+          "median": 38.9,
+          "n": 193,
+          "p95": 55.82
+        },
+        "warm": {
+          "max": 198.1,
+          "median": 74.0,
+          "n": 12,
+          "p95": 197.44
+        }
+      },
+      "cpu_vs_gpu": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0
+        ]
+      ],
+      "emitted": 216,
+      "failures": 10,
+      "fallback": 523,
+      "family": 2,
+      "full": 12,
+      "max_spent": 2450,
+      "motion": [
+        {
+          "all": {
+            "ge16": 16918,
+            "ge4": 103312,
+            "ge8": 50816,
+            "n": 11001600,
+            "peak": 123,
+            "sum": 1263200,
+            "upper": 127534,
+            "upper8": 30936
+          },
+          "coincident8": 0,
+          "covered": {
+            "ge16": 12970,
+            "ge4": 91696,
+            "ge8": 43044,
+            "n": 1034478,
+            "peak": 98,
+            "sum": 1083999,
+            "upper": 110600,
+            "upper8": 23176
+          },
+          "depth": {
+            "ge16": 0,
+            "ge4": 0,
+            "ge8": 0,
+            "n": 1034478,
+            "peak": 1,
+            "sum": 312,
+            "upper": 312,
+            "upper8": 0
+          },
+          "edge": {
+            "ge16": 12,
+            "ge4": 12,
+            "ge8": 12,
+            "n": 12,
+            "peak": 123,
+            "sum": 1107,
+            "upper": 0,
+            "upper8": 0
+          },
+          "holes": 12,
+          "invalid": 0,
+          "isolated": 0,
+          "jumpPeak": 5,
+          "jumpWindows": 0,
+          "jumps": 0
+        },
+        {
+          "all": {
+            "ge16": 17722,
+            "ge4": 105392,
+            "ge8": 53236,
+            "n": 11001600,
+            "peak": 123,
+            "sum": 1290946,
+            "upper": 125564,
+            "upper8": 32466
+          },
+          "coincident8": 0,
+          "covered": {
+            "ge16": 13710,
+            "ge4": 93828,
+            "ge8": 45438,
+            "n": 1034482,
+            "peak": 98,
+            "sum": 1109973,
+            "upper": 108678,
+            "upper8": 24680
+          },
+          "depth": {
+            "ge16": 0,
+            "ge4": 0,
+            "ge8": 0,
+            "n": 1034482,
+            "peak": 1,
+            "sum": 312,
+            "upper": 312,
+            "upper8": 0
+          },
+          "edge": {
+            "ge16": 12,
+            "ge4": 12,
+            "ge8": 12,
+            "n": 12,
+            "peak": 123,
+            "sum": 1107,
+            "upper": 0,
+            "upper8": 0
+          },
+          "holes": 12,
+          "invalid": 0,
+          "isolated": 0,
+          "jumpPeak": 4,
+          "jumpWindows": 0,
+          "jumps": 0
+        },
+        {
+          "all": {
+            "ge16": 16922,
+            "ge4": 103933,
+            "ge8": 50896,
+            "n": 11001600,
+            "peak": 123,
+            "sum": 1276183,
+            "upper": 131157,
+            "upper8": 31017
+          },
+          "coincident8": 0,
+          "covered": {
+            "ge16": 12976,
+            "ge4": 92195,
+            "ge8": 43072,
+            "n": 1034476,
+            "peak": 98,
+            "sum": 1095749,
+            "upper": 114011,
+            "upper8": 23205
+          },
+          "depth": {
+            "ge16": 0,
+            "ge4": 0,
+            "ge8": 0,
+            "n": 1034476,
+            "peak": 1,
+            "sum": 328,
+            "upper": 328,
+            "upper8": 0
+          },
+          "edge": {
+            "ge16": 12,
+            "ge4": 12,
+            "ge8": 12,
+            "n": 12,
+            "peak": 123,
+            "sum": 1100,
+            "upper": 0,
+            "upper8": 0
+          },
+          "holes": 12,
+          "invalid": 0,
+          "isolated": 0,
+          "jumpPeak": 5,
+          "jumpWindows": 0,
+          "jumps": 0
+        },
+        {
+          "all": {
+            "ge16": 16922,
+            "ge4": 104096,
+            "ge8": 50862,
+            "n": 11001600,
+            "peak": 123,
+            "sum": 1271722,
+            "upper": 129064,
+            "upper8": 30976
+          },
+          "coincident8": 0,
+          "covered": {
+            "ge16": 12976,
+            "ge4": 92438,
+            "ge8": 43066,
+            "n": 1034478,
+            "peak": 98,
+            "sum": 1091993,
+            "upper": 112082,
+            "upper8": 23192
+          },
+          "depth": {
+            "ge16": 0,
+            "ge4": 0,
+            "ge8": 0,
+            "n": 1034478,
+            "peak": 1,
+            "sum": 312,
+            "upper": 312,
+            "upper8": 0
+          },
+          "edge": {
+            "ge16": 12,
+            "ge4": 12,
+            "ge8": 12,
+            "n": 12,
+            "peak": 123,
+            "sum": 1107,
+            "upper": 0,
+            "upper8": 0
+          },
+          "holes": 12,
+          "invalid": 0,
+          "isolated": 0,
+          "jumpPeak": 5,
+          "jumpWindows": 0,
+          "jumps": 0
+        }
+      ],
+      "outside_orders": 2,
+      "pair_frames": 24,
+      "pair_slices": 16,
+      "range_peak_delta": 0.02232468,
+      "shader": "912e5cc4",
+      "transactions": 753,
+      "vertices": 19600,
+      "zero": 47
+    },
+    {
+      "activation": {
+        "common_ge8": 1,
+        "common_peak": 8,
+        "coverage_flips": 2,
+        "depth_changed": 4274,
+        "depth_step_peak": 1,
+        "ge16": {
+          "abrupt": 1034,
+          "peak": 2,
+          "steps": [
+            0,
+            2,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        "ge4": {
+          "abrupt": 6376,
+          "peak": 8,
+          "steps": [
+            0,
+            2,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            2,
+            3,
+            4,
+            3,
+            2,
+            3,
+            2,
+            8,
+            4,
+            5,
+            1,
+            2,
+            3,
+            2,
+            1,
+            0
+          ]
+        },
+        "ge8": {
+          "abrupt": 3725,
+          "peak": 2,
+          "steps": [
+            0,
+            2,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        "peak": 131,
+        "peak_sum": 4055,
+        "total_abrupt": 75831,
+        "total_ramp": 90717
+      },
+      "asymmetric": 0,
+      "built": 11,
+      "cpu_us": {
+        "activation": {
+          "max": 49.7,
+          "median": 33.2,
+          "n": 33,
+          "p95": 43.36
+        },
+        "allocations": [
+          48.0,
+          41.9,
+          33.6
+        ],
+        "pair": {
+          "max": 177.1,
+          "median": 37.0,
+          "n": 68,
+          "p95": 174.69
+        },
+        "pair_sum": {
+          "max": 209.6,
+          "median": 153.0,
+          "n": 34,
+          "p95": 206.55
+        },
+        "range": {
+          "max": 356.3,
+          "median": 42.4,
+          "n": 193,
+          "p95": 63.44
+        },
+        "warm": {
+          "max": 175.9,
+          "median": 125.3,
+          "n": 17,
+          "p95": 174.86
+        }
+      },
+      "cpu_vs_gpu": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0
+        ]
+      ],
+      "emitted": 216,
+      "failures": 10,
+      "fallback": 713,
+      "family": 3,
+      "full": 12,
+      "max_spent": 2520,
+      "motion": [
+        {
+          "all": {
+            "ge16": 17146,
+            "ge4": 108720,
+            "ge8": 52861,
+            "n": 11001600,
+            "peak": 145,
+            "sum": 1299212,
+            "upper": 129456,
+            "upper8": 33158
+          },
+          "coincident8": 0,
+          "covered": {
+            "ge16": 11972,
+            "ge4": 94798,
+            "ge8": 42997,
+            "n": 1034478,
+            "peak": 63,
+            "sum": 1079411,
+            "upper": 110226,
+            "upper8": 23306
+          },
+          "depth": {
+            "ge16": 0,
+            "ge4": 0,
+            "ge8": 0,
+            "n": 1034478,
+            "peak": 1,
+            "sum": 312,
+            "upper": 312,
+            "upper8": 0
+          },
+          "edge": {
+            "ge16": 12,
+            "ge4": 12,
+            "ge8": 12,
+            "n": 12,
+            "peak": 145,
+            "sum": 1293,
+            "upper": 0,
+            "upper8": 0
+          },
+          "holes": 12,
+          "invalid": 0,
+          "isolated": 0,
+          "jumpPeak": 5,
+          "jumpWindows": 0,
+          "jumps": 0
+        },
+        {
+          "all": {
+            "ge16": 16252,
+            "ge4": 113160,
+            "ge8": 54369,
+            "n": 11001600,
+            "peak": 145,
+            "sum": 1317550,
+            "upper": 134002,
+            "upper8": 32954
+          },
+          "coincident8": 0,
+          "covered": {
+            "ge16": 12440,
+            "ge4": 99848,
+            "ge8": 45555,
+            "n": 1034478,
+            "peak": 65,
+            "sum": 1133725,
+            "upper": 115276,
+            "upper8": 24152
+          },
+          "depth": {
+            "ge16": 0,
+            "ge4": 0,
+            "ge8": 0,
+            "n": 1034478,
+            "peak": 1,
+            "sum": 312,
+            "upper": 312,
+            "upper8": 0
+          },
+          "edge": {
+            "ge16": 12,
+            "ge4": 12,
+            "ge8": 12,
+            "n": 12,
+            "peak": 145,
+            "sum": 1293,
+            "upper": 0,
+            "upper8": 0
+          },
+          "holes": 12,
+          "invalid": 0,
+          "isolated": 0,
+          "jumpPeak": 4,
+          "jumpWindows": 0,
+          "jumps": 0
+        },
+        {
+          "all": {
+            "ge16": 17353,
+            "ge4": 109019,
+            "ge8": 53020,
+            "n": 11001600,
+            "peak": 145,
+            "sum": 1305333,
+            "upper": 129959,
+            "upper8": 33411
+          },
+          "coincident8": 0,
+          "covered": {
+            "ge16": 11959,
+            "ge4": 94881,
+            "ge8": 42870,
+            "n": 1034478,
+            "peak": 63,
+            "sum": 1080109,
+            "upper": 110725,
+            "upper8": 23273
+          },
+          "depth": {
+            "ge16": 0,
+            "ge4": 0,
+            "ge8": 0,
+            "n": 1034478,
+            "peak": 1,
+            "sum": 328,
+            "upper": 328,
+            "upper8": 0
+          },
+          "edge": {
+            "ge16": 12,
+            "ge4": 12,
+            "ge8": 12,
+            "n": 12,
+            "peak": 145,
+            "sum": 1292,
+            "upper": 0,
+            "upper8": 0
+          },
+          "holes": 12,
+          "invalid": 0,
+          "isolated": 0,
+          "jumpPeak": 5,
+          "jumpWindows": 0,
+          "jumps": 0
+        },
+        {
+          "all": {
+            "ge16": 17236,
+            "ge4": 108826,
+            "ge8": 52731,
+            "n": 11001600,
+            "peak": 145,
+            "sum": 1301758,
+            "upper": 129468,
+            "upper8": 33130
+          },
+          "coincident8": 0,
+          "covered": {
+            "ge16": 11956,
+            "ge4": 94920,
+            "ge8": 42837,
+            "n": 1034474,
+            "peak": 63,
+            "sum": 1080295,
+            "upper": 110312,
+            "upper8": 23248
+          },
+          "depth": {
+            "ge16": 0,
+            "ge4": 0,
+            "ge8": 0,
+            "n": 1034474,
+            "peak": 1,
+            "sum": 312,
+            "upper": 312,
+            "upper8": 0
+          },
+          "edge": {
+            "ge16": 12,
+            "ge4": 12,
+            "ge8": 12,
+            "n": 12,
+            "peak": 145,
+            "sum": 1293,
+            "upper": 0,
+            "upper8": 0
+          },
+          "holes": 12,
+          "invalid": 0,
+          "isolated": 0,
+          "jumpPeak": 5,
+          "jumpWindows": 0,
+          "jumps": 0
+        }
+      ],
+      "outside_orders": 2,
+      "pair_frames": 34,
+      "pair_slices": 26,
+      "range_peak_delta": 0.02232468,
+      "shader": "912e5cc4",
+      "transactions": 943,
+      "vertices": 30720,
+      "zero": 47
+    }
+  ],
+  "city_verified": false,
+  "control": "eb663456d19fce76c0d82c7edaf18737bcfafa5b3c45fc4cd903bda6dad96f0c",
+  "distance_frames": 579,
+  "frames": 99,
+  "inputs": {
+    "25beef0d.tex": "3b4c4cb1e2e816891c59ab194cb6f17f7ff973c7b6fdf77623882eb57fae1290",
+    "329d5179.tex": "61f5c7c9a0da6fc090e85b9ba9f45f696978cbf7ac31ee740416e55b4dc36181",
+    "55b92664.tex": "3c3de385e182c6d678cdab97fdf82e9a5422553495091dbe4ec54bf6e1c24492",
+    "58cfcca4.tex": "3635d70e43ac1d6654d52e182dd0135567bce6aa3726320db5c05e0fb64251e5",
+    "672b6a85.tex": "269dc85c91fe03e4edfddae76ca3cb2105ba74a8cd6794c3dce16b3626a2d0de",
+    "a4ab8819.tex": "92097f811c27689da2fac8cc8e4491e106f83d61e13a12ce92558290b029a061",
+    "a81d52d0.tex": "70c546f09d179f1ff41ad5b73a8e2dcb70ff97e3656ef2c4c5e04ae6f3f59ad8",
+    "ec862f5e.tex": "5ae7aaae20453674a94e2296022762a8b6ccf4a6723c31bbbb175a8a84e4a8e0",
+    "eccbb5a1.vs": "78807fb8c184f0588cdfe97a17381ce38dd28182f15ce05ee2b1053f85f35e49",
+    "fade.exe": "424ece778f4b49db40275d0da790d84aba399b10fa78d381e202fdc753896884",
+    "launch.sh": "a2add336cadc94ec1c75350cdaf943eadfed4a97c1ea1451c41bc2c65f10ab8d",
+    "road.bin": "0d50c55a19f506f954b05104464b131cf102facf0406d17b696bfbf1267d40c5",
+    "run.sh": "f74e58605830869980370a769526560ff6a618d07191d8e69045d6e6a06946cc",
+    "w_55b92664.tex": "78507a5878981db9631dd7fbee25a483591b5766c60976bb45185e5eadb701df",
+    "wide.ps": "b30795e972c64a6578bc04a43fbb86877cb931b904c850790b28c8389c8c0896"
+  },
+  "installed": false,
+  "moving_ge8": {
+    "native": 147234,
+    "raised": 139764,
+    "ramp": 139986,
+    "switch": 139732
+  },
+  "outputs": {
+    "fade.bgra": "80575b90eaa7b35a113811d0cbfc225f9124a2497fb922e16bd6207cbb0e976e",
+    "fade.jsonl": "588a7d09bd0a95570c60a635e69d6a8506383e512de5c9740e4763bc7d28d284",
+    "fade.txt": "e16c03e706b7db214b36394ad2caf65aa25e3f2cb8b6e304d1b8b315ec5d50e8"
+  },
+  "ps": "11120388",
+  "review": {
+    "tests/check_fade_view.cjs": "ca2db5cb867945a58248d4b5ad537548b11e3c5974989802fc8afa338edaa6d7",
+    "tests/road_fade.py": "f80141f48381a811482fd796dd7006b141ed5795c365b8e9bca8354f6a1d8e16",
+    "tests/road_lab.py": "7e1981cfb0b2a594f0f716863e8290f3115701703ee53bd50a76e75945496f3a",
+    "tests/road_route.py": "1f175cc4ab2f66e1892aaae59bca87074ab5dccab6d9bc71d98ebbdc79e7c19c"
+  },
+  "schema": 1,
+  "sources": {
+    "next/paving/paving_shader.h": "04a10de361cdaa76b244d94a6775c3674994f449199eed5c6f505c751883d96f",
+    "next/paving/rp_observe.h": "b8becd429ff1ac2f93713be7661996d45c07652b2ed76abf625141c2048b03fa",
+    "next/paving/rp_road.h": "c939ecda1254f4a761ed2e6848e31fd943f943ac8a98fe9dc3941bb2a3cb08f5",
+    "next/paving/rp_road_bind.h": "59f700bf2108e8670c4e9baeddea3dc629070d12cdd172012efffd56d3cdd603",
+    "next/paving/rp_road_device.h": "416792b1adfaa55671eb7b888a4cc136edee18f895d79386ac4fd928da7f2312",
+    "next/paving/rp_road_fade.h": "6d312c3b016254cfd04057a1eb41337f935761b52a75b22caf6b1c0057640499",
+    "next/paving/rp_road_ramp.h": "d34185adcca9ce065884336a48a04befdbf8ab07ef01e2c0117ef0685305c890",
+    "next/paving/rp_road_vs.h": "5cae26ef668a92919e9a4c19f57675e5062e3be4a42dc767c5f62fafb73ac026",
+    "next/paving/rp_unpack.h": "e1d7d42abf76bf93976771511624430a60abbde697b18799cc6a3e6291eabf30",
+    "next/surfaces/stone_clay.h": "459159aaa778e08cd7a68f59dc35dfc59f4dfb896fcfab158e0c90a72f9c4698",
+    "next/surfaces/stone_mesh.h": "650bd212e55eb6943d2f25bb413c78ceefd779582625192b24b6fc1fc25b30fd",
+    "next/surfaces/stone_tilt.h": "fa768b9c3c5d0975077b57ba794cc3156ef771149fb76caf9786a0ae5ad43f45",
+    "tests/film_device.h": "fe845825b29dd0c8367093897fc404b6d71f087afeed8e5824a9604209e25b6e",
+    "tests/road.hlsl": "f3620850944cca7a28fab7195e8a6db0ff1cc9df64ac060146e89534e431e0ca",
+    "tests/road_fade.c": "62c4fae9c03893c8f39b6cd1ab9eadaa7809fa6f5850e09bae2359021128b210",
+    "tests/road_gpu.c": "5f633035638f8a98895725e503e47dcb64ac03eab67be68616693c51aff6b057",
+    "tests/road_route.c": "22fdf272b2e7d99d225b60c9197e6a3edcbf276213d35235692f553f2285d616",
+    "tests/trim_metric.h": "2dbe9ffe18afef0447f9ae38f0ab93ef52c39922575689ad0e8df6f58bd3b222"
+  },
+  "template": "a65e57396668ebede5b6e0d99058b2426c91861d00430223215b7606fb297928",
+  "viewer": "a041539d9601c128ad9e03bd1a7eeef1d774dc2aa79ab817309208be4421ab41",
+  "vs": "eccbb5a1"
+}

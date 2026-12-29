@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="ru"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Рим · Искры в движении</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0 auto;padding:24px clamp(14px,4vw,48px) 40px;max-width:1430px;background:#111713;color:#f5eee2;font:16px/1.5 system-ui}
+main,header,.line,.controls,footer{display:flex;flex-wrap:wrap;justify-content:space-between;gap:14px;align-items:center}
+header,footer,.tag{font-size:.77rem;letter-spacing:.08em;text-transform:uppercase;color:#d9c6a4}
+header{border-bottom:1px solid #49534a;padding:0 0 15px}
+footer{padding-top:20px;letter-spacing:.03em}
+h1{font:normal clamp(38px,5.6vw,78px)/1.08 Georgia;margin:26px 0 10px;letter-spacing:-.03em}
+p{max-width:78ch;margin:.4rem 0 1.1rem;color:#c1cabe}
+a{color:inherit}button,select{cursor:pointer;background:#202d26;color:inherit;border:1px solid #536359;border-radius:4px;padding:8px 11px;font:inherit}
+button:hover,select:hover{border-color:#e4c398}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid #9de5c6;outline-offset:3px}
+.controls{margin:1rem 0;justify-content:flex-start}
+label{display:flex;align-items:center;gap:8px}
+.controls label{font-size:.9rem}
+.controls button{margin-left:auto}
+main{align-items:flex-start;gap:20px}
+article{flex:1 1 395px;min-width:0}
+.line{font-variant-numeric:tabular-nums;padding:.5rem 0}
+.old{color:#eec28d}.new{color:#77dbc0}
+canvas{display:block;width:100%;height:auto;image-rendering:pixelated;background:#182739}
+.wide{cursor:crosshair;touch-action:manipulation}
+section{position:relative}
+.pin{position:absolute;pointer-events:none;transform:translate(-50%,-50%);border:1px dashed currentColor}
+.detail{margin-top:8px}
+.detail .pin{height:9.09%;width:2.44%;left:50%;top:50%;outline:1px solid #12263b;border-style:solid}
+nav{display:flex;align-items:center;gap:12px;padding:16px 0;border-block:1px solid #384339;margin:20px 0}
+input{flex:1;min-width:20px;accent-color:#7fd1b4}
+output{font-variant-numeric:tabular-nums;min-width:94px;text-align:right}
+small{display:block;color:#aab8ad}
+.tag{color:#a7bba9}
+#curve{width:100%;height:100px;display:block;margin:10px 0 6px}
+#cursor{stroke:#f5eee2;stroke-dasharray:3 3}
+@media(max-width:670px){body{font-size:14px}header{font-size:.69rem}.controls button{margin-left:0}nav{gap:7px}.line{gap:4px}output{min-width:72px}button,select{padding:7px}}
+</style></head>
+<body><header><span>Rome 01   /   Проверка D3D9</span><a href="progress.html">К сводке</a></header>
+<h1>Искры в движении</h1>
+<p>Одна секунда вблизи источника. В первом кадре прежняя форма частиц, во втором яркие точки чуть шире при сохранении расчётной энергии. Под каждым кадром показан один и тот же участок в увеличении.</p>
+<div class="controls">
+<select id="kind" aria-label="Источник"><option value="fire">Огонь</option><option value="lamp">Фонарь</option></select>
+<select id="scene" aria-label="Перекрытие"><option value="moving">Стена движется</option><option value="fixed">Стена на месте</option><option value="open">Открытый свет</option></select>
+<select id="gain" aria-label="Усиление для просмотра"><option value="1">Яркость 1×</option><option value="6">Яркость 6×</option></select>
+<button id="reset">Найти самый резкий возврат</button></div>
+<main>
+<article class="old"><div class="line"><strong>До</strong><span id="va"></span></div>
+<section><canvas class="wide" width="640" height="360" id="a" aria-label="Прежние искры"></canvas><div class="pin" id="pa"></div></section>
+<section class="detail"><canvas width="41" height="11" id="za"></canvas><div class="pin"></div></section></article>
+<article class="new"><div class="line"><strong>После</strong><span id="vb"></span></div>
+<section><canvas class="wide" width="640" height="360" id="b" aria-label="Сглаженные искры"></canvas><div class="pin" id="pb"></div></section>
+<section class="detail"><canvas width="41" height="11" id="zb"></canvas><div class="pin"></div></section></article>
+</main>
+<nav aria-label="Выбор кадра">
+<button id="prev" aria-label="Предыдущий кадр">←</button>
+<input type="range" min="0" max="30" step="1" value="0" id="time" aria-label="Кадр">
+<button id="next" aria-label="Следующий кадр">→</button><output id="frame"></output></nav>
+<div class="line"><span id="info"></span><span class="tag">Значение канала · 31 отсчёт</span></div>
+<svg id="curve" role="img" aria-label="Яркость выбранного канала до и после" viewBox="0 0 900 100" preserveAspectRatio="none">
+<path d="M0 5H900 M0 50H900 M0 95H900" stroke="#394a40"/>
+<polyline id="old" fill="none" stroke="#eec28d" stroke-width="2.5"/><polyline id="new" fill="none" stroke="#77dbc0" stroke-width="2.5" stroke-dasharray="6 3"/><path id="cursor"/>
+</svg>
+<small id="range"></small>
+<p>Щёлкни по любой точке кадра, чтобы сравнить её красный канал. Выбор по умолчанию ищет в прежней версии самое сильное однокадровое изменение с возвратом в пределах двух уровней. Область заслонки исключена из поиска. Значения и график всегда используют исходную яркость. Усиление 6× влияет только на просмотр.</p>
+<footer><span>640 × 360 · 30 кадров/с · 4 м</span><span>Синтетический стенд · без игровой сцены</span></footer>
+<script>
+'use strict';
+const sets=@@SETS@@;
+const get=id=>document.getElementById(id);
+const bg=[24,39,57],W=640,H=360;
+let x,y,ch,seq,colors,step;
+function raw(encoded){
+  const packed=atob(encoded),out=new Uint8ClampedArray(W*H*4);
+  for(let n=0;n<out.length;n+=4){out[n]=24;out[n+1]=39;out[n+2]=57;out[n+3]=255}
+  for(let k=0;k<packed.length;k+=6){
+    const i=4*(packed.charCodeAt(k)+(packed.charCodeAt(k+1)<<8)+(packed.charCodeAt(k+2)<<16));
+    for(let b=0;b<3;b++)out[i+b]=packed.charCodeAt(k+3+b)
+  }
+  return out
+}
+function show(){
+  get('time').value=step;
+  get('frame').textContent=Math.round(1000*step/30)+' мс';
+  const scale=+get('gain').value;
+  for(const [j,id] of ['a','b'].entries()){
+    const pixels=raw(seq[j][step]);
+    get('v'+id).textContent='RGB   '+[0,1,2].map(b=>pixels[4*(y*W+x)+b]).join(' · ');
+    const box=get('p'+id);
+    Object.assign(box.style,{width:4100/W+'%',height:1100/H+'%',left:(x+.5)*100/W+'%',top:(y+.5)*100/H+'%'});
+    const ctx=get(id).getContext('2d'),img=ctx.createImageData(W,H);
+    img.data.set(pixels);
+    if(scale!==1)for(let i=0;i<pixels.length;i+=4)for(let b=0;b<3;b++)img.data[i+b]=bg[b]+(pixels[i+b]-bg[b])*scale;
+    ctx.putImageData(img,0,0);
+    const zoom=get('z'+id).getContext('2d'),cut=zoom.createImageData(41,11);
+    for(let k=-5;k<=5;k++){
+      const n=4*((y+k)*W+x-20);
+      cut.data.set(img.data.subarray(n,n+164),(k+5)*164)
+    }
+    zoom.putImageData(cut,0,0)
+  }
+  get('cursor').setAttribute('d','M'+(step*30)+' 0V100');
+  get('info').textContent='Пиксель ('+x+', '+y+') · '+['R','G','B'][ch]+' · '+colors[0][step]+' → '+colors[1][step]
+}
+function select(){
+  const index=y*W+x;
+  colors=seq.map(frames=>frames.map(bytes=>{
+    const data=atob(bytes);
+    for(let i=0;i<data.length;i+=6){
+      const pos=data.charCodeAt(i)+(data.charCodeAt(i+1)<<8)+(data.charCodeAt(i+2)<<16);
+      if(pos===index)return data.charCodeAt(i+3+ch);
+      if(pos>index)break
+    }
+    return bg[ch]
+  }));
+  const floor=bg[ch],peak=Math.max(floor+1,...colors.flat());
+  for(const [j,id] of ['old','new'].entries()){
+    get(id).setAttribute('points',colors[j].map((n,t)=>(t*30)+','+(95-90*(n-floor)/(peak-floor))).join(' '))
+  }
+  get('range').textContent='По вертикали от '+floor+' до '+peak+' из 255. Сплошная линия до сглаживания, пунктирная после.';
+  show()
+}
+function reset(){
+  const data=sets[get('kind').value+'-'+get('scene').value];
+  seq=data.frames;
+  [x,y,ch,step]=data.focus;
+  select()
+}
+for(const id of ['a','b'])get(id).onclick=e=>{
+  const r=e.currentTarget.getBoundingClientRect();
+  x=Math.max(20,Math.min(W-21,Math.floor((e.clientX-r.left)*W/r.width)));
+  y=Math.max(5,Math.min(H-6,Math.floor((e.clientY-r.top)*H/r.height)));
+  ch=0;
+  select()
+};
+get('time').oninput=e=>{step=+e.target.value;show()};
+get('prev').onclick=()=>{step=Math.max(0,step-1);show()};
+get('next').onclick=()=>{step=Math.min(30,step+1);show()};
+get('kind').onchange=get('scene').onchange=get('reset').onclick=reset;
+get('gain').onchange=show;
+reset();
+</script></body></html>

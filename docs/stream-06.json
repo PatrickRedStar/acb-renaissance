@@ -1,0 +1,273 @@
+{
+  "proxy_sha256": "25b83a003198b7fb21170c45ef87aab776524eeb70df9afce8ee863c3dc76f25",
+  "module_sha256": "4a11218a2be5392e1e9e68c353fe8187b9625a1b1a86669ea5e8bfe897eb0c06",
+  "fixture_sha256": "7e05fae6dbb273709fbeca79867a8f3b2ceaae431708e847e6ee2e03ceb6bb24",
+  "frames": 50,
+  "checked_pixels_per_draw": 76800,
+  "index_misses": 1,
+  "cache_hits": 2,
+  "burst": [
+    {
+      "key": "7300b001",
+      "frame": 42,
+      "ready": 3,
+      "outcome": "stale"
+    },
+    {
+      "key": "7300b002",
+      "frame": 42,
+      "ready": 2,
+      "outcome": "ok"
+    },
+    {
+      "key": "7300b003",
+      "frame": 42,
+      "ready": 1,
+      "outcome": "stale"
+    },
+    {
+      "key": "7300b004",
+      "frame": 43,
+      "ready": 3,
+      "outcome": "stale"
+    },
+    {
+      "key": "7300b005",
+      "frame": 43,
+      "ready": 2,
+      "outcome": "invalid"
+    },
+    {
+      "key": "7300b006",
+      "frame": 43,
+      "ready": 1,
+      "outcome": "ok"
+    }
+  ],
+  "matched_frames": 5,
+  "sources": {
+    "overlay": 1,
+    "fallback": 1,
+    "base": 6,
+    "none": 1
+  },
+  "sequential": [
+    {
+      "key": "7300a001",
+      "request": 29,
+      "upload": 31,
+      "visible": 32,
+      "bytes": 174796,
+      "foreground_ms": 0.2322
+    },
+    {
+      "key": "7300a002",
+      "request": 34,
+      "upload": 34,
+      "visible": 35,
+      "bytes": 349572,
+      "foreground_ms": 0.2031
+    },
+    {
+      "key": "7300a003",
+      "request": 37,
+      "upload": 37,
+      "visible": 38,
+      "bytes": 349544,
+      "foreground_ms": 0.1673
+    }
+  ],
+  "mode": "enabled",
+  "gpu": {
+    "version": 3,
+    "groups": 5,
+    "counts": {
+      "valid": 5
+    },
+    "valid_groups": 5,
+    "orphan_blocks": 0,
+    "total_ms": 0.05792,
+    "max_ms": 0.014208,
+    "peak": {
+      "frame": 34,
+      "affected_frame": 35,
+      "status": "valid",
+      "ms": 0.014208,
+      "delay_frames": 3,
+      "issue_cpu_ms": 0.0009
+    },
+    "issue_cpu_ms": 0.0029,
+    "partial": false
+  },
+  "spans": [
+    {
+      "frame": 31,
+      "first": 1,
+      "last": 1,
+      "ns": 11168,
+      "delay": 3
+    },
+    {
+      "frame": 34,
+      "first": 2,
+      "last": 2,
+      "ns": 14208,
+      "delay": 3
+    },
+    {
+      "frame": 37,
+      "first": 3,
+      "last": 3,
+      "ns": 13856,
+      "delay": 3
+    },
+    {
+      "frame": 42,
+      "first": 4,
+      "last": 6,
+      "ns": 9216,
+      "delay": 3
+    },
+    {
+      "frame": 43,
+      "first": 7,
+      "last": 9,
+      "ns": 9472,
+      "delay": 3
+    }
+  ],
+  "foreground_ms": 0.8459,
+  "background_read_ms": 0.851,
+  "large_test": {
+    "frames": 74,
+    "bulk": [
+      {
+        "frame": 51,
+        "rows": 1,
+        "gpu_ms": 0.10832,
+        "copy_ms": 0.5833,
+        "update_ms": 0.3003,
+        "upload_ms": 2.5467,
+        "uploaded_bytes": 5592452,
+        "interval_ms": 2.5601
+      },
+      {
+        "frame": 52,
+        "rows": 1,
+        "gpu_ms": 1.393344,
+        "copy_ms": 2.4453,
+        "update_ms": 3.1305,
+        "upload_ms": 11.0497,
+        "uploaded_bytes": 22369668,
+        "interval_ms": 11.0646
+      },
+      {
+        "frame": 59,
+        "rows": 1,
+        "gpu_ms": 0.108032,
+        "copy_ms": 0.593,
+        "update_ms": 0.1972,
+        "upload_ms": 2.5323,
+        "uploaded_bytes": 5592452,
+        "interval_ms": 2.5722
+      },
+      {
+        "frame": 60,
+        "rows": 1,
+        "gpu_ms": 0.10656,
+        "copy_ms": 0.4387,
+        "update_ms": 0.1889,
+        "upload_ms": 1.3607,
+        "uploaded_bytes": 5592452,
+        "interval_ms": 1.3802
+      },
+      {
+        "frame": 67,
+        "rows": 1,
+        "gpu_ms": 0.109376,
+        "copy_ms": 0.5494,
+        "update_ms": 0.1966,
+        "upload_ms": 2.4265,
+        "uploaded_bytes": 5592452,
+        "interval_ms": 2.4357
+      },
+      {
+        "frame": 68,
+        "rows": 1,
+        "gpu_ms": 1.828448,
+        "copy_ms": 2.6574,
+        "update_ms": 0.9328,
+        "upload_ms": 10.5167,
+        "uploaded_bytes": 22369668,
+        "interval_ms": 10.5267
+      }
+    ],
+    "gpu": {
+      "version": 3,
+      "groups": 11,
+      "counts": {
+        "valid": 11
+      },
+      "valid_groups": 11,
+      "orphan_blocks": 0,
+      "total_ms": 3.718752,
+      "max_ms": 1.828448,
+      "peak": {
+        "frame": 68,
+        "affected_frame": 69,
+        "status": "valid",
+        "ms": 1.828448,
+        "delay_frames": 3,
+        "issue_cpu_ms": 0.0009
+      },
+      "issue_cpu_ms": 0.0078,
+      "partial": false
+    }
+  },
+  "controls": {
+    "stream-cpu": {
+      "frames": 50,
+      "gpu": {
+        "version": 3,
+        "groups": 5,
+        "counts": {
+          "disabled": 5
+        },
+        "valid_groups": 0,
+        "orphan_blocks": 0,
+        "total_ms": null,
+        "max_ms": null,
+        "peak": null,
+        "issue_cpu_ms": 0.0,
+        "partial": true
+      }
+    },
+    "nogpu": {
+      "frames": 50,
+      "gpu": {
+        "version": 3,
+        "groups": 5,
+        "counts": {
+          "disabled": 5
+        },
+        "valid_groups": 0,
+        "orphan_blocks": 0,
+        "total_ms": null,
+        "max_ms": null,
+        "peak": null,
+        "issue_cpu_ms": 0.0,
+        "partial": true
+      }
+    },
+    "disabled": {
+      "frames": 50,
+      "pixels_verified": true,
+      "stream_created": false
+    },
+    "collision": {
+      "frames": 50,
+      "pixels_verified": true,
+      "stream_created": false
+    }
+  }
+}

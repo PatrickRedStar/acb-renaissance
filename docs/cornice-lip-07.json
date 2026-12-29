@@ -1,0 +1,41 @@
+{
+  "projected": 26,
+  "views": [
+    {
+      "degrees": -20,
+      "sections": 241,
+      "over_10um": 22,
+      "peak_mm": 2.3421,
+      "mean_mm": 0.1397
+    },
+    {
+      "degrees": 0,
+      "sections": 241,
+      "over_10um": 31,
+      "peak_mm": 4.1521,
+      "mean_mm": 0.2965
+    },
+    {
+      "degrees": 20,
+      "sections": 241,
+      "over_10um": 33,
+      "peak_mm": 5.4614,
+      "mean_mm": 0.4387
+    }
+  ],
+  "geometry": {
+    "vertices": 32400,
+    "triangles": 52920,
+    "weights": 9,
+    "pinned_samples": 718,
+    "projected": 26,
+    "outside": 26,
+    "max_mm": 4.1522,
+    "return_faces": 46,
+    "sampled_min_area_mm2": 8.06802
+  },
+  "candidate": "7bf32c85d5060d54ad4eed9a97787e1a8a5cbe9cd1cbd2f348a5cf0a52ebfaa9",
+  "fixture": "15x9 chart, 270 triangles, local L8 mip 2",
+  "height_sha256": "d9960527e1b4db969e24fb4e84a56944669bf6efb78769c8f123fb9e21deceda",
+  "geometry_source": "c5408a1b3ef90f2fee5ee67a853b42abce0a01582914ce2b8a1b24b4e9cb5920"
+}

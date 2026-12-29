@@ -1,0 +1,259 @@
+{
+  "schema": 1,
+  "lab_only": true,
+  "release_pairs_added": 0,
+  "control": "ad10e493c599a35847e109f31f3b79dc25d6084478619acd084e7f0fb7dff6a0",
+  "fit": "b15d5fa03ee2d7de28ab4eb1a7e6d425a5e1acaa1587a2a85d4f25bfad906453",
+  "fixture": "6440667dec87e19870391a2b0fc2e695e252e9f64df8665f7866be9c5121bdee",
+  "shader": "9d7ae563818f7de7ed894bcc4c8a47bc7b51560470d91cb57bd4cd1eea1f6b20",
+  "program": "c19210b123ff8c5c6fe2043c8de3e091ffb7ea51a72774cbcf6670044031b699",
+  "probes": 3072,
+  "sweeps": [
+    {
+      "projection": "same",
+      "light": "main",
+      "base": [
+        95647,
+        2995488,
+        135
+      ],
+      "initial": [
+        95223,
+        2986976,
+        135
+      ],
+      "filtered": [
+        95951,
+        2988003,
+        135
+      ]
+    },
+    {
+      "projection": "same",
+      "light": "high",
+      "base": [
+        94385,
+        2714675,
+        109
+      ],
+      "initial": [
+        94306,
+        2693806,
+        109
+      ],
+      "filtered": [
+        94334,
+        2644171,
+        109
+      ]
+    },
+    {
+      "projection": "same",
+      "light": "reverse",
+      "base": [
+        84802,
+        2187931,
+        121
+      ],
+      "initial": [
+        85079,
+        2194022,
+        121
+      ],
+      "filtered": [
+        84858,
+        2162522,
+        121
+      ]
+    },
+    {
+      "projection": "offset",
+      "light": "main",
+      "base": [
+        94459,
+        2561376,
+        105
+      ],
+      "initial": [
+        94269,
+        2537262,
+        103
+      ],
+      "filtered": [
+        93550,
+        2489433,
+        102
+      ]
+    },
+    {
+      "projection": "offset",
+      "light": "high",
+      "base": [
+        87901,
+        2086647,
+        96
+      ],
+      "initial": [
+        87553,
+        2068442,
+        95
+      ],
+      "filtered": [
+        87061,
+        2044644,
+        94
+      ]
+    },
+    {
+      "projection": "offset",
+      "light": "reverse",
+      "base": [
+        91629,
+        2423780,
+        100
+      ],
+      "initial": [
+        91803,
+        2429312,
+        99
+      ],
+      "filtered": [
+        91613,
+        2384239,
+        99
+      ]
+    },
+    {
+      "projection": "half_speed",
+      "light": "main",
+      "base": [
+        101110,
+        2990799,
+        130
+      ],
+      "initial": [
+        101110,
+        2983170,
+        130
+      ],
+      "filtered": [
+        101082,
+        2976654,
+        130
+      ]
+    },
+    {
+      "projection": "half_speed",
+      "light": "high",
+      "base": [
+        98719,
+        2759630,
+        116
+      ],
+      "initial": [
+        98767,
+        2746180,
+        116
+      ],
+      "filtered": [
+        98676,
+        2728103,
+        115
+      ]
+    },
+    {
+      "projection": "half_speed",
+      "light": "reverse",
+      "base": [
+        86830,
+        2124535,
+        113
+      ],
+      "initial": [
+        86513,
+        2122455,
+        113
+      ],
+      "filtered": [
+        86471,
+        2109153,
+        112
+      ]
+    },
+    {
+      "projection": "rotate",
+      "light": "main",
+      "base": [
+        95543,
+        2521493,
+        119
+      ],
+      "initial": [
+        95441,
+        2512434,
+        119
+      ],
+      "filtered": [
+        95557,
+        2483966,
+        119
+      ]
+    },
+    {
+      "projection": "rotate",
+      "light": "high",
+      "base": [
+        92142,
+        2318584,
+        106
+      ],
+      "initial": [
+        92114,
+        2312638,
+        103
+      ],
+      "filtered": [
+        91628,
+        2287417,
+        103
+      ]
+    },
+    {
+      "projection": "rotate",
+      "light": "reverse",
+      "base": [
+        86907,
+        2051125,
+        98
+      ],
+      "initial": [
+        86997,
+        2048733,
+        96
+      ],
+      "filtered": [
+        86495,
+        2015886,
+        93
+      ]
+    }
+  ],
+  "summary": {
+    "base": [
+      1110074,
+      29736063,
+      135
+    ],
+    "initial": [
+      1109175,
+      29635430,
+      135
+    ],
+    "filtered": [
+      1107276,
+      29314191,
+      135
+    ]
+  },
+  "samples": 2359296
+}

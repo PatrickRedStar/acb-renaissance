@@ -1,0 +1,58 @@
+{
+  "ao.h": {
+    "before": "5e02627522bca35482c27a33d61d543c4627d491a89f5da2266d41dbd1c82e7e",
+    "after": "927145526e4a215c4234e369a222e56359dc14a5cfa60e813b23228f24dc522a"
+  },
+  "ao/build.sh": {
+    "before": "f4dbc7078e196d6e20820191080b0ee7b22da681a2651eef4dc166e5c6dd0260",
+    "after": "f8524e676dfd7c5f0068a02c82f44444ca13cf3d8eb050ec383c783d4dc4494a"
+  },
+  "ao/dofc.hlsl": {
+    "before": "30041a186b009e6441a70bf5833d3ddeafcd67f8ffee59e660f12ae817d45b88",
+    "after": null
+  },
+  "ao/dofg.hlsl": {
+    "before": "1063c354758024734a26fe00572e47505febbc527478ea16f5d18d3297fc5b73",
+    "after": null
+  },
+  "ao/sky.hlsl": {
+    "before": "c2f8816f19fa513f0ff0bc644834169ba32484207999efd12b79ee4433e4df5e",
+    "after": "b711f4a169e95a0abb0d3829c31a4a89599f723d5f444b42be49ebbe72d7c90f"
+  },
+  "ao/skyup.hlsl": {
+    "before": "92d58d97d477731e1def009ce5ff46632682f57fb3b659e1b184f50708b1e844",
+    "after": "bb4a1f6ada7d65d3191443ee72528f74d37f6fc18f7744e800a598a90c2f85f0"
+  },
+  "ao_sh.h": {
+    "before": "cc68461ead1262ed94f415c25ed5cd11bb533fcf8bf5b02071a52677b83642c7",
+    "after": "cc390eda5b3911d99058fa350cbd91a16076ac901897fb756dd13f697891b753"
+  },
+  "blades.c": {
+    "before": "3880125249a5587c7e7f1c89ff88afb7135d32ca5fc326aefb62b500124399c7",
+    "after": "f9bb10fbdca85e30b33f16bf02ee4c0d9f9deb6c2a22f6aa3b9ed0e0239cefc4"
+  },
+  "dof.h": {
+    "before": "cf3c7bb3ae88c3f8ec01b033139ddd50086d985c1cf06878a56913bcd3c14c3b",
+    "after": null
+  },
+  "light.h": {
+    "before": "2487d83940c297d0c9d7b26e093562356c1a61dd742cd479cf8be4270f2975c5",
+    "after": "9bf7bf4d49915faccb355ea3b8a4d4450207a50d5f5798c318ab33d5b57edaa0"
+  },
+  "sky.h": {
+    "before": "88f059f4d6c67249074139e91504728ace78116db84a58aa5a8a885a43769e30",
+    "after": "752748aad1d728bab89486fa38f50df87eda20387fd7027df5e833d4923c9f24"
+  },
+  "tear.h": {
+    "before": null,
+    "after": "d8a9582ce8aa93f045b3f6d5e1b1a3e5de6d54a549e9da11a49730a90e8f92e7"
+  },
+  "walls.h": {
+    "before": "05bf5f6df1235317eed54407f460f823db7639d8b18a061c6bfd0451ec2450c5",
+    "after": "d411917e69f73e3833ce0612e3ae157b152ebc0b0ee0d597a96681d3c4f4183a"
+  },
+  "wet.h": {
+    "before": "04251a6cc276224ecd2ecc779e619fe31e6e92b6156ad92d4a7042bb7dcf30ec",
+    "after": "e05b583941c8d869ec390e9f45018cf0bcf077a4437f9cc88c4308b983da1518"
+  }
+}

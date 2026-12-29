@@ -1,0 +1,109 @@
+{
+  "calls": 837,
+  "duplicates": 0,
+  "following": {
+    "roof": {
+      "other": 691,
+      "unknown_program": 144,
+      "unrecorded": 2
+    },
+    "wet_triple": {
+      "matched": 1245,
+      "other": 12,
+      "unknown_program": 2
+    }
+  },
+  "frames": 128,
+  "indexed_triangles_calls": 811,
+  "other_ps_vs": {
+    "colour_only_tagged": {
+      "00000000/0e2e597a": 23,
+      "00000000/3ca97557": 846,
+      "00000000/d3ec2426": 17,
+      "00000000/fa27e997": 344,
+      "122da1c4/3ca97557": 357,
+      "122da1c4/49ab8110": 1,
+      "122da1c4/4d76bef0": 3,
+      "2521fb42/fa27e997": 1313,
+      "3aff8e7a/fa27e997": 1556,
+      "3bb22929/08821534": 11,
+      "45b9c3c3/3ca97557": 1,
+      "45b9c3c3/4d76bef0": 5,
+      "4ed5e883/3ca97557": 3,
+      "4ed5e883/4d76bef0": 19,
+      "59f2a975/3ca97557": 461,
+      "5a12a9a7/4d76bef0": 17,
+      "6c45078c/6cf6bf8f": 1,
+      "8a32f21f/0e2e597a": 92,
+      "94412e3e/3ca97557": 1712,
+      "af150f95/fa27e997": 139,
+      "b5b09a07/fa27e997": 97,
+      "c63dc24b/0e2e597a": 125,
+      "d166a6d7/3ca97557": 32,
+      "fd72b085/0a0d479f": 21,
+      "fd72b085/3ca97557": 1472,
+      "fd72b085/4d76bef0": 7,
+      "fd72b085/59fcf428": 6
+    }
+  },
+  "other_reads": {
+    "unknown": 1230,
+    "unused": 7451
+  },
+  "ps_vs_calls": {
+    "00000000/3ca97557": 148,
+    "750e0d5e/3ca97557": 325,
+    "8fcb8f22/3ca97557": 364
+  },
+  "ps_vs_s2": {
+    "00000000/3ca97557": {
+      "e8a3f3e4": 148
+    },
+    "750e0d5e/3ca97557": {
+      "e8a3f3e4": 325
+    },
+    "8fcb8f22/3ca97557": {
+      "e8a3f3e4": 364
+    }
+  },
+  "records": 316858,
+  "roof_with_film_ps_vs": 0,
+  "s2": {
+    "e8a3f3e4": 837
+  },
+  "schema": 1,
+  "shared_ps_calls": {
+    "other_or_unknown": 647,
+    "roof": 364,
+    "wet_triple": 1015
+  },
+  "slot_bindings": {
+    "colour": {
+      "s1": 1102,
+      "s2": 9518
+    },
+    "normal": {
+      "s0": 837
+    }
+  },
+  "snapshots": 155,
+  "unknown_ps": 148,
+  "unknown_vs": 0,
+  "unrecorded": 451,
+  "uses": {
+    "canonical": 837,
+    "colour_only_tagged": 8681
+  },
+  "wet_s2_calls": {
+    "other_or_unknown": 3278,
+    "wet_triple": 1259
+  },
+  "wet_triple_frames": 136,
+  "wet_triple_ps_vs": {
+    "00000000/4d76bef0": 226,
+    "546f5e72/4d76bef0": 2,
+    "7a6811ff/4d76bef0": 2,
+    "8fcb8f22/4d76bef0": 1015,
+    "fa29a9f3/c805e012": 14
+  }
+}

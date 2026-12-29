@@ -1,0 +1,636 @@
+[
+  {
+    "diffuse": "99ec77c0",
+    "normal": "d584afbc",
+    "normal_layout": "BC3_AG",
+    "native_color": [
+      2048,
+      4096
+    ],
+    "native_normal": [
+      2048,
+      4096
+    ],
+    "native_L8": [
+      1024,
+      1024
+    ],
+    "coarse": {
+      "w": 256,
+      "h": 512,
+      "same_uv_grid": true,
+      "clean": true,
+      "diffuse_nonopaque": 0,
+      "outside": 22,
+      "layout_outliers": 0,
+      "correlation": {
+        "n_height": [
+          0.868039,
+          0.7957305
+        ],
+        "n_tone": [
+          0.1393526,
+          0.3773162
+        ],
+        "aligned": false
+      }
+    },
+    "fine": {
+      "w": 512,
+      "h": 1024,
+      "same_uv_grid": true,
+      "clean": true,
+      "diffuse_nonopaque": 0,
+      "outside": 159,
+      "layout_outliers": 0,
+      "correlation": {
+        "n_height": [
+          0.8602648,
+          0.7962165
+        ],
+        "n_tone": [
+          0.1860197,
+          0.4342485
+        ],
+        "aligned": false
+      }
+    },
+    "two_scale": {
+      "geometry": 171238,
+      "tone_rejected": 149652,
+      "tone_opposed": 94944,
+      "supported": 21586,
+      "field_pixels": 524288,
+      "support_pct": 4.117203,
+      "shifted_normals": [
+        2923,
+        2845,
+        2388,
+        2283
+      ],
+      "inverted_tone": 16565,
+      "inverted_normal": 7,
+      "carve_pass": false,
+      "input_guards": true
+    },
+    "uv_tiles_2x4": [
+      {
+        "column": 0,
+        "row": 0,
+        "geometry": 44605,
+        "tone_rejected": 40089,
+        "tone_opposed": 28638,
+        "supported": 4516,
+        "coarse": {
+          "n_height": [
+            0.9441751,
+            0.4510087
+          ],
+          "n_tone": [
+            0.04157146,
+            0.3436085
+          ],
+          "aligned": false
+        },
+        "fine": {
+          "n_height": [
+            0.9380783,
+            0.4864523
+          ],
+          "n_tone": [
+            0.08242888,
+            0.4487767
+          ],
+          "aligned": false
+        }
+      },
+      {
+        "column": 1,
+        "row": 0,
+        "geometry": 23457,
+        "tone_rejected": 21604,
+        "tone_opposed": 13322,
+        "supported": 1853,
+        "coarse": {
+          "n_height": [
+            0.909854,
+            0.6156352
+          ],
+          "n_tone": [
+            0.1183064,
+            0.4733148
+          ],
+          "aligned": false
+        },
+        "fine": {
+          "n_height": [
+            0.8963949,
+            0.6711896
+          ],
+          "n_tone": [
+            0.2188712,
+            0.5810896
+          ],
+          "aligned": false
+        }
+      },
+      {
+        "column": 0,
+        "row": 1,
+        "geometry": 37121,
+        "tone_rejected": 32579,
+        "tone_opposed": 22764,
+        "supported": 4542,
+        "coarse": {
+          "n_height": [
+            0.9179013,
+            0.7650913
+          ],
+          "n_tone": [
+            0.07338049,
+            0.4267888
+          ],
+          "aligned": false
+        },
+        "fine": {
+          "n_height": [
+            0.920215,
+            0.7818982
+          ],
+          "n_tone": [
+            0.1072686,
+            0.451046
+          ],
+          "aligned": false
+        }
+      },
+      {
+        "column": 1,
+        "row": 1,
+        "geometry": 13369,
+        "tone_rejected": 11740,
+        "tone_opposed": 6223,
+        "supported": 1629,
+        "coarse": {
+          "n_height": [
+            0.7089627,
+            0.7924083
+          ],
+          "n_tone": [
+            0.4228942,
+            0.3149899
+          ],
+          "aligned": true
+        },
+        "fine": {
+          "n_height": [
+            0.7405525,
+            0.811594
+          ],
+          "n_tone": [
+            0.4509822,
+            0.4167454
+          ],
+          "aligned": true
+        }
+      },
+      {
+        "column": 0,
+        "row": 2,
+        "geometry": 7855,
+        "tone_rejected": 6764,
+        "tone_opposed": 4565,
+        "supported": 1091,
+        "coarse": {
+          "n_height": [
+            0.5108389,
+            0.7732107
+          ],
+          "n_tone": [
+            0.05802896,
+            0.2362299
+          ],
+          "aligned": false
+        },
+        "fine": {
+          "n_height": [
+            0.5210371,
+            0.8097067
+          ],
+          "n_tone": [
+            0.1032592,
+            0.326143
+          ],
+          "aligned": false
+        }
+      },
+      {
+        "column": 1,
+        "row": 2,
+        "geometry": 7352,
+        "tone_rejected": 6400,
+        "tone_opposed": 4016,
+        "supported": 952,
+        "coarse": {
+          "n_height": [
+            0.4982644,
+            0.7887434
+          ],
+          "n_tone": [
+            0.09382025,
+            0.2972891
+          ],
+          "aligned": false
+        },
+        "fine": {
+          "n_height": [
+            0.5111783,
+            0.8197616
+          ],
+          "n_tone": [
+            0.1425694,
+            0.3524976
+          ],
+          "aligned": false
+        }
+      },
+      {
+        "column": 0,
+        "row": 3,
+        "geometry": 19010,
+        "tone_rejected": 15499,
+        "tone_opposed": 7642,
+        "supported": 3511,
+        "coarse": {
+          "n_height": [
+            0.8719934,
+            0.8592886
+          ],
+          "n_tone": [
+            0.387964,
+            0.4635037
+          ],
+          "aligned": true
+        },
+        "fine": {
+          "n_height": [
+            0.8632818,
+            0.8440828
+          ],
+          "n_tone": [
+            0.3395952,
+            0.4685334
+          ],
+          "aligned": true
+        }
+      },
+      {
+        "column": 1,
+        "row": 3,
+        "geometry": 18469,
+        "tone_rejected": 14977,
+        "tone_opposed": 7774,
+        "supported": 3492,
+        "coarse": {
+          "n_height": [
+            0.8667622,
+            0.8568107
+          ],
+          "n_tone": [
+            0.3889868,
+            0.4220249
+          ],
+          "aligned": true
+        },
+        "fine": {
+          "n_height": [
+            0.8496262,
+            0.8319864
+          ],
+          "n_tone": [
+            0.3670181,
+            0.4482459
+          ],
+          "aligned": true
+        }
+      }
+    ]
+  },
+  {
+    "diffuse": "0c66edee",
+    "normal": "2adde00a",
+    "normal_layout": "BC1_RG",
+    "native_color": [
+      1024,
+      4096
+    ],
+    "native_normal": [
+      1024,
+      4096
+    ],
+    "native_L8": [
+      1024,
+      1024
+    ],
+    "coarse": {
+      "w": 128,
+      "h": 512,
+      "same_uv_grid": true,
+      "clean": true,
+      "diffuse_nonopaque": 0,
+      "outside": 549,
+      "layout_outliers": 0,
+      "correlation": {
+        "n_height": [
+          0.6102121,
+          0.5381115
+        ],
+        "n_tone": [
+          0.2956448,
+          0.2233289
+        ],
+        "aligned": false
+      }
+    },
+    "fine": {
+      "w": 256,
+      "h": 1024,
+      "same_uv_grid": true,
+      "clean": true,
+      "diffuse_nonopaque": 0,
+      "outside": 5853,
+      "layout_outliers": 0,
+      "correlation": {
+        "n_height": [
+          0.7763422,
+          0.7389606
+        ],
+        "n_tone": [
+          0.33436,
+          0.302099
+        ],
+        "aligned": true
+      }
+    },
+    "two_scale": {
+      "geometry": 58163,
+      "tone_rejected": 39831,
+      "tone_opposed": 18807,
+      "supported": 18332,
+      "field_pixels": 262144,
+      "support_pct": 6.993103,
+      "shifted_normals": [
+        5027,
+        3921,
+        4534,
+        3613
+      ],
+      "inverted_tone": 3366,
+      "inverted_normal": 312,
+      "carve_pass": false,
+      "input_guards": true
+    },
+    "uv_tiles_2x4": [
+      {
+        "column": 0,
+        "row": 0,
+        "geometry": 3583,
+        "tone_rejected": 2447,
+        "tone_opposed": 1146,
+        "supported": 1136,
+        "coarse": {
+          "n_height": [
+            0.5585774,
+            0.5278175
+          ],
+          "n_tone": [
+            0.2322523,
+            0.1756042
+          ],
+          "aligned": false
+        },
+        "fine": {
+          "n_height": [
+            0.7094733,
+            0.7177133
+          ],
+          "n_tone": [
+            0.253068,
+            0.2563365
+          ],
+          "aligned": true
+        }
+      },
+      {
+        "column": 1,
+        "row": 0,
+        "geometry": 10790,
+        "tone_rejected": 6700,
+        "tone_opposed": 3162,
+        "supported": 4090,
+        "coarse": {
+          "n_height": [
+            0.8067362,
+            0.5119395
+          ],
+          "n_tone": [
+            0.4648237,
+            0.2752265
+          ],
+          "aligned": false
+        },
+        "fine": {
+          "n_height": [
+            0.893323,
+            0.7109195
+          ],
+          "n_tone": [
+            0.422152,
+            0.3417619
+          ],
+          "aligned": true
+        }
+      },
+      {
+        "column": 0,
+        "row": 1,
+        "geometry": 9212,
+        "tone_rejected": 7008,
+        "tone_opposed": 3444,
+        "supported": 2204,
+        "coarse": {
+          "n_height": [
+            0.5530292,
+            0.5874948
+          ],
+          "n_tone": [
+            0.2790321,
+            0.2357607
+          ],
+          "aligned": false
+        },
+        "fine": {
+          "n_height": [
+            0.7620511,
+            0.7926579
+          ],
+          "n_tone": [
+            0.3166274,
+            0.3331206
+          ],
+          "aligned": true
+        }
+      },
+      {
+        "column": 1,
+        "row": 1,
+        "geometry": 6988,
+        "tone_rejected": 4793,
+        "tone_opposed": 2182,
+        "supported": 2195,
+        "coarse": {
+          "n_height": [
+            0.5545323,
+            0.4922312
+          ],
+          "n_tone": [
+            0.1984047,
+            0.1754311
+          ],
+          "aligned": false
+        },
+        "fine": {
+          "n_height": [
+            0.7397883,
+            0.6509607
+          ],
+          "n_tone": [
+            0.2923733,
+            0.2843417
+          ],
+          "aligned": false
+        }
+      },
+      {
+        "column": 0,
+        "row": 2,
+        "geometry": 5702,
+        "tone_rejected": 4342,
+        "tone_opposed": 1897,
+        "supported": 1360,
+        "coarse": {
+          "n_height": [
+            0.5398961,
+            0.5019443
+          ],
+          "n_tone": [
+            0.2666541,
+            0.2188859
+          ],
+          "aligned": false
+        },
+        "fine": {
+          "n_height": [
+            0.7200588,
+            0.6924501
+          ],
+          "n_tone": [
+            0.3321676,
+            0.3342629
+          ],
+          "aligned": false
+        }
+      },
+      {
+        "column": 1,
+        "row": 2,
+        "geometry": 6845,
+        "tone_rejected": 4469,
+        "tone_opposed": 2008,
+        "supported": 2376,
+        "coarse": {
+          "n_height": [
+            0.5275983,
+            0.4881093
+          ],
+          "n_tone": [
+            0.2725309,
+            0.2242383
+          ],
+          "aligned": false
+        },
+        "fine": {
+          "n_height": [
+            0.7204182,
+            0.7380069
+          ],
+          "n_tone": [
+            0.3198722,
+            0.3054232
+          ],
+          "aligned": true
+        }
+      },
+      {
+        "column": 0,
+        "row": 3,
+        "geometry": 7487,
+        "tone_rejected": 5201,
+        "tone_opposed": 2686,
+        "supported": 2286,
+        "coarse": {
+          "n_height": [
+            0.5544966,
+            0.5764522
+          ],
+          "n_tone": [
+            0.2079622,
+            0.2527464
+          ],
+          "aligned": false
+        },
+        "fine": {
+          "n_height": [
+            0.7560117,
+            0.7816278
+          ],
+          "n_tone": [
+            0.3309163,
+            0.2991463
+          ],
+          "aligned": true
+        }
+      },
+      {
+        "column": 1,
+        "row": 3,
+        "geometry": 7556,
+        "tone_rejected": 4871,
+        "tone_opposed": 2282,
+        "supported": 2685,
+        "coarse": {
+          "n_height": [
+            0.5483769,
+            0.5500579
+          ],
+          "n_tone": [
+            0.3309833,
+            0.2481642
+          ],
+          "aligned": false
+        },
+        "fine": {
+          "n_height": [
+            0.7342125,
+            0.7477461
+          ],
+          "n_tone": [
+            0.37779,
+            0.3149844
+          ],
+          "aligned": true
+        }
+      }
+    ]
+  }
+]

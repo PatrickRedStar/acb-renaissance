@@ -1,0 +1,66 @@
+{
+  "proxy_sha256": "2fe2385300c77479db5dd9d6aaa594f820efe83871f73d3bd1d032917e3aa0cc",
+  "module_sha256": "abefbb8c4f1be63d9d9354f7ad91be22357423a411f944d8b966da9234edaff1",
+  "fixture_sha256": "c8716bbb89501149ad08aa972f242e00361f29ae5f57e17832b25664767af3f8",
+  "telemetry": {
+    "ok": true,
+    "frames": 260,
+    "draws_per_frame": 80,
+    "empty_startup": 0,
+    "intervals_ge55": 3,
+    "pauses": [
+      {
+        "frame": 100,
+        "present": 100,
+        "stage": "before_draw",
+        "before_draw": 1,
+        "interval_ms": 70.1108,
+        "pause_ms": 70.0775
+      },
+      {
+        "frame": 190,
+        "present": 190,
+        "stage": "between_draws",
+        "before_draw": 57,
+        "interval_ms": 70.2407,
+        "pause_ms": 70.0799
+      }
+    ]
+  },
+  "frame_ranges": [
+    {
+      "module": null,
+      "through_30": {
+        "measured": 29,
+        "gt25": 1,
+        "gt50": 1,
+        "max_ms": 539.9489,
+        "worst_frame": 2
+      },
+      "after_30": {
+        "measured": 0,
+        "gt25": 0,
+        "gt50": 0,
+        "max_ms": null,
+        "worst_frame": null
+      }
+    },
+    {
+      "module": "gfx_roma01.dll",
+      "through_30": {
+        "measured": 0,
+        "gt25": 0,
+        "gt50": 0,
+        "max_ms": null,
+        "worst_frame": null
+      },
+      "after_30": {
+        "measured": 229,
+        "gt25": 2,
+        "gt50": 2,
+        "max_ms": 70.2407,
+        "worst_frame": 190
+      }
+    }
+  ]
+}

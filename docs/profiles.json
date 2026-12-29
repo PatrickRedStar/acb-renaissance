@@ -1,0 +1,360 @@
+{
+  "note": "Slot, recorded shader and triangle matches only. No module ID or visibility evidence.",
+  "target": "2560x1440",
+  "collection": true,
+  "snapshots": 155,
+  "incomplete": 87,
+  "missing_rows": 451,
+  "indexed": 128592,
+  "frames_with_candidates": 113,
+  "candidates": 3185,
+  "candidate_count_histogram": {
+    "0": 42,
+    "1": 5,
+    "2": 5,
+    "3": 4,
+    "4": 2,
+    "5": 4,
+    "6": 1,
+    "7": 3,
+    "8": 4,
+    "9": 4,
+    "10": 6,
+    "11": 4,
+    "12": 4,
+    "13": 3,
+    "14": 2,
+    "15": 3,
+    "16": 3,
+    "17": 6,
+    "18": 2,
+    "19": 1,
+    "21": 3,
+    "22": 2,
+    "23": 1,
+    "24": 2,
+    "25": 2,
+    "26": 1,
+    "27": 2,
+    "28": 1,
+    "29": 1,
+    "30": 3,
+    "31": 1,
+    "33": 2,
+    "35": 1,
+    "37": 2,
+    "40": 1,
+    "41": 2,
+    "42": 2,
+    "55": 1,
+    "56": 1,
+    "57": 1,
+    "62": 1,
+    "67": 1,
+    "69": 1,
+    "71": 1,
+    "76": 1,
+    "77": 1,
+    "86": 1,
+    "98": 2,
+    "102": 1,
+    "115": 1,
+    "134": 1,
+    "150": 1,
+    "158": 1,
+    "168": 1
+  },
+  "profiles": {
+    "fc1f7b74": {
+      "name": "Roof_Tiles",
+      "normal": "c3e1033c",
+      "bound": 505,
+      "candidates": 406,
+      "frames": 69,
+      "complete_frames": 30,
+      "complete_candidates": 226,
+      "vs": {
+        "4d76bef0": 284,
+        "3ca97557": 122
+      },
+      "other_vs": 39,
+      "other_ps": 40,
+      "over_limit": 20,
+      "common_triangles": {
+        "253": 37,
+        "216": 30,
+        "56": 27,
+        "613": 27,
+        "394": 21
+      }
+    },
+    "0ee03349": {
+      "name": "OldStone",
+      "normal": "37b3f468",
+      "bound": 15,
+      "candidates": 11,
+      "frames": 8,
+      "complete_frames": 2,
+      "complete_candidates": 2,
+      "vs": {
+        "3ca97557": 11
+      },
+      "other_vs": 0,
+      "other_ps": 4,
+      "over_limit": 0,
+      "common_triangles": {
+        "40": 8,
+        "28": 3
+      }
+    },
+    "8cf6cf8c": {
+      "name": "BaseStone",
+      "normal": "f56101c5",
+      "bound": 59,
+      "candidates": 50,
+      "frames": 19,
+      "complete_frames": 12,
+      "complete_candidates": 36,
+      "vs": {
+        "3ca97557": 50
+      },
+      "other_vs": 1,
+      "other_ps": 8,
+      "over_limit": 0,
+      "common_triangles": {
+        "158": 34,
+        "238": 16
+      }
+    },
+    "4ca101b6": {
+      "name": "Broken_Marble",
+      "normal": "600bb116",
+      "bound": 46,
+      "candidates": 41,
+      "frames": 30,
+      "complete_frames": 8,
+      "complete_candidates": 10,
+      "vs": {
+        "4d76bef0": 37,
+        "3ca97557": 4
+      },
+      "other_vs": 0,
+      "other_ps": 5,
+      "over_limit": 0,
+      "common_triangles": {
+        "184": 14,
+        "385": 12,
+        "54": 8,
+        "106": 2,
+        "165": 1
+      }
+    },
+    "a9ad9535": {
+      "name": "Roof_Elements",
+      "normal": "c0998276",
+      "bound": 476,
+      "candidates": 408,
+      "frames": 72,
+      "complete_frames": 31,
+      "complete_candidates": 224,
+      "vs": {
+        "4d76bef0": 306,
+        "3ca97557": 102
+      },
+      "other_vs": 30,
+      "other_ps": 36,
+      "over_limit": 2,
+      "common_triangles": {
+        "86": 37,
+        "236": 32,
+        "159": 27,
+        "151": 21,
+        "127": 19
+      }
+    },
+    "f1349b86": {
+      "name": "Door_01A",
+      "normal": "678e2727",
+      "bound": 773,
+      "candidates": 553,
+      "frames": 77,
+      "complete_frames": 29,
+      "complete_candidates": 270,
+      "vs": {
+        "3ca97557": 330,
+        "4d76bef0": 223
+      },
+      "other_vs": 77,
+      "other_ps": 109,
+      "over_limit": 34,
+      "common_triangles": {
+        "22": 117,
+        "62": 58,
+        "8": 39,
+        "259": 27,
+        "48": 25
+      }
+    },
+    "9f798707": {
+      "name": "Trim_02A",
+      "normal": "d8486d16",
+      "bound": 709,
+      "candidates": 520,
+      "frames": 60,
+      "complete_frames": 27,
+      "complete_candidates": 290,
+      "vs": {
+        "4d76bef0": 445,
+        "3ca97557": 75
+      },
+      "other_vs": 34,
+      "other_ps": 68,
+      "over_limit": 87,
+      "common_triangles": {
+        "76": 72,
+        "200": 44,
+        "4": 38,
+        "278": 30,
+        "371": 25
+      }
+    },
+    "8e294ee9": {
+      "name": "Trim_01A",
+      "normal": "6bd034a2",
+      "bound": 493,
+      "candidates": 314,
+      "frames": 70,
+      "complete_frames": 31,
+      "complete_candidates": 182,
+      "vs": {
+        "3ca97557": 107,
+        "4d76bef0": 207
+      },
+      "other_vs": 35,
+      "other_ps": 127,
+      "over_limit": 17,
+      "common_triangles": {
+        "731": 49,
+        "160": 34,
+        "64": 23,
+        "379": 23,
+        "8": 21
+      }
+    },
+    "0567e7f1": {
+      "name": "Door_02A",
+      "normal": "aa5cbaed",
+      "bound": 278,
+      "candidates": 219,
+      "frames": 57,
+      "complete_frames": 24,
+      "complete_candidates": 130,
+      "vs": {
+        "4d76bef0": 202,
+        "3ca97557": 17
+      },
+      "other_vs": 3,
+      "other_ps": 44,
+      "over_limit": 12,
+      "common_triangles": {
+        "735": 24,
+        "205": 23,
+        "471": 22,
+        "123": 20,
+        "336": 19
+      }
+    },
+    "b1ac1478": {
+      "name": "TrimRich_01A",
+      "normal": "de07949b",
+      "bound": 252,
+      "candidates": 186,
+      "frames": 31,
+      "complete_frames": 13,
+      "complete_candidates": 74,
+      "vs": {
+        "4d76bef0": 68,
+        "3ca97557": 118
+      },
+      "other_vs": 2,
+      "other_ps": 25,
+      "over_limit": 39,
+      "common_triangles": {
+        "88": 39,
+        "196": 15,
+        "24": 14,
+        "538": 12,
+        "497": 9
+      }
+    },
+    "3d35fdda": {
+      "name": "TrimsCastel_01A",
+      "normal": "54413647",
+      "bound": 449,
+      "candidates": 237,
+      "frames": 52,
+      "complete_frames": 16,
+      "complete_candidates": 69,
+      "vs": {
+        "4d76bef0": 128,
+        "3ca97557": 109
+      },
+      "other_vs": 0,
+      "other_ps": 168,
+      "over_limit": 44,
+      "common_triangles": {
+        "42": 18,
+        "602": 11,
+        "250": 10,
+        "286": 10,
+        "585": 10
+      }
+    },
+    "56fe7441": {
+      "name": "WoodDoor_01A",
+      "normal": "46be990d",
+      "bound": 230,
+      "candidates": 64,
+      "frames": 39,
+      "complete_frames": 15,
+      "complete_candidates": 23,
+      "vs": {
+        "3ca97557": 18,
+        "4d76bef0": 46
+      },
+      "other_vs": 72,
+      "other_ps": 83,
+      "over_limit": 11,
+      "common_triangles": {
+        "84": 14,
+        "42": 12,
+        "134": 7,
+        "230": 6,
+        "494": 5
+      }
+    },
+    "8737c7d1": {
+      "name": "R_Door_01A",
+      "normal": "18164e9f",
+      "bound": 243,
+      "candidates": 176,
+      "frames": 23,
+      "complete_frames": 10,
+      "complete_candidates": 65,
+      "vs": {
+        "4d76bef0": 66,
+        "3ca97557": 110
+      },
+      "other_vs": 0,
+      "other_ps": 40,
+      "over_limit": 27,
+      "common_triangles": {
+        "112": 21,
+        "68": 14,
+        "14": 11,
+        "304": 9,
+        "334": 9
+      }
+    }
+  }
+}

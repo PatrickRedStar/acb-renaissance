@@ -1,0 +1,1754 @@
+{
+  "schema": 1,
+  "scene": "D3D9 synthetic packed charts, perspective camera, constant auxiliary maps",
+  "installed": false,
+  "city_verified": false,
+  "vs": "eccbb5a1",
+  "ps": "11120388",
+  "shots": 120,
+  "paths": [
+    "tilt",
+    "slide",
+    "reverse tilt, new light",
+    "reverse slide, new light"
+  ],
+  "frames_each": 33,
+  "comparisons": 396,
+  "outputs": [
+    "colour",
+    "encoded depth"
+  ],
+  "passes": 4,
+  "bias": 0.125,
+  "template": "7c9bf778aafd53667ed89ff30785fbea93a95ddf6ec7176dc59b35d3874bf379",
+  "viewer": "8e3adc6fb230d211c3acfce83d8df142ae466abc3d5caa46d151cf0a540fd5e8",
+  "control": "0ebe5dd8588acf0f72556ee390f07334e96066b16b9ade49b428049ebfd9f348",
+  "cases": [
+    {
+      "family": 1,
+      "stride": 24,
+      "faces": 128,
+      "vertices": 32384,
+      "triangles": 56448,
+      "vertices_above4": 10184,
+      "vertices_above9": 5966,
+      "fallback_frames": 15,
+      "plan_us": 52.0,
+      "allocation_us": 73.5,
+      "slice_us": [
+        167.8,
+        119.5,
+        120.0,
+        171.2,
+        92.9,
+        143.2,
+        141.2,
+        89.0,
+        168.7,
+        115.5,
+        114.9,
+        164.5,
+        58.3
+      ],
+      "slices": 13,
+      "raised": 14901,
+      "paths": [
+        {
+          "changed": 483643,
+          "depth_changed": 167058,
+          "lit": 1261411,
+          "frames": 33,
+          "input": {
+            "all": {
+              "n": 1785600,
+              "sum": 392860,
+              "peak": 62,
+              "ge4": 35255,
+              "ge8": 12770,
+              "ge16": 2496,
+              "upper": 55823,
+              "upper8": 7624
+            },
+            "covered": {
+              "n": 580125,
+              "sum": 344271,
+              "peak": 62,
+              "ge4": 30896,
+              "ge8": 10377,
+              "ge16": 1788,
+              "upper": 49206,
+              "upper8": 5231
+            },
+            "edge": {
+              "n": 0,
+              "sum": 0,
+              "peak": 0,
+              "ge4": 0,
+              "ge8": 0,
+              "ge16": 0,
+              "upper": 0,
+              "upper8": 0
+            },
+            "depth": {
+              "n": 580125,
+              "sum": 0,
+              "peak": 0,
+              "ge4": 0,
+              "ge8": 0,
+              "ge16": 0,
+              "upper": 0,
+              "upper8": 0
+            },
+            "isolated": 0,
+            "holes": 0,
+            "invalid": 0,
+            "jumps": 0,
+            "jumpWindows": 0,
+            "jumpPeak": 2,
+            "coincident8": 0
+          },
+          "adapter": {
+            "all": {
+              "n": 1785600,
+              "sum": 390968,
+              "peak": 64,
+              "ge4": 34971,
+              "ge8": 12399,
+              "ge16": 2391,
+              "upper": 57438,
+              "upper8": 7514
+            },
+            "covered": {
+              "n": 580262,
+              "sum": 344239,
+              "peak": 64,
+              "ge4": 30617,
+              "ge8": 10093,
+              "ge16": 1754,
+              "upper": 51108,
+              "upper8": 5208
+            },
+            "edge": {
+              "n": 0,
+              "sum": 0,
+              "peak": 0,
+              "ge4": 0,
+              "ge8": 0,
+              "ge16": 0,
+              "upper": 0,
+              "upper8": 0
+            },
+            "depth": {
+              "n": 580262,
+              "sum": 0,
+              "peak": 0,
+              "ge4": 0,
+              "ge8": 0,
+              "ge16": 0,
+              "upper": 0,
+              "upper8": 0
+            },
+            "isolated": 0,
+            "holes": 0,
+            "invalid": 0,
+            "jumps": 0,
+            "jumpWindows": 0,
+            "jumpPeak": 2,
+            "coincident8": 0
+          }
+        },
+        {
+          "changed": 440001,
+          "depth_changed": 172824,
+          "lit": 1143580,
+          "frames": 33,
+          "input": {
+            "all": {
+              "n": 1785600,
+              "sum": 158973,
+              "peak": 33,
+              "ge4": 11453,
+              "ge8": 2093,
+              "ge16": 130,
+              "upper": 35689,
+              "upper8": 1297
+            },
+            "covered": {
+              "n": 535650,
+              "sum": 157028,
+              "peak": 33,
+              "ge4": 11255,
+              "ge8": 2058,
+              "ge16": 128,
+              "upper": 35052,
+              "upper8": 1262
+            },
+            "edge": {
+              "n": 0,
+              "sum": 0,
+              "peak": 0,
+              "ge4": 0,
+              "ge8": 0,
+              "ge16": 0,
+              "upper": 0,
+              "upper8": 0
+            },
+            "depth": {
+              "n": 535650,
+              "sum": 0,
+              "peak": 0,
+              "ge4": 0,
+              "ge8": 0,
+              "ge16": 0,
+              "upper": 0,
+              "upper8": 0
+            },
+            "isolated": 0,
+            "holes": 0,
+            "invalid": 0,
+            "jumps": 0,
+            "jumpWindows": 0,
+            "jumpPeak": 0,
+            "coincident8": 0
+          },
+          "adapter": {
+            "all": {
+              "n": 1785600,
+              "sum": 160902,
+              "peak": 33,
+              "ge4": 11697,
+              "ge8": 2131,
+              "ge16": 134,
+              "upper": 36376,
+              "upper8": 1311
+            },
+            "covered": {
+              "n": 535648,
+              "sum": 159260,
+              "peak": 33,
+              "ge4": 11535,
+              "ge8": 2091,
+              "ge16": 132,
+              "upper": 35830,
+              "upper8": 1271
+            },
+            "edge": {
+              "n": 0,
+              "sum": 0,
+              "peak": 0,
+              "ge4": 0,
+              "ge8": 0,
+              "ge16": 0,
+              "upper": 0,
+              "upper8": 0
+            },
+            "depth": {
+              "n": 535648,
+              "sum": 42,
+              "peak": 1,
+              "ge4": 0,
+              "ge8": 0,
+              "ge16": 0,
+              "upper": 25,
+              "upper8": 0
+            },
+            "isolated": 0,
+            "holes": 0,
+            "invalid": 0,
+            "jumps": 0,
+            "jumpWindows": 0,
+            "jumpPeak": 1,
+            "coincident8": 0
+          }
+        },
+        {
+          "changed": 670519,
+          "depth_changed": 266948,
+          "lit": 1802808,
+          "frames": 33,
+          "input": {
+            "all": {
+              "n": 1785600,
+              "sum": 879630,
+              "peak": 108,
+              "ge4": 81333,
+              "ge8": 34131,
+              "ge16": 7678,
+              "upper": 98191,
+              "upper8": 18063
+            },
+            "covered": {
+              "n": 832252,
+              "sum": 821481,
+              "peak": 108,
+              "ge4": 76560,
+              "ge8": 31123,
+              "ge16": 6708,
+              "upper": 91580,
+              "upper8": 15055
+            },
+            "edge": {
+              "n": 0,
+              "sum": 0,
+              "peak": 0,
+              "ge4": 0,
+              "ge8": 0,
+              "ge16": 0,
+              "upper": 0,
+              "upper8": 0
+            },
+            "depth": {
+              "n": 832252,
+              "sum": 0,
+              "peak": 0,
+              "ge4": 0,
+              "ge8": 0,
+              "ge16": 0,
+              "upper": 0,
+              "upper8": 0
+            },
+            "isolated": 0,
+            "holes": 0,
+            "invalid": 0,
+            "jumps": 0,
+            "jumpWindows": 0,
+            "jumpPeak": 2,
+            "coincident8": 0
+          },
+          "adapter": {
+            "all": {
+              "n": 1785600,
+              "sum": 901834,
+              "peak": 108,
+              "ge4": 82845,
+              "ge8": 34935,
+              "ge16": 8194,
+              "upper": 100033,
+              "upper8": 18631
+            },
+            "covered": {
+              "n": 832364,
+              "sum": 835485,
+              "peak": 108,
+              "ge4": 77629,
+              "ge8": 31531,
+              "ge16": 6933,
+              "upper": 93042,
+              "upper8": 15227
+            },
+            "edge": {
+              "n": 0,
+              "sum": 0,
+              "peak": 0,
+              "ge4": 0,
+              "ge8": 0,
+              "ge16": 0,
+              "upper": 0,
+              "upper8": 0
+            },
+            "depth": {
+              "n": 832364,
+              "sum": 0,
+              "peak": 0,
+              "ge4": 0,
+              "ge8": 0,
+              "ge16": 0,
+              "upper": 0,
+              "upper8": 0
+            },
+            "isolated": 0,
+            "holes": 0,
+            "invalid": 0,
+            "jumps": 0,
+            "jumpWindows": 0,
+            "jumpPeak": 3,
+            "coincident8": 0
+          }
+        },
+        {
+          "changed": 714624,
+          "depth_changed": 291488,
+          "lit": 1892414,
+          "frames": 33,
+          "input": {
+            "all": {
+              "n": 1785600,
+              "sum": 399720,
+              "peak": 67,
+              "ge4": 34714,
+              "ge8": 7859,
+              "ge16": 927,
+              "upper": 70991,
+              "upper8": 3288
+            },
+            "covered": {
+              "n": 887960,
+              "sum": 398203,
+              "peak": 67,
+              "ge4": 34516,
+              "ge8": 7837,
+              "ge16": 927,
+              "upper": 70583,
+              "upper8": 3266
+            },
+            "edge": {
+              "n": 0,
+              "sum": 0,
+              "peak": 0,
+              "ge4": 0,
+              "ge8": 0,
+              "ge16": 0,
+              "upper": 0,
+              "upper8": 0
+            },
+            "depth": {
+              "n": 887960,
+              "sum": 0,
+              "peak": 0,
+              "ge4": 0,
+              "ge8": 0,
+              "ge16": 0,
+              "upper": 0,
+              "upper8": 0
+            },
+            "isolated": 0,
+            "holes": 0,
+            "invalid": 0,
+            "jumps": 0,
+            "jumpWindows": 0,
+            "jumpPeak": 0,
+            "coincident8": 0
+          },
+          "adapter": {
+            "all": {
+              "n": 1785600,
+              "sum": 404233,
+              "peak": 67,
+              "ge4": 35239,
+              "ge8": 8083,
+              "ge16": 919,
+              "upper": 71990,
+              "upper8": 3477
+            },
+            "covered": {
+              "n": 887960,
+              "sum": 402694,
+              "peak": 67,
+              "ge4": 35041,
+              "ge8": 8050,
+              "ge16": 919,
+              "upper": 71587,
+              "upper8": 3444
+            },
+            "edge": {
+              "n": 0,
+              "sum": 0,
+              "peak": 0,
+              "ge4": 0,
+              "ge8": 0,
+              "ge16": 0,
+              "upper": 0,
+              "upper8": 0
+            },
+            "depth": {
+              "n": 887960,
+              "sum": 50,
+              "peak": 1,
+              "ge4": 0,
+              "ge8": 0,
+              "ge16": 0,
+              "upper": 28,
+              "upper8": 0
+            },
+            "isolated": 0,
+            "holes": 0,
+            "invalid": 0,
+            "jumps": 0,
+            "jumpWindows": 0,
+            "jumpPeak": 1,
+            "coincident8": 0
+          }
+        }
+      ],
+      "snapshots": 488,
+      "reject": 31,
+      "interrupt": 15,
+      "forced": 6,
+      "cold": 9,
+      "submissions": 133,
+      "hot_us": {
+        "n": 132,
+        "median": 41.0,
+        "p95": 59.9,
+        "peak": 256.1
+      }
+    },
+    {
+      "family": 2,
+      "stride": 28,
+      "faces": 16,
+      "vertices": 19600,
+      "triangles": 36864,
+      "vertices_above4": 5436,
+      "vertices_above9": 3089,
+      "fallback_frames": 10,
+      "plan_us": 32.5,
+      "allocation_us": 44.9,
+      "slice_us": [
+        180.9,
+        182.6,
+        56.5,
+        57.7,
+        181.2,
+        181.7,
+        56.4,
+        56.3
+      ],
+      "slices": 8,
+      "raised": 8870,
+      "paths": [
+        {
+          "changed": 480994,
+          "depth_changed": 139307,
+          "lit": 1261272,
+          "frames": 33,
+          "input": {
+            "all": {
+              "n": 1785600,
+              "sum": 347778,
+              "peak": 53,
+              "ge4": 31660,
+              "ge8": 10347,
+              "ge16": 1566,
+              "upper": 54753,
+              "upper8": 6160
+            },
+            "covered": {
+              "n": 580127,
+              "sum": 310732,
+              "peak": 47,
+              "ge4": 28363,
+              "ge8": 8565,
+              "ge16": 1016,
+              "upper": 49438,
+              "upper8": 4378
+            },
+            "edge": {
+              "n": 0,
+              "sum": 0,
+              "peak": 0,
+              "ge4": 0,
+              "ge8": 0,
+              "ge16": 0,
+              "upper": 0,
+              "upper8": 0
+            },
+            "depth": {
+              "n": 580127,
+              "sum": 0,
+              "peak": 0,
+              "ge4": 0,
+              "ge8": 0,
+              "ge16": 0,
+              "upper": 0,
+              "upper8": 0
+            },
+            "isolated": 0,
+            "holes": 0,
+            "invalid": 0,
+            "jumps": 0,
+            "jumpWindows": 0,
+            "jumpPeak": 2,
+            "coincident8": 0
+          },
+          "adapter": {
+            "all": {
+              "n": 1785600,
+              "sum": 340832,
+              "peak": 53,
+              "ge4": 30720,
+              "ge8": 9589,
+              "ge16": 1385,
+              "upper": 55797,
+              "upper8": 5815
+            },
+            "covered": {
+              "n": 580121,
+              "sum": 304558,
+              "peak": 46,
+              "ge4": 27496,
+              "ge8": 7831,
+              "ge16": 874,
+              "upper": 50485,
+              "upper8": 4057
+            },
+            "edge": {
+              "n": 0,
+              "sum": 0,
+              "peak": 0,
+              "ge4": 0,
+              "ge8": 0,
+              "ge16": 0,
+              "upper": 0,
+              "upper8": 0
+            },
+            "depth": {
+              "n": 580121,
+              "sum": 0,
+              "peak": 0,
+              "ge4": 0,
+              "ge8": 0,
+              "ge16": 0,
+              "upper": 0,
+              "upper8": 0
+            },
+            "isolated": 0,
+            "holes": 0,
+            "invalid": 0,
+            "jumps": 0,
+            "jumpWindows": 0,
+            "jumpPeak": 3,
+            "coincident8": 0
+          }
+        },
+        {
+          "changed": 438610,
+          "depth_changed": 147257,
+          "lit": 1143576,
+          "frames": 33,
+          "input": {
+            "all": {
+              "n": 1785600,
+              "sum": 102906,
+              "peak": 26,
+              "ge4": 6717,
+              "ge8": 969,
+              "ge16": 67,
+              "upper": 26535,
+              "upper8": 575
+            },
+            "covered": {
+              "n": 535648,
+              "sum": 98933,
+              "peak": 25,
+              "ge4": 6248,
+              "ge8": 855,
+              "ge16": 32,
+              "upper": 25737,
+              "upper8": 461
+            },
+            "edge": {
+              "n": 0,
+              "sum": 0,
+              "peak": 0,
+              "ge4": 0,
+              "ge8": 0,
+              "ge16": 0,
+              "upper": 0,
+              "upper8": 0
+            },
+            "depth": {
+              "n": 535648,
+              "sum": 0,
+              "peak": 0,
+              "ge4": 0,
+              "ge8": 0,
+              "ge16": 0,
+              "upper": 0,
+              "upper8": 0
+            },
+            "isolated": 0,
+            "holes": 0,
+            "invalid": 0,
+            "jumps": 0,
+            "jumpWindows": 0,
+            "jumpPeak": 0,
+            "coincident8": 0
+          },
+          "adapter": {
+            "all": {
+              "n": 1785600,
+              "sum": 112896,
+              "peak": 26,
+              "ge4": 6949,
+              "ge8": 1018,
+              "ge16": 68,
+              "upper": 29689,
+              "upper8": 614
+            },
+            "covered": {
+              "n": 535646,
+              "sum": 108810,
+              "peak": 25,
+              "ge4": 6505,
+              "ge8": 898,
+              "ge16": 33,
+              "upper": 28770,
+              "upper8": 494
+            },
+            "edge": {
+              "n": 0,
+              "sum": 0,
+              "peak": 0,
+              "ge4": 0,
+              "ge8": 0,
+              "ge16": 0,
+              "upper": 0,
+              "upper8": 0
+            },
+            "depth": {
+              "n": 535646,
+              "sum": 60,
+              "peak": 1,
+              "ge4": 0,
+              "ge8": 0,
+              "ge16": 0,
+              "upper": 24,
+              "upper8": 0
+            },
+            "isolated": 0,
+            "holes": 0,
+            "invalid": 0,
+            "jumps": 0,
+            "jumpWindows": 0,
+            "jumpPeak": 1,
+            "coincident8": 0
+          }
+        },
+        {
+          "changed": 676330,
+          "depth_changed": 225688,
+          "lit": 1802696,
+          "frames": 33,
+          "input": {
+            "all": {
+              "n": 1785600,
+              "sum": 834472,
+              "peak": 85,
+              "ge4": 77805,
+              "ge8": 32829,
+              "ge16": 7238,
+              "upper": 94011,
+              "upper8": 16974
+            },
+            "covered": {
+              "n": 832252,
+              "sum": 763731,
+              "peak": 50,
+              "ge4": 72231,
+              "ge8": 29305,
+              "ge16": 5850,
+              "upper": 86442,
+              "upper8": 13450
+            },
+            "edge": {
+              "n": 0,
+              "sum": 0,
+              "peak": 0,
+              "ge4": 0,
+              "ge8": 0,
+              "ge16": 0,
+              "upper": 0,
+              "upper8": 0
+            },
+            "depth": {
+              "n": 832252,
+              "sum": 0,
+              "peak": 0,
+              "ge4": 0,
+              "ge8": 0,
+              "ge16": 0,
+              "upper": 0,
+              "upper8": 0
+            },
+            "isolated": 0,
+            "holes": 0,
+            "invalid": 0,
+            "jumps": 0,
+            "jumpWindows": 0,
+            "jumpPeak": 2,
+            "coincident8": 0
+          },
+          "adapter": {
+            "all": {
+              "n": 1785600,
+              "sum": 824350,
+              "peak": 84,
+              "ge4": 77607,
+              "ge8": 31571,
+              "ge16": 6685,
+              "upper": 95949,
+              "upper8": 16408
+            },
+            "covered": {
+              "n": 832252,
+              "sum": 758018,
+              "peak": 50,
+              "ge4": 72291,
+              "ge8": 28301,
+              "ge16": 5393,
+              "upper": 88569,
+              "upper8": 13138
+            },
+            "edge": {
+              "n": 0,
+              "sum": 0,
+              "peak": 0,
+              "ge4": 0,
+              "ge8": 0,
+              "ge16": 0,
+              "upper": 0,
+              "upper8": 0
+            },
+            "depth": {
+              "n": 832252,
+              "sum": 0,
+              "peak": 0,
+              "ge4": 0,
+              "ge8": 0,
+              "ge16": 0,
+              "upper": 0,
+              "upper8": 0
+            },
+            "isolated": 0,
+            "holes": 0,
+            "invalid": 0,
+            "jumps": 0,
+            "jumpWindows": 0,
+            "jumpPeak": 3,
+            "coincident8": 0
+          }
+        },
+        {
+          "changed": 725501,
+          "depth_changed": 246331,
+          "lit": 1892414,
+          "frames": 33,
+          "input": {
+            "all": {
+              "n": 1785600,
+              "sum": 274692,
+              "peak": 32,
+              "ge4": 22731,
+              "ge8": 5416,
+              "ge16": 397,
+              "upper": 52761,
+              "upper8": 2560
+            },
+            "covered": {
+              "n": 887960,
+              "sum": 272960,
+              "peak": 32,
+              "ge4": 22555,
+              "ge8": 5344,
+              "ge16": 396,
+              "upper": 52300,
+              "upper8": 2488
+            },
+            "edge": {
+              "n": 0,
+              "sum": 0,
+              "peak": 0,
+              "ge4": 0,
+              "ge8": 0,
+              "ge16": 0,
+              "upper": 0,
+              "upper8": 0
+            },
+            "depth": {
+              "n": 887960,
+              "sum": 0,
+              "peak": 0,
+              "ge4": 0,
+              "ge8": 0,
+              "ge16": 0,
+              "upper": 0,
+              "upper8": 0
+            },
+            "isolated": 0,
+            "holes": 0,
+            "invalid": 0,
+            "jumps": 0,
+            "jumpWindows": 0,
+            "jumpPeak": 0,
+            "coincident8": 0
+          },
+          "adapter": {
+            "all": {
+              "n": 1785600,
+              "sum": 281415,
+              "peak": 31,
+              "ge4": 22438,
+              "ge8": 5237,
+              "ge16": 357,
+              "upper": 56678,
+              "upper8": 2530
+            },
+            "covered": {
+              "n": 887960,
+              "sum": 279690,
+              "peak": 31,
+              "ge4": 22241,
+              "ge8": 5166,
+              "ge16": 356,
+              "upper": 56242,
+              "upper8": 2459
+            },
+            "edge": {
+              "n": 0,
+              "sum": 0,
+              "peak": 0,
+              "ge4": 0,
+              "ge8": 0,
+              "ge16": 0,
+              "upper": 0,
+              "upper8": 0
+            },
+            "depth": {
+              "n": 887960,
+              "sum": 46,
+              "peak": 1,
+              "ge4": 0,
+              "ge8": 0,
+              "ge16": 0,
+              "upper": 33,
+              "upper8": 0
+            },
+            "isolated": 0,
+            "holes": 0,
+            "invalid": 0,
+            "jumps": 0,
+            "jumpWindows": 0,
+            "jumpPeak": 1,
+            "coincident8": 0
+          }
+        }
+      ],
+      "snapshots": 393,
+      "reject": 31,
+      "interrupt": 15,
+      "forced": 6,
+      "cold": 9,
+      "submissions": 133,
+      "hot_us": {
+        "n": 132,
+        "median": 38.15,
+        "p95": 55.4,
+        "peak": 120.4
+      }
+    },
+    {
+      "family": 3,
+      "stride": 24,
+      "faces": 256,
+      "vertices": 30720,
+      "triangles": 50176,
+      "vertices_above4": 9837,
+      "vertices_above9": 5745,
+      "fallback_frames": 15,
+      "plan_us": 50.3,
+      "allocation_us": 49.4,
+      "slice_us": [
+        164.8,
+        122.3,
+        96.7,
+        168.9,
+        115.8,
+        104.2,
+        157.1,
+        108.0,
+        109.2,
+        170.2,
+        101.8,
+        112.6,
+        36.0
+      ],
+      "slices": 13,
+      "raised": 14231,
+      "paths": [
+        {
+          "changed": 463979,
+          "depth_changed": 143070,
+          "lit": 1261333,
+          "frames": 33,
+          "input": {
+            "all": {
+              "n": 1785600,
+              "sum": 360702,
+              "peak": 54,
+              "ge4": 32410,
+              "ge8": 10625,
+              "ge16": 1960,
+              "upper": 55227,
+              "upper8": 6570
+            },
+            "covered": {
+              "n": 580125,
+              "sum": 314739,
+              "peak": 44,
+              "ge4": 28268,
+              "ge8": 8457,
+              "ge16": 1283,
+              "upper": 49115,
+              "upper8": 4402
+            },
+            "edge": {
+              "n": 0,
+              "sum": 0,
+              "peak": 0,
+              "ge4": 0,
+              "ge8": 0,
+              "ge16": 0,
+              "upper": 0,
+              "upper8": 0
+            },
+            "depth": {
+              "n": 580125,
+              "sum": 0,
+              "peak": 0,
+              "ge4": 0,
+              "ge8": 0,
+              "ge16": 0,
+              "upper": 0,
+              "upper8": 0
+            },
+            "isolated": 0,
+            "holes": 0,
+            "invalid": 0,
+            "jumps": 0,
+            "jumpWindows": 0,
+            "jumpPeak": 2,
+            "coincident8": 0
+          },
+          "adapter": {
+            "all": {
+              "n": 1785600,
+              "sum": 348924,
+              "peak": 47,
+              "ge4": 30928,
+              "ge8": 10214,
+              "ge16": 1850,
+              "upper": 54995,
+              "upper8": 6608
+            },
+            "covered": {
+              "n": 580184,
+              "sum": 298984,
+              "peak": 43,
+              "ge4": 26602,
+              "ge8": 7746,
+              "ge16": 1036,
+              "upper": 48694,
+              "upper8": 4140
+            },
+            "edge": {
+              "n": 0,
+              "sum": 0,
+              "peak": 0,
+              "ge4": 0,
+              "ge8": 0,
+              "ge16": 0,
+              "upper": 0,
+              "upper8": 0
+            },
+            "depth": {
+              "n": 580184,
+              "sum": 0,
+              "peak": 0,
+              "ge4": 0,
+              "ge8": 0,
+              "ge16": 0,
+              "upper": 0,
+              "upper8": 0
+            },
+            "isolated": 0,
+            "holes": 0,
+            "invalid": 0,
+            "jumps": 0,
+            "jumpWindows": 0,
+            "jumpPeak": 2,
+            "coincident8": 0
+          }
+        },
+        {
+          "changed": 422584,
+          "depth_changed": 148514,
+          "lit": 1143580,
+          "frames": 33,
+          "input": {
+            "all": {
+              "n": 1785600,
+              "sum": 173776,
+              "peak": 29,
+              "ge4": 13155,
+              "ge8": 2322,
+              "ge16": 131,
+              "upper": 38105,
+              "upper8": 1439
+            },
+            "covered": {
+              "n": 535650,
+              "sum": 171022,
+              "peak": 29,
+              "ge4": 12893,
+              "ge8": 2209,
+              "ge16": 131,
+              "upper": 37350,
+              "upper8": 1326
+            },
+            "edge": {
+              "n": 0,
+              "sum": 0,
+              "peak": 0,
+              "ge4": 0,
+              "ge8": 0,
+              "ge16": 0,
+              "upper": 0,
+              "upper8": 0
+            },
+            "depth": {
+              "n": 535650,
+              "sum": 0,
+              "peak": 0,
+              "ge4": 0,
+              "ge8": 0,
+              "ge16": 0,
+              "upper": 0,
+              "upper8": 0
+            },
+            "isolated": 0,
+            "holes": 0,
+            "invalid": 0,
+            "jumps": 0,
+            "jumpWindows": 0,
+            "jumpPeak": 0,
+            "coincident8": 0
+          },
+          "adapter": {
+            "all": {
+              "n": 1785600,
+              "sum": 169201,
+              "peak": 29,
+              "ge4": 12610,
+              "ge8": 2321,
+              "ge16": 103,
+              "upper": 37537,
+              "upper8": 1441
+            },
+            "covered": {
+              "n": 535648,
+              "sum": 165964,
+              "peak": 29,
+              "ge4": 12321,
+              "ge8": 2173,
+              "ge16": 101,
+              "upper": 36690,
+              "upper8": 1293
+            },
+            "edge": {
+              "n": 0,
+              "sum": 0,
+              "peak": 0,
+              "ge4": 0,
+              "ge8": 0,
+              "ge16": 0,
+              "upper": 0,
+              "upper8": 0
+            },
+            "depth": {
+              "n": 535648,
+              "sum": 67,
+              "peak": 1,
+              "ge4": 0,
+              "ge8": 0,
+              "ge16": 0,
+              "upper": 24,
+              "upper8": 0
+            },
+            "isolated": 0,
+            "holes": 0,
+            "invalid": 0,
+            "jumps": 0,
+            "jumpWindows": 0,
+            "jumpPeak": 1,
+            "coincident8": 0
+          }
+        },
+        {
+          "changed": 650909,
+          "depth_changed": 233875,
+          "lit": 1802695,
+          "frames": 33,
+          "input": {
+            "all": {
+              "n": 1785600,
+              "sum": 775258,
+              "peak": 62,
+              "ge4": 73765,
+              "ge8": 28030,
+              "ge16": 5315,
+              "upper": 95977,
+              "upper8": 15195
+            },
+            "covered": {
+              "n": 832252,
+              "sum": 712933,
+              "peak": 62,
+              "ge4": 68725,
+              "ge8": 24926,
+              "ge16": 4218,
+              "upper": 88988,
+              "upper8": 12091
+            },
+            "edge": {
+              "n": 0,
+              "sum": 0,
+              "peak": 0,
+              "ge4": 0,
+              "ge8": 0,
+              "ge16": 0,
+              "upper": 0,
+              "upper8": 0
+            },
+            "depth": {
+              "n": 832252,
+              "sum": 0,
+              "peak": 0,
+              "ge4": 0,
+              "ge8": 0,
+              "ge16": 0,
+              "upper": 0,
+              "upper8": 0
+            },
+            "isolated": 0,
+            "holes": 0,
+            "invalid": 0,
+            "jumps": 0,
+            "jumpWindows": 0,
+            "jumpPeak": 2,
+            "coincident8": 0
+          },
+          "adapter": {
+            "all": {
+              "n": 1785600,
+              "sum": 766531,
+              "peak": 61,
+              "ge4": 72613,
+              "ge8": 27559,
+              "ge16": 5102,
+              "upper": 96183,
+              "upper8": 15252
+            },
+            "covered": {
+              "n": 832251,
+              "sum": 701505,
+              "peak": 61,
+              "ge4": 67409,
+              "ge8": 24341,
+              "ge16": 3930,
+              "upper": 89015,
+              "upper8": 12034
+            },
+            "edge": {
+              "n": 0,
+              "sum": 0,
+              "peak": 0,
+              "ge4": 0,
+              "ge8": 0,
+              "ge16": 0,
+              "upper": 0,
+              "upper8": 0
+            },
+            "depth": {
+              "n": 832251,
+              "sum": 0,
+              "peak": 0,
+              "ge4": 0,
+              "ge8": 0,
+              "ge16": 0,
+              "upper": 0,
+              "upper8": 0
+            },
+            "isolated": 0,
+            "holes": 0,
+            "invalid": 0,
+            "jumps": 0,
+            "jumpWindows": 0,
+            "jumpPeak": 3,
+            "coincident8": 0
+          }
+        },
+        {
+          "changed": 695398,
+          "depth_changed": 250312,
+          "lit": 1892416,
+          "frames": 33,
+          "input": {
+            "all": {
+              "n": 1785600,
+              "sum": 443814,
+              "peak": 51,
+              "ge4": 39088,
+              "ge8": 10064,
+              "ge16": 1255,
+              "upper": 75276,
+              "upper8": 4243
+            },
+            "covered": {
+              "n": 887960,
+              "sum": 442681,
+              "peak": 51,
+              "ge4": 38974,
+              "ge8": 10064,
+              "ge16": 1255,
+              "upper": 74878,
+              "upper8": 4243
+            },
+            "edge": {
+              "n": 0,
+              "sum": 0,
+              "peak": 0,
+              "ge4": 0,
+              "ge8": 0,
+              "ge16": 0,
+              "upper": 0,
+              "upper8": 0
+            },
+            "depth": {
+              "n": 887960,
+              "sum": 0,
+              "peak": 0,
+              "ge4": 0,
+              "ge8": 0,
+              "ge16": 0,
+              "upper": 0,
+              "upper8": 0
+            },
+            "isolated": 0,
+            "holes": 0,
+            "invalid": 0,
+            "jumps": 0,
+            "jumpWindows": 0,
+            "jumpPeak": 0,
+            "coincident8": 0
+          },
+          "adapter": {
+            "all": {
+              "n": 1785600,
+              "sum": 451681,
+              "peak": 51,
+              "ge4": 39838,
+              "ge8": 10321,
+              "ge16": 1297,
+              "upper": 76341,
+              "upper8": 4474
+            },
+            "covered": {
+              "n": 887962,
+              "sum": 450251,
+              "peak": 51,
+              "ge4": 39687,
+              "ge8": 10320,
+              "ge16": 1297,
+              "upper": 75861,
+              "upper8": 4473
+            },
+            "edge": {
+              "n": 0,
+              "sum": 0,
+              "peak": 0,
+              "ge4": 0,
+              "ge8": 0,
+              "ge16": 0,
+              "upper": 0,
+              "upper8": 0
+            },
+            "depth": {
+              "n": 887962,
+              "sum": 47,
+              "peak": 1,
+              "ge4": 0,
+              "ge8": 0,
+              "ge16": 0,
+              "upper": 47,
+              "upper8": 0
+            },
+            "isolated": 0,
+            "holes": 0,
+            "invalid": 0,
+            "jumps": 0,
+            "jumpWindows": 0,
+            "jumpPeak": 1,
+            "coincident8": 0
+          }
+        }
+      ],
+      "snapshots": 488,
+      "reject": 31,
+      "interrupt": 15,
+      "forced": 6,
+      "cold": 9,
+      "submissions": 133,
+      "hot_us": {
+        "n": 132,
+        "median": 40.3,
+        "p95": 57.4,
+        "peak": 125.5
+      }
+    }
+  ],
+  "calibration": {
+    "executable": "f68e20be8f348cf845d3811ed78fa1bb2e806d4d02d73021db964cf3c7e9f558",
+    "results": {
+      "route.txt": "2232c357bf89eeaaa7d584c61ae83a49d295df4798a261255a0b5823791e9e4e",
+      "route.jsonl": "1fc50ebb115053426e77642286ba85a495d2ac9cd37912704696887c023aaef2"
+    },
+    "fixture": "811987450547544b036a520753e6bc9519e59567ea25733533d49b4cb5d22e9f",
+    "modes": [
+      {
+        "passes": 0,
+        "bias": 0.0,
+        "contrast_min": 0.870332,
+        "ge8": 32521,
+        "ge16": 4378,
+        "left130": 10533,
+        "rest": 21988
+      },
+      {
+        "passes": 1,
+        "bias": 0.0,
+        "contrast_min": 1.0,
+        "ge8": 36968,
+        "ge16": 4870,
+        "left130": 14211,
+        "rest": 22757
+      },
+      {
+        "passes": 1,
+        "bias": 0.0625,
+        "contrast_min": 0.973933,
+        "ge8": 35134,
+        "ge16": 4526,
+        "left130": 13173,
+        "rest": 21961
+      },
+      {
+        "passes": 1,
+        "bias": 0.125,
+        "contrast_min": 0.94889,
+        "ge8": 33510,
+        "ge16": 4276,
+        "left130": 12156,
+        "rest": 21354
+      },
+      {
+        "passes": 1,
+        "bias": 0.1875,
+        "contrast_min": 0.924984,
+        "ge8": 32114,
+        "ge16": 4072,
+        "left130": 11388,
+        "rest": 20726
+      },
+      {
+        "passes": 1,
+        "bias": 0.25,
+        "contrast_min": 0.901956,
+        "ge8": 30849,
+        "ge16": 3853,
+        "left130": 10593,
+        "rest": 20256
+      },
+      {
+        "passes": 1,
+        "bias": 0.3125,
+        "contrast_min": 0.879879,
+        "ge8": 29742,
+        "ge16": 3684,
+        "left130": 9928,
+        "rest": 19814
+      },
+      {
+        "passes": 1,
+        "bias": 0.375,
+        "contrast_min": 0.858542,
+        "ge8": 28737,
+        "ge16": 3552,
+        "left130": 9301,
+        "rest": 19436
+      },
+      {
+        "passes": 2,
+        "bias": 0.0,
+        "contrast_min": 0.979972,
+        "ge8": 35389,
+        "ge16": 4674,
+        "left130": 12958,
+        "rest": 22431
+      },
+      {
+        "passes": 2,
+        "bias": 0.0625,
+        "contrast_min": 0.956849,
+        "ge8": 33485,
+        "ge16": 4336,
+        "left130": 11904,
+        "rest": 21581
+      },
+      {
+        "passes": 2,
+        "bias": 0.125,
+        "contrast_min": 0.934328,
+        "ge8": 31938,
+        "ge16": 4087,
+        "left130": 10929,
+        "rest": 21009
+      },
+      {
+        "passes": 2,
+        "bias": 0.1875,
+        "contrast_min": 0.911564,
+        "ge8": 30533,
+        "ge16": 3841,
+        "left130": 10154,
+        "rest": 20379
+      },
+      {
+        "passes": 2,
+        "bias": 0.25,
+        "contrast_min": 0.888128,
+        "ge8": 29392,
+        "ge16": 3613,
+        "left130": 9454,
+        "rest": 19938
+      },
+      {
+        "passes": 2,
+        "bias": 0.3125,
+        "contrast_min": 0.865511,
+        "ge8": 28170,
+        "ge16": 3476,
+        "left130": 8679,
+        "rest": 19491
+      },
+      {
+        "passes": 2,
+        "bias": 0.375,
+        "contrast_min": 0.843742,
+        "ge8": 27205,
+        "ge16": 3376,
+        "left130": 8064,
+        "rest": 19141
+      },
+      {
+        "passes": 4,
+        "bias": 0.0,
+        "contrast_min": 0.959178,
+        "ge8": 34351,
+        "ge16": 4541,
+        "left130": 12094,
+        "rest": 22257
+      },
+      {
+        "passes": 4,
+        "bias": 0.0625,
+        "contrast_min": 0.938342,
+        "ge8": 32398,
+        "ge16": 4197,
+        "left130": 10971,
+        "rest": 21427
+      },
+      {
+        "passes": 4,
+        "bias": 0.125,
+        "contrast_min": 0.916609,
+        "ge8": 30832,
+        "ge16": 3930,
+        "left130": 10031,
+        "rest": 20801
+      },
+      {
+        "passes": 4,
+        "bias": 0.1875,
+        "contrast_min": 0.894307,
+        "ge8": 29414,
+        "ge16": 3735,
+        "left130": 9187,
+        "rest": 20227
+      },
+      {
+        "passes": 4,
+        "bias": 0.25,
+        "contrast_min": 0.872432,
+        "ge8": 28171,
+        "ge16": 3554,
+        "left130": 8441,
+        "rest": 19730
+      },
+      {
+        "passes": 4,
+        "bias": 0.3125,
+        "contrast_min": 0.849738,
+        "ge8": 27019,
+        "ge16": 3392,
+        "left130": 7727,
+        "rest": 19292
+      },
+      {
+        "passes": 4,
+        "bias": 0.375,
+        "contrast_min": 0.827386,
+        "ge8": 26031,
+        "ge16": 3265,
+        "left130": 7096,
+        "rest": 18935
+      },
+      {
+        "passes": 6,
+        "bias": 0.0,
+        "contrast_min": 0.946008,
+        "ge8": 33977,
+        "ge16": 4510,
+        "left130": 11793,
+        "rest": 22184
+      },
+      {
+        "passes": 6,
+        "bias": 0.0625,
+        "contrast_min": 0.924878,
+        "ge8": 31895,
+        "ge16": 4134,
+        "left130": 10533,
+        "rest": 21362
+      },
+      {
+        "passes": 6,
+        "bias": 0.125,
+        "contrast_min": 0.904166,
+        "ge8": 30333,
+        "ge16": 3887,
+        "left130": 9621,
+        "rest": 20712
+      },
+      {
+        "passes": 6,
+        "bias": 0.1875,
+        "contrast_min": 0.884495,
+        "ge8": 28859,
+        "ge16": 3710,
+        "left130": 8758,
+        "rest": 20101
+      },
+      {
+        "passes": 6,
+        "bias": 0.25,
+        "contrast_min": 0.863933,
+        "ge8": 27740,
+        "ge16": 3500,
+        "left130": 8101,
+        "rest": 19639
+      },
+      {
+        "passes": 6,
+        "bias": 0.3125,
+        "contrast_min": 0.840287,
+        "ge8": 26566,
+        "ge16": 3348,
+        "left130": 7358,
+        "rest": 19208
+      },
+      {
+        "passes": 6,
+        "bias": 0.375,
+        "contrast_min": 0.817375,
+        "ge8": 25598,
+        "ge16": 3222,
+        "left130": 6753,
+        "rest": 18845
+      }
+    ],
+    "frames": 5742
+  },
+  "results": {
+    "route.bgra": "65ac65854595d2b029f75774efe72c5f7f46c5309ab87640cfc4709a048f7ce1",
+    "route.txt": "e22f6a88f0e5c43e6a2820dfd05674ee22e3b5f5eb2a0906ee068edf65b40156",
+    "route.jsonl": "6b1d9e5862a0f3416e96ea0dfb55fc468d500d852359466794d5011d46f91332"
+  },
+  "sources": {
+    "tests/road_gpu.c": "5f633035638f8a98895725e503e47dcb64ac03eab67be68616693c51aff6b057",
+    "tests/road.hlsl": "f3620850944cca7a28fab7195e8a6db0ff1cc9df64ac060146e89534e431e0ca",
+    "tests/film_device.h": "fe845825b29dd0c8367093897fc404b6d71f087afeed8e5824a9604209e25b6e",
+    "tests/trim_metric.h": "2dbe9ffe18afef0447f9ae38f0ab93ef52c39922575689ad0e8df6f58bd3b222",
+    "next/paving/rp_road.h": "c939ecda1254f4a761ed2e6848e31fd943f943ac8a98fe9dc3941bb2a3cb08f5",
+    "next/paving/paving_shader.h": "04a10de361cdaa76b244d94a6775c3674994f449199eed5c6f505c751883d96f",
+    "next/surfaces/stone_mesh.h": "650bd212e55eb6943d2f25bb413c78ceefd779582625192b24b6fc1fc25b30fd",
+    "next/surfaces/stone_clay.h": "459159aaa778e08cd7a68f59dc35dfc59f4dfb896fcfab158e0c90a72f9c4698",
+    "next/surfaces/stone_tilt.h": "fa768b9c3c5d0975077b57ba794cc3156ef771149fb76caf9786a0ae5ad43f45",
+    "tests/road_route.c": "22fdf272b2e7d99d225b60c9197e6a3edcbf276213d35235692f553f2285d616",
+    "next/paving/rp_observe.h": "b8becd429ff1ac2f93713be7661996d45c07652b2ed76abf625141c2048b03fa",
+    "next/paving/rp_unpack.h": "e1d7d42abf76bf93976771511624430a60abbde697b18799cc6a3e6291eabf30",
+    "next/paving/rp_road_bind.h": "59f700bf2108e8670c4e9baeddea3dc629070d12cdd172012efffd56d3cdd603",
+    "next/paving/rp_road_device.h": "416792b1adfaa55671eb7b888a4cc136edee18f895d79386ac4fd928da7f2312"
+  },
+  "inputs": {
+    "55b92664.tex": "3c3de385e182c6d678cdab97fdf82e9a5422553495091dbe4ec54bf6e1c24492",
+    "ec862f5e.tex": "5ae7aaae20453674a94e2296022762a8b6ccf4a6723c31bbbb175a8a84e4a8e0",
+    "w_55b92664.tex": "78507a5878981db9631dd7fbee25a483591b5766c60976bb45185e5eadb701df",
+    "a81d52d0.tex": "70c546f09d179f1ff41ad5b73a8e2dcb70ff97e3656ef2c4c5e04ae6f3f59ad8",
+    "672b6a85.tex": "269dc85c91fe03e4edfddae76ca3cb2105ba74a8cd6794c3dce16b3626a2d0de",
+    "road.bin": "0d50c55a19f506f954b05104464b131cf102facf0406d17b696bfbf1267d40c5",
+    "25beef0d.tex": "3b4c4cb1e2e816891c59ab194cb6f17f7ff973c7b6fdf77623882eb57fae1290",
+    "launch.sh": "a2add336cadc94ec1c75350cdaf943eadfed4a97c1ea1451c41bc2c65f10ab8d",
+    "run.sh": "f74e58605830869980370a769526560ff6a618d07191d8e69045d6e6a06946cc",
+    "eccbb5a1.vs": "78807fb8c184f0588cdfe97a17381ce38dd28182f15ce05ee2b1053f85f35e49",
+    "329d5179.tex": "61f5c7c9a0da6fc090e85b9ba9f45f696978cbf7ac31ee740416e55b4dc36181",
+    "a4ab8819.tex": "92097f811c27689da2fac8cc8e4491e106f83d61e13a12ce92558290b029a061",
+    "58cfcca4.tex": "3635d70e43ac1d6654d52e182dd0135567bce6aa3726320db5c05e0fb64251e5",
+    "wide.ps": "b30795e972c64a6578bc04a43fbb86877cb931b904c850790b28c8389c8c0896",
+    "route.exe": "fde0210c6781ebe7cb0cd17f8eb7c8212e022561e6fa5e518732dc8037eb3a01"
+  },
+  "scores": {
+    "calibration": {
+      "ge8": {
+        "native": 32521,
+        "adapter": 30832,
+        "worse": 2
+      },
+      "ge16": {
+        "native": 4378,
+        "adapter": 3930,
+        "worse": 2
+      }
+    },
+    "additional": {
+      "ge8": {
+        "native": 108599,
+        "adapter": 107709,
+        "worse": 3
+      },
+      "ge16": {
+        "native": 19354,
+        "adapter": 18828,
+        "worse": 2
+      }
+    },
+    "all": {
+      "ge8": {
+        "native": 141120,
+        "adapter": 138541,
+        "worse": 5
+      },
+      "ge16": {
+        "native": 23732,
+        "adapter": 22758,
+        "worse": 4
+      }
+    }
+  },
+  "hot_us": {
+    "n": 396,
+    "median": 39.9,
+    "p95": 58.1,
+    "peak": 256.1
+  }
+}

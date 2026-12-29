@@ -129,6 +129,20 @@ def _group(title, items, build, limit):
     return f'<section><h2>{title} <small>· {_fmt(len(items))}</small></h2>{listing(items[:limit])}{more}</section>'
 
 
+def _mesh(info):
+    if not info:return ""
+    if info.get("unavailable"):
+        return "<aside>Не удалось разобрать замеры геометрии. Проверьте локальный архив.</aside>"
+    issues=" Часть замеров потеряна или относится к границе записи." if info["partial"] else ""
+    peak=info["peak"]
+    link='<a href="mesh-report.json">Разбор по этапам</a>'
+    matches=info["matches"]
+    return (f'<section><h2>Сборка геометрии</h2><p>Порций · {_fmt(info["rows"])}. '
+            f'Кадров с замерами · {_fmt(info["frames"])}. Сопоставлено с журналом · {_fmt(matches)}. '
+            f'Из сопоставленных дольше 25 мс · {_fmt(info["gt25"])}, дольше 50 мс · {_fmt(info["gt50"])}. '
+            f'Максимальная сумма затрат на сетку за кадр · {_fmt(peak,3)} мс.{issues}</p>'
+            f'<p>Совпадение по кадру не доказывает причину паузы. {link}</p></section>')
+
 def render(s, events):
     """Build a complete UTF-8 HTML document. Paths in events are relative to the report."""
     events = list(events)
@@ -205,7 +219,7 @@ def render(s, events):
 <div class="line"><div class="brand">ACB WATCH &nbsp; / &nbsp; ДИАГНОСТИКА</div><strong>{_text(s.get("status"))}</strong></div>
 <h1>Assassin’s Creed <em>Brotherhood</em></h1>
 <div class="meta">{''.join('<span>'+item+'</span>' for item in meta if item)}</div></header>
-{notice}{metrics}{graph}
+{notice}{metrics}{graph}{_mesh(s.get("mesh"))}
 <p class="guide">{' '.join(guide)}</p>
 {groups}
 </main></body></html>"""

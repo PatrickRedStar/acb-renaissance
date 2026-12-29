@@ -1,0 +1,129 @@
+{
+  "candidate": "6923658c31eb744b00af136987f89cd9ef30525a41a9263959be79a490c62e4f",
+  "normal": "a1afe833",
+  "color": "c28cbda0",
+  "geometry": [
+    {
+      "scale": 1.0,
+      "cases": 25,
+      "open": 22733,
+      "shared": 133720,
+      "split": 2038,
+      "above_2mm_percent": 5.71,
+      "slope_p95_deg": 2.7,
+      "slope_p99_deg": 5.6,
+      "slope_max_deg": 15.9,
+      "light_p99_deg": 1.2,
+      "light_max_deg": 3.2
+    },
+    {
+      "scale": 0.5,
+      "cases": 25,
+      "open": 22733,
+      "shared": 133720,
+      "split": 2038,
+      "above_2mm_percent": 5.71,
+      "slope_p95_deg": 5.4,
+      "slope_p99_deg": 11.1,
+      "slope_max_deg": 29.6,
+      "light_p99_deg": 2.1,
+      "light_max_deg": 5.0
+    }
+  ],
+  "motion": {
+    "rays_per_path": 135168,
+    "steps_per_path": 32,
+    "step_degrees": 0.25,
+    "changes_per_version": 34603008,
+    "paths": [
+      {
+        "faces": 152,
+        "axis": "U",
+        "center_deg": -70,
+        "raw_peak_mm": 0.241735,
+        "peak_mm": 0.21838,
+        "raw_p99_mm": 0.114,
+        "p99_mm": 0.109,
+        "raw_above_1mm": 59605,
+        "above_1mm": 58507
+      },
+      {
+        "faces": 152,
+        "axis": "U",
+        "center_deg": 70,
+        "raw_peak_mm": 0.280854,
+        "peak_mm": 0.250091,
+        "raw_p99_mm": 0.114,
+        "p99_mm": 0.109,
+        "raw_above_1mm": 59596,
+        "above_1mm": 58506
+      },
+      {
+        "faces": 152,
+        "axis": "V",
+        "center_deg": -70,
+        "raw_peak_mm": 0.413239,
+        "peak_mm": 0.254914,
+        "raw_p99_mm": 0.103,
+        "p99_mm": 0.1,
+        "raw_above_1mm": 60540,
+        "above_1mm": 60123
+      },
+      {
+        "faces": 152,
+        "axis": "V",
+        "center_deg": 70,
+        "raw_peak_mm": 0.347947,
+        "peak_mm": 0.208915,
+        "raw_p99_mm": 0.103,
+        "p99_mm": 0.1,
+        "raw_above_1mm": 60526,
+        "above_1mm": 60119
+      },
+      {
+        "faces": 126,
+        "axis": "U",
+        "center_deg": -70,
+        "raw_peak_mm": 0.251006,
+        "peak_mm": 0.222597,
+        "raw_p99_mm": 0.117,
+        "p99_mm": 0.111,
+        "raw_above_1mm": 60740,
+        "above_1mm": 59406
+      },
+      {
+        "faces": 126,
+        "axis": "U",
+        "center_deg": 70,
+        "raw_peak_mm": 0.284466,
+        "peak_mm": 0.252673,
+        "raw_p99_mm": 0.117,
+        "p99_mm": 0.111,
+        "raw_above_1mm": 60737,
+        "above_1mm": 59415
+      },
+      {
+        "faces": 126,
+        "axis": "V",
+        "center_deg": -70,
+        "raw_peak_mm": 0.445326,
+        "peak_mm": 0.324386,
+        "raw_p99_mm": 0.106,
+        "p99_mm": 0.101,
+        "raw_above_1mm": 61356,
+        "above_1mm": 60818
+      },
+      {
+        "faces": 126,
+        "axis": "V",
+        "center_deg": 70,
+        "raw_peak_mm": 0.797025,
+        "peak_mm": 0.249418,
+        "raw_p99_mm": 0.105,
+        "p99_mm": 0.101,
+        "raw_above_1mm": 61348,
+        "above_1mm": 60822
+      }
+    ]
+  }
+}

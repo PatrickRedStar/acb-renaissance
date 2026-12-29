@@ -1,0 +1,129 @@
+<!doctype html><!-- Rome progress -->
+<html lang="ru"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Рим · Проверенная сборка</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0 auto;background:#151816;color:#efece3;font:16px/1.53 system-ui;max-width:1320px;padding:2.5rem clamp(16px,5vw,72px)}
+header,footer,.metric,section{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;justify-content:space-between}
+header,footer{font-size:.78rem;color:#ddc39d;letter-spacing:.07em;padding-bottom:15px}
+h1,h2,.big{font:normal clamp(38px,5vw,71px)/1.08 Georgia;margin:0 0 16px;letter-spacing:-.03em}
+h2,.big{font-size:clamp(23px,3vw,34px);line-height:1.2}
+h2{margin-top:13px}
+article{flex:1 1 350px}
+.hero{align-items:center;margin-bottom:25px;gap:26px}
+figure{margin:0;flex:1.2 1 350px}
+img{width:100%;display:block}
+figcaption{color:#c7c5b9;padding-top:6px;font-size:.81rem}
+section{gap:36px;margin-bottom:25px}
+p{color:#c3cabf;margin:.75rem 0 1.15rem;max-width:72ch}
+.metric{border-block:1px solid #444d42;padding:20px 0;margin:20px 0 30px}
+.metric div{flex:1 0 194px}
+.big{display:block;color:#ecd1a3;font-size:clamp(23px,2.4vw,36px);margin-bottom:4px}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}th,td{text-align:right;border-bottom:1px solid #384339;padding:12px 0}
+th{font-size:.8rem;color:#cac5b4}td:first-child,th:first-child{text-align:left}
+a{color:#f3dec2;text-decoration:none;padding:11px 0;border-bottom:1px solid #434c43;display:flex;justify-content:space-between}
+a:focus,a:hover{color:#fff;background:#232c26}a span{color:#bfa780}strong{color:#e5e9d8}
+footer{padding-top:12px;border-top:1px solid #5b6157}
+.edge{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(235px,100%),1fr));gap:22px;margin:12px 0 36px}
+.edge h3{display:flex;justify-content:space-between;font-size:1rem;margin:0 0 10px}
+.edge strong,.new{color:#7cdbc4}.old{color:#dfb784}
+.edge svg{display:block;width:100%}.edge figure{min-width:0}
+.loads td{font-size:.87rem;padding:8px 0}.loads td+td{width:31%;position:relative}
+.loads i{position:absolute;height:3px;bottom:2px;left:0;background:currentColor}
+.loads tr.old td{border-bottom:0}
+summary{cursor:pointer;color:#ecd1a3;padding:10px 0}
+details{border-top:1px solid #444d42}
+@media(max-width:580px){body{padding-top:18px}.metric div{flex-basis:142px}.metric div:first-child{flex-basis:100%}section{gap:12px}td{font-size:.9rem}}
+.tilegrid{display:grid;grid-template-columns:repeat(8,1fr);gap:2px;font:clamp(10px,1vw,13px)/1.4 ui-monospace,monospace;text-align:center}
+.tilegrid span{background:#242b28;padding:8px 0}.tilegrid .new{background:#1d3732}.tilegrid .old{background:#462e20}
+.edge.cliffs{grid-template-columns:repeat(auto-fit,minmax(min(345px,100%),1fr))}
+</style></head>
+<body>
+<header><b>BROTHERHOOD &nbsp; / &nbsp; ROME 01</b><time>@@stamp@@</time></header>
+<main><section class="hero">
+<article><h1>Проверено на стенде</h1>
+<p>В игре остаётся <strong>y9</strong>. Экспериментальная версия <strong>next</strong> собрана отдельно. Снимки города и замеры на стенде подписаны раздельно.</p>
+<p>На части розеток травы выросли <strong>один или два колоса</strong>. На стенде в 32 проходах стало меньше коротких возвратов пикселей, с @@spikes_before@@ до @@spikes_after@@. Силуэт стал уже. На единицу видимой площади результат хуже в @@spikes_rate_worse@@ проходах. В городе пока не проверено.</p>
+<a href="spikes.html">Сравнить силуэты с двух сторон <span>↗</span></a>
+<p>В пробном комплекте изменились цвет и нормали старой кладки и дерева на трёх уровнях детализации. В тесте со светом и частицами число коротких перепадов снизилось <strong>с @@relit_before@@ до @@relit_after@@</strong>. Улучшение в @@relit_better@@ проходах, рост в @@relit_worse@@, без изменений в @@relit_equal@@. При максимальной детализации карты сохранены.</p>
+<a href="relit.html">Сравнить пять кадров стены и досок <span>↗</span></a>
+<p>Для искр и пыли учтено движение на экране. В слое частиц на @@ember_frames@@ тестовых кадрах число коротких вспышек снизилось <strong>с @@ember_before@@ до @@ember_after@@</strong>. Если учитывать весь фрагмент вместе с текстурой стены, разница мала. В @@ember_worse@@ из 144 сравнений вспышек стало больше. Этот вариант собран отдельно от пробного комплекта.</p>
+<a href="ember.html">Посмотреть искры на камне, дереве и штукатурке <span>↗</span></a>
+<p>Проверил, как появляются камни после подготовки сетки. При неподвижной камере за один кадр яркость на 8 уровней и более менялась у <strong>@@fade_pairs@@</strong> пикселей. Стрелки показывают переход от резкой подмены к плавной рядом с травой, грунтом и песком. При движении камеры коротких перепадов осталось чуть больше, чем при резком переключении по расстоянию. Получилось @@fade_ramp@@ против @@fade_hard@@. Опыт пока вне DLL.</p>
+<a href="fade.html">Сравнить появление камней по кадрам <span>↗</span></a>
+<p>На стенде мостовая прошла через обе настоящие графические программы. В @@route_frames@@ сравнениях цвет и глубина совпали с заранее построенной объёмной сеткой. После доработки рельефа коротких перепадов яркости стало @@route_after@@ против @@route_before@@ на исходной плоской сетке. В @@route_worse@@ из 12 сравнений их стало больше. Сетки и свет в опыте синтетические.</p>
+<a href="route.html">Пролистать кадры мостовой и сравнить глубину <span>↗</span></a>
+<p>В первом опыте с диагностическим освещением камни получили до 12 мм рельефа. На трёх видах сверху выше 9 мм оказались <strong>@@road_high@@ пикселей</strong>. Среди @@road_blend@@ пикселей с примесью травы, грунта или песка подъёма не обнаружено. При умеренном сглаживании перепадов стало меньше в @@road_less@@ из @@road_paths@@ сравнений. В комплект эта сетка пока не входит.</p>
+<a href="road.html">Сравнить мощение и посмотреть карту высоты <span>↗</span></a>
+<p>При повороте камеры блики на новой кладке чаще давали короткие перепады. После обработки трёх уровней карты нормалей их стало меньше на <strong>@@reduction_primary@@ %</strong> в основной серии и на <strong>@@reduction_other@@ %</strong> в проверке с другой стороны. Из 72 режимов один ухудшился на одно событие.</p>
+<a href="trim-motion.html">Сравнить три версии по кадрам <span>↗</span></a>
+<p>Каменная полоса фасада разделена на шесть блоков. Между ними остались пять углублённых швов. В сечении выступ граней вырос с долей миллиметра до <strong>@@block_min@@–@@block_max@@ мм</strong>. Под фризом появился второй скос. Цвет кладки сохранился.</p>
+<a href="moulding.html">Повернуть свет и сравнить рельеф <span>↗</span></a>
+<p>На дальней металлической кровле я смягчил поворот блика на рёбрах. Изменились @@zinc_changes@@ текселей на трёх уменьшенных уровнях. Вблизи сохранилась прежняя детализация. На стенде число резких возвратов яркости снизилось <strong>с @@zinc_from@@ до @@zinc_to@@</strong> против первой обработки. Из @@zinc_tests@@ режимов улучшились @@zinc_better@@, ухудшились @@zinc_worse@@. Крыша пока отдельно от пробной сборки.</p>
+<a href="zinc.html">Проверить сгибы при разном свете <span>↗</span></a>
+<p>Проверил четыре дополнительных материала. На скале появились слои породы, на досках проступили волокна, а у двух дальних крыш изменились блики. В @@atlas_motions@@ сравнениях на плоскости число коротких возвратов яркости снизилось с <strong>@@atlas_before@@ до @@atlas_after@@</strong>. При встречном свете у скалы стало на два возврата больше. После сжатия изменилось @@atlas_texels@@ текселей. Эти карты пока отдельно от комплекта.</p>
+<a href="atlas.html">Сравнить атласы под разным светом <span>↗</span></a>
+<p>У лужи на грунте вода изгибается у кромки, а отражения окон смягчаются при взгляде вдоль поверхности. Сравнил <strong>@@film_frames@@ пар кадров</strong> на стенде. В основной серии кратких возвратов яркости стало @@wet_after@@ вместо @@wet_before@@. У вечерних окон показатель изменился с @@night_before@@ до @@night_after@@. При обратном движении около окон возвратов стало больше.</p>
+<a href="film.html">Сравнить рябь в движении <span>↗</span></a>
+<p>У черепицы появились скруглённые гребни и изогнутые стыки. На тестовой крыше высота гребня над боковыми участками выросла с <strong>@@course_before@@ до @@course_after@@ мм</strong>. Из @@course_samples@@ точек у @@course_changed@@ высота изменилась больше чем на 5 мм.</p>
+<a href="courses.html">Сравнить разрезы при боковом свете <span>↗</span></a>
+<p>У мелких камней в траве появились сколы и наклонные грани. Вблизи форма изменилась в <strong>@@rock_views_changed@@ из @@rock_views@@</strong> ракурсов стенда. В основной серии число коротких возвратов пикселей снизилось с @@rock_before@@ до @@rock_after@@. На склонах один пиксель появился повторно @@rock_returns@@ раза.</p>
+<a href="pebble.html">Посмотреть камни под разным светом <span>↗</span></a>
+<p>На тестовой сетке верхний край карниза теперь выступает до <strong>@@rim_height@@ мм</strong>. При прямом взгляде контур изменился в @@rim_changed@@ из @@rim_tested@@ сечений. В разрезе можно выбрать участок и увидеть, как меняется форма.</p>
+<a href="cornice.html">Рассмотреть край карниза <span>↗</span></a>
+<p>У каменной отделки руин появился рельеф до 4 мм. На двух тестовых сетках сглаживание высоты уменьшило самый резкий сдвиг при повороте камеры с 0,797 до 0,324 мм. Изменились профили дверей, фронтон и свесы черепицы. У части цветов выросли боковые побеги, листовые розетки стали разнообразнее. У фонарей и огня частицы появляются плавнее. Вид этих изменений в городе ещё предстоит проверить.</p></article>
+<figure><img src="210433.jpg" alt="Арка у лавки на архивном снимке"><figcaption>Арка у лавки · исходный кадр y6</figcaption></figure>
+</section>
+<div class="metric">
+<div><span class="big">@@assembly@@</span>в пробном комплекте</div>
+<div><span class="big">@@count@@ профилей</span>новой геометрии</div>
+<div><span class="big">@@shots@@ из @@shots@@</span>тестов отрисовки пройдено</div>
+</div>
+<section>
+<article><h2>Искры и пыль в движении</h2>
+<p>В @@point_cases@@ парах тестовых эпизодов число резких однокадровых вспышек снизилось <strong>с @@point_before@@ до @@point_after@@</strong>. Самые маленькие яркие частицы занимают чуть больше места на экране. Суммарный сигнал RGB изменился на @@point_rgb@@ %.</p>
+<a href="points.html">Сравнить по кадрам <span>↗</span></a>
+<p>В каждой версии проверено @@point_frames@@ кадров. Считаем пиксели, у которых один канал за шаг изменился хотя бы на 16 из 255, а на следующем шаге почти вернулся к исходному значению. В счёт попадает и обычное движение искры.</p></article>
+<article><table><thead><tr><th>Тест</th><th>До</th><th>После</th><th>Разница</th></tr></thead><tbody>@@pulses@@</tbody></table>
+<p>Использованы одни и те же моменты при 30, 60 и 144 кадрах/с. Все возвраты на 16 уровней пришлись на близкие источники. В городе результат пока не проверен.</p></article>
+</section>
+<h2>Как меняется поверхность при удалении камеры</h2>
+<p>Проверил всю скалу при четырёх направлениях света. На стенде число коротких возвратов яркости снизилось с <strong>@@whole_before@@ до @@whole_after@@</strong>. На @@whole_worse@@ из 128 участков стало хуже. Дополнительный фильтр помог на отдельных фрагментах, но дал @@whole_extra@@ возвратов на всей карте. Оставил первую обработку в лаборатории.</p>
+<details><summary>Посмотреть, где стало лучше и хуже</summary>
+<p>Каждая ячейка охватывает 512 × 512 текселей. Зелёный показывает снижение числа возвратов, оранжевый — рост. Сравнение первой обработки с исходной картой. Изменяется уровень детализации при неподвижных координатах. Это проверка материала без игровой сцены.</p>
+<div class="edge cliffs">@@cliffgrid@@</div></details>
+<p>На металлической крыше свет зависит сразу от двух участков карты рельефа. В первой обработке число возвратов выросло в @@metal_worse@@ из @@metal_tests@@ сравнений при автоматическом выборе детализации. После правки проверил все 12 переходов в тех же условиях. В @@zinc_replay@@ из них число возвратов снизилось относительно первой обработки. Для проверки в городе нужны значения смещений из самой игры.</p>
+<h2>Свет у края стены</h2>
+<p>На стенде край стены заслоняет источник с 32 направлений. Чем ниже линия, тем меньше самый резкий скачок яркости частиц за шаг. <span class="old">Раньше</span> четыре пробы глубины оставались на месте. <span class="new">Теперь</span> они распределены по каждой частице. На горизонтальной оси угол. Три линии сетки снизу вверх соответствуют 0, 2 000 и 4 000 единицам суммы RGB.</p>
+<details open><summary>Ближний свет</summary><div class="edge">@@edge@@</div></details>
+<details><summary>Вдвое дальше</summary><div class="edge">@@far@@</div></details>
+<details><summary>Другие углы и фаза движения · вблизи</summary><div class="edge">@@phase@@</div></details>
+<details><summary>Другие углы и фаза движения · вдали</summary><div class="edge">@@distant@@</div></details>
+<p>Здесь у обеих версий уже сглажены отдельные искры. Меняется только способ проверки глубины. Пик суммарного перепада за пределами заслонки снизился в @@wins@@ из @@count_steps@@ проходов.</p>
+<section><article>
+<h2>Перепады яркости</h2>
+<p>Изменение числа коротких перепадов относительно y9 на плоскости. Для двери и карниза дополнительно проверены два других направления света после настройки фильтра.</p>
+<table><thead><tr><th>Тест</th><th>Основной</th><th>Поперечный</th></tr></thead><tbody>@@rows@@</tbody></table>
+<p>У @@remaining@@ из 360 материалов рост числа перепадов относительно y9 повторился на трёх траекториях в одном режиме. До коррекции таких материалов было 43. В городе на результат влияют тени, прозрачность и смена геометрии.</p>
+<details open><summary>Новая обработка восьми материалов</summary>
+<p>При двух других направлениях света число перепадов снизилось с @@prev_count@@ до @@next_count@@. В @@worse@@ из @@trials@@ сравнений оно выросло. Колонки показывают суммарное число событий у каждой пары карт. Это результаты стенда.</p>
+<div style="overflow:auto"><table><thead><tr><th>Материал</th><th>Ключ</th><th>До</th><th>После</th></tr></thead><tbody>@@newtones@@</tbody></table></div>
+<a href="coarse.html">Сравнить фактуры при боковом и верхнем свете <span>↗</span></a>
+</details>
+<details><summary>Предыдущая обработка 15 материалов</summary>
+<p>На двух дополнительных направлениях света число перепадов снизилось с @@earlier@@ до @@later@@. В @@risks@@ из 270 сравнений оно выросло. Колонки показывают суммарное число событий до и после коррекции цвета в экспериментальной сборке.</p>
+<div style="overflow:auto"><table><thead><tr><th>Материал</th><th>Ключ</th><th>До</th><th>После</th></tr></thead><tbody>@@tones@@</tbody></table></div>
+<p>На полном разрешении изменились камень 17152215, мрамор 2b97c90e и металл e9e6d5a7. У остальных 12 изменены только уменьшенные уровни.</p></details>
+</article><article><h2>Посмотреть результат</h2><nav>@@grid@@</nav></article></section>
+<section>
+<article><h2>Что ещё в работе</h2>
+<p>В каталоге 9 749 карт HD01 с разными назначениями. В архиве встречались @@seen@@ пар из комплекта. Ещё @@lab@@ пары архитектурных материалов проверены отдельно, их пока нельзя уверенно связать с нужными шейдерами в городе.</p></article>
+<article><h2>Время кадра</h2>
+<p>Для @@chunks@@ порций геометрии 95-й процентиль составил @@p95@@ мс. На стенде крупные карты 2К и 4К уходят в соседние кадры. В проверке смешанных пар самая долгая загрузка заняла @@hdpeak@@ мс на CPU. В журнале отдельно видны создание, копирование и освобождение памяти. Для поиска причин игровых микрофризов нужны записи прохождения.</p></article>
+</section>
+<h2>Как загружаются большие текстуры на стенде</h2>
+@@load_chart@@
+</main>
+<footer><span>ВЕТКА NEXT · DLL @@package@@</span><span>Срез на момент последней проверки</span></footer>
+</body></html>

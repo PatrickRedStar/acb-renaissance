@@ -1,0 +1,102 @@
+{
+  "auxiliary": 896,
+  "bytes": 16981420899,
+  "families": {
+    "character": 1180,
+    "ground": 186,
+    "masonry": 293,
+    "metal": 231,
+    "metal_roof": 10,
+    "other": 2306,
+    "other_roof": 51,
+    "plaster_wall": 260,
+    "possible_wood": 147,
+    "stone": 472,
+    "terracotta_candidate": 44,
+    "ui": 3522,
+    "unknown": 623,
+    "vegetation": 105,
+    "wood": 319
+  },
+  "files": 9749,
+  "formats": {
+    "A8R8G8B8": 179,
+    "DXT1": 3605,
+    "DXT3": 88,
+    "DXT5": 4990,
+    "L8": 887
+  },
+  "headers": {
+    "ok": 9749
+  },
+  "index": {
+    "base_files_without_direct_index_row": 411,
+    "distinct_targets": 8442,
+    "missing_target_files": 0,
+    "rows": 10342,
+    "strictly_increasing_input_crc": true,
+    "trailing_bytes": 0,
+    "unique_input_crc": 10342
+  },
+  "names_without_file": 73,
+  "pair_families": {
+    "character": 289,
+    "ground": 40,
+    "masonry": 74,
+    "metal": 55,
+    "metal_roof": 3,
+    "other": 586,
+    "other_roof": 15,
+    "plaster_wall": 60,
+    "possible_wood": 43,
+    "stone": 117,
+    "terracotta_candidate": 11,
+    "vegetation": 15,
+    "wood": 71
+  },
+  "pairs": 1379,
+  "primary": 8853,
+  "ready_files": 3086,
+  "reasons": {
+    "ambiguous_diffuse": 203,
+    "missing_diffuse": 43,
+    "missing_metadata": 620,
+    "missing_normal": 679,
+    "nonstandard_name": 28,
+    "not_a_pair_role": 4468,
+    "not_indexed": 408,
+    "pair_aspect_mismatch": 57,
+    "partner_not_indexed": 157
+  },
+  "role_bytes": {
+    "aux_s": 222301239,
+    "diffuse": 8028956140,
+    "far_f": 16777356,
+    "height_h": 22369808,
+    "height_w": 1016433967,
+    "named_utility": 23811513,
+    "normal": 5058377376,
+    "specular": 645921584,
+    "ui": 1647089572,
+    "unclassified": 118325728,
+    "vegetation": 181056616
+  },
+  "roles": {
+    "aux_s": 159,
+    "diffuse": 2449,
+    "far_f": 3,
+    "height_h": 4,
+    "height_w": 727,
+    "named_utility": 3,
+    "normal": 1786,
+    "specular": 426,
+    "ui": 3522,
+    "unclassified": 620,
+    "vegetation": 50
+  },
+  "same_resolution": 866,
+  "schema": 1,
+  "unready_files": 6663,
+  "with_height_w": 581,
+  "with_specular": 328
+}

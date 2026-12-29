@@ -1,0 +1,195 @@
+{
+  "schema": 1,
+  "before": "025ad883fb4af692d0cfd9da9dbfd94db63c4a2de15960e55497ab062fc24649",
+  "after": "2c55516223f47b2a0a24fa8caf6cffb0f897bd81dc35aff8e7c25712973b3b06",
+  "fixture": "4f3ad24f23999cc02723d5fa077e043ab52d958e4da5d5146c01abf12535bd6a",
+  "reads_per_build": 38592,
+  "trajectories": 576,
+  "frames_per_trajectory": 67,
+  "primary": {
+    "flat": {
+      "before": {
+        "peak_delta": 10,
+        "close": 126061,
+        "four_m": 9469,
+        "six_m": 852,
+        "sweep": 157696,
+        "pulses": 0,
+        "gained": 0,
+        "area_grew": 0,
+        "returns": 0,
+        "center_only": 0
+      },
+      "after": {
+        "peak_delta": 10,
+        "close": 141977,
+        "four_m": 10677,
+        "six_m": 988,
+        "sweep": 179293,
+        "pulses": 0,
+        "gained": 0,
+        "area_grew": 0,
+        "returns": 0,
+        "center_only": 0
+      },
+      "close_changed": 96,
+      "close_xor": 27270,
+      "more_pulses": 0,
+      "fewer_pulses": 0
+    },
+    "up": {
+      "before": {
+        "peak_delta": 10,
+        "close": 130266,
+        "four_m": 10340,
+        "six_m": 1376,
+        "sweep": 184228,
+        "pulses": 856,
+        "gained": 829,
+        "area_grew": 119,
+        "returns": 8,
+        "center_only": 8
+      },
+      "after": {
+        "peak_delta": 11,
+        "close": 146208,
+        "four_m": 11575,
+        "six_m": 1564,
+        "sweep": 207723,
+        "pulses": 781,
+        "gained": 783,
+        "area_grew": 84,
+        "returns": 16,
+        "center_only": 16
+      },
+      "close_changed": 96,
+      "close_xor": 27530,
+      "more_pulses": 34,
+      "fewer_pulses": 45
+    },
+    "down": {
+      "before": {
+        "peak_delta": 12,
+        "close": 131292,
+        "four_m": 10415,
+        "six_m": 1381,
+        "sweep": 185580,
+        "pulses": 766,
+        "gained": 778,
+        "area_grew": 101,
+        "returns": 19,
+        "center_only": 19
+      },
+      "after": {
+        "peak_delta": 12,
+        "close": 146814,
+        "four_m": 11611,
+        "six_m": 1552,
+        "sweep": 208295,
+        "pulses": 728,
+        "gained": 753,
+        "area_grew": 81,
+        "returns": 6,
+        "center_only": 6
+      },
+      "close_changed": 96,
+      "close_xor": 27180,
+      "more_pulses": 39,
+      "fewer_pulses": 46
+    }
+  },
+  "holdout": {
+    "flat": {
+      "before": {
+        "peak_delta": 12,
+        "close": 118420,
+        "four_m": 9361,
+        "six_m": 0,
+        "sweep": 121955,
+        "pulses": 0,
+        "gained": 0,
+        "area_grew": 0,
+        "returns": 0,
+        "center_only": 0
+      },
+      "after": {
+        "peak_delta": 16,
+        "close": 134810,
+        "four_m": 10664,
+        "six_m": 0,
+        "sweep": 139593,
+        "pulses": 0,
+        "gained": 0,
+        "area_grew": 0,
+        "returns": 0,
+        "center_only": 0
+      },
+      "close_changed": 96,
+      "close_xor": 26734,
+      "more_pulses": 0,
+      "fewer_pulses": 0
+    },
+    "up": {
+      "before": {
+        "peak_delta": 13,
+        "close": 120047,
+        "four_m": 9492,
+        "six_m": 1,
+        "sweep": 125310,
+        "pulses": 0,
+        "gained": 0,
+        "area_grew": 0,
+        "returns": 0,
+        "center_only": 0
+      },
+      "after": {
+        "peak_delta": 16,
+        "close": 135645,
+        "four_m": 10729,
+        "six_m": 0,
+        "sweep": 141819,
+        "pulses": 0,
+        "gained": 0,
+        "area_grew": 0,
+        "returns": 0,
+        "center_only": 0
+      },
+      "close_changed": 96,
+      "close_xor": 26322,
+      "more_pulses": 0,
+      "fewer_pulses": 0
+    },
+    "down": {
+      "before": {
+        "peak_delta": 12,
+        "close": 119845,
+        "four_m": 9469,
+        "six_m": 0,
+        "sweep": 124744,
+        "pulses": 0,
+        "gained": 0,
+        "area_grew": 0,
+        "returns": 0,
+        "center_only": 0
+      },
+      "after": {
+        "peak_delta": 15,
+        "close": 136492,
+        "four_m": 10781,
+        "six_m": 0,
+        "sweep": 143378,
+        "pulses": 0,
+        "gained": 0,
+        "area_grew": 0,
+        "returns": 0,
+        "center_only": 0
+      },
+      "close_changed": 96,
+      "close_xor": 26775,
+      "more_pulses": 0,
+      "fewer_pulses": 0
+    }
+  },
+  "candidate": "27b6a030ef83bf7b243ae4a2e13083bae564cd2cb36f5c764b4deee6952f0f05",
+  "control": "c5408a1b3ef90f2fee5ee67a853b42abce0a01582914ce2b8a1b24b4e9cb5920"
+}

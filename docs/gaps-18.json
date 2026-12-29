@@ -1,0 +1,99 @@
+{
+  "proxy_sha256": "7649c11a4220eae867484fb5db7f1be113aae02013ae77bfb4fabe50cd744f5c",
+  "module_sha256": "c5408a1b3ef90f2fee5ee67a853b42abce0a01582914ce2b8a1b24b4e9cb5920",
+  "fixture_sha256": "f39573c2648c0dc2a91a90c4b382b6267fef12a6891594b4cb9e5002a2a5f1ca",
+  "telemetry": {
+    "ok": true,
+    "frames": 260,
+    "draws_per_frame": 80,
+    "empty_startup": 0,
+    "intervals_ge55": 3,
+    "pauses": [
+      {
+        "frame": 100,
+        "present": 100,
+        "stage": "before_draw",
+        "before_draw": 1,
+        "interval_ms": 70.1218,
+        "pause_ms": 70.0906
+      },
+      {
+        "frame": 190,
+        "present": 190,
+        "stage": "between_draws",
+        "before_draw": 57,
+        "interval_ms": 70.1116,
+        "pause_ms": 70.0758
+      }
+    ]
+  },
+  "frame_ranges": [
+    {
+      "module": null,
+      "through_30": {
+        "measured": 29,
+        "gt25": 1,
+        "gt50": 1,
+        "max_ms": 536.7924,
+        "worst_frame": 2
+      },
+      "after_30": {
+        "measured": 0,
+        "gt25": 0,
+        "gt50": 0,
+        "max_ms": null,
+        "worst_frame": null
+      }
+    },
+    {
+      "module": "gfx_roma01.dll",
+      "through_30": {
+        "measured": 0,
+        "gt25": 0,
+        "gt50": 0,
+        "max_ms": null,
+        "worst_frame": null
+      },
+      "after_30": {
+        "measured": 229,
+        "gt25": 2,
+        "gt50": 2,
+        "max_ms": 70.1218,
+        "worst_frame": 100
+      }
+    }
+  ],
+  "mesh_clock_matched": true,
+  "unrelated_mesh_rows": 0,
+  "maps": {
+    "clock_matched": true,
+    "loads": 4,
+    "bytes": [
+      349545,
+      43724,
+      104,
+      0
+    ],
+    "results": [
+      0,
+      0,
+      3,
+      1
+    ],
+    "total_ms": [
+      0.3221,
+      0.079,
+      0.0181,
+      0.0149
+    ],
+    "phases_ms": {
+      "setup": 0.0772,
+      "read": 0.0791,
+      "create": 0.1772,
+      "lock": 0.0192,
+      "copy": 0.0299,
+      "unlock": 0.0205,
+      "log": 0.0089
+    }
+  }
+}

@@ -1,0 +1,122 @@
+{
+  "schema": 1,
+  "scene": "D3D9 fixed plane",
+  "batches": 24,
+  "probes": 1105920,
+  "fixed_BGRA": [
+    0,
+    79794,
+    0,
+    86328
+  ],
+  "dimensions": {
+    "same_grid": 336,
+    "larger_diffuse": 19,
+    "larger_normal": 4,
+    "strip": 1
+  },
+  "total": {
+    "pairs": 360,
+    "observed": 30,
+    "lit_rgb_mae_min": 0.059195,
+    "lit_rgb_mae_median": 3.0943240000000003,
+    "lit_rgb_mae_max": 7.575148,
+    "lit_pixels_changed": 73545856,
+    "pixels": 94371840
+  },
+  "alpha_changed": 0,
+  "far_changed": 0,
+  "repeat_changed": 0,
+  "categories": {
+    "contour": {
+      "pairs": 3,
+      "observed": 3,
+      "lit_rgb_mae_min": 0.789071,
+      "lit_rgb_mae_median": 1.22599,
+      "lit_rgb_mae_max": 2.379326,
+      "lit_pixels_changed": 250962,
+      "pixels": 786432
+    },
+    "ground": {
+      "pairs": 38,
+      "observed": 3,
+      "lit_rgb_mae_min": 1.803705,
+      "lit_rgb_mae_median": 4.0224139999999995,
+      "lit_rgb_mae_max": 7.230925,
+      "lit_pixels_changed": 8980261,
+      "pixels": 9961472
+    },
+    "marble": {
+      "pairs": 33,
+      "observed": 2,
+      "lit_rgb_mae_min": 0.373381,
+      "lit_rgb_mae_median": 0.794336,
+      "lit_rgb_mae_max": 1.36974,
+      "lit_pixels_changed": 4699343,
+      "pixels": 8650752
+    },
+    "masonry": {
+      "pairs": 65,
+      "observed": 2,
+      "lit_rgb_mae_min": 2.095383,
+      "lit_rgb_mae_median": 4.271056,
+      "lit_rgb_mae_max": 7.575148,
+      "lit_pixels_changed": 15665051,
+      "pixels": 17039360
+    },
+    "metal": {
+      "pairs": 42,
+      "observed": 3,
+      "lit_rgb_mae_min": 0.059195,
+      "lit_rgb_mae_median": 0.4084085,
+      "lit_rgb_mae_max": 1.333038,
+      "lit_pixels_changed": 3535462,
+      "pixels": 11010048
+    },
+    "plaster": {
+      "pairs": 28,
+      "observed": 2,
+      "lit_rgb_mae_min": 2.162796,
+      "lit_rgb_mae_median": 3.652799,
+      "lit_rgb_mae_max": 6.472082,
+      "lit_pixels_changed": 6548585,
+      "pixels": 7340032
+    },
+    "profile": {
+      "pairs": 9,
+      "observed": 9,
+      "lit_rgb_mae_min": 1.156662,
+      "lit_rgb_mae_median": 2.775163,
+      "lit_rgb_mae_max": 3.984239,
+      "lit_pixels_changed": 2006025,
+      "pixels": 2359296
+    },
+    "stone": {
+      "pairs": 76,
+      "observed": 4,
+      "lit_rgb_mae_min": 2.219331,
+      "lit_rgb_mae_median": 3.84323,
+      "lit_rgb_mae_max": 6.369173,
+      "lit_pixels_changed": 18079622,
+      "pixels": 19922944
+    },
+    "tile": {
+      "pairs": 8,
+      "observed": 1,
+      "lit_rgb_mae_min": 1.100385,
+      "lit_rgb_mae_median": 2.380757,
+      "lit_rgb_mae_max": 2.503779,
+      "lit_pixels_changed": 1709555,
+      "pixels": 2097152
+    },
+    "wood": {
+      "pairs": 58,
+      "observed": 1,
+      "lit_rgb_mae_min": 0.238773,
+      "lit_rgb_mae_median": 1.8977825,
+      "lit_rgb_mae_max": 3.489325,
+      "lit_pixels_changed": 12070990,
+      "pixels": 15204352
+    }
+  }
+}

@@ -1,0 +1,917 @@
+{
+  "schema": 1,
+  "metrics": [
+    "count",
+    "sum",
+    "peak"
+  ],
+  "mip0_unchanged": 0,
+  "combined": {
+    "total": {
+      "pairs": 8,
+      "trials": 144,
+      "samples": 28311552,
+      "y9": [
+        141527,
+        11052084,
+        76
+      ],
+      "previous": [
+        138748,
+        10791057,
+        78
+      ],
+      "next": [
+        134083,
+        10473567,
+        78
+      ],
+      "trials_vs_previous": {
+        "count": {
+          "better": 86,
+          "equal": 42,
+          "worse": 16
+        },
+        "sum": {
+          "better": 107,
+          "equal": 36,
+          "worse": 1
+        },
+        "peak": {
+          "better": 19,
+          "equal": 112,
+          "worse": 13
+        }
+      },
+      "pairs_vs_previous": {
+        "count": {
+          "better": 7,
+          "equal": 0,
+          "worse": 1
+        },
+        "sum": {
+          "better": 8,
+          "equal": 0,
+          "worse": 0
+        },
+        "peak": {
+          "better": 0,
+          "equal": 8,
+          "worse": 0
+        }
+      }
+    },
+    "mip0_changed": {
+      "pairs": 8,
+      "trials": 144,
+      "samples": 28311552,
+      "y9": [
+        141527,
+        11052084,
+        76
+      ],
+      "previous": [
+        138748,
+        10791057,
+        78
+      ],
+      "next": [
+        134083,
+        10473567,
+        78
+      ],
+      "trials_vs_previous": {
+        "count": {
+          "better": 86,
+          "equal": 42,
+          "worse": 16
+        },
+        "sum": {
+          "better": 107,
+          "equal": 36,
+          "worse": 1
+        },
+        "peak": {
+          "better": 19,
+          "equal": 112,
+          "worse": 13
+        }
+      },
+      "pairs_vs_previous": {
+        "count": {
+          "better": 7,
+          "equal": 0,
+          "worse": 1
+        },
+        "sum": {
+          "better": 8,
+          "equal": 0,
+          "worse": 0
+        },
+        "peak": {
+          "better": 0,
+          "equal": 8,
+          "worse": 0
+        }
+      }
+    },
+    "mip0_unchanged": {
+      "pairs": 0,
+      "trials": 0,
+      "samples": 0,
+      "y9": null,
+      "previous": null,
+      "next": null,
+      "trials_vs_previous": {
+        "count": {
+          "better": 0,
+          "equal": 0,
+          "worse": 0
+        },
+        "sum": {
+          "better": 0,
+          "equal": 0,
+          "worse": 0
+        },
+        "peak": {
+          "better": 0,
+          "equal": 0,
+          "worse": 0
+        }
+      },
+      "pairs_vs_previous": {
+        "count": {
+          "better": 0,
+          "equal": 0,
+          "worse": 0
+        },
+        "sum": {
+          "better": 0,
+          "equal": 0,
+          "worse": 0
+        },
+        "peak": {
+          "better": 0,
+          "equal": 0,
+          "worse": 0
+        }
+      }
+    }
+  },
+  "directions": {
+    "reverse": {
+      "total": {
+        "pairs": 8,
+        "trials": 72,
+        "samples": 14155776,
+        "y9": [
+          51087,
+          4906965,
+          61
+        ],
+        "previous": [
+          47011,
+          4636313,
+          63
+        ],
+        "next": [
+          46045,
+          4531146,
+          65
+        ],
+        "trials_vs_previous": {
+          "count": {
+            "better": 38,
+            "equal": 23,
+            "worse": 11
+          },
+          "sum": {
+            "better": 54,
+            "equal": 18,
+            "worse": 0
+          },
+          "peak": {
+            "better": 10,
+            "equal": 53,
+            "worse": 9
+          }
+        },
+        "pairs_vs_previous": {
+          "count": {
+            "better": 7,
+            "equal": 0,
+            "worse": 1
+          },
+          "sum": {
+            "better": 8,
+            "equal": 0,
+            "worse": 0
+          },
+          "peak": {
+            "better": 1,
+            "equal": 5,
+            "worse": 2
+          }
+        }
+      },
+      "mip0_changed": {
+        "pairs": 8,
+        "trials": 72,
+        "samples": 14155776,
+        "y9": [
+          51087,
+          4906965,
+          61
+        ],
+        "previous": [
+          47011,
+          4636313,
+          63
+        ],
+        "next": [
+          46045,
+          4531146,
+          65
+        ],
+        "trials_vs_previous": {
+          "count": {
+            "better": 38,
+            "equal": 23,
+            "worse": 11
+          },
+          "sum": {
+            "better": 54,
+            "equal": 18,
+            "worse": 0
+          },
+          "peak": {
+            "better": 10,
+            "equal": 53,
+            "worse": 9
+          }
+        },
+        "pairs_vs_previous": {
+          "count": {
+            "better": 7,
+            "equal": 0,
+            "worse": 1
+          },
+          "sum": {
+            "better": 8,
+            "equal": 0,
+            "worse": 0
+          },
+          "peak": {
+            "better": 1,
+            "equal": 5,
+            "worse": 2
+          }
+        }
+      },
+      "mip0_unchanged": {
+        "pairs": 0,
+        "trials": 0,
+        "samples": 0,
+        "y9": null,
+        "previous": null,
+        "next": null,
+        "trials_vs_previous": {
+          "count": {
+            "better": 0,
+            "equal": 0,
+            "worse": 0
+          },
+          "sum": {
+            "better": 0,
+            "equal": 0,
+            "worse": 0
+          },
+          "peak": {
+            "better": 0,
+            "equal": 0,
+            "worse": 0
+          }
+        },
+        "pairs_vs_previous": {
+          "count": {
+            "better": 0,
+            "equal": 0,
+            "worse": 0
+          },
+          "sum": {
+            "better": 0,
+            "equal": 0,
+            "worse": 0
+          },
+          "peak": {
+            "better": 0,
+            "equal": 0,
+            "worse": 0
+          }
+        }
+      }
+    },
+    "high": {
+      "total": {
+        "pairs": 8,
+        "trials": 72,
+        "samples": 14155776,
+        "y9": [
+          90440,
+          6145119,
+          76
+        ],
+        "previous": [
+          91737,
+          6154744,
+          78
+        ],
+        "next": [
+          88038,
+          5942421,
+          78
+        ],
+        "trials_vs_previous": {
+          "count": {
+            "better": 48,
+            "equal": 19,
+            "worse": 5
+          },
+          "sum": {
+            "better": 53,
+            "equal": 18,
+            "worse": 1
+          },
+          "peak": {
+            "better": 9,
+            "equal": 59,
+            "worse": 4
+          }
+        },
+        "pairs_vs_previous": {
+          "count": {
+            "better": 8,
+            "equal": 0,
+            "worse": 0
+          },
+          "sum": {
+            "better": 8,
+            "equal": 0,
+            "worse": 0
+          },
+          "peak": {
+            "better": 0,
+            "equal": 8,
+            "worse": 0
+          }
+        }
+      },
+      "mip0_changed": {
+        "pairs": 8,
+        "trials": 72,
+        "samples": 14155776,
+        "y9": [
+          90440,
+          6145119,
+          76
+        ],
+        "previous": [
+          91737,
+          6154744,
+          78
+        ],
+        "next": [
+          88038,
+          5942421,
+          78
+        ],
+        "trials_vs_previous": {
+          "count": {
+            "better": 48,
+            "equal": 19,
+            "worse": 5
+          },
+          "sum": {
+            "better": 53,
+            "equal": 18,
+            "worse": 1
+          },
+          "peak": {
+            "better": 9,
+            "equal": 59,
+            "worse": 4
+          }
+        },
+        "pairs_vs_previous": {
+          "count": {
+            "better": 8,
+            "equal": 0,
+            "worse": 0
+          },
+          "sum": {
+            "better": 8,
+            "equal": 0,
+            "worse": 0
+          },
+          "peak": {
+            "better": 0,
+            "equal": 8,
+            "worse": 0
+          }
+        }
+      },
+      "mip0_unchanged": {
+        "pairs": 0,
+        "trials": 0,
+        "samples": 0,
+        "y9": null,
+        "previous": null,
+        "next": null,
+        "trials_vs_previous": {
+          "count": {
+            "better": 0,
+            "equal": 0,
+            "worse": 0
+          },
+          "sum": {
+            "better": 0,
+            "equal": 0,
+            "worse": 0
+          },
+          "peak": {
+            "better": 0,
+            "equal": 0,
+            "worse": 0
+          }
+        },
+        "pairs_vs_previous": {
+          "count": {
+            "better": 0,
+            "equal": 0,
+            "worse": 0
+          },
+          "sum": {
+            "better": 0,
+            "equal": 0,
+            "worse": 0
+          },
+          "peak": {
+            "better": 0,
+            "equal": 0,
+            "worse": 0
+          }
+        }
+      }
+    }
+  },
+  "keys": {
+    "125d7a5d": {
+      "normal": "95fd1d32",
+      "mip0_changed": true,
+      "pairs": 1,
+      "trials": 18,
+      "samples": 3538944,
+      "y9": [
+        24465,
+        1588660,
+        76
+      ],
+      "previous": [
+        24088,
+        1540890,
+        78
+      ],
+      "next": [
+        23792,
+        1531320,
+        78
+      ],
+      "trials_vs_previous": {
+        "count": {
+          "better": 11,
+          "equal": 7,
+          "worse": 0
+        },
+        "sum": {
+          "better": 12,
+          "equal": 6,
+          "worse": 0
+        },
+        "peak": {
+          "better": 2,
+          "equal": 14,
+          "worse": 2
+        }
+      },
+      "pairs_vs_previous": {
+        "count": {
+          "better": 1,
+          "equal": 0,
+          "worse": 0
+        },
+        "sum": {
+          "better": 1,
+          "equal": 0,
+          "worse": 0
+        },
+        "peak": {
+          "better": 0,
+          "equal": 1,
+          "worse": 0
+        }
+      }
+    },
+    "3fc484d8": {
+      "normal": "c5415909",
+      "mip0_changed": true,
+      "pairs": 1,
+      "trials": 18,
+      "samples": 3538944,
+      "y9": [
+        25338,
+        1398619,
+        45
+      ],
+      "previous": [
+        25326,
+        1398250,
+        45
+      ],
+      "next": [
+        24933,
+        1380520,
+        45
+      ],
+      "trials_vs_previous": {
+        "count": {
+          "better": 12,
+          "equal": 6,
+          "worse": 0
+        },
+        "sum": {
+          "better": 12,
+          "equal": 6,
+          "worse": 0
+        },
+        "peak": {
+          "better": 0,
+          "equal": 18,
+          "worse": 0
+        }
+      },
+      "pairs_vs_previous": {
+        "count": {
+          "better": 1,
+          "equal": 0,
+          "worse": 0
+        },
+        "sum": {
+          "better": 1,
+          "equal": 0,
+          "worse": 0
+        },
+        "peak": {
+          "better": 0,
+          "equal": 1,
+          "worse": 0
+        }
+      }
+    },
+    "6f72f242": {
+      "normal": "2cab1cd8",
+      "mip0_changed": true,
+      "pairs": 1,
+      "trials": 18,
+      "samples": 3538944,
+      "y9": [
+        16739,
+        1595401,
+        38
+      ],
+      "previous": [
+        15250,
+        1498124,
+        38
+      ],
+      "next": [
+        12560,
+        1362177,
+        38
+      ],
+      "trials_vs_previous": {
+        "count": {
+          "better": 16,
+          "equal": 0,
+          "worse": 2
+        },
+        "sum": {
+          "better": 18,
+          "equal": 0,
+          "worse": 0
+        },
+        "peak": {
+          "better": 6,
+          "equal": 10,
+          "worse": 2
+        }
+      },
+      "pairs_vs_previous": {
+        "count": {
+          "better": 1,
+          "equal": 0,
+          "worse": 0
+        },
+        "sum": {
+          "better": 1,
+          "equal": 0,
+          "worse": 0
+        },
+        "peak": {
+          "better": 0,
+          "equal": 1,
+          "worse": 0
+        }
+      }
+    },
+    "75c719f7": {
+      "normal": "e6187359",
+      "mip0_changed": true,
+      "pairs": 1,
+      "trials": 18,
+      "samples": 3538944,
+      "y9": [
+        4016,
+        1041393,
+        28
+      ],
+      "previous": [
+        4155,
+        1029303,
+        28
+      ],
+      "next": [
+        3298,
+        915362,
+        28
+      ],
+      "trials_vs_previous": {
+        "count": {
+          "better": 16,
+          "equal": 0,
+          "worse": 2
+        },
+        "sum": {
+          "better": 18,
+          "equal": 0,
+          "worse": 0
+        },
+        "peak": {
+          "better": 3,
+          "equal": 10,
+          "worse": 5
+        }
+      },
+      "pairs_vs_previous": {
+        "count": {
+          "better": 1,
+          "equal": 0,
+          "worse": 0
+        },
+        "sum": {
+          "better": 1,
+          "equal": 0,
+          "worse": 0
+        },
+        "peak": {
+          "better": 0,
+          "equal": 1,
+          "worse": 0
+        }
+      }
+    },
+    "79763125": {
+      "normal": "1b8d60ca",
+      "mip0_changed": true,
+      "pairs": 1,
+      "trials": 18,
+      "samples": 3538944,
+      "y9": [
+        23089,
+        1391154,
+        43
+      ],
+      "previous": [
+        23454,
+        1399163,
+        43
+      ],
+      "next": [
+        23430,
+        1397278,
+        43
+      ],
+      "trials_vs_previous": {
+        "count": {
+          "better": 7,
+          "equal": 7,
+          "worse": 4
+        },
+        "sum": {
+          "better": 12,
+          "equal": 6,
+          "worse": 0
+        },
+        "peak": {
+          "better": 1,
+          "equal": 15,
+          "worse": 2
+        }
+      },
+      "pairs_vs_previous": {
+        "count": {
+          "better": 1,
+          "equal": 0,
+          "worse": 0
+        },
+        "sum": {
+          "better": 1,
+          "equal": 0,
+          "worse": 0
+        },
+        "peak": {
+          "better": 0,
+          "equal": 1,
+          "worse": 0
+        }
+      }
+    },
+    "7ed061f2": {
+      "normal": "f0a6730c",
+      "mip0_changed": true,
+      "pairs": 1,
+      "trials": 18,
+      "samples": 3538944,
+      "y9": [
+        8718,
+        1100298,
+        41
+      ],
+      "previous": [
+        8849,
+        1090268,
+        41
+      ],
+      "next": [
+        8652,
+        1061403,
+        41
+      ],
+      "trials_vs_previous": {
+        "count": {
+          "better": 8,
+          "equal": 8,
+          "worse": 2
+        },
+        "sum": {
+          "better": 11,
+          "equal": 6,
+          "worse": 1
+        },
+        "peak": {
+          "better": 3,
+          "equal": 15,
+          "worse": 0
+        }
+      },
+      "pairs_vs_previous": {
+        "count": {
+          "better": 1,
+          "equal": 0,
+          "worse": 0
+        },
+        "sum": {
+          "better": 1,
+          "equal": 0,
+          "worse": 0
+        },
+        "peak": {
+          "better": 0,
+          "equal": 1,
+          "worse": 0
+        }
+      }
+    },
+    "c846351c": {
+      "normal": "d51bddce",
+      "mip0_changed": true,
+      "pairs": 1,
+      "trials": 18,
+      "samples": 3538944,
+      "y9": [
+        18146,
+        1197673,
+        54
+      ],
+      "previous": [
+        18248,
+        1202258,
+        55
+      ],
+      "next": [
+        18249,
+        1200830,
+        55
+      ],
+      "trials_vs_previous": {
+        "count": {
+          "better": 6,
+          "equal": 7,
+          "worse": 5
+        },
+        "sum": {
+          "better": 12,
+          "equal": 6,
+          "worse": 0
+        },
+        "peak": {
+          "better": 0,
+          "equal": 17,
+          "worse": 1
+        }
+      },
+      "pairs_vs_previous": {
+        "count": {
+          "better": 0,
+          "equal": 0,
+          "worse": 1
+        },
+        "sum": {
+          "better": 1,
+          "equal": 0,
+          "worse": 0
+        },
+        "peak": {
+          "better": 0,
+          "equal": 1,
+          "worse": 0
+        }
+      }
+    },
+    "f93aa86f": {
+      "normal": "5bab020a",
+      "mip0_changed": true,
+      "pairs": 1,
+      "trials": 18,
+      "samples": 3538944,
+      "y9": [
+        21016,
+        1738886,
+        46
+      ],
+      "previous": [
+        19378,
+        1632801,
+        40
+      ],
+      "next": [
+        19169,
+        1624677,
+        40
+      ],
+      "trials_vs_previous": {
+        "count": {
+          "better": 10,
+          "equal": 7,
+          "worse": 1
+        },
+        "sum": {
+          "better": 12,
+          "equal": 6,
+          "worse": 0
+        },
+        "peak": {
+          "better": 4,
+          "equal": 13,
+          "worse": 1
+        }
+      },
+      "pairs_vs_previous": {
+        "count": {
+          "better": 1,
+          "equal": 0,
+          "worse": 0
+        },
+        "sum": {
+          "better": 1,
+          "equal": 0,
+          "worse": 0
+        },
+        "peak": {
+          "better": 0,
+          "equal": 1,
+          "worse": 0
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,227 @@
+{
+  "proxy_sha256": "17f6fad3c56435b6976a4806d99f09c4638ebf8d3cba1ffa2280d0b067294bd9",
+  "module_sha256": "6923658c31eb744b00af136987f89cd9ef30525a41a9263959be79a490c62e4f",
+  "fixture_sha256": "2c61d435db0b71b34617d3d80b0e419f7bfc64a2e5ec49d964fd91884326ad52",
+  "frames": 50,
+  "checked_pixels_per_draw": 76800,
+  "index_misses": 1,
+  "cache_hits": 2,
+  "burst": [
+    {
+      "key": "7300b001",
+      "frame": 42,
+      "ready": 3,
+      "outcome": "stale"
+    },
+    {
+      "key": "7300b002",
+      "frame": 42,
+      "ready": 2,
+      "outcome": "ok"
+    },
+    {
+      "key": "7300b003",
+      "frame": 42,
+      "ready": 1,
+      "outcome": "stale"
+    },
+    {
+      "key": "7300b004",
+      "frame": 43,
+      "ready": 3,
+      "outcome": "stale"
+    },
+    {
+      "key": "7300b005",
+      "frame": 43,
+      "ready": 2,
+      "outcome": "invalid"
+    },
+    {
+      "key": "7300b006",
+      "frame": 43,
+      "ready": 1,
+      "outcome": "ok"
+    }
+  ],
+  "matched_frames": 5,
+  "sources": {
+    "overlay": 1,
+    "fallback": 1,
+    "base": 6,
+    "none": 1
+  },
+  "sequential": [
+    {
+      "key": "7300a001",
+      "request": 29,
+      "upload": 31,
+      "visible": 32,
+      "bytes": 174796,
+      "foreground_ms": 0.1673
+    },
+    {
+      "key": "7300a002",
+      "request": 34,
+      "upload": 34,
+      "visible": 35,
+      "bytes": 349572,
+      "foreground_ms": 0.2313
+    },
+    {
+      "key": "7300a003",
+      "request": 37,
+      "upload": 37,
+      "visible": 38,
+      "bytes": 349544,
+      "foreground_ms": 0.1745
+    }
+  ],
+  "mode": "enabled",
+  "gpu": {
+    "version": 2,
+    "groups": 5,
+    "counts": {
+      "valid": 5
+    },
+    "valid_groups": 5,
+    "orphan_blocks": 0,
+    "total_ms": 0.063488,
+    "max_ms": 0.016064,
+    "peak": {
+      "frame": 42,
+      "affected_frame": 43,
+      "status": "valid",
+      "ms": 0.016064,
+      "delay_frames": 3,
+      "issue_cpu_ms": 0.0004
+    },
+    "issue_cpu_ms": 0.0029,
+    "partial": false
+  },
+  "spans": [
+    {
+      "frame": 31,
+      "first": 1,
+      "last": 1,
+      "ns": 11520,
+      "delay": 3
+    },
+    {
+      "frame": 34,
+      "first": 2,
+      "last": 2,
+      "ns": 14176,
+      "delay": 3
+    },
+    {
+      "frame": 37,
+      "first": 3,
+      "last": 3,
+      "ns": 14048,
+      "delay": 3
+    },
+    {
+      "frame": 42,
+      "first": 4,
+      "last": 6,
+      "ns": 16064,
+      "delay": 3
+    },
+    {
+      "frame": 43,
+      "first": 7,
+      "last": 9,
+      "ns": 7680,
+      "delay": 3
+    }
+  ],
+  "foreground_ms": 0.7932,
+  "background_read_ms": 0.7995,
+  "large_test": {
+    "frames": 74,
+    "bulk": [
+      {
+        "frame": 51,
+        "rows": 1,
+        "gpu_ms": 0.109312,
+        "copy_ms": 0.5026,
+        "update_ms": 0.2945,
+        "upload_ms": 2.5051,
+        "uploaded_bytes": 5592452,
+        "interval_ms": 2.519
+      },
+      {
+        "frame": 52,
+        "rows": 1,
+        "gpu_ms": 0.92384,
+        "copy_ms": 2.5009,
+        "update_ms": 3.0148,
+        "upload_ms": 10.6214,
+        "uploaded_bytes": 22369668,
+        "interval_ms": 10.6348
+      },
+      {
+        "frame": 59,
+        "rows": 1,
+        "gpu_ms": 0.108096,
+        "copy_ms": 0.4611,
+        "update_ms": 0.2028,
+        "upload_ms": 2.2351,
+        "uploaded_bytes": 5592452,
+        "interval_ms": 2.2732
+      },
+      {
+        "frame": 60,
+        "rows": 1,
+        "gpu_ms": 0.107904,
+        "copy_ms": 0.4376,
+        "update_ms": 0.2074,
+        "upload_ms": 1.2071,
+        "uploaded_bytes": 5592452,
+        "interval_ms": 1.2275
+      },
+      {
+        "frame": 67,
+        "rows": 1,
+        "gpu_ms": 0.107424,
+        "copy_ms": 0.4562,
+        "update_ms": 0.2032,
+        "upload_ms": 1.9587,
+        "uploaded_bytes": 5592452,
+        "interval_ms": 1.9661
+      },
+      {
+        "frame": 68,
+        "rows": 1,
+        "gpu_ms": 1.01648,
+        "copy_ms": 2.4423,
+        "update_ms": 0.8839,
+        "upload_ms": 8.8519,
+        "uploaded_bytes": 22369668,
+        "interval_ms": 8.8597
+      }
+    ],
+    "gpu": {
+      "version": 2,
+      "groups": 11,
+      "counts": {
+        "valid": 11
+      },
+      "valid_groups": 11,
+      "orphan_blocks": 0,
+      "total_ms": 2.42944,
+      "max_ms": 1.01648,
+      "peak": {
+        "frame": 68,
+        "affected_frame": 69,
+        "status": "valid",
+        "ms": 1.01648,
+        "delay_frames": 3,
+        "issue_cpu_ms": 0.0007
+      },
+      "issue_cpu_ms": 0.0066,
+      "partial": false
+    }
+  }
+}

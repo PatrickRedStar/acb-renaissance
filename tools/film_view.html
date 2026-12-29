@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'">
+<title>Рябь в луже · проверка D3D9</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#151b20;color:#efe9df;font:16px/1.5 system-ui,sans-serif;color-scheme:dark}
+main{width:min(1280px,94%);margin:auto;padding:28px 0 42px}
+header,.row,.switch,figcaption,.step{display:flex;align-items:center;justify-content:space-between;gap:14px}
+header{color:#e8bc83;font-size:.78rem;letter-spacing:.11em}
+a{color:inherit;text-underline-offset:5px}
+h1{font:normal clamp(38px,5vw,68px)/1.07 Georgia,serif;margin:26px 0 9px}
+p{color:#c1c6c7;margin:0 0 21px;max-width:85ch}
+button,select{font:inherit;color:inherit;background:#1c252b;border:1px solid #49545a;border-radius:5px;padding:7px 13px;cursor:pointer}
+button[aria-pressed=true]{color:#151b20;background:#e8bc83;border-color:#e8bc83}
+button:disabled{opacity:.36;cursor:default}
+button:enabled:hover,select:hover{border-color:#e8bc83}
+:focus-visible{outline:2px solid #ffe4b2;outline-offset:3px}
+.row{flex-wrap:wrap;border-top:1px solid #414a4d;padding-top:16px}
+.series{display:flex;align-items:center;gap:12px;min-width:0;max-width:100%}
+select{min-width:0;max-width:36em}
+.switch{gap:6px;flex-wrap:wrap}
+.step{margin:14px 0;font-variant-numeric:tabular-nums}
+.step button{font-size:20px;line-height:1;padding:8px 12px}
+output{color:#e8bc83;white-space:nowrap;min-width:7.7em}
+input{width:100%;margin:0;min-width:0;accent-color:#e8bc83;cursor:pointer}
+#views{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+#views.single{grid-template-columns:minmax(0,1fr);max-width:960px;margin-inline:auto}
+figure{margin:0}
+figcaption{margin-bottom:8px;font-size:1.04rem}
+small,footer,dt{font-size:.87rem;color:#acb9bb}
+small{font-variant-numeric:tabular-nums}
+.a{color:#a7c8e7}.b{color:#ffb06f}
+img{display:block;width:100%;height:auto;background:#0d1419;image-rendering:pixelated}
+#difference{max-width:960px;margin-inline:auto}canvas{width:100%;height:auto;image-rendering:pixelated}
+dl{margin:20px 0 13px;display:grid;grid-template-columns:1fr 1fr 1.1fr;gap:14px;padding:15px 0;border-block:1px solid #414a4d}
+dd{margin:0;font-size:clamp(21px,2.4vw,30px);font-weight:500;line-height:1.3;font-variant-numeric:tabular-nums}
+footer{max-width:110ch}
+#error{color:#ffc7a6}
+@media(max-width:680px){
+  header{letter-spacing:.04em}
+  .series,.switch{width:100%}select,.switch button{flex:1}
+  .switch button{white-space:nowrap;padding-inline:6px}
+  #views{grid-template-columns:1fr;gap:12px}
+  .step{gap:8px}.step button{padding-inline:9px}
+  dl{grid-template-columns:1fr 1fr}dl div:last-child{grid-column:1/-1}
+}
+</style>
+</head>
+<body>
+<main>
+<header><span>ROME 01 · СТЕНД D3D9</span><a href="progress.html">Все изменения ↗</a></header>
+<h1>Рябь в луже</h1>
+<p>На границе с грунтом меняется наклон воды. При взгляде вдоль поверхности смягчаются контуры окон и рябь. На стенде использованы карты из игры и искусственное отражение фасада. У каждого кадра есть два варианта с одинаковым положением камеры.</p>
+<div class="row">
+  <label class="series">Серия <select id="scene"></select></label>
+  <div class="switch" role="group" aria-label="Режим сравнения">
+    <button id="pair" aria-pressed="true">Рядом</button>
+    <button id="showA" aria-pressed="false">A · До</button>
+    <button id="showB" aria-pressed="false">B · После</button>
+    <button id="diff" aria-pressed="false">Разница</button>
+  </div>
+</div>
+<div class="step">
+  <output id="number" for="frame"></output>
+  <button id="prev" aria-label="Предыдущий кадр">←</button>
+  <input id="frame" aria-label="Кадр во фрагменте" type="range" min="0" step="1" value="0">
+  <button id="next" aria-label="Следующий кадр">→</button>
+</div>
+<section id="views" aria-label="Синхронное сравнение">
+  <figure id="a"><figcaption class="a">A · До <small id="oldSha"></small></figcaption><img id="old" decoding="sync" alt="Рябь до изменения"></figure>
+  <figure id="b"><figcaption class="b">B · После <small id="newSha"></small></figcaption><img id="new" decoding="sync" alt="Рябь после изменения"></figure>
+</section>
+<p id="error" role="alert" hidden>Не удалось прочитать кадр этой серии.</p>
+<figure id="difference" hidden><figcaption>Изменения яркости × 8 · <span class="b">светлее</span> или <span class="a">темнее</span></figcaption>
+<canvas id="map" width="320" height="180" aria-label="Изменения яркости при одинаковом ракурсе"></canvas></figure>
+<dl aria-label="Вся выбранная серия">
+  <div><dt>Возвраты яркости · A</dt><dd class="a" id="before"></dd></div>
+  <div><dt>Возвраты яркости · B</dt><dd class="b" id="after"></dd></div>
+  <div><dt>Средняя разница яркости A и B</dt><dd id="delta"></dd></div>
+</dl>
+<footer><span id="excerpt"></span> Числа относятся ко всей выбранной серии. Учитываются краткие возвраты яркости пикселя при скачке от 8 уровней. Один пиксель может дать несколько возвратов. Разница — среднее абсолютное отклонение по шкале от 0 до 255.<br>
+Это увеличенные изображения со стенда D3D9 (<span id="size"></span>). В игре освещение и движение камеры могут отличаться. Счётчик реагирует и на естественное движение бликов, поэтому сам по себе не доказывает, что мерцание исчезло.</footer>
+</main>
+<script>
+'use strict';
+const lab=@@DATA@@;
+const el=id=>document.getElementById(id);
+const scene=el('scene'), frame=el('frame'), views=el('views');
+const fmt=(n,d=0)=>n.toLocaleString('ru-RU',{minimumFractionDigits:d,maximumFractionDigits:d});
+for(const [id,sha] of [['oldSha',lab.control],['newSha',lab.candidate]]){
+    el(id).textContent=sha.slice(0,12);
+    el(id).title=sha;
+}
+el('size').textContent=lab.width+' × '+lab.height;
+for(const [i,s] of lab.scenes.entries()){
+    const option=document.createElement('option');
+    option.value=String(i);
+    option.textContent=s.name;
+    scene.appendChild(option);
+}
+for(const id of ['old','new']){
+    const img=el(id);
+    img.width=lab.width;
+    img.height=lab.height;
+    img.onerror=()=>{el('error').hidden=false};
+}
+const modes=['pair','showA','showB','diff'];
+let changed=0;
+async function difference(){
+    const id=++changed;
+    if(el('difference').hidden)return;
+    const images=[el('old'),el('new')];
+    try {await Promise.all(images.map(im=>im.decode()))}
+    catch {if(changed===id)el('error').hidden=false;return}
+    if(id!==changed)return;
+    const ctx=el('map').getContext('2d',{willReadFrequently:true});
+    const [a,b]=images.map(im=>{ctx.drawImage(im,0,0);return ctx.getImageData(0,0,lab.width,lab.height)});
+    for(let i=0;i<a.data.length;i+=4){
+        const l=d=>(77*d[i]+150*d[i+1]+29*d[i+2]+128)>>8;
+        const delta=l(b.data)-l(a.data), v=Math.min(255,Math.abs(delta)*8);
+        a.data[i]=delta>0?v:.48*v;
+        a.data[i+1]=.7*v;
+        a.data[i+2]=delta>0?.42*v:v;
+        a.data[i+3]=255;
+    }
+    ctx.putImageData(a,0,0);
+}
+for(const id of modes)el(id).onclick=()=>{
+    for(const button of modes)el(button).setAttribute('aria-pressed',String(button===id));
+    views.classList.toggle('single',id!=='pair');
+    el('a').hidden=id==='showB'||id==='diff';
+    el('b').hidden=id==='showA'||id==='diff';
+    el('difference').hidden=id!=='diff';
+    difference();
+};
+function render(){
+    const s=lab.scenes[+scene.value], i=+frame.value;
+    const [a,b]=s.frames[i];
+    el('error').hidden=true;
+    el('old').src=a;
+    el('new').src=b;
+    difference();
+    el('number').textContent='Кадр '+(i+1)+' / '+s.frames.length;
+    frame.setAttribute('aria-valuetext',el('number').textContent);
+    el('prev').disabled=i===0;
+    el('next').disabled=i===s.frames.length-1;
+}
+function choose(){
+    const s=lab.scenes[+scene.value];
+    frame.max=s.frames.length-1;
+    frame.value=0;
+    el('excerpt').textContent='Во фрагменте показаны кадры '+(s.start+1)+'–'+(s.start+s.frames.length)+'.';
+    el('before').textContent=fmt(s.before);
+    el('after').textContent=fmt(s.after);
+    el('delta').textContent=fmt(s.delta,2);
+    render();
+}
+scene.onchange=choose;
+frame.oninput=render;
+el('prev').onclick=()=>{frame.stepDown();render()};
+el('next').onclick=()=>{frame.stepUp();render()};
+choose();
+</script>
+</body>
+</html>

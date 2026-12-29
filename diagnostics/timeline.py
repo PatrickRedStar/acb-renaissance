@@ -140,6 +140,7 @@ class Timeline:
                video_fps=round(self.vframes/self.vsecs,2) if self.vsecs else round(self.vfps,2),
                dropped=self.dropped,status=status,note=self.note,buckets=list(self.buckets.values()),
                grouped=dict(Counter(e["kind"] for e in self.events)))
+        if getattr(self,"mesh",None): d["mesh"]=self.mesh
         d.update({k:round(float(v),3) for k,v in zip(("p50","p95","p99","p999","worst"),pc)})
         return d
 

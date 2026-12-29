@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>Блики на поверхности · Rome 01</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#111713;color:#f1ebdc;font:16px/1.5 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+main{width:min(960px,93%);margin:26px auto 50px}
+header,.row,.switches,figcaption,.rail{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+header{border-bottom:1px solid #495047;padding-bottom:14px;font-size:13px;letter-spacing:.08em}
+a{color:#e6cc9a;text-decoration:none}a:hover{text-decoration:underline;text-underline-offset:4px}
+h1,h2{font:400 clamp(36px,5vw,58px)/1.08 Georgia,serif;margin:26px 0 12px}
+h2{font-size:clamp(23px,3vw,32px);margin:22px 0 5px}
+p{color:#c6ccb9;margin:6px 0 21px;max-width:87ch}
+header span,small,footer,output,figcaption{font-size:14px;color:#c6ccb9}
+.switches{justify-content:flex-start;gap:6px}
+.row{margin-bottom:16px}
+button{color:#e4e6d8;border:1px solid #505d51;border-radius:20px;background:#1a221d;padding:8px 16px;font:inherit;cursor:pointer}
+button[aria-pressed=true]{color:#102018;background:#c3dfca;border-color:transparent}
+button:hover{border-color:#d6e0d1}
+:focus-visible{outline:2px solid #ffe2ac;outline-offset:3px}
+input,label{accent-color:#88d6be;cursor:pointer}
+label{display:inline-flex;gap:9px;align-items:center}
+figure{margin:auto;max-width:820px}
+img{display:block;width:100%;height:auto;aspect-ratio:16/9;pointer-events:none}
+.old{color:#efc68d}.new{color:#91d7c6}
+[hidden]{display:none!important}
+#pick{padding-bottom:14px;border-bottom:1px solid #495047}
+#pick button{overflow-wrap:anywhere;max-width:100%}
+#modes button,#frames button{padding:7px 13px}
+#frames button{min-width:42px}
+#stack{position:relative;--cut:50%;touch-action:pan-y;user-select:none;cursor:ew-resize;overflow:hidden}
+#imageA,#divider,#flip{position:absolute;inset:0}
+#imageA{clip-path:inset(0 calc(100% - var(--cut)) 0 0)}
+#divider{left:var(--cut);right:auto;width:2px;transform:translateX(-1px);background:#fff1ce;box-shadow:0 0 4px #0e100e;pointer-events:none}
+#flip{width:100%;background:transparent;border:0;border-radius:0;outline-offset:-3px}
+figcaption{padding:8px 0}
+#caption{font-weight:600}
+.rail{gap:10px;font-size:14px}
+.rail input{min-width:40px;height:26px;flex:1;margin:0}
+.rail output{min-width:5ch;text-align:right}
+.metrics{border-top:1px solid #495047;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin:6px 0 14px;padding-top:12px}
+.metrics strong{display:block;font:400 clamp(23px,3vw,34px)/1.3 Georgia,serif;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+footer{margin-top:22px;border-top:1px solid #414a42;padding:16px 0 0}
+@media(max-width:720px){
+  main{margin:17px auto 32px}
+  button,#modes button,#frames button{font-size:14px;padding:8px 10px}
+  header,header span{font-size:11px}
+  .row{gap:10px;margin-bottom:12px}
+  #frames button{min-width:37px}
+  #pick{display:grid;grid-template-columns:1fr 1fr}
+  .metrics{grid-template-columns:1fr 1fr;gap:8px}
+  .metrics div:last-child{grid-column:1/-1}
+}
+</style>
+</head>
+<body>
+<main>
+<header><a href="progress.html">← ROME 01</a><span>ЭКСПЕРИМЕНТ · D3D9</span></header>
+<h1>Блики на поверхности</h1>
+<p>Сравни пять соседних кадров до и после коррекции цвета и нормалей. Перетащи границу по изображению или выбери А либо Б и нажимай на кадр, чтобы быстро переключать версии.</p>
+<div id="pick" class="row switches" role="group" aria-label="Материал и разрешение">
+  <button id="m0" aria-pressed="true"></button>
+  <button id="m1" aria-pressed="false"></button>
+  <button id="m2" aria-pressed="false"></button>
+  <button id="m3" aria-pressed="false"></button>
+</div>
+<div class="row">
+  <div id="modes" class="switches" role="group" aria-label="Сравнение">
+    <button id="before" aria-pressed="false">А · До</button>
+    <button id="split" aria-pressed="true">Разделитель</button>
+    <button id="after" aria-pressed="false">Б · После</button>
+  </div>
+  <div id="frames" class="switches" role="group" aria-label="Пять соседних кадров">
+    <small>Кадр</small>
+    <button id="f0" aria-pressed="false"></button>
+    <button id="f1" aria-pressed="false"></button>
+    <button id="f2" aria-pressed="true"></button>
+    <button id="f3" aria-pressed="false"></button>
+    <button id="f4" aria-pressed="false"></button>
+  </div>
+</div>
+<figure>
+  <div id="stack">
+    <img id="imageB" width="320" height="180" alt="Б · После коррекции" draggable="false">
+    <img id="imageA" width="320" height="180" alt="А · До коррекции" draggable="false">
+    <span id="divider" aria-hidden="true"></span>
+    <button id="flip" hidden aria-label="Переключить А и Б"></button>
+  </div>
+  <figcaption>
+    <span id="caption" aria-live="polite"></span>
+    <span id="source"></span>
+  </figcaption>
+  <div id="rail" class="rail">
+    <label for="cut">Доля А</label>
+    <input id="cut" type="range" min="0" max="100" step="1" value="50">
+    <output id="percentage" for="cut"></output>
+  </div>
+</figure>
+<section>
+  <h2>Короткие перепады за 61 кадр</h2>
+  <div class="metrics" aria-live="polite">
+    <div><small>А · Короткие перепады</small><strong class="old" id="a"></strong></div>
+    <div><small>Б · Короткие перепады</small><strong class="new" id="b"></strong></div>
+    <div><small>Изменение среднего локального контраста</small><strong id="contrast"></strong></div>
+  </div>
+  <small>Контраст измерен по пяти показанным кадрам как средняя разница яркости соседних пикселей. Считаем перепад, если значение одного цветового канала пикселя меняется минимум на 16 уровней и на следующем кадре возвращается к исходному с отклонением не более 2 уровней.</small>
+</section>
+<footer>Изолированный стенд D3D9 · 320 × 180. Реальные сжатые карты материалов, синтетическое освещение, без частиц. В игре результат ещё не проверяли.</footer>
+</main>
+<script>
+'use strict';
+const data=@@DATA@@;
+const el=id=>document.getElementById(id);
+const press=(id,on)=>el(id).setAttribute('aria-pressed',String(on));
+const modes=['before','split','after'];
+const stack=el('stack');
+let material=0,frame=2,mode='split';
+function position(){
+  const cut=mode==='split'?Number(el('cut').value):mode==='before'?100:0;
+  stack.style.setProperty('--cut',cut+'%');
+  el('percentage').textContent=cut+' %';
+  el('imageA').setAttribute('aria-hidden',String(cut===0));
+  el('imageB').setAttribute('aria-hidden',String(cut===100));
+  el('divider').hidden=mode!=='split'||cut===0||cut===100;
+}
+function display(){
+  const item=data.cases[material],shot=item.frames[frame];
+  const split=mode==='split';
+  for(let n=0;n<5;n++)press('f'+n,n===frame);
+  for(const key of modes)press(key,key===mode);
+  el('rail').hidden=!split;
+  el('flip').hidden=split;
+  el('flip').setAttribute('aria-label',mode==='before'?'Показать Б':'Показать А');
+  el('caption').textContent=split?'Слева А · Справа Б':mode==='before'?'А · До коррекции':'Б · После коррекции';
+  el('caption').className=split?'':mode==='before'?'old':'new';
+  el('source').textContent=item.title+' · кадр '+shot.i;
+  for(const [id,key] of [['imageA','before'],['imageB','after']]){
+    const img=el(id);
+    if(img.src!==shot[key])img.src=shot[key];
+    img.alt=el(key).textContent+' · '+el('source').textContent;
+  }
+  position();
+}
+function selectMaterial(index){
+  material=index;
+  const item=data.cases[index];
+  for(let n=0;n<4;n++)press('m'+n,n===index);
+  item.frames.forEach((shot,n)=>{
+    el('f'+n).textContent=String(shot.i);
+    el('f'+n).setAttribute('aria-label','Кадр '+shot.i);
+  });
+  for(const key of ['a','b'])el(key).textContent=item[key].toLocaleString('ru-RU');
+  el('contrast').textContent=item.contrast.toLocaleString('ru-RU',{signDisplay:'exceptZero',maximumSignificantDigits:4})+' %';
+  display();
+}
+for(let n=0;n<4;n++){
+  el('m'+n).textContent=data.cases[n].title;
+  el('m'+n).onclick=()=>selectMaterial(n);
+}
+for(let n=0;n<5;n++)el('f'+n).onclick=()=>{frame=n;display()};
+el('frames').onkeydown=event=>{
+  if(event.key!=='ArrowLeft'&&event.key!=='ArrowRight')return;
+  event.preventDefault();
+  frame=Math.max(0,Math.min(4,frame+(event.key==='ArrowRight'?1:-1)));
+  display();
+  el('f'+frame).focus();
+};
+for(const key of modes)el(key).onclick=()=>{mode=key;display()};
+el('flip').onclick=()=>{mode=mode==='before'?'after':'before';display()};
+el('cut').oninput=position;
+function drag(event){
+  const r=stack.getBoundingClientRect();
+  if(r.width<=0)return;
+  el('cut').value=String(Math.round(Math.min(1,Math.max(0,(event.clientX-r.left)/r.width))*100));
+  position();
+}
+stack.onpointerdown=event=>{
+  if(mode!=='split'||event.button!==0||!event.isPrimary)return;
+  stack.setPointerCapture(event.pointerId);
+  drag(event);
+};
+stack.onpointermove=event=>{
+  if(mode==='split'&&stack.hasPointerCapture(event.pointerId))drag(event);
+};
+selectMaterial(0);
+</script>
+</body>
+</html>

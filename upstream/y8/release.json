@@ -1,0 +1,24 @@
+{
+  "version": "y8",
+  "source": "ec321401e029e65fe3d811c4b2e180f782423709",
+  "files": {
+    "d3d9.dll": {
+      "bytes": 39424,
+      "sha256": "b9399dac2aaf3b8a061424a2462928f0e012edc3c1e1c0434961c09ae989a7e6",
+      "timestamp": 0
+    },
+    "dxvk.conf": {
+      "bytes": 111,
+      "sha256": "3fe47039e79f02036bed4de2a8cabd4581953d5dfafa72523e6d4620a72ddb18"
+    },
+    "gfx_auto.txt": {
+      "bytes": 10,
+      "sha256": "032976693be6fb1e42a3ac1dc31d651d2e6cece0d2b095b1e0314f37e9d4bc64"
+    },
+    "gfx_y8.dll": {
+      "bytes": 790528,
+      "sha256": "3f4ef820ca65c388613877f43320c006d40cfbd01b4fd91181af79d1847baf1b",
+      "timestamp": 1798399708
+    }
+  }
+}

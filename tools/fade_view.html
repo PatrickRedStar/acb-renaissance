@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>Появление рельефа · Rome 01</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#111713;color:#f1ebdc;font:16px/1.5 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+main{width:min(1120px,93%);margin:26px auto 50px}
+header,.row,.switches,figcaption,.rail{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+header{border-bottom:1px solid #495047;padding-bottom:14px;font-size:13px;letter-spacing:.08em}
+a{color:#e6cc9a;text-decoration:none}a:hover{text-decoration:underline;text-underline-offset:4px}
+h1,h2{font:400 clamp(36px,5vw,58px)/1.08 Georgia,serif;margin:26px 0 12px}
+h2{font-size:clamp(23px,3vw,32px);margin:22px 0 5px}
+p{color:#c6ccb9;margin:6px 0 21px;max-width:87ch}
+header span,small,footer,output,figcaption{font-size:14px;color:#c6ccb9}
+.switches{justify-content:flex-start;gap:6px}
+.row{margin-bottom:16px}
+button{color:#e4e6d8;border:1px solid #505d51;border-radius:20px;background:#1a221d;padding:8px 16px;font:inherit;cursor:pointer}
+button[aria-pressed=true]{color:#102018;background:#c3dfca;border-color:transparent}
+button:hover{border-color:#d6e0d1}
+:focus-visible{outline:2px solid #ffe2ac;outline-offset:3px}
+input,label{accent-color:#88d6be;cursor:pointer}
+label{display:inline-flex;gap:9px;align-items:center}
+.views,.metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px}
+figure{margin:0;background:#1e2620;border:1px solid #3c493f;border-radius:6px;overflow:hidden}
+figcaption{padding:10px 14px}
+img{display:block;width:100%;height:auto;aspect-ratio:16/9}
+b{color:#e6cc9a;font-weight:600}.new,.metrics strong{color:#90e0bf}
+.rail{padding:10px 14px 14px;border-top:1px solid #3c493f;font-size:14px}
+.rail input{min-width:80px;flex:1;margin:0}
+.rail output{min-width:5ch;text-align:right}
+.metrics{grid-template-columns:repeat(3,minmax(0,1fr));margin:15px 0 10px}
+.metrics>div{border-top:1px solid #415344;padding-top:10px}
+.metrics strong{font-size:clamp(23px,3vw,32px);font-weight:500;display:block}
+footer{margin-top:24px;border-top:1px solid #414a42;padding:16px 0 0}
+[hidden]{display:none!important}
+@media(max-width:720px){
+  main{margin:17px auto 32px}.views,.metrics{grid-template-columns:1fr;gap:10px}
+  .metrics strong{display:inline-block;margin-right:10px}.metrics>div{padding-top:6px}
+  button{font-size:14px;padding:7px 11px}.row{gap:9px;margin-bottom:12px}
+  header,header span{font-size:11px}.switches{gap:5px}.rail label{font-size:13px}
+  .views figure{max-width:470px;margin:auto;width:100%}figcaption{padding:8px 10px}
+}
+button:disabled{opacity:.42;cursor:default;border-color:#505d51}
+#transport{padding:10px 0;border:0;gap:8px;margin-bottom:5px}
+#transport input{min-width:94px}
+#transport output{min-width:6ch}
+#transport button{line-height:1;padding:8px 13px}
+#before{color:#e6cc9a}
+#change.up{color:#ffc792}#change.same{color:#e4e6d8}
+@media(max-width:495px){#transport label{flex:1 0 100%}}
+#chart{display:grid;grid-template-columns:repeat(33,minmax(0,1fr));height:96px;gap:2px;
+  background:linear-gradient(to bottom,#344538 1px,transparent 1px) 0 0/100% 50%;
+  border-bottom:1px solid #49594d}
+#chart button{position:relative;padding:0;border:0;border-radius:0;background:transparent}
+#chart button::after{content:"";position:absolute;inset:auto 10% 0;height:var(--height);background:#78bea5;border-radius:2px 2px 0 0}
+#chart button[aria-current=true]{background:#e6cc9a26;box-shadow:inset 0 0 0 1px #e6cc9a}
+#chart button[aria-current=true]::after{background:#ffdf9a}
+#chart button:hover{background:#ffffff20}
+#chart button:focus-visible{z-index:1}
+.axis{display:flex;justify-content:space-between;color:#c6ccb9;font-size:12px;padding:3px 1% 0}
+#scale{font-size:13px;color:#c6ccb9}
+#marker{font-size:14px;color:#ffdf9a}
+.graph{margin-top:16px;margin-bottom:6px}
+@media(max-width:495px){#chart{gap:1px}.graph{gap:4px}}
+</style>
+</head>
+<body>
+<main>
+<header><a href="progress.html">← ROME 01</a><span>ЭКСПЕРИМЕНТ · D3D9</span></header>
+<h1>Как появляется рельеф</h1>
+<p>Переведи ползунок с кадра 0 на кадр 1. Слева камни сразу принимают конечную форму, справа рельеф нарастает до кадра 32. Камера неподвижна.</p>
+<div class="row">
+  <div class="switches" role="group" aria-label="Соседний материал">
+    <button id="f1" aria-pressed="true">Трава</button>
+    <button id="f2" aria-pressed="false">Грунт</button>
+    <button id="f3" aria-pressed="false">Песок</button>
+  </div>
+  <small>33 кадра · 320 × 180</small>
+</div>
+<div class="views">
+  <figure><img id="base" width="320" height="180" alt="Резкая подмена"><figcaption><b>Резкое включение</b><span id="baseNote"></span></figcaption></figure>
+  <figure><img id="trial" width="320" height="180" alt="Плавный переход"><figcaption><b class="new">Плавное включение</b><span id="trialNote"></span></figcaption></figure>
+</div>
+<div id="transport" class="rail">
+  <label for="frame">Кадр</label>
+  <button id="prev" aria-label="Предыдущий кадр">−1</button>
+  <input id="frame" type="range" min="0" max="32" step="1" value="8">
+  <button id="next" aria-label="Следующий кадр">+1</button>
+  <output id="anchor" for="frame"></output>
+</div>
+<section>
+  <h2>Скачки яркости</h2>
+  <small>Считаем пиксели, у которых яркость изменилась хотя бы на 8 уровней с предыдущего кадра. Для резкого включения сравниваем исходную и конечную форму за один шаг.</small>
+  <div class="metrics" aria-live="polite">
+    <div><strong id="before"></strong><small>Пик при резком включении, пикс.</small></div>
+    <div><strong id="after"></strong><small>Пик при плавном включении, пикс.</small></div>
+    <div><strong id="change"></strong><small>Разница пиков, пикс.</small></div>
+  </div>
+  <div class="row graph">
+    <span id="scale"></span>
+    <output id="marker" for="frame"></output>
+  </div>
+  <div id="chart" role="group" aria-label="Плавный переход по кадрам. Выбери столбец, чтобы открыть кадр"></div>
+  <div class="axis" aria-hidden="true"><span>0</span><span>8</span><span>16</span><span>24</span><span>32</span></div>
+</section>
+<footer>Изолированный стенд D3D9. Сетка и освещение синтетические. Работают адаптированная вершинная программа и исходная пиксельная программа WIDE. В игре переход ещё не проверяли. В пробной сборке его нет.</footer>
+</main>
+<script>
+'use strict';
+const data=@@DATA@@;
+const el=id=>document.getElementById(id);
+const num=n=>n.toLocaleString('ru-RU');
+let family=1;
+const bars=[];
+for(let i=0;i<=32;i++){
+  const bar=document.createElement('button');
+  bar.onclick=()=>select(i);
+  el('chart').appendChild(bar);
+  bars.push(bar);
+}
+function select(frame){
+  const item=data.cases.find(entry=>entry.family===family);
+  const at=Math.min(32,Math.max(0,frame));
+  const name=el('f'+family).textContent;
+  el('frame').value=String(at);
+  el('prev').disabled=at===0;
+  el('next').disabled=at===32;
+  el('anchor').textContent=at+' / 32';
+  const base=at===0?0:32;
+  for(const [id,index,label] of [['base',base,'Резкое'],['trial',at,'Плавное']]){
+    const img=el(id);
+    if(img.src!==item.frames[index])img.src=item.frames[index];
+    img.alt=name+' · '+label.toLowerCase()+' включение · кадр '+at;
+    el(id+'Note').textContent=index===0?'Плоская сетка':index===32?'Полный рельеф':'Переход · шаг '+index;
+  }
+  bars.forEach((bar,i)=>{
+    bar.setAttribute('aria-current',String(i===at));
+    bar.tabIndex=i===at?0:-1;
+  });
+  el('marker').textContent='Кадр '+at+' · '+num(item.steps[at])+' пикс.';
+}
+function material(f){
+  family=f;
+  const item=data.cases.find(entry=>entry.family===family);
+  for(let i=1;i<=3;i++)el('f'+i).setAttribute('aria-pressed',String(i===family));
+  el('before').textContent=num(item.abrupt);
+  el('after').textContent=num(item.peak);
+  const delta=item.peak-item.abrupt;
+  el('change').textContent=delta===0?'Одинаковые':(delta>0?'Выше на ':'Ниже на ')+num(Math.abs(delta));
+  el('change').className=delta===0?'same':delta>0?'up':'down';
+  el('scale').textContent='Плавное включение · от 0 до '+num(item.peak)+' пикс.';
+  bars.forEach((bar,i)=>{
+    bar.style.setProperty('--height',(item.peak?100*item.steps[i]/item.peak:0)+'%');
+    bar.title='Кадр '+i+' · '+num(item.steps[i])+' пикс.';
+    bar.setAttribute('aria-label',bar.title);
+  });
+  select(Number(el('frame').value));
+}
+for(let f=1;f<=3;f++)el('f'+f).onclick=()=>material(f);
+el('frame').oninput=()=>select(Number(el('frame').value));
+el('next').onclick=()=>select(Number(el('frame').value)+1);
+el('prev').onclick=()=>select(Number(el('frame').value)-1);
+el('chart').onkeydown=event=>{
+  if(event.key!=='ArrowLeft'&&event.key!=='ArrowRight')return;
+  event.preventDefault();
+  select(Number(el('frame').value)+(event.key==='ArrowRight'?1:-1));
+  bars[Number(el('frame').value)].focus();
+};
+material(1);
+</script>
+</body>
+</html>

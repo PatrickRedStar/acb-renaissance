@@ -1,0 +1,115 @@
+{
+  "candidate": "ed253dd26dac29bb26c82db09ddc5a6c0fd5078a2d95d84ad101816cf647d5a6",
+  "archive": {
+    "normal": "a6ad4fdb",
+    "color": "5df42f6c",
+    "vs": {
+      "3ca97557": 20,
+      "4d76bef0": 4
+    },
+    "ps": "4ed5e883",
+    "frames": 22,
+    "calls": 24,
+    "common_faces": {
+      "555": 20,
+      "50": 3,
+      "468": 1
+    }
+  },
+  "map_256": {
+    "gradient": {
+      "x": 0.7325,
+      "y": 0.8544,
+      "strong_pct": 52.631,
+      "agree_pct": 80.213,
+      "oppose_pct": 4.66
+    },
+    "profile": {
+      "mean_mm": 0.6362,
+      "p5_p95_mm": [
+        0.0,
+        3.3706
+      ],
+      "seam": {
+        "U": {
+          "edge_p50_p95_max_mm": [
+            0.0123,
+            0.3083,
+            0.7713
+          ],
+          "inner_p50_p95_max_mm": [
+            0.0,
+            0.1434,
+            1.5169
+          ],
+          "edge_gt1_pct": 0.0,
+          "inner_gt1_pct": 0.092
+        },
+        "V": {
+          "edge_p50_p95_max_mm": [
+            0.4779,
+            0.8345,
+            0.9544
+          ],
+          "inner_p50_p95_max_mm": [
+            0.0284,
+            1.2915,
+            3.137
+          ],
+          "edge_gt1_pct": 0.0,
+          "inner_gt1_pct": 7.653
+        }
+      }
+    }
+  },
+  "angular_model": [
+    {
+      "mm": 4,
+      "angle_deg": -70,
+      "faces": 552,
+      "triangles": 44712,
+      "rays": 135168,
+      "flat_shift_mm": 0,
+      "flat_occluded": 0,
+      "occluded": 0,
+      "wall_mean_mm": 1.735383,
+      "wall_p99_mm": 10.619,
+      "wall_peak_mm": 10.982625,
+      "wall_over_1mm": 56326,
+      "projected_mean_mm": 0.593536,
+      "from_deg": -66,
+      "to_deg": -74,
+      "steps": 32,
+      "path_occluded": 0,
+      "changes": 4325376,
+      "step_mean_mm": 0.024503,
+      "step_p99_mm": 0.17,
+      "step_peak_mm": 0.362506,
+      "over_1mm": 0
+    },
+    {
+      "mm": 4,
+      "angle_deg": 70,
+      "faces": 552,
+      "triangles": 44712,
+      "rays": 135168,
+      "flat_shift_mm": 0,
+      "flat_occluded": 0,
+      "occluded": 0,
+      "wall_mean_mm": 1.735383,
+      "wall_p99_mm": 10.619,
+      "wall_peak_mm": 10.982599,
+      "wall_over_1mm": 56322,
+      "projected_mean_mm": 0.593536,
+      "from_deg": 66,
+      "to_deg": 74,
+      "steps": 32,
+      "path_occluded": 0,
+      "changes": 4325376,
+      "step_mean_mm": 0.024503,
+      "step_p99_mm": 0.17,
+      "step_peak_mm": 0.359157,
+      "over_1mm": 0
+    }
+  ]
+}

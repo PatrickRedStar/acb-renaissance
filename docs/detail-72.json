@@ -1,0 +1,43 @@
+{
+  "pairs": 360,
+  "identical_colour": 360,
+  "identical_native_normals": 360,
+  "changed_normals": 205,
+  "changed_levels": {
+    "levels": 592,
+    "pixels": 263536640,
+    "xy_mae": 1.294328,
+    "neighbour_rms_ratio": 0.97138,
+    "block_rms_ratio": 0.994148
+  },
+  "by_mip": {
+    "1": {
+      "levels": 205,
+      "pixels": 201064448,
+      "xy_mae": 1.397532,
+      "neighbour_rms_ratio": 0.966865,
+      "block_rms_ratio": 0.993945
+    },
+    "2": {
+      "levels": 199,
+      "pixels": 50069504,
+      "xy_mae": 1.165646,
+      "neighbour_rms_ratio": 0.974574,
+      "block_rms_ratio": 0.99442
+    },
+    "3": {
+      "levels": 179,
+      "pixels": 12058624,
+      "xy_mae": 0.14414,
+      "neighbour_rms_ratio": 0.996879,
+      "block_rms_ratio": 0.999036
+    },
+    "4": {
+      "levels": 9,
+      "pixels": 344064,
+      "xy_mae": 0.021792,
+      "neighbour_rms_ratio": 0.999521,
+      "block_rms_ratio": 0.999918
+    }
+  }
+}

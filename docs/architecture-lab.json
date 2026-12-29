@@ -1,0 +1,66 @@
+{
+  "lab_only": true,
+  "shader_confirmed": false,
+  "colour": {
+    "levels": 228,
+    "pixels": 74099375,
+    "not_opaque": 0,
+    "pairs": 19,
+    "opaque_pairs": 19
+  },
+  "gpu": {
+    "schema": 1,
+    "scene": "D3D9 fixed plane",
+    "batches": 2,
+    "probes": 58368,
+    "fixed_BGRA": [
+      0,
+      6692,
+      0,
+      4998
+    ],
+    "dimensions": {
+      "same_grid": 19
+    },
+    "total": {
+      "pairs": 19,
+      "observed": 0,
+      "lit_rgb_mae_min": 1.827782,
+      "lit_rgb_mae_median": 2.689073,
+      "lit_rgb_mae_max": 4.387463,
+      "lit_pixels_changed": 4158885,
+      "pixels": 4980736
+    },
+    "alpha_changed": 0,
+    "far_changed": 0,
+    "repeat_changed": 0,
+    "categories": {
+      "profile": {
+        "pairs": 19,
+        "observed": 0,
+        "lit_rgb_mae_min": 1.827782,
+        "lit_rgb_mae_median": 2.689073,
+        "lit_rgb_mae_max": 4.387463,
+        "lit_pixels_changed": 4158885,
+        "pixels": 4980736
+      }
+    }
+  },
+  "motion": {
+    "near": {
+      "control": 57386,
+      "candidate": 54998,
+      "repeat_changed": 0
+    },
+    "mid": {
+      "control": 33496,
+      "candidate": 25480,
+      "repeat_changed": 0
+    },
+    "mip": {
+      "control": 28516,
+      "candidate": 27626,
+      "repeat_changed": 0
+    }
+  }
+}

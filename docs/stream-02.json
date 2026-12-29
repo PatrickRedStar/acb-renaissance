@@ -1,0 +1,102 @@
+{
+  "proxy_sha256": "db48996ec8fd7cc81d42cc24a7d531afc9486e88341845023d992448e5147014",
+  "module_sha256": "ed253dd26dac29bb26c82db09ddc5a6c0fd5078a2d95d84ad101816cf647d5a6",
+  "fixture_sha256": "1a5a998ebee781b1e44b93374511b0f4f9ddb03cd29331a9c02a87270bd986d2",
+  "frames": 50,
+  "checked_pixels_per_draw": 76800,
+  "index_misses": 1,
+  "cache_hits": 2,
+  "burst": [
+    {
+      "key": "7300b001",
+      "frame": 42,
+      "ready": 3,
+      "outcome": "stale"
+    },
+    {
+      "key": "7300b002",
+      "frame": 42,
+      "ready": 2,
+      "outcome": "ok"
+    },
+    {
+      "key": "7300b003",
+      "frame": 42,
+      "ready": 1,
+      "outcome": "stale"
+    },
+    {
+      "key": "7300b004",
+      "frame": 43,
+      "ready": 3,
+      "outcome": "stale"
+    },
+    {
+      "key": "7300b005",
+      "frame": 43,
+      "ready": 2,
+      "outcome": "invalid"
+    },
+    {
+      "key": "7300b006",
+      "frame": 43,
+      "ready": 1,
+      "outcome": "ok"
+    }
+  ],
+  "matched_frames": 5,
+  "sources": {
+    "overlay": 1,
+    "fallback": 1,
+    "base": 6,
+    "none": 1
+  },
+  "sequential": [
+    {
+      "key": "7300a001",
+      "request": 29,
+      "upload": 31,
+      "visible": 32,
+      "bytes": 174796,
+      "foreground_ms": 0.1536
+    },
+    {
+      "key": "7300a002",
+      "request": 34,
+      "upload": 34,
+      "visible": 35,
+      "bytes": 349572,
+      "foreground_ms": 0.1994
+    },
+    {
+      "key": "7300a003",
+      "request": 37,
+      "upload": 37,
+      "visible": 38,
+      "bytes": 349544,
+      "foreground_ms": 0.1727
+    }
+  ],
+  "foreground_ms": 0.8512,
+  "background_read_ms": 0.8178,
+  "phases_ms": {
+    "queue_wait": 61.6527,
+    "activation_wait": 45.1731,
+    "backpressure_wait": 30.4799,
+    "background_read": 0.8178,
+    "ready_wait": 135.2872,
+    "critical_section_wait": 0.0007,
+    "create_system": 0.356,
+    "create_default": 0.1738,
+    "lock": 0.0684,
+    "copy": 0.0814,
+    "unlock": 0.0081,
+    "update": 0.066,
+    "other_foreground": 0.0968
+  },
+  "outcomes": {
+    "ok": 5,
+    "stale": 3,
+    "missing_or_invalid": 1
+  }
+}
