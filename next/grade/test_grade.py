@@ -11,14 +11,14 @@ OLD,NEW=programs(AO,'GrPs')
 LW=np.array([.2126,.7152,.0722],np.float32)
 
 
-def grade(code,rgb,force,mean=.16,G=(0,0,0),far=0,tint=(1.65,.64),sky=1,roof=0,night=0,around=None,clouds=False):
+def grade(code,rgb,force,mean=.16,G=(0,0,0),far=0,tint=(1.65,.64),sky=1,roof=0,night=0,around=None,clouds=False,left=None):
     """G defaults isolate the new part: no colour table, no older tint removal."""
     rgb=np.asarray(rgb,np.float32); full=lambda v:lambda q:np.broadcast_to(np.asarray(v,np.float32),q.shape)
     pad=np.concatenate([rgb,np.zeros_like(rgb[...,:1])],-1)
     uv=np.zeros(rgb.shape[:-1]+(4,),np.float32)
     P=(1.0001,-.1); depth=P[0]+P[1]/far if far else 0
     return run(code,uv,{0:(1,)*4,1:(0,)*4,200:(*G,force),201:(*P,1,roof),202:(.003,.06,night,0)},
-               {0:lambda q:pad,1:lambda q:q**1.2,2:full((tint[0],sky,tint[1],1+mean)),3:full((0 if clouds else depth,)*4),5:full((depth,)*4),4:full((*np.asarray(rgb.reshape(-1,3).mean(0) if around is None else around)**2,30))})[...,:3]
+               {0:lambda q:pad,1:lambda q:q**1.2,2:full((tint[0],sky,tint[1],1+mean)),3:full((0 if clouds else depth,)*4),5:full((depth,)*4),4:(lambda q,k=full((*np.asarray(rgb.reshape(-1,3).mean(0) if around is None else around)**2,30)):k(q) if left is None else np.where(q[...,:1]<0,np.float32((*np.asarray(left)**2,30)),k(q)))})[...,:3]
 
 
 def luma(c):
@@ -58,6 +58,9 @@ class Grade(unittest.TestCase):
         for d in (500,1200): a,b=f((.5,.55,.55),far=d,around=(0,0,0)); self.assertLess(lum(b),.76*lum(a)); a,b=f((.7,.5,.28),far=d,around=(0,0,0)); self.assertGreater(lum(b),lum(a))      # beyond the quarter frame a lit window stays lit
         lamp,moon=np.array((.7,.5,.3)),np.array((.4,.43,.42))      # one brown brick is no torch, one grey one by a torch is lit
         a,b=f((.6,.42,.24),around=moon); self.assertLess(lum(b),.8*lum(a)); a,b=f((.4,.42,.4),around=lamp); self.assertGreater(lum(b),lum(a))
+        cape,grass=np.array((.42,.1,.08)),np.array((.3,.33,.24))      # red cloth and green grass are orange on average: the cape stood in a warm ring
+        for c in (grass,cape): a,b=f(c,around=grass if c is grass else cape)[1],f(c,around=grass,left=cape)[1]; self.assertLess(abs(a-b).max(),2/255)
+        a,b=f((.55,.4,.25),around=moon*.5,left=lamp); self.assertGreater(lum(b),lum(a))      # the rim of a pool of lamplight is lamplight
         a,b=f((1,.97,.6),around=(.95,.94,.6)); self.assertGreaterEqual(lum(b),lum(a)); self.assertLessEqual(b[1],b[0])      # lantern glass burnt to lemon has no orange left to tell it by, and went green
         a,b=f((.9,.9,.88),around=moon); self.assertLess(lum(b),.8*lum(a))      # pale moonlit marble is not glass
         sat=lambda c:1-c.min()/c.max(); dull=lambda c,**k:(lambda a,b:sat(b)/sat(a))(*f(c,**k))      # leaves under the moon were as green as at noon
@@ -87,7 +90,7 @@ class Grade(unittest.TestCase):
         self.assertLess(abs(near-far).max(),1/255)
     def test_cost(self):
         (a,ta),(b,tb)=count(OLD),count(NEW)
-        self.assertLessEqual(b-a,325); self.assertEqual(tb,ta+15);      # the 15 reads and most of it are behind a branch by day
+        self.assertLessEqual(b-a,390); self.assertEqual(tb,ta+15);      # the 15 reads and most of it are behind a branch by day
         (a,ta),(b,tb)=[count(q) for q in programs(AO,'ClPs')]; print('grade %d, detail pass %d>%d instructions, reads %d>%d'%(count(NEW)[0],a,b,ta,tb)); self.assertEqual(tb,ta+9); self.assertLess(b-a,240)
     def test_glare(self):
         """The shoulder follows the local mean: off is identical, a sunlit wall drops, its relief keeps the ratio."""

@@ -14,7 +14,8 @@ HERE=Path(__file__).resolve().parent
 # At night (Nt.z) moonlit surfaces go down, a little deeper in their shade and cooler; what fire and
 # lamps light rises. Fire light is told by its hue (red over green over blue) in the mean of a disc 40
 # pixels wide, taken from the quarter frame (s4), which is empty beyond 400 m: there the pixel itself
-# decides. Pixel by pixel up close every brown brick was a torch. Leaves light each other green, so under
+# decides. Pixel by pixel up close every brown brick was a torch. Each point of the disc has to have that hue
+# itself: red cloth and green grass have it on average, and the cape stood in a warm ring. Leaves light each other green, so under
 # the moon alone a part of their green goes, as it does for the eye. The sky stays, it is nearly black. The
 # night has its own depth (s5): s3 is empty whenever the volumetric clouds are drawn, that is always.
 # GrMb: y of the 1x1 tint was always 1, now it is "open sky": the share of sky on screen (full
@@ -28,8 +29,8 @@ SHADERS={'GrPs':('grade',[(' r *= y/max(dot(r, LW), 1e-10);',''' float4 I4 = tex
     r *= lerp(1, lerp(float3(.95, 1, 1.05), float3(1.04, 1, .9), smoothstep(.3, .6, v)), e*Pz.z); r += (y - r)*(e*(.35 + .3*smoothstep(.45, .7, v))*saturate(1.8 - 3*r.z/max(r.y, 1e-5))); r *= y/max(dot(r, LW), 1e-10);
     v += ((e*.34 + (G.w - o)*.68*Pz.w)*saturate(8 - 7*I4.w)*saturate(1.7 - 1.7*v) + e*Pz.z*.7*min(v - .4, 0)*(1 - v))*v*saturate(2 - 2*max(r.x, max(r.y, r.z))); v = v*v/max(y, 1e-10); r *= v; x *= v; y *= v;
     v = G.w*saturate(I4.y)*.2*saturate(z/1200 - .125); r = lerp(r, float3(.61, .48, .36), v); y = lerp(y, .5, v);
-    [branch] if (Nt.z > 0) { z = Pz.y/min(tex2Dlod(Dn, float4(uv, 0, 0)).x - Pz.x, -1e-6); v = Nt.z*(1 - saturate(z*.001 - 1.5)); float3 b = tex2Dlod(Qr, float4(uv, 0, 0)).xyz; [unroll] for (int i = 0; i < 12; i++) { float2 cs; sincos(i*2.39996, cs.y, cs.x); b += tex2Dlod(Qr, float4(uv + cs*float2(.0156, .0278)*sqrt((i + .5)/12), 0, 0)).xyz; }
-        b = z > 390 ? c : sqrt(max(b/13, 0)); b = lin(lerp(b, tex3Dlod(L, float4(b*k0.xyz + k1.xyz, 0)).xyz, G.x*(1 - smoothstep(.55, .95, dot(b, LW))))); float h = max(dot(b, LW), 1e-4), f = smoothstep(.12, .45, min(b.x - b.y, 1.4*(b.y - b.z))/h)*smoothstep(.008, .05, h), m; f = max(f, saturate(6*min(c.x, c.y) - 4.5)*saturate(5*(c.y - c.z) - .6)); m = v*(1 - f);
+    [branch] if (Nt.z > 0) { z = Pz.y/min(tex2Dlod(Dn, float4(uv, 0, 0)).x - Pz.x, -1e-6); v = Nt.z*(1 - saturate(z*.001 - 1.5)); float3 b = tex2Dlod(Qr, float4(uv, 0, 0)).xyz, q; float w = min(b.x - b.y, 1.4*(b.y - b.z)); [unroll] for (int i = 0; i < 12; i++) { float2 cs; sincos(i*2.39996, cs.y, cs.x); b += q = tex2Dlod(Qr, float4(uv + cs*float2(.0156, .0278)*sqrt((i + .5)/12), 0, 0)).xyz; w += min(q.x - q.y, 1.4*(q.y - q.z)); } w = z > 390 ? 1 : w/max(min(b.x - b.y, 1.4*(b.y - b.z)), 1e-5);
+        b = z > 390 ? c : sqrt(max(b/13, 0)); b = lin(lerp(b, tex3Dlod(L, float4(b*k0.xyz + k1.xyz, 0)).xyz, G.x*(1 - smoothstep(.55, .95, dot(b, LW))))); float h = max(dot(b, LW), 1e-4), f = smoothstep(.12, .45, min(b.x - b.y, 1.4*(b.y - b.z))/h)*smoothstep(.008, .05, h)*smoothstep(.35, .75, w), m; f = max(f, saturate(6*min(c.x, c.y) - 4.5)*saturate(5*(c.y - c.z) - .6)); m = v*(1 - f);
         h = (1 - .48*m*lerp(.35, 1, smoothstep(0, .4, sqrt(y))))*(1 + .22*v*f*(1 - y)); r += (y - r)*(.45*m*saturate(2 - 2*max(r.x, r.z)/max(r.y, 1e-5))); r *= float3(1 - .1*m, 1, 1 + .18*m); r *= y*h/max(dot(r, LW), 1e-10); y *= h; }'''),
         ('float4 Pz : register(c201);','float4 Pz : register(c201); float4 Nt : register(c202); sampler2D Qr : register(s4); sampler2D Dn : register(s5);')]),
     'GrMb':('grmb',[('float4 Rt : register(c202);','float4 Rt : register(c202); sampler2D Dp : register(s3); float4 Pz : register(c201);'),
