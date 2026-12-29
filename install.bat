@@ -83,7 +83,8 @@ set "S=!S::=!"
 set "S=!S:,=!"
 set "S=!S: =0!"
 set "B=!K!\!S!"
-mkdir "!B!\files" "!B!\meta" || goto fail
+mkdir "!B!\files" "!B!\meta"
+if not exist "!B!\meta\" call :die "нет прав на запись в папку игры: правый клик по install.bat, «Запуск от имени администратора» / cannot write to the game folder, run install.bat as administrator"& goto fail
 copy /y /b "%HERE%manifest.sha256" "!B!\meta\installed.sha256" >nul
 if not defined X goto core
 rem unpacked in place, holds.bin already lies in gfx_r01: nothing to set aside
