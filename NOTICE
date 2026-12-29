@@ -1,16 +1,25 @@
-ACB Renaissance: a graphics mod for Assassin's Creed Brotherhood (PC, 2010)
+ACB Renaissance: a free, non-commercial fan-made graphics mod for Assassin's Creed Brotherhood (PC, 2010)
 
-LICENCE: none chosen yet. Until the author adds a licence, all rights in the mod's own source code,
-tools and documents are reserved by the author. You may read the code and install the release for
-your own use with a game you own.
+1. The mod's own code, tools, tests and documents in this repository are under the MIT licence: see LICENSE.
 
-Assassin's Creed, Assassin's Creed Brotherhood and every part of the game (program, models, textures,
-shaders, sounds, texts) belong to Ubisoft Entertainment. This project is not made, approved or
-supported by Ubisoft. The game is not included and is required: buy it and install it yourself.
+2. What the MIT licence does not and cannot cover:
+   - Assassin's Creed, Assassin's Creed Brotherhood and every part of the game (program, models, textures,
+     shaders, sounds, texts) belong to Ubisoft Entertainment. All rights to the game and its materials are
+     Ubisoft's. The authors of this mod claim none of them.
+   - The texture archives published with a release (gfx_hd, gfx_r01) and the list of climbing edges
+     (holds.bin) are reworked from the game's own materials. They are of use only together with a copy of
+     the game that you own, and they stay subject to Ubisoft's rights. They are not in this Git repository.
 
-The texture sets published with a release (gfx_hd, gfx_r01) and the list of climbing edges
-(holds.bin) are reworked from the game's own data. They are useful only together with the game and
-remain subject to Ubisoft's rights; they are not part of this Git repository.
+3. This project is not made by, affiliated with, approved or endorsed by Ubisoft. The game is not included
+   and is required: buy it and install it yourself.
 
-Лицензия пока не выбрана: права на собственный код, инструменты и тексты мода сохраняет автор.
-Игра и все её материалы принадлежат Ubisoft. Игра в комплект не входит и нужна своя.
+4. The mod is published as is, out of goodwill and free of charge, with no warranty of any kind and no
+   obligation of support, fixes or updates. Nothing here is sold. Use it at your own risk.
+
+5. If you hold rights in the game and want any of these materials taken down, open an issue in the
+   repository: they will be removed on the rights holder's request.
+
+Коротко по-русски: код мода под лицензией MIT (файл LICENSE). Игра и все её материалы принадлежат Ubisoft,
+авторы мода ни на что из этого не претендуют. Архивы текстур и holds.bin получены обработкой материалов
+игры и нужны только вместе со своей копией игры. Проект некоммерческий, выложен как есть, без гарантий и
+без обязательств по поддержке, с Ubisoft не связан. По просьбе правообладателя материалы будут удалены.
