@@ -1,0 +1,16 @@
+ACB Renaissance: a graphics mod for Assassin's Creed Brotherhood (PC, 2010)
+
+LICENCE: none chosen yet. Until the author adds a licence, all rights in the mod's own source code,
+tools and documents are reserved by the author. You may read the code and install the release for
+your own use with a game you own.
+
+Assassin's Creed, Assassin's Creed Brotherhood and every part of the game (program, models, textures,
+shaders, sounds, texts) belong to Ubisoft Entertainment. This project is not made, approved or
+supported by Ubisoft. The game is not included and is required: buy it and install it yourself.
+
+The texture sets published with a release (gfx_hd, gfx_r01) and the list of climbing edges
+(holds.bin) are reworked from the game's own data. They are useful only together with the game and
+remain subject to Ubisoft's rights; they are not part of this Git repository.
+
+Лицензия пока не выбрана: права на собственный код, инструменты и тексты мода сохраняет автор.
+Игра и все её материалы принадлежат Ubisoft. Игра в комплект не входит и нужна своя.
