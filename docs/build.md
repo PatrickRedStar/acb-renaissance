@@ -48,4 +48,10 @@ tools/pack_release.sh core 15 "$W/build" "$W/proxy/dist/d3d9.dll" "$OUT"
 
 Сначала текстуры: основной архив забирает `textures.sha256`, по нему `install.sh` проверяет скачанные части. Части текстур: независимые zip без сжатия (данные уже сжаты), открываются любым распаковщиком. Все архивы получаются одинаковыми при повторной упаковке тех же файлов.
 
-Основной архив содержит `files/` (то, что копируется в папку игры), `manifest.sha256`, `textures.sha256`, `install.sh`, `uninstall.sh`, README, CHANGELOG и NOTICE.
+Основной архив устроен как папка игры: в корне `d3d9.dll`, `gfx_roma01.dll`, `gfx_auto.txt`, `dxvk.conf` и `gfx_r01/holds.bin`, в папке `acb-renaissance/` лежат `install.sh`, `uninstall.sh`, `install.bat`, `uninstall.bat`, `manifest.sha256`, `textures.sha256` и тексты. Части текстур начинаются с папок `gfx_hd/` и `gfx_r01/`. Поэтому распаковка всех архивов в папку игры уже является установкой.
+
+## Проверка установщиков
+
+`tests/install.sh` (входит в `tests/cpu.sh`) проверяет `install.sh` и `uninstall.sh` на выдуманной папке игры: отказы, резервную копию, возврат, ручную распаковку.
+
+`install.bat` на Windows не запускался. Его проверяли под Wine в отдельном префиксе на выдуманной папке игры: поиск через реестр Steam и `libraryfolders.vdf`, отказы, установку, удаление. В Wine нет `tar` и рабочего `certutil -hashfile`, их заменяли пакетными файлами (для этого в `install.bat` есть переменная `ACB_TEST_SHIMS`), так что настоящие `tar.exe` и `certutil.exe` Windows не проверены.

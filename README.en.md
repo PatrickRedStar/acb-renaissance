@@ -1,27 +1,52 @@
 # ACB Renaissance
 
-A graphics mod for **Assassin's Creed Brotherhood** (PC, 2010). Gameplay, routes, animation, controls and saves stay as they are; only the picture changes. Full text (Russian): [README.md](README.md).
+A free graphics mod for **Assassin's Creed Brotherhood** (PC, 2010). Gameplay, routes, animation, controls and saves stay as they are; only the picture changes. Full text (Russian): [README.md](README.md). Spec for an AI agent: [docs/agent-install.md](docs/agent-install.md).
+
+> **Made and tested on one machine:** Linux (CachyOS), Steam Proton, NVIDIA RTX 5070 12 GB, 2560×1440. On Windows it should work, but nobody has run it on a real Windows machine.
+>
+> **Open source, no strings attached.** Made for fun and shared out of goodwill: take it and do what you like. Code under the [MIT licence](LICENSE). You need your own copy of the game; the game and all its materials belong to Ubisoft, the project is non-commercial and not affiliated with Ubisoft: [NOTICE](NOTICE).
 
 **What it adds:** high-resolution and redrawn textures of Rome, real relief on walls, roof tiles, doors and paving, fallen plaster, shutters, flower boxes, laundry and ivy, soft sun shadows, corner and contact shade, a calmer colour grade with a proper night, reflections on open water, richer grass, and twice the draw distance for detailed models. Real climbing holds keep a clear worn edge; the mod draws no false ones.
 
-**You need:** your own copy of the game on Steam (app 48190), Linux with Steam Proton (DXVK), about 21 GB in the game folder plus 21 GB for the downloads. Tested on one machine: 12 GB of video memory, 2560×1440, 60 fps.
+## Install
 
-**Install (Linux):**
+The mod is installed by putting files into the game folder (the one with `ACBSP.exe`). **Unpack all 13 release archives into the game folder, replacing files.** That is all; the installers below do the same and also verify the files and keep what they replace.
 
-1. Download `acb-renaissance-15-core.zip` and all 12 texture parts (`acb-renaissance-gfx_hd-01…09.zip`, `acb-renaissance-gfx_r01-01…03.zip`) from the release page into one folder.
-2. Close the game.
-3. `unzip acb-renaissance-15-core.zip && cd acb-renaissance-15 && ./install.sh --textures ..`
+Download into one folder: `acb-renaissance-15-core.zip` (1 MB), `acb-renaissance-gfx_hd-01…09.zip` (17 GB), `acb-renaissance-gfx_r01-01…03.zip` (4.3 GB). You need 21 GB in the game folder.
 
-The installer finds the game in your Steam libraries (or takes its folder as the first argument), checks SHA-256 of every file and part, refuses to run while the game is running, moves everything it replaces to `GAME/.acb-renaissance-backup/DATE`, and downloads nothing. Saves are not touched.
+Game folder: in Steam, right click the game → Manage → Browse local files. Ubisoft Connect default: `C:\Program Files (x86)\Ubisoft\Ubisoft Game Launcher\games\Assassin's Creed Brotherhood` (that edition is untested).
 
-**Check:** after starting the game, `gfx_log.txt` in the game folder has a line `модуль gfx_roma01.dll: …, Attach …` with two non-zero numbers and `R01 overlay=1`.
+**By hand, any system:** close the game; if the game folder already has a `d3d9.dll` (another mod, ReShade, ENB), keep a copy, the two cannot be used together; unpack the core archive and all 12 texture parts straight into the game folder so that `d3d9.dll`, `gfx_roma01.dll`, `gfx_auto.txt`, `dxvk.conf`, `gfx_hd\` and `gfx_r01\` lie beside `ACBSP.exe`.
 
-**Remove:** `./uninstall.sh` (add `--textures` to delete the 21 GB of textures too).
+**Windows 10/11** (should work, not tested on a real Windows machine; the scripts were tested under Wine): unpack the core archive beside the downloads, open its `acb-renaissance` folder, double click `install.bat`. It finds the game (Steam, Ubisoft Connect, or asks), checks SHA-256, refuses while the game runs, backs up what it replaces. `uninstall.bat` removes the mod. On Windows the mod runs on the system Direct3D 9: `dxvk.conf` does nothing, the mod forces a borderless window with vsync off, so **cap the frame rate at 60 in the graphics driver**. DXVK cannot be used with this mod on Windows. A 32-bit game with up to 9 GB of mod textures is untested on native Direct3D 9.
 
-**Windows:** untested, no installer. The code uses plain Direct3D 9 and loads the system `d3d9.dll`, so it should start on native Direct3D; DXVK cannot be chained on Windows. Manual steps are in the Russian README.
+**Linux:**
 
-**Switches:** environment variables `ACB_*` (34 of them), listed in [README.md](README.md#переключатели). The most useful: `ACB_LOD=100` restores the game's draw distance.
+```bash
+unzip acb-renaissance-15-core.zip -d core
+core/acb-renaissance/install.sh --textures .      # run in the folder with the 13 downloads
+```
 
-**Not tested:** build 15 in the game itself (it is the tested build 14r plus the draw-distance layer), tunnels, sea, whole missions, sessions over 30 minutes, Windows, other resolutions, cards with less video memory.
+Steam with Proton is the tested setup. Steam Deck, Flatpak Steam, Lutris, Heroic and Bottles are untested; outside Steam enable DXVK and set `WINEDLLOVERRIDES=d3d9=n,b`. macOS: untested, unsupported.
 
-The game is required and is not included. Assassin's Creed Brotherhood and all its materials belong to Ubisoft; this project is not affiliated with Ubisoft. No licence has been chosen for the mod's code yet: see [NOTICE](NOTICE).
+**Check:** after starting the game, `gfx_log.txt` in the game folder has `HD-пар 10342`, a line `модуль gfx_roma01.dll: …, Attach …` with two non-zero numbers, and `R01 overlay=1`.
+
+**Remove:** `uninstall.sh` / `uninstall.bat` (add `--textures` / `/textures` to delete the textures too). By hand: delete `d3d9.dll`, `gfx_roma01.dll`, `gfx_auto.txt`, `dxvk.conf`, `gfx_log.txt`, `acbw*.bin` and the folders `gfx_hd`, `gfx_r01`, `gfx_sh`, `acb-renaissance`, `.acb-renaissance-backup` from the game folder.
+
+## Made and tested on
+
+AMD Ryzen 7 9800X3D, 32 GB DDR5, NVIDIA GeForce RTX 5070 12 GB (driver 620.85.02), 2560×1440 capped at 60 fps, CachyOS Linux (kernel 7.4), Steam with Proton Experimental (11.0-20261221) and its DXVK 3.2.1, Steam edition of the game (`ACBSP.exe` of 47 824 640 bytes).
+
+Nothing else was tested: no Windows machine, no AMD or Intel graphics card, no card with less than 12 GB, no other resolution, no other edition of the game.
+
+## Switches and trouble
+
+Environment variables `ACB_*` (34 of them) are listed in [README.md](README.md#переключатели). Low frame rate: try `ACB_LOD=100` first (the game's own draw distance), then `ACB_STONE=0`, `ACB_SHADE=0`, `ACB_SHADOW=0`. On Linux put them in Steam launch options (`ACB_LOD=100 %command%`); on Windows run `setx ACB_LOD 100` and restart the launcher.
+
+No `gfx_log.txt`: the game did not load `d3d9.dll` from its folder. `HD-пар 0`: the textures were unpacked into the wrong place (`gfx_hd` must lie directly in the game folder).
+
+**Not tested in the game:** build 15 itself (it is the tested build 14r plus the draw-distance layer), tunnels, sea, whole missions, sessions over 30 minutes.
+
+## Rights
+
+Made by one person for himself with AI agents, published as is, free of charge, with no warranty and no promise of support. The mod's code: [MIT](LICENSE). Assassin's Creed Brotherhood and all its materials belong to Ubisoft Entertainment; the author claims none of them. The texture archives and `holds.bin` are reworked from the game's materials, are of use only with your own copy of the game, and will be removed on the rights holder's request. See [NOTICE](NOTICE).
