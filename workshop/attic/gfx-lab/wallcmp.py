@@ -1,0 +1,4 @@
+"""wallcmp.py ИМЯ — соседние кадры без рельефа стен (сверху) и с ним (снизу), самый изменившийся участок крупно: S/ИМЯ_w.jpg"""
+import sys,numpy as np; from PIL import Image
+S='/tmp/acb-lab/'; n=sys.argv[1]; on,off=[Image.open(f'{S}{n}_{k}.png') for k in(1,2)]; a,b=[np.asarray(i.convert('L').resize((640,360),Image.BOX),float) for i in(on,off)]; d=np.abs(a-b); c=np.pad(d,((1,0),(1,0))).cumsum(0).cumsum(1); h,w=150,200; s=c[h:,w:]-c[:-h,w:]-c[h:,:-w]+c[:-h,:-w]; y,x=np.unravel_index(s.argmax(),s.shape); print('среднее отличие %.2f, в участке %.2f'%(d.mean(),s.max()/h/w)); q=(x*4,y*4,x*4+800,y*4+600)
+o=Image.new('RGB',(2000,1200)); [o.paste(i.crop(q).resize((800,600)),(0,600*k)) for k,i in enumerate((off,on))]; [o.paste(i.resize((1200,675),Image.LANCZOS).crop((0,37,1200,637)),(800,600*k)) for k,i in enumerate((off,on))]; o.save(f'{S}{n}_w.jpg',quality=90)

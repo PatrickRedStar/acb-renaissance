@@ -1,0 +1,6 @@
+#include <windows.h>
+#include <stdio.h>
+static void walk(const char *w) { MEMORY_BASIC_INFORMATION m; size_t at=0; double f=0,l=0,res=0,com=0,hi=0,odd=0; while(VirtualQuery((void*)at,&m,sizeof m)) { double k=m.RegionSize/1048576.; if(m.State==MEM_FREE) { f+=k; if(k>l) l=k; } else if(m.State==MEM_RESERVE) { res+=k; if((size_t)m.BaseAddress>=0x80000000u) hi+=k; if(!m.AllocationProtect) odd+=k; if(k>40) printf("   reserved %p base %p %.0f MB protect %lx allocprotect %lx type %lx\n",m.BaseAddress,m.AllocationBase,k,m.Protect,m.AllocationProtect,m.Type); } else com+=k; size_t e=(size_t)m.BaseAddress+m.RegionSize; if(e<=at) break; at=e; }
+  printf("%s: free %.0f largest %.0f | reserved %.0f (above 2 GB %.0f, without AllocationProtect %.0f) committed %.0f\n",w,f,l,res,hi,odd,com); fflush(stdout); }
+int main(void) { VirtualAlloc(0,80<<20,MEM_RESERVE,PAGE_READWRITE); walk("start"); double low=0,high=0; int n=0; for(SIZE_T z=64u<<20;z>=1u<<20;z/=4) for(;;) { char *p=VirtualAlloc(0,z,MEM_RESERVE|MEM_COMMIT,PAGE_READWRITE); if(!p) break; n++; if((size_t)p<0x80000000u) low+=z/1048576.; else high+=z/1048576.; }
+  printf("really allocated: below 2 GB %.0f MB, above %.0f MB, total %.0f\n",low,high,low+high); walk("full"); }

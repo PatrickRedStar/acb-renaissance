@@ -1,0 +1,23 @@
+/* live SCENE [frames]: the real prStep loop on a real street */
+#define main main_
+#include "test_draw.c"
+#undef main
+#include <time.h>
+static double now(void){struct timespec a;clock_gettime(CLOCK_THREAD_CPUTIME_ID,&a);return a.tv_sec*1e6+a.tv_nsec/1e3;}
+int main(int ac,char**av){ FILE*f=fopen(av[1],"rb"); int n,sc=0,frames=ac>2?atoi(av[2]):1800; const char*nm[]={"ok","nodata","floor","step","wall","open","door","narrow","volume","corner","rare","glazed","climb"};
+ while(fread(&n,4,1,f)==1){ float c[3]; fread(c,4,3,f); float*P=malloc(n*36);int*F_=malloc(n*4),*G=malloc(n*4);fread(P,36,n,f);fread(F_,4,n,f);fread(G,4,n,f);
+  {PrFace*A=malloc(n*sizeof*A);int m=0;for(int i=0;i<n;i++){float*p=P+9*i;int out=0;for(int k=0;k<2;k++)out|=prMax3(p[k],p[3+k],p[6+k])<c[k]-16||prMin3(p[k],p[3+k],p[6+k])>c[k]+16;if(out)continue;float u[3],v[3];memcpy(A[m].p,p,36);for(int k=0;k<3;k++){u[k]=p[3+k]-p[k];v[k]=p[6+k]-p[k];}prCross(A[m].n,u,v);if(!prUnit(A[m].n))continue;A[m].flag=F_[i];m++;}
+   float best=-1,to[3]={c[0],c[1],c[2]};for(int q=0;q<160;q++){float r=q?1.1f*sqrtf(q):0,a=q*2.39996f,o[3]={c[0]+r*cosf(a),c[1]+r*sinf(a),c[2]+1.5f},h,dn[3]={0,0,-1},up[3]={0,0,1};int g=prRay(A,m,o,dn,5,&h);if(g<0||!(A[g].flag&1))continue;o[2]+=1.7f-h;if(prRay(A,m,o,up,7,&h)>=0)continue;float room=99,sum=0;for(int k=0;k<12;k++){float d[3]={cosf(k*.5236f),sinf(k*.5236f),0};prRay(A,m,o,d,12,&h);if(h<room)room=h;sum+=h;}if(room<1.4f)continue;sum-=r*4;if(sum>best){best=sum;memcpy(to,o,12);}}
+   if(av[1][0]!='h'||0)memcpy(c,to,12);if(best<0)printf("no open spot! ");free(A);}
+  prRelease();frameNo=5000;prOn();pr.f=malloc(PR_FACES*sizeof*pr.f);memcpy(pr.cam,c,12);int rec=0,last=-1,lost=0;
+  for(int i=0;i<n;i++){PrFace q;memcpy(q.p,P+9*i,36);float*p=q.p,u[3],v[3];if(prMin3(p[2],p[5],p[8])>c[2]+9||prMax3(p[2],p[5],p[8])<c[2]-(ac>3?atof(av[3]):14)||prFar(&q,c,PR_KEEP))continue;for(int k=0;k<3;k++){u[k]=p[3+k]-p[k];v[k]=p[6+k]-p[k];}prCross(q.n,u,v);if(!prUnit(q.n))continue;q.flag=F_[i];if(pr.nf==PR_FACES){lost++;continue;}
+   if(G[i]!=last||prRec[rec].n>1500){if(prRec[rec].n)rec++;PrRec*e=&prRec[rec];memset(e,0,sizeof*e);e->id=rec+1;e->st=1;e->at=pr.nf;e->flag=F_[i];e->read=-9999;e->seen=1<<29;for(int k=0;k<3;k++){e->lo[k]=1e9;e->hi[k]=-1e9;}last=G[i];}
+   PrRec*e=&prRec[rec];for(int k=0;k<9;k++){if(p[k]<e->lo[k%3])e->lo[k%3]=p[k];if(p[k]>e->hi[k%3])e->hi[k%3]=p[k];}pr.f[pr.nf++]=q;e->n++;}
+  printf("scene %d (%.0f %.0f) faces %d records %d lost %d\n",sc++,c[0],c[1],pr.nf,rec+1,lost);double worst=0,tot=0;int full=0;
+  for(int i=0;i<frames;i++){frameNo++;double a=now();prStep(&D);a=now()-a;tot+=a;if(a>worst)worst=a;for(int j=0;j<PR_ACTIVE;j++)if(prItem[j].used&&prItem[j].dead){prItem[j].used=0;pr.count--;}
+   if(i==299||i==899||i==2699||i==frames-1){int K[PR_ALL]={0};for(int j=0;j<PR_ACTIVE;j++)if(prItem[j].used)K[prItem[j].spot.kind]++;printf("   frame %4d: %2d props [",i+1,pr.count);for(int k=0;k<PR_ALL;k++)printf(" %d",K[k]);printf(" ] worst %.0f mean %.0f us\n",worst,tot/(i+1));}}
+  {int see=0,win=0;float ang[PR_ACTIVE];float e[3]={c[0],c[1],c[2]};for(int j=0;j<PR_ACTIVE;j++)if(prItem[j].used){PrSpot*q=&prItem[j].spot;int k=q->kind,ok=0;float hh=k<PR_KINDS?prSize[k].h:0;for(int t=0;t<3&&!ok;t++){float p[3]={q->p[0]+prItem[j].slot.n[0]*(k<PR_KINDS?0:.2f),q->p[1]+prItem[j].slot.n[1]*(k<PR_KINDS?0:.2f),q->p[2]+(k<PR_KINDS?hh*(.3f+.3f*t):k==PR_IVY?.5f+.8f*t:-.3f)},d[3],l=0,h2;for(int i=0;i<3;i++){d[i]=p[i]-e[i];l+=d[i]*d[i];}l=sqrtf(l);if(l>30)continue;for(int i=0;i<3;i++)d[i]/=l;ok=prRay(pr.f,pr.nf,e,d,l-.05f,&h2)<0;if(ok)ang[see++]=atan2f(d[1],d[0]);}}
+   for(int i=0;i<see;i++){int m=0;for(int j=0;j<see;j++){float a=ang[j]-ang[i];while(a<0)a+=6.2831853f;m+=a<1.396f;}if(m>win)win=m;}printf("   seen %d best_view %d of %d\n",see,win,pr.count);}
+  for(int h=0;h<2;h++){printf("   %s",h?"hang  ":"street");for(int i=0;i<PR_REASONS;i++)if(pr.why[h][i])printf(" %s=%d",nm[i],pr.why[h][i]);printf(" | noground=%d upper=%d crowd=%d\n",pr.wait[h][PR_WNONE],pr.wait[h][PR_WHIGH],pr.wait[h][PR_WCROWD]);}
+  if(av[1][0]=='h'){char q[40];sprintf(q,"live%d.txt",sc-1);FILE*o=fopen(q,"w");for(int j=0;j<PR_ACTIVE;j++)if(prItem[j].used){PrSpot*s=&prItem[j].spot;fprintf(o,"%d %f %f %f %f %f %f %f\n",s->kind,s->p[0],s->p[1],s->p[2],s->c,s->s,prItem[j].slot.n[0],prItem[j].slot.n[1]);}fclose(o);sprintf(q,"own%d.bin",sc-1);o=fopen(q,"wb");for(int j=0;j<PR_ACTIVE;j++)if(prItem[j].used&&prItem[j].spot.kind>=PR_DRAPE){PrGpu*g=&prItem[j].own;int H[3]={g->nv,g->nt,g->solid};fwrite(H,4,3,o);fwrite(g->v->data,32,g->nv,o);fwrite(g->i->data,6,g->nt,o);}fclose(o);}
+  free(P);free(F_);free(G);} }

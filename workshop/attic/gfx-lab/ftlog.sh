@@ -1,0 +1,7 @@
+#!/bin/bash
+# ftlog.sh СТАРЫЙ_PID МИНУТ — ждёт новый запуск игры, минуту меню, затем пишет: кадры (fr), загрузку карты раз в секунду, выборку процессора (psamp), рост журнала. Файлы S/live_*
+S=${ACB_TMP:-/tmp/acb-lab}; G="${ACB_GAME:-$HOME/.local/share/Steam/steamapps/common/Assassins Creed Brotherhood}"; export LC_ALL=C DISPLAY=:0
+while :; do P=$(pgrep -x ACBSP.exe | head -1); [ -n "$P" ] && [ "$P" != "$1" ] && break; sleep 4; done; export XAUTHORITY=$(ps -C Xwayland -o args= | grep ' :0 ' | grep -oE '/run/user/[^ ]*Xwaylandauth[^ ]*' | head -1); sleep 100
+w=$(for w in $(xprop -root _NET_CLIENT_LIST | grep -oE '0x[0-9a-f]+'); do xprop -id $w WM_NAME | grep -q "Assassin" && echo $w; done | tail -1); [ -z "$w" ] && { echo "окна нет"; exit 1; }; T=$(($2*60)); date +%T
+(timeout $T nvidia-smi --query-gpu=timestamp,utilization.gpu,clocks.gr,power.draw,memory.used,pcie.link.gen.current --format=csv,noheader,nounits -l 1 > $S/live_gpu.txt) & (e=$(($(date +%s) + T)); while [ $(date +%s) -lt $e ]; do echo "$(date +%s.%N) $(wc -l < "$G/gfx_log.txt")"; sleep .1; done > $S/live_lg.txt) & $S/fr $w $T > $S/live_fr.txt &
+sudo $S/psamp $P $T $S/live_ps.bin 1000; cat /proc/$P/maps > $S/live.maps 2>/dev/null; for t in /proc/$P/task/*; do echo "$(basename $t) $(cat $t/comm)"; done > $S/live.thr 2>/dev/null; sudo chown $USER $S/live_ps.bin; sleep 2; echo "записано $(wc -l < $S/live_fr.txt) кадров, $(date +%T)"
