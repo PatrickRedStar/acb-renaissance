@@ -1,0 +1,90 @@
+{
+"5df42f6c": {
+"normal": "a6ad4fdb",
+"depth": 3,
+"tone": 0.6,
+"layout": 0.3,
+"atlas": 1,
+"hole": null
+},
+"a986cb67": {
+"normal": "cba88a6c",
+"depth": 3,
+"tone": 0.6,
+"layout": 0.3,
+"atlas": 1,
+"hole": null
+},
+"99ec77c0": {
+"normal": "d584afbc",
+"depth": 3,
+"tone": 0.6,
+"layout": 0.3,
+"atlas": 1,
+"hole": null
+},
+"0c66edee": {
+"normal": "2adde00a",
+"depth": 3,
+"tone": 0.6,
+"layout": 0.3,
+"atlas": 1,
+"hole": null
+},
+"c28cbda0": {
+"normal": "a1afe833",
+"depth": 3,
+"tone": 0.6,
+"layout": 0.3,
+"atlas": 1,
+"hole": null
+},
+"0854c490": {
+"normal": "16bc63b2",
+"depth": 4,
+"tone": 0.6,
+"layout": 0.75,
+"atlas": 1,
+"hole": null
+},
+"2c94a6b2": {
+"normal": "0f2877f2",
+"depth": 4,
+"tone": 0.6,
+"layout": 0.75,
+"atlas": 1,
+"hole": null
+},
+"008d08d7": {
+"normal": "f4ad7b33",
+"depth": 4,
+"tone": 0.6,
+"layout": 0.75,
+"atlas": 1,
+"hole": null
+},
+"47bce1a2": {
+"normal": "f1f9ecbd",
+"depth": 3,
+"tone": 0.6,
+"layout": 0.75,
+"atlas": 1,
+"hole": null
+},
+"5e640629": {
+"normal": null,
+"depth": 0,
+"tone": 0.6,
+"layout": 0.5,
+"atlas": 1,
+"hole": null
+},
+"e23cc062": {
+"normal": null,
+"depth": 0,
+"tone": 0.6,
+"layout": 0.5,
+"atlas": 1,
+"hole": null
+}
+}

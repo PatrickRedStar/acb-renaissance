@@ -1,0 +1,83 @@
+{
+ "d2cd55d6": {
+  "normal": "674ec44e",
+  "depth": 1.5,
+  "tone": 0.6,
+  "layout": 0.85,
+  "atlas": 0,
+  "hole": null,
+  "text": "old Roman metal roof of long vertical lead and copper sheets, four equal columns. The standing seams between them stay exactly at the same places and widths as in the source: at the left edge, at one quarter, at the half and at three quarters of the width, perfectly straight and vertical. Each column has thin horizontal lap joints: first column at 48 and 99 percent of the height from the top, second at 22 and 70, third at 30 and 80, fourth at 24 and 74. Redraw as weathered grey-brown lead and copper: folded seams with worn lighter crests and dirt beside them, laps with small flat nail heads, shallow dents and hammer marks, warm brown and ochre rust runs next to the seams, pale grey oxide bloom, a trace of dull green verdigris. Vertical rain streaks, soft and even. No single bright spot, because it repeats across the whole roof."
+ },
+ "66438d63": {
+  "normal": null,
+  "depth": 0,
+  "tone": 0.6,
+  "layout": 0.75,
+  "atlas": 0,
+  "hole": null,
+  "text": "roof covered with large riveted horizontal metal sheets in staggered rows. Keep the position and outline of every sheet, every joint and every rivet exactly as in the source. Redraw as old weathered lead and iron sheets in warm grey-brown: each sheet with a slightly different tone, folded overlapping edges, dirt under the laps, round hand-made rivets with rust halos, shallow dents and hammer marks, pale oxide bloom, short soft rain streaks, brown rust in the corners, worn lighter edges. No bright spots, because it repeats."
+ },
+ "feb0bc74": {
+  "normal": "2ee66726",
+  "depth": 4,
+  "tone": 0.6,
+  "layout": 0.75,
+  "atlas": 1,
+  "hole": null,
+  "text": "bronze and iron fittings sheet, in horizontal bands. Top row: a small dark plate with two rings, a square iron grille, a square plate with a ring handle, a plain plate, two large round moulded medallions cut by the top edge (one with a hammered pebbled centre, one with a hanging cross-shaped fitting), small rings at the right edge. Below: a band of pierced interlaced strapwork between two beaded edges, a thin moulding with beaded edges, a wide band of running vine scroll with leaves and tendrils between beaded edges, a rough pitted plain band, a thin bright raised edge, a plain sheet band, a lap seam with a row of round rivets, and a large plain sheet at the bottom with two faint vertical joints. The relief in the source is melted by a bad enlargement: redraw it as clear, crisp, readable cast and chased ornament of the same motifs in exactly the same places. Metal: old brown bronze and forged iron, warm brown patina, hammer marks and shallow dents, rust and dark dirt in the recesses and around rivets, a little dull green verdigris in corners, softly worn lighter edges. Same overall brightness as the source, never black, never chrome, no white glints. Bands must tile seamlessly left-right."
+ },
+ "3213e2d4": {
+  "normal": "64d904b4",
+  "depth": 4,
+  "tone": 0.6,
+  "layout": 0.75,
+  "atlas": 1,
+  "hole": null,
+  "text": "bronze and iron fittings sheet, in horizontal bands. Top row: a small dark plate with two rings, a square iron grille, a square plate with a ring handle, a plain plate, two large round moulded medallions cut by the top edge (one with a hammered pebbled centre, one with a hanging cross-shaped fitting), small rings at the right edge. Below: a band of pierced interlaced strapwork between two beaded edges, a thin moulding with beaded edges, a wide band of running vine scroll with leaves and tendrils between beaded edges, a rough pitted plain band, a thin bright raised edge, a plain sheet band, a lap seam with a row of round rivets, and a large plain sheet at the bottom with two faint vertical joints. The relief in the source is melted by a bad enlargement: redraw it as clear, crisp, readable cast and chased ornament of the same motifs in exactly the same places. Metal: old brown bronze and forged iron, warm brown patina, hammer marks and shallow dents, rust and dark dirt in the recesses and around rivets, a little dull green verdigris in corners, softly worn lighter edges. Same overall brightness as the source, never black, never chrome, no white glints. Bands must tile seamlessly left-right."
+ },
+ "378b71ad": {
+  "normal": "d51bddce",
+  "depth": 4,
+  "tone": 0.6,
+  "layout": 0.75,
+  "atlas": 1,
+  "hole": null,
+  "text": "bronze and iron fittings sheet, in horizontal bands. Top row: a small dark plate with two rings, a square iron grille, a square plate with a ring handle, a plain plate, two large round moulded medallions cut by the top edge (one with a hammered pebbled centre, one with a hanging cross-shaped fitting), small rings at the right edge. Below: a band of pierced interlaced strapwork between two beaded edges, a thin moulding with beaded edges, a wide band of running vine scroll with leaves and tendrils between beaded edges, a rough pitted plain band, a thin bright raised edge, a plain sheet band, a lap seam with a row of round rivets, and a large plain sheet at the bottom with two faint vertical joints. The relief in the source is melted by a bad enlargement: redraw it as clear, crisp, readable cast and chased ornament of the same motifs in exactly the same places. Metal: old brown bronze and forged iron, warm brown patina, hammer marks and shallow dents, rust and dark dirt in the recesses and around rivets, a little dull green verdigris in corners, softly worn lighter edges. Same overall brightness as the source, never black, never chrome, no white glints. Bands must tile seamlessly left-right."
+ },
+ "96a07aec": {
+  "normal": null,
+  "depth": 0,
+  "tone": 0.6,
+  "layout": 0.75,
+  "atlas": 0,
+  "hole": null,
+  "text": "plain sheet of old forged grey iron, used for many small objects. No feature, no seam, no large scratch, because it repeats often. The regular woven grid pattern and the long straight scratches in the source are defects: remove them. Redraw as dark warm grey hand-forged iron: soft overlapping hammer facets, fine mill scale, tiny pits, faint brown rust bloom spread evenly in the hollows, short faint wear marks. Keep the overall dark grey brightness of the source, not black, not chrome, no shine."
+ },
+ "49329af4": {
+  "normal": "55050318",
+  "depth": 3,
+  "tone": 0.6,
+  "layout": 0.75,
+  "atlas": 0,
+  "hole": null,
+  "text": "plain sheet of old forged grey iron, used for many small objects. No feature, no seam, no large scratch, because it repeats often. The regular woven grid pattern and the long straight scratches in the source are defects: remove them. Redraw as dark warm grey hand-forged iron: soft overlapping hammer facets, fine mill scale, tiny pits, faint brown rust bloom spread evenly in the hollows, short faint wear marks. Keep the overall dark grey brightness of the source, not black, not chrome, no shine."
+ },
+ "19af8682": {
+  "normal": "2c5c3f6c",
+  "depth": 2,
+  "tone": 0.6,
+  "layout": 0.75,
+  "atlas": 1,
+  "hole": 255,
+  "text": "one single oval link of a heavy forged iron chain in the lower half, everything else is a hole. The source is only a few pixels and broken by bad enlargement: redraw it as one clean solid round-section ring of the same size that fully covers the whole non-white area, dark grey-brown forged iron with hammer marks, brown rust in the hollows, a slightly lighter worn inner edge and one forge-weld joint. No blue, no white glints, not chrome."
+ },
+ "efe8183c": {
+  "normal": "e32be83b",
+  "depth": 3,
+  "tone": 0.6,
+  "layout": 0.75,
+  "atlas": 1,
+  "hole": 255,
+  "text": "wrought iron window grille ornament: a central bar with collars, paired S and C scrolls with curled ends, thin side bars. Keep every bar and scroll at its exact position and thickness and cover the whole non-white area. The dotted beaded outline and the small square blobs in the source are defects of the enlargement: paint them as plain iron. Redraw as hand-forged dark grey iron: square bars with a chamfered lighter worn edge, hammer marks, riveted collars where the bars meet, brown rust in the corners and joints. Dark grey-brown, never black, never chrome."
+ }
+}

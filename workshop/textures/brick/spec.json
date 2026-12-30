@@ -1,0 +1,101 @@
+{
+ "5ac31a88": {
+  "normal": "0d48fcb2",
+  "depth": 5,
+  "tone": 0.9,
+  "layout": 0.75,
+  "atlas": 0,
+  "hole": null,
+  "text": "old Roman brick wall in regular thin courses. Keep the position and outline of every brick and joint exactly as in the source, so that its existing normal map still fits. Redraw as hand-made terracotta bricks, each with its own tone from pale orange to dark red-brown, chipped worn edges, pits and grains of temper, recessed crumbly pale lime mortar with sand, faint soot. No brick much brighter than its neighbours, because it repeats often."
+ },
+ "c9af77f2": {
+  "normal": "a131531d",
+  "depth": 5,
+  "tone": 0.4,
+  "layout": 0.75,
+  "atlas": 0,
+  "hole": null,
+  "text": "damaged Roman brick wall with a few old holes and knocked-out hollows. Keep the position and outline of every brick, joint, hole and mortar patch exactly as in the source, so that its existing normal map still fits. Redraw as very old hand-made bricks from pale ochre and dusty rose to burnt red-brown, with snapped corners, flaked faces showing a rougher core, crumbled edges, deep ragged joints where the mortar fell out and coarse pale lime mortar with sand and brick crumbs where it stayed. The dark blurry spots are real holes: draw them as broken hollows with chipped brick edges, crumbled mortar inside and a dark depth, not as soft smoke stains. Broken natural surfaces, NOT evenly pitted: no regular dots, no sandpaper grain. No single spot, brick or stain much brighter, darker or more colourful than the rest, because it repeats over large walls."
+ },
+ "ef84585b": {
+  "normal": "dc4f6965",
+  "depth": 5,
+  "tone": 0.7,
+  "layout": 0.75,
+  "atlas": 0,
+  "hole": null,
+  "text": "heavily decayed ancient Roman wall of long thin bricks, laid bare after the plaster fell off. Keep the position and outline of every brick, joint and missing piece exactly as in the source, so that its existing normal map still fits. Redraw as very old hand-made terracotta bricks, muted orange-brown, dusty rose, ochre and dark burnt brown, each with its own tone; many are broken: snapped corners, split and flaked faces showing a rougher and lighter core, eroded round edges, some worn far back into the wall. The lime mortar has fallen out in many places and left deep dark ragged joints, elsewhere it is crumbly pale grey-beige with sand and brick crumbs. The green-grey tint of the source is a defect: make it neutral dust and soot. Broken natural surfaces, NOT evenly pitted: no regular dots, no sandpaper grain. No single spot, brick or stain much brighter, darker or more colourful than the rest, because it repeats over large walls."
+ },
+ "09aad89d": {
+  "normal": "27204cb0",
+  "depth": 5,
+  "tone": 0.7,
+  "layout": 0.75,
+  "atlas": 0,
+  "hole": null,
+  "text": "heavily decayed ancient Roman wall of long thin bricks, laid bare after the plaster fell off. Keep the position and outline of every brick, joint and missing piece exactly as in the source, so that its existing normal map still fits. Redraw as very old hand-made terracotta bricks, muted orange-brown, dusty rose, ochre and dark burnt brown, each with its own tone; many are broken: snapped corners, split and flaked faces showing a rougher and lighter core, eroded round edges, some worn far back into the wall. The lime mortar has fallen out in many places and left deep dark ragged joints, elsewhere it is crumbly pale grey-beige with sand and brick crumbs. The green-grey tint of the source is a defect: make it neutral dust and soot. Broken natural surfaces, NOT evenly pitted: no regular dots, no sandpaper grain. No single spot, brick or stain much brighter, darker or more colourful than the rest, because it repeats over large walls."
+ },
+ "e9c1bc38": {
+  "normal": null,
+  "depth": 5,
+  "tone": 0.9,
+  "layout": 0.75,
+  "atlas": 0,
+  "hole": null,
+  "text": "old Roman brick wall in regular thin courses, more ruined in the lower half. Keep the position and outline of every brick and joint exactly as in the source, so that its existing normal map still fits. Redraw as weathered hand-made terracotta bricks in muted orange-brown, ochre, dusty rose and dark brown, each with its own tone: chipped and rounded edges, split bricks, flaked faces with a rougher core, in the lower half broken irregular pieces and crumbled mortar; recessed sandy pale lime mortar, fallen out in places to leave deep dark joints. The green-brown tint of the source is a defect: make it neutral dust and soot. Broken natural surfaces, NOT evenly pitted: no regular dots, no sandpaper grain. No single spot, brick or stain much brighter, darker or more colourful than the rest, because it repeats over large walls."
+ },
+ "d8ce8566": {
+  "normal": "f9c7efe1",
+  "depth": 8,
+  "tone": 0.6,
+  "layout": 0.3,
+  "atlas": 0,
+  "hole": null,
+  "text": "face of a big worn stone block with broken left and right edges. Keep the broken edge strips at the left and right and all cracks exactly where they are, so that the existing normal map still fits. The source looks like modern concrete with a fine woven grid pattern: remove that pattern. Redraw as warm grey-beige travertine and tufa: natural pores and small elongated cavities, thin layers, hairline cracks with chipped lips, shallow flaked-off scars with a fresh rough break, dirt in the recesses, crumbled broken edges. Calm and even in the middle. No single spot, brick or stain much brighter, darker or more colourful than the rest, because it repeats over large walls."
+ },
+ "9181d647": {
+  "normal": "942002a6",
+  "depth": 5,
+  "tone": 0.6,
+  "layout": 0.75,
+  "atlas": 0,
+  "hole": null,
+  "text": "ruined Roman wall of alternating horizontal bands: courses of thin terracotta bricks and courses of squared tufa blocks. Keep the position and outline of every band, block, brick and joint exactly as in the source, so that its existing normal map still fits. Redraw the bricks as hand-made terracotta from ochre to burnt red-brown, snapped, split and worn back, with mortar fallen out of the joints; redraw the blocks as warm yellow-grey porous tufa with broken corners, flaked faces, cracks and crumbled edges, each with its own tone. The dark lines between the bands are deep eroded gaps: draw them as ragged broken recesses. The white patches are pale fractured stone, keep them quieter than in the source. Broken natural surfaces, NOT evenly pitted: no regular dots, no sandpaper grain. No single spot, brick or stain much brighter, darker or more colourful than the rest, because it repeats over large walls."
+ },
+ "3c8bcb93": {
+  "normal": "5f047322",
+  "depth": 6,
+  "tone": 0.6,
+  "layout": 0.75,
+  "atlas": 1,
+  "hole": null,
+  "text": "outer trim of an ancient Roman building in horizontal bands, from top to bottom: a course of stone with worn carved leaf ornament, a dark zone of thin brick courses, a row of six stone brackets with dark gaps between them, a rough stone course, three rows of narrow upright bricks. Redraw the stone as warm weathered travertine with chipped corners, pores and soot in the recesses, the ornament as clear, deep but broken carving of the same motifs in the same places, the bricks as old burnt terracotta with snapped edges, crumbled mortar and deep ragged joints, all still sooty and darker where the source is darker. Straight horizontal band edges. Must tile seamlessly left-right."
+ },
+ "c2810e6e": {
+  "normal": "498c1d41",
+  "depth": 5,
+  "tone": 0.35,
+  "layout": 0.75,
+  "atlas": 0,
+  "hole": null,
+  "text": "wall of large travertine blocks of the Colosseum, with holes gouged out where iron clamps were robbed. Keep the position and outline of every block, joint and hole exactly as in the source, so that its existing normal map still fits. Redraw as warm cream to honey-coloured travertine with natural horizontal bedding, elongated pores and cavities, each block with its own slight tone, chipped corners and broken edges along the joints. The blurry grey spots are gouged holes: draw them as rough broken hollows with chipped rims, dark depth and dirt inside. Joints deep, with crumbled mortar, a little dry dark moss only where it already is, much less green than in the source. No single spot, brick or stain much brighter, darker or more colourful than the rest, because it repeats over large walls."
+ },
+ "2f10135c": {
+  "normal": "11d4872a",
+  "depth": 5,
+  "tone": 0.6,
+  "layout": 0.75,
+  "atlas": 1,
+  "hole": null,
+  "text": "parts of a ruined Roman building, some of them lying on their side, keep that orientation. Top left: brick wall with a walled niche and a fan-shaped arch of pale bricks; top right: brick wall turned by 90 degrees with a big patch of broken mortar and rubble; a narrow pale stone strip; a dark wooden coffered door on its side; below it an old plank door on its side with a small hatch, a post, and a framed recess at the right; bottom: worn brick wall going over into stained plaster, with a barred window. Redraw bricks as old terracotta with snapped corners, crumbled joints and flaked faces, arch bricks as pale ochre brick, stone frames as warm chipped travertine, wood as old cracked oak with real grain and hand-forged nails, plaster as warm grey-beige lime plaster broken off at its edges over brick, bars as rusty wrought iron before a dark opening. The white streaks are lime runs, make them quieter."
+ },
+ "4ca101b6": {
+  "normal": "600bb116",
+  "depth": 5,
+  "tone": 0.6,
+  "layout": 0.75,
+  "atlas": 0,
+  "hole": null,
+  "text": "broken old marble and stone wall: a flat worn middle, rough broken zones at the top and at the lower left where the core of angular rubble shows. Keep the position and outline of every stone, crack and broken zone exactly as in the source, so that its existing normal map still fits. Redraw as warm grey-beige weathered marble and travertine: worn smooth remains of the face with fine veins and hairline cracks, layers broken away in steps with sharp chipped rims, angular fractured fragments with fresh lighter breaks, coarse mortar with grit and dark gaps between them. Clearly broken stone, not mud and not plaster. No single spot, brick or stain much brighter, darker or more colourful than the rest, because it repeats over large walls."
+ }
+}

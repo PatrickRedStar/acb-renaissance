@@ -1,0 +1,177 @@
+key	family	verdict	reason	holds
+5ac31a88	brick	ok		
+d8ce8566	brick	ok		
+e9c1bc38	brick	ok		
+4ca101b6	brick	ok		
+c9af77f2	brick	ok		яркость возвращена к игре
+ef84585b	brick	ok		
+09aad89d	brick	ok		
+9181d647	brick	ok		
+3c8bcb93	brick	ok		
+c2810e6e	brick	ok		
+2f10135c	brick	ok		
+0bc48afc	carving	ok		
+9ab3f72a	carving	ok		перепад кромок 208 > 203
+21077ec3	carving	ok		
+57db313f	carving	ok		
+ce5c42b2	carving	ok		перепад кромок 85 > 120
+eba3910d	carving	ok		
+8a8b70c1	carving	ok		
+21d3cf55	carving	ok		
+903f0e67	carving	ok		
+84db98c5	carving	ok		
+0082c347	carving	ok		
+5c644cd5	carving	ok		перепад кромок не ниже 97% игры
+708e32ef	doors	ok		сливалась со стенами
+f1349b86	doors	ok		
+0567e7f1	doors	ok		карниз 216 > 221
+de47247b	doors	ok		
+2b8a3789	doors	ok		
+9ca7ec4b	doors	ok		
+cd779085	doors	ok		
+e4bb979a	doors	ok		
+04909f29	doors	ok		
+02f7018e	doors	ok		
+d37c995b	doors	ok		верх 85 > 88, подкосы 12 > 15
+8f58b116	fabric	ok		
+989c840c	fabric	ok		
+7e14a275	fabric	ok		
+b683126a	fabric	ok		
+15f81944	fabric	ok		
+b520e3a0	fabric	ok		
+efda70d0	fabric	ok		
+d246040a	fabric	ok		
+d048ab50	fabric	ok		
+abaf50bf	fabric	ok		
+5af9533f	fabric	ok		
+f926c758	fabric	ok		
+95a7a2d8	far	ok		
+61064932	far	ok		
+202ac87c	far	ok		
+6cede788	far	ok		
+ebf92f10	far	ok		
+f9ab42ef	far	ok		
+5eaa470a	far	drop	заглушка игры	
+2d38ef06	grass	ok		
+6123f783	grass	ok		
+c9c6c572	grass	ok		
+4ed71250	grass	ok		
+329d5179	grass	ok		
+ad2142e5	grass	ok		
+d5c47cf5	ground	ok		
+5b2e7704	ground	ok		
+e87a4750	ground	ok		
+f101a2f4	ground	ok		
+4734be45	ground	ok		
+f85e39d8	ground	ok		
+e57c2e0e	ground	ok		
+91772a52	ground	ok		
+e342efa1	ivy	ok		
+661d1625	ivy	ok		
+cf7c1e03	ivy	ok		
+2440d38c	ivy	ok		
+e40bf69a	ivy	ok		
+136c6e20	ivy	ok		
+62e8a17a	ivy	ok		
+03e54c74	ivy	ok		
+aa762694	ivy	ok		
+db163d93	marble	ok		
+0c842a4c	marble	ok		
+1bc969c4	marble	ok		
+b5b81942	marble	ok		
+126e59a4	marble	ok		
+daaf181f	marble	ok		
+cf32b904	marble	ok		
+73b5ea8d	marble	ok		
+50160df1	marble	ok		
+8a598ddb	marble	ok		
+fa5d36d6	marble	ok		
+260d7624	marble	ok		
+fc3f4923	marble	ok		
+d0d95c50	marble	ok		
+9c33dc01	marble	ok		
+66438d63	metal	ok		
+96a07aec	metal	ok		
+49329af4	metal	ok		
+19af8682	metal	ok		
+efe8183c	metal	ok		края прутьев светлые, низ тёмный, мелкий контраст выше игры
+feb0bc74	metal	ok		
+3213e2d4	metal	ok		
+378b71ad	metal	ok		
+d2cd55d6	metal	ok		
+aebc5497	plaster	ok		
+9499c7b7	plaster	ok		
+0f5a27ea	plaster	ok		
+1b8420d8	plaster	ok		
+e8cd95da	plaster	ok		
+9b02bbad	plaster	ok		
+766408d1	plaster	ok		
+761bbba0	plaster	ok		
+8ac24e64	plaster	ok		
+b051523c	rocks	ok		
+762330e5	rocks	ok		
+a165697d	rocks	ok		
+5202293d	rocks	ok		
+d4382047	rocks	ok		
+845c9913	rocks	ok		
+f81b6a2a	rocks	ok		
+873cef87	rocks	ok		
+17152215	rocks	ok		
+50020e12	rocks	ok		
+296b1f6a	rocks	ok		
+5f84f6bf	rocks	ok		
+d35c0687	rocks	ok		
+56bcb2a2	stone	ok		
+1edf6f5a	stone	ok		
+24b885e1	stone	ok		
+9daf5465	stone	ok		
+4c9e92f0	stone	ok		
+a79af94e	stone	ok		светлая полоса и тень приглушены
+f9173ad1	stone	ok		
+25e213e4	stone	ok		
+44be418b	stone	ok		
+a8bb96f7	stone	ok		
+c49519ff	stone	ok		
+0ee03349	stone	ok		яркость возвращена к игре
+0bbd550d	trees	ok		
+4ddd8375	trees	ok		
+d7f90755	trees	ok		
+014d55bf	trees	ok		
+aafee5cd	trees	ok		
+a3e498a0	trees	ok		
+54785d11	trees	ok		
+3d022110	trees	ok		
+9b558c48	trees	ok		
+8f7855cc	trees	ok		
+53d2e804	trees	ok		
+9295c956	trees	ok		
+df55fd95	trees	ok		
+35783006	trees	ok		
+924c53e2	trees	ok		
+3cc28cea	trees	ok		
+8d5faeec	trees	ok		
+4428cea0	trees	ok		
+5df42f6c	trims	ok		яркость как в игре, рельеф не слабее
+a986cb67	trims	ok		яркость как в игре, рельеф не слабее
+99ec77c0	trims	ok		яркость полос возвращена к игре (level)
+0c66edee	trims	ok		яркость как в игре, рельеф не слабее
+c28cbda0	trims	ok		яркость как в игре, рельеф не слабее
+0854c490	trims	ok		яркость полос возвращена к игре (level)
+2c94a6b2	trims	ok		яркость как в игре, рельеф не слабее
+008d08d7	trims	ok		яркость как в игре, рельеф не слабее
+47bce1a2	trims	ok		яркость как в игре, рельеф не слабее
+5e640629	trims	ok		яркость как в игре, рельеф не слабее
+e23cc062	trims	ok		яркость как в игре, рельеф не слабее
+2ad71e0e	wares	ok		
+0459d741	wares	ok		кромки планок светлые, тень есть
+f08a7249	wares	ok		
+8469a97d	wares	ok		
+788d313d	wares	ok		
+6ccd2fbd	wares	ok		
+c906592f	wares	ok		
+6c814d91	wares	ok		
+f82374ea	wares	ok		
+446708d1	wares	ok		
+fa0ce389	wares	ok		
+d00a2dfc	wares	ok		
+3289c50b	wares	ok		

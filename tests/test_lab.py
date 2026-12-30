@@ -112,7 +112,9 @@ def prepare(work, game, lab):
                 raise ValueError(f"{layer} sources changed. Rebuild next first.")
     if "pools" in info["layers"]:
         film=runpy.run_path(str(ROOT/'next/pools/apply.py'))
-        if film['variant'](g)!=(g/'film_code.h').read_text():
+        # by hash: the reach layer recompiles WetP afterwards, so the variant can no longer be rebuilt from this folder
+        import hashlib
+        if hashlib.sha256(film['code']((g/'film_code.h').read_text(),'FilmP')).hexdigest()!=film['FILM']:
             raise ValueError("Reflection shader changed. Rebuild next first.")
     script = (ROOT / "upstream/gfx/plug.sh").read_text()
     if "vitals" in info["layers"]:      # this layer adds imports to the script

@@ -40,7 +40,7 @@ int main(void){
     }
     assert(sun && wallPS(NULL,&ps,1,lay,sun)==&ps);
     UINT n=sunCut(middle,used,final,16384);
-    assert(used==2611 && n==4161);
+    assert(used==2627 && n==4177);
     assert(fwrite(middle,4,used,stdout)==used && fwrite(final,4,n,stdout)==n);
 }
 """
@@ -72,7 +72,7 @@ def check(gfx,shaders):
                 '-I',gfx,'-x','c','-','-o',exe,'-lm'],input=code.encode(),check=True,timeout=20)
         data=sp.check_output([exe],input=raw,timeout=10)
         values=[]
-        for key,part in [('32db17e6',data[:2611*4]),('4ed5e883',data[2611*4:])]:
+        for key,part in [('4eb31da4',data[:2627*4]),('a46c447d',data[2627*4:])]:
             path=shaders/(key+'.ps')
             if fnv(part)!=key:raise ValueError('Generated program differs from expected '+key+' (got '+fnv(part)+')')
             if path.exists():

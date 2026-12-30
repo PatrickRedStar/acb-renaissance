@@ -1,0 +1,83 @@
+{
+ "e8cd95da": {
+  "normal": "c1068989",
+  "depth": 7,
+  "tone": 0.5,
+  "layout": 0.75,
+  "atlas": 0,
+  "hole": null,
+  "text": "old lime stucco of a Roman house wall. Keep the overall mid brightness and the calm even look, no large feature and no bright or dark single spot, because it repeats often and the game tints it. Keep every crack, scratch, flaked patch and stain in exactly the same place and size as in the source, so that its existing normal map still fits. Redraw as warm sandy beige-ochre lime plaster: visible sand grains and tiny pores, soft trowel marks, a fine irregular net of hairline shrinkage cracks, faint vertical rain streaks, thin places where the top coat has flaked off in small shallow shards and shows the slightly rougher undercoat, a little dust. No bricks, no stones, no smooth concrete look. The surface is one flat plane: flaked spots are shallow, soft-edged and nearly the same tone as the wall, never a hole, never a light upper edge with a dark line under it, nothing that could look like a ledge or a stone to hold on to."
+ },
+ "9b02bbad": {
+  "normal": null,
+  "depth": 7,
+  "tone": 0.5,
+  "layout": 0.75,
+  "atlas": 0,
+  "hole": null,
+  "text": "old lime stucco of a Roman house wall. Keep the overall mid brightness and the calm even look, no large feature and no bright or dark single spot, because it repeats often and the game tints it. Keep every crack, scratch, flaked patch and stain in exactly the same place and size as in the source, so that its existing normal map still fits. Redraw as warm sandy beige-ochre lime plaster: visible sand grains and tiny pores, soft trowel marks, a fine irregular net of hairline shrinkage cracks, faint vertical rain streaks, thin places where the top coat has flaked off in small shallow shards and shows the slightly rougher undercoat, a little dust. No bricks, no stones, no smooth concrete look. The surface is one flat plane: flaked spots are shallow, soft-edged and nearly the same tone as the wall, never a hole, never a light upper edge with a dark line under it, nothing that could look like a ledge or a stone to hold on to."
+ },
+ "1b8420d8": {
+  "normal": "93227352",
+  "depth": 7,
+  "tone": 0.6,
+  "layout": 0.75,
+  "atlas": 0,
+  "hole": null,
+  "text": "old pale ochre limewashed lime plaster on a wall. Keep the thin horizontal joint line and the vertical lines and streaks in exactly the same places as in the source, as thin, crisp, slightly crumbled dark lines. Paint NO broken patches: fill the grey broken areas on the joint with the same ochre plaster as around them, only slightly rougher. Redraw as muted sandy ochre-beige, not saturated yellow: richly detailed at close range and equally detailed over the whole picture: coarse sand grains of different sizes, many small dark pores and pin-holes, a clearly visible dense net of irregular branching hairline cracks, overlapping curved trowel marks, small scratches, tiny shallow flakes of limewash a shade lighter or darker than the wall, thin brown rain streaks. NOT a smooth surface, NOT paper, NOT felt, no worm-like grain. Replace the greenish tint and the blue-grey speckle by warm sand tones. No grey areas, no white clouds, no large feature, because it repeats often. The surface is one flat plane: flaked spots are shallow, soft-edged and nearly the same tone as the wall, never a hole, never a light upper edge with a dark line under it, nothing that could look like a ledge or a stone to hold on to."
+ },
+ "766408d1": {
+  "normal": "a6d08484",
+  "depth": 6,
+  "tone": 0.6,
+  "layout": 0.75,
+  "atlas": 0,
+  "hole": null,
+  "text": "very faded ancient Roman painted plaster wall: at the top a worn geometric border of diamonds and crossed lines, below it a thin double line and a row of small brown dentil marks, further down plain bare plaster with stains. Keep every remaining line, diamond and mark in exactly the same place and just as faded and incomplete as in the source; the small T-shaped marks are painted dentils, not letters. Redraw as warm cream and sand-coloured lime plaster with sand grain, fine net of cracks, flaked top coat with crisp broken edges, traces of earth-red and brown pigment sunk into the plaster, pale salt bloom, light ochre stains. Calm lower half without any bright spot. The surface is one flat plane: flaked spots are shallow, soft-edged and nearly the same tone as the wall, never a hole, never a light upper edge with a dark line under it, nothing that could look like a ledge or a stone to hold on to."
+ },
+ "aebc5497": {
+  "normal": null,
+  "depth": 0,
+  "tone": 0.6,
+  "layout": 0.75,
+  "atlas": 0,
+  "hole": null,
+  "text": "painted palace wall: gold flower and leaf ornament on a dark red ground. Keep every flower, leaf, tendril and dark vein in exactly the same place, shape and size; the pattern is mirror-symmetric and continues over all four edges. Redraw as old mural paint on fine plaster: deep Pompeian red with brush texture, fine craquelure and slight fading; the ornament in worn gold leaf and ochre paint with crisp hand-painted outlines, tiny flakes missing that show the dark bole below. No embossing, no shine highlights."
+ },
+ "9499c7b7": {
+  "normal": "30df4c81",
+  "depth": 4,
+  "tone": 0.6,
+  "layout": 0.75,
+  "atlas": 1,
+  "hole": 0,
+  "text": "a carved stucco scroll bracket: acanthus leaves running along an S-shaped arm, a big volute in the corner with small tendrils, and a plain moulding bar along the top edge. The carving in the source is melted by a bad enlargement: redraw it as clear, deep, readable acanthus carving with the same leaves and volute in the same places. Material: warm ochre-beige stucco and travertine, fine pores, small chips, brown dirt in the recesses, traces of old gilding on the ridges. The top bar and the thin strip at the bottom edge must tile seamlessly left-right."
+ },
+ "761bbba0": {
+  "normal": null,
+  "depth": 0,
+  "tone": 0.5,
+  "layout": 0.5,
+  "atlas": 1,
+  "hole": 0,
+  "text": "one window of a very wide painted panorama of far-away Italian hills, used as the horizon behind the city; the picture is stretched tall on purpose, keep it. The hills get paler with haze toward the lower edge of the land. Keep the same position of every field, hedge line, tree row and bright or dark slope, and exactly the same colour and brightness at every height and at the left and right edges, because it joins the neighbouring windows. Redraw as crisp natural aerial scenery of the Roman Campagna: dry golden grass fields, olive groves, dark cypress and oak rows, pale earth tracks, soft eroded slopes. No buildings, no sky, no water, no palette-knife strokes."
+ },
+ "0f5a27ea": {
+  "normal": null,
+  "depth": 0,
+  "tone": 0.6,
+  "layout": 0.75,
+  "atlas": 0,
+  "hole": null,
+  "text": "dark brown wall covering with a tone-on-tone floral damask ornament. Keep every flower, leaf and tendril in exactly the same place, shape and size; the pattern is mirror-symmetric and continues over all four edges. Keep the low contrast and the overall dark brightness. Redraw as old stamped wall cloth in warm umber: fine visible weave, slightly lighter and darker pattern areas with crisp thread edges, faint wear and dust. No shine."
+ },
+ "8ac24e64": {
+  "normal": null,
+  "depth": 0,
+  "tone": 0.6,
+  "layout": 0.75,
+  "atlas": 1,
+  "hole": null,
+  "text": "horizontal bands of ancient Roman ornamental wall painting, no people: a dark porphyry-red panel with thin white lines and cracks, a red strip, a black band with small golden leaf sprigs, thin salmon and grey-blue strips, a cream band with red posts, two round medallions and a small tan rectangle, a brown-red strip, a cream band with a fine tendril and flower garland, a plain grey-beige plaster band, a black band with gold zigzag and palmettes, a dark strip. Keep every band at its exact height and every medallion, line, sprig, garland and zigzag in exactly the same place and size. Redraw as real old fresco on lime plaster: mineral pigments, brush marks, sand grain, fine net of cracks, small flaked spots showing pale plaster, crisp hand-painted ornament. Make the plain band warm sandy ochre plaster. Bands must tile seamlessly left-right."
+ }
+}

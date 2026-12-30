@@ -1,0 +1,24 @@
+ours	real	name	file
+05115483	ebcde455	LGS_GEN_BorgiaFlag_01A_NormalMap	ebcde455.tex
+2c16425b	e2fe2b48	LGS_GEN_Wood_Deco_01A_NormalMap	e2fe2b48.tex
+3d022110	a6a0346b	LGS_GEN_Wood_Olivier_01_DiffuseMap	a6a0346b.tex
+46f95301	e565db96	VPR_Ven_Trim_Rich_01A_NormalMap	e565db96.tex
+4821aaec	59c9f807	LGS307_Rock_03A_NormalMap	59c9f807.tex
+54785d11	a9f85619	LGS307_Fake_Bark_01_DiffuseMap	a9f85619.tex
+57db313f	09c3c6fa	VPA_Ven_Trim_Rich_01A_DiffuseMap	09c3c6fa.tex
+57db313f	09c3c6fa	VPA_Ven_Trim_Rich_01A_DiffuseMap	w_09c3c6fa.tex
+724c8ea7	8755aa99	EXO_veg_woodolivier_03a_NormalMap	SKIPPED: same real key as ee9e13e0
+8a598ddb	96f9e64c	LGS310_OffsetTile_01A_DiffuseMap	96f9e64c.tex
+8a598ddb	96f9e64c	LGS310_OffsetTile_01A_DiffuseMap	w_96f9e64c.tex
+8a8b70c1	762dfe44	LGS310_Trim_02A_DiffuseMap	762dfe44.tex
+8a8b70c1	762dfe44	LGS310_Trim_02A_DiffuseMap	w_762dfe44.tex
+b051523c	3cbdfb53	LGS_GEN_Stone_01_DiffuseMap	3cbdfb53.tex
+b051523c	3cbdfb53	LGS_GEN_Stone_01_DiffuseMap	w_3cbdfb53.tex
+d00a2dfc	b2e7bff9	LGS_GEN_Wood_Deco_01A_DiffuseMap	b2e7bff9.tex
+d00a2dfc	b2e7bff9	LGS_GEN_Wood_Deco_01A_DiffuseMap	w_b2e7bff9.tex
+d0d95c50	ba50f501	LGS_GEN_Marble_Floor_01_DiffuseMap	ba50f501.tex
+e87a4750	f8161947	LGS_GEN_Ground_Stone_01_DiffuseMap	f8161947.tex
+e87a4750	f8161947	LGS_GEN_Ground_Stone_01_DiffuseMap	w_f8161947.tex
+e9f31755	7f02e7a1	AC2_Vil_Veg_Lierre_Roots_NormalMap	SKIPPED: flat relief shared with fabric, cardboard and mosaic: ivy roots would show on them
+ee9e13e0	8755aa99	LGS_GEN_Wood_Olivier_01_NormalMap	8755aa99.tex
+f621ea69	489f1bb7	LGS_GEN_Stone_01_NormalMap	489f1bb7.tex
