@@ -1,12 +1,26 @@
 # ACB Renaissance
 
-A free graphics mod for **Assassin's Creed Brotherhood** (PC, 2010). Gameplay, routes, animation, controls and saves stay as they are; only the picture changes. Full text (Russian): [README.md](README.md). Spec for an AI agent: [docs/agent-install.md](docs/agent-install.md).
+**Rome the way you remember it, not the way it looked in 2010.**
+
+A free graphics mod for **Assassin's Creed Brotherhood** (PC). Real grass instead of a flat carpet, stone with every joint visible, sunlight without the yellow haze, and nights where the lamps finally matter. Gameplay, routes, animation, controls and saves are untouched.
+
+![A street by the smithy: original and modded](docs/img/street.jpg)
+
+Left: original, right: modded, same place in the real game (build 14). **[Download](https://github.com/PatrickRedStar/acb-renaissance/releases/latest)** · Full text (Russian): [README.md](README.md) · Spec for an AI agent: [docs/agent-install.md](docs/agent-install.md)
+
+![Garden: original and modded](docs/img/garden.jpg)
+
+![Grass and stones: original and modded](docs/img/grass.jpg)
+
+![Wall, window and door: original and modded](docs/img/wall.jpg)
+
+![Night street: original and modded](docs/img/night.jpg)
+
+**What it adds:** high-resolution and redrawn textures of Rome, real relief on walls, roof tiles, doors and paving, fallen plaster, shutters, flower boxes, laundry and ivy, soft sun shadows, corner and contact shade, a calmer colour grade with a proper night, reflections on open water, richer grass, and twice the draw distance for detailed models. Real climbing holds keep a clear worn edge; the mod draws no false ones.
 
 > **Made and tested on one machine:** Linux (CachyOS), Steam Proton, NVIDIA RTX 5070 12 GB, 2560×1440. On Windows it should work, but nobody has run it on a real Windows machine.
 >
 > **Open source, no strings attached.** Made for fun and shared out of goodwill: take it and do what you like. Code under the [MIT licence](LICENSE). You need your own copy of the game; the game and all its materials belong to Ubisoft, the project is non-commercial and not affiliated with Ubisoft: [NOTICE](NOTICE).
-
-**What it adds:** high-resolution and redrawn textures of Rome, real relief on walls, roof tiles, doors and paving, fallen plaster, shutters, flower boxes, laundry and ivy, soft sun shadows, corner and contact shade, a calmer colour grade with a proper night, reflections on open water, richer grass, and twice the draw distance for detailed models. Real climbing holds keep a clear worn edge; the mod draws no false ones.
 
 ## Install
 
@@ -45,8 +59,8 @@ Environment variables `ACB_*` (34 of them) are listed in [README.md](README.md#�
 
 No `gfx_log.txt`: the game did not load `d3d9.dll` from its folder. `HD-пар 0`: the textures were unpacked into the wrong place (`gfx_hd` must lie directly in the game folder).
 
-**Not tested in the game:** build 15 itself (it is the tested build 14r plus the draw-distance layer), tunnels, sea, whole missions, sessions over 30 minutes.
+Build 15 was checked in normal play: 25 minutes without a fault, about 59 fps on average with a cap of 60. **Not tested in the game:** tunnels, sea, every mission from start to end, sessions over 30 minutes.
 
 ## Rights
 
-Made by one person for himself with AI agents, published as is, free of charge, with no warranty and no promise of support. The mod's code: [MIT](LICENSE). Assassin's Creed Brotherhood and all its materials belong to Ubisoft Entertainment; the author claims none of them. The texture archives and `holds.bin` are reworked from the game's materials, are of use only with your own copy of the game, and will be removed on the rights holder's request. See [NOTICE](NOTICE).
+Made by one person for fun with AI agents, published as is, free of charge, with no warranty and no promise of support. The mod's code: [MIT](LICENSE). Assassin's Creed Brotherhood and all its materials belong to Ubisoft Entertainment; the author claims none of them. The texture archives and `holds.bin` are reworked from the game's materials, are of use only with your own copy of the game, and will be removed on the rights holder's request. See [NOTICE](NOTICE).
