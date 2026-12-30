@@ -2,6 +2,8 @@
 
 Игра хранит точки, за которые цепляется герой, отдельно от сеток (класс GuidanceSystem). Слой `next/holds` чуть высветляет кромку настоящих зацепов, а карты проверяются на то, что зацепы не слились со стеной.
 
+Нужны архивы игры (`ACB_GAME`) и `workshop/night/names.json` (`../archives/names.py`). **Без архивов `make.py` не падает, а молча пропускает сетки и пишет неполный файл** (для выпуска 15 должно выйти 905776 байт).
+
 ```bash
 python3 workshop/holds/holds.py                                   # архивы → supports.tsv и кэши, минуты
 python3 next/holds/make.py --holds workshop/holds --maps workshop/build15/maps --out workshop/build15/holds.bin
