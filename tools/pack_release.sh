@@ -55,6 +55,7 @@ printf gfx_roma01.dll > "$S/gfx_auto.txt"      # no newline: the proxy compares 
 (cd "$S" && find . -type f -not -path './acb-renaissance/*' | sed 's|^\./||' | LC_ALL=C sort | xargs -d '\n' sha256sum > acb-renaissance/manifest.sha256)
 [ -f "$O/textures.sha256" ] && cp "$O/textures.sha256" "$S/acb-renaissance/" || echo "No $O/textures.sha256: this core archive will not accept texture parts" >&2
 cp "$R"/{install.sh,uninstall.sh,install.bat,uninstall.bat,README.md,README.en.md,CHANGELOG.md,LICENSE,NOTICE,docs/agent-install.md} "$S/acb-renaissance/"
+sed -i 's#](docs/img/#](https://github.com/PatrickRedStar/acb-renaissance/raw/main/docs/img/#' "$S"/acb-renaissance/README*.md      # the pictures stay on GitHub
 echo "$V" > "$S/acb-renaissance/VERSION"
 python3 -I - "$S" "$O/$N-core.zip" <<'P'
 import os, sys, zipfile

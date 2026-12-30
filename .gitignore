@@ -9,6 +9,7 @@ __pycache__/
 *.vs
 *.raw
 *.jpg
+!docs/img/*.jpg
 *.png
 *.mkv
 *.mp4
