@@ -1,0 +1,74 @@
+{
+ "f85e39d8": {
+  "normal": "47753c95",
+  "depth": 6,
+  "tone": 0.6,
+  "layout": 0.75,
+  "atlas": 0,
+  "hole": null,
+  "text": "street floor of square stone tiles in a regular grid; the picture edge cuts through the middle of the outer tiles, and the two halves must continue each other. Keep the position and outline of every tile and joint exactly as in the source, so that its existing normal map still fits. Redraw as foot-worn warm grey stone tiles (travertine, peperino, tufa). Every tile clearly has its own slightly different warm grey tone, from grey-beige to grey-brown, so the floor looks varied: paler foot-polished centres, darker dirt toward the edges, pores and pits, scratches, a few branching cracks, chipped corners and edges. Dark recessed joints everywhere, equally dark, filled with brown earth, grit and a few straw bits; no pale joints. No tile, stain or stone much brighter than the rest and no large feature, because it repeats often on the ground."
+ },
+ "d5c47cf5": {
+  "normal": null,
+  "depth": 0,
+  "tone": 0.6,
+  "layout": 0.5,
+  "atlas": 0,
+  "hole": null,
+  "text": "trodden country path running left-right: sandy earth with scattered small stones. The olive green cast of the source is a defect: make it warm sandy beige-brown. Keep the overall brightness, the zones with more stones at the top and bottom and the calmer worn strip in the middle. Redraw as compacted sand and dust with crisp individual grit, small angular pale limestone and brown pebbles of many sizes half sunk in the earth, faint wheel-worn streaks along the path, hairline drying cracks, short bits of straw and dry roots. Pebbles only a little lighter than the earth, never white. No grass. No tile, stain or stone much brighter than the rest and no large feature, because it repeats often on the ground."
+ },
+ "5b2e7704": {
+  "normal": "7be9ce4e",
+  "depth": 6,
+  "tone": 0.6,
+  "layout": 0.75,
+  "atlas": 0,
+  "hole": null,
+  "text": "clean street floor of large rectangular stone slabs in staggered columns. Keep the position and outline of every slab and joint exactly as in the source, so that its existing normal map still fits. Redraw as worn warm grey-beige travertine slabs, each with only a slightly different tone: natural pores and faint veins, foot-polished centres, fine scratches, hairline cracks, small chips on the edges; thin dark recessed joints with sandy dirt, and small moss only where the source has it. The white lines along the joints and the scratched crossing lines at the top right are defects: replace them by plain stone edge and plain stone. No tile, stain or stone much brighter than the rest and no large feature, because it repeats often on the ground."
+ },
+ "e87a4750": {
+  "normal": "3da0cc34",
+  "depth": 8,
+  "tone": 0.6,
+  "layout": 0.75,
+  "atlas": 0,
+  "hole": null,
+  "text": "ancient Colosseum paving of uneven rough square stone blocks. Keep the position, size and outline of every block and joint exactly as in the source, so that its existing normal map still fits. Redraw as warm weathered travertine and tufa blocks from grey-beige to ochre-brown, porous, pitted, rounded worn edges, chips and fractures; joints of packed sandy earth with grit, tiny pebbles and bits of straw. No tile, stain or stone much brighter than the rest and no large feature, because it repeats often on the ground."
+ },
+ "f101a2f4": {
+  "normal": "84370cf4",
+  "depth": 8,
+  "tone": 0.6,
+  "layout": 0.75,
+  "atlas": 0,
+  "hole": null,
+  "text": "floor of an ancient Roman ruin: broken, cracked stone slabs and smaller fitted stones, with a few reused fragments of carved moulding. Keep the position and outline of every stone, crack, joint and moulding fragment exactly as in the source, so that its existing normal map still fits. Redraw as warm weathered travertine from beige to light brown, porous and pitted, crisp fractured edges, clear worn mouldings instead of melted smears; joints of dark earth, sand, grit and a little olive moss where the source has green. Remove the pink and violet cast. No tile, stain or stone much brighter than the rest and no large feature, because it repeats often on the ground."
+ },
+ "4734be45": {
+  "normal": "24d2331e",
+  "depth": 6,
+  "tone": 0.6,
+  "layout": 0.5,
+  "atlas": 0,
+  "hole": null,
+  "text": "old ground of lime cement with embedded pebbles. Keep the overall mid-dark brightness and the even spread of small stones. Redraw as worn Roman cocciopesto ground: warm grey-brown lime mortar with small angular chips of basalt, travertine and a few dull terracotta crumbs, crisp edges, different sizes, some fallen out leaving small pits, sand and dust in the hollows, hairline cracks. No tile, stain or stone much brighter than the rest and no large feature, because it repeats often on the ground."
+ },
+ "e57c2e0e": {
+  "normal": null,
+  "depth": 0,
+  "tone": 0.6,
+  "layout": 0.5,
+  "atlas": 0,
+  "hole": null,
+  "text": "bare dirt ground. The source is a blurred greenish smear with a dark square frame: that is a defect. Keep only the overall mid brightness and redraw as real dry packed earth in warm grey-brown: fine sand and dust, many small crumbs and clods, small angular pebbles, hairline drying cracks, short bits of straw and dry roots, evenly spread. No frame, no stains, no grass. No tile, stain or stone much brighter than the rest and no large feature, because it repeats often on the ground."
+ },
+ "91772a52": {
+  "normal": null,
+  "depth": 0,
+  "tone": 0.25,
+  "layout": 0.5,
+  "atlas": 1,
+  "hole": null,
+  "text": "sheet of dirt decals in rectangular cells. Row 1: brown rust stains with pale spots at the left; a plain grey square (keep it plain grey); under it a pale square with a dark soft soot spot; at the right a pale stained wall with dark dirt streaks. Row 2: dry yellow-olive moss at the left, dark green moss at the right. Row 3: a wide pile of litter on plain dark grey: change it to dry leaves, wood splinters, straw, rag scraps and broken terracotta, inside exactly the same outline; no paper, no print, no logo. Rows 4 and 5: walls with dirt rising from the ground, damp stains and splashes of mud. Keep every cell border, the colours and the brightness of each cell. Redraw with crisp natural grains, crumbs, moss fronds and drip marks. The rows of walls must tile seamlessly left-right."
+ }
+}

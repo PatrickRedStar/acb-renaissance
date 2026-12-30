@@ -1,0 +1,110 @@
+{
+ "0ee03349": {
+  "normal": "37b3f468",
+  "depth": 5,
+  "tone": 0.6,
+  "layout": 0.75,
+  "atlas": 0,
+  "hole": null,
+  "text": "Keep the position, size and outline of every block and every joint exactly as in the source, so that its existing normal map still fits. Old wall of large flat ancient Roman stone blocks of mixed sizes with thin tight joints. Redraw as weathered warm grey-beige travertine and peperino blocks, each block with its own slightly different tone from honey beige to warm grey: open horizontal travertine pores, tool marks, worn rounded edges, small chips at the corners, hairline cracks, dark dirty recessed joints with crumbs of lime mortar. The round white dots in the source are lichen: make them fewer, smaller, irregular pale grey-beige crusts. No single eye-catching bright or dark spot, because the wall repeats often. IMPORTANT: no all-over fine grain, no curly, wormy or netlike noise, no speckle: draw clear shapes instead, calm matte stone faces with a few well separated real pores, sharp chips and cracks, like a sharp photograph taken from three metres away. IMPORTANT: neighbouring blocks must differ clearly in colour: some honey-ochre, some pale cream, some warm grey, some brownish, each block one overall tone, evenly mixed over the picture."
+ },
+ "56bcb2a2": {
+  "normal": "84d2fd56",
+  "depth": 8,
+  "tone": 0.6,
+  "layout": 0.75,
+  "atlas": 0,
+  "hole": null,
+  "text": "Keep the position, size and outline of every block and every joint exactly as in the source, so that its existing normal map still fits. Wall of medium squared stone blocks in regular courses with pale lime mortar. Redraw as warm tufa and travertine blocks, each with its own tone from ochre and tan to beige and warm grey: porous pitted faces, chisel marks, worn rounded edges, chipped corners, fine cracks, pale crumbly sandy lime mortar in the joints, faint soot. No single eye-catching bright or dark spot, because the wall repeats often."
+ },
+ "c49519ff": {
+  "normal": "9b306bbd",
+  "depth": 6,
+  "tone": 0.6,
+  "layout": 0.75,
+  "atlas": 0,
+  "hole": null,
+  "text": "Keep the position, size and outline of every block and every joint exactly as in the source, so that its existing normal map still fits. Two courses of huge smooth travertine blocks. The picture is squeezed four times horizontally (it is really four times wider), so keep every pore and vein narrow and tall as it is now. Redraw as warm beige-grey Roman travertine, each block with its own slightly different tone: long natural bedding pores and cavities with dark insides, fine veins, small chips along the joints, faint rain and dust stains, thin dark joints. No single eye-catching bright or dark spot, because the wall repeats often. IMPORTANT: neighbouring blocks must differ clearly in colour: some honey-ochre, some pale cream, some warm grey, some brownish, each block one overall tone, evenly mixed over the picture. The top and bottom border must join without any notch, chip or dark wedge."
+ },
+ "1edf6f5a": {
+  "normal": "f6e8d6be",
+  "depth": 9,
+  "tone": 0.6,
+  "layout": 0.75,
+  "atlas": 0,
+  "hole": null,
+  "text": "Keep the position, size and outline of every block and every joint exactly as in the source, so that its existing normal map still fits. Wall of rough rock-faced stone blocks in courses, with narrow pale ledges between the courses. The wavy melted white squiggles in the source are a defect: they are broken, split stone faces. Redraw as warm brown-ochre and grey-tan tufa blocks, each with its own tone, with crisp fractured split faces, sharp small facets, pores, chipped edges, crumbly pale mortar in the joints, dirt in the recesses. No single eye-catching bright or dark spot, because the wall repeats often. IMPORTANT: no all-over fine grain, no curly, wormy or netlike noise, no speckle: draw clear shapes instead, calm matte stone faces with a few well separated real pores, sharp chips and cracks, like a sharp photograph taken from three metres away. IMPORTANT: neighbouring blocks must differ clearly in colour: some honey-ochre, some pale cream, some warm grey, some brownish, each block one overall tone, evenly mixed over the picture."
+ },
+ "24b885e1": {
+  "normal": "ae406b67",
+  "depth": 8,
+  "tone": 0.6,
+  "layout": 0.75,
+  "atlas": 0,
+  "hole": null,
+  "text": "Very old eroded castle wall whose surface has weathered into thin horizontal layers and flakes of stone. Keep the horizontal bands, the light and dark patches and the bigger ledges where they are, so that its existing normal map still fits. The blurry blobs and white squiggles in the source are a defect: they are small flat stones and flaked mortar. Redraw as weathered warm grey and tan limestone and tufa rubble: crisp flaking layers, small flat stones each with its own tone, pores, crumbling lime mortar, a little dry olive lichen. Keep the overall mid-dark brightness. No single eye-catching bright or dark spot, because the wall repeats often. IMPORTANT: no all-over fine grain, no curly, wormy or netlike noise, no speckle: draw clear shapes instead, calm matte stone faces with a few well separated real pores, sharp chips and cracks, like a sharp photograph taken from three metres away."
+ },
+ "9daf5465": {
+  "normal": "656b0167",
+  "depth": 8,
+  "tone": 0.6,
+  "layout": 0.75,
+  "atlas": 0,
+  "hole": null,
+  "text": "Old worn castle wall of rough natural stone with broad soft horizontal ledges and hollows and hardly visible block outlines. Keep the position of every ledge, hollow, crack and light or dark patch exactly as in the source, so that its existing normal map still fits. Redraw as weathered warm grey-brown limestone and tufa: crisp layered erosion, pores and pits, small chips and fractures, subtle ochre and grey tone changes from stone to stone, remains of crumbly lime mortar, dirt in the hollows. Keep the overall mid-dark brightness. No single eye-catching bright or dark spot, because the wall repeats often. IMPORTANT: no all-over fine grain, no curly, wormy or netlike noise, no speckle: draw clear shapes instead, calm matte stone faces with a few well separated real pores, sharp chips and cracks, like a sharp photograph taken from three metres away."
+ },
+ "4c9e92f0": {
+  "normal": "89facf79",
+  "depth": 5,
+  "tone": 0.6,
+  "layout": 0.75,
+  "atlas": 0,
+  "hole": null,
+  "text": "Keep the position, size and outline of every block and every joint exactly as in the source, so that its existing normal map still fits. Clean wall of large smooth ashlar blocks in four courses with very thin joints. Redraw as pale warm travertine, each block clearly with its own tone from cream and honey beige to light warm grey: small dark open pores in horizontal beds, fine veins, delicate comb-chisel marks, a few tiny edge chips, thin pale lime joints. Remove the violet-blue tint. Clean and noble, little dirt. No single eye-catching bright or dark spot, because the wall repeats often."
+ },
+ "a79af94e": {
+  "normal": "c3aa5ff3",
+  "depth": 8,
+  "tone": 0.6,
+  "layout": 0.75,
+  "atlas": 0,
+  "hole": null,
+  "text": "Keep the position, size and outline of every block and every joint exactly as in the source, so that its existing normal map still fits. Wall of very large ancient squared blocks in four courses with recessed dark joints. Redraw as huge weathered blocks of warm grey-beige travertine, each with its own tone: bedding pores, horizontal chisel grooves where they already are, the existing cracks as crisp hairline fractures, worn and chipped edges, small broken corners, dirt and crumbs in the deep joints, faint rain staining. No single eye-catching bright or dark spot, because the wall repeats often. IMPORTANT: no all-over fine grain, no curly, wormy or netlike noise, no speckle: draw clear shapes instead, calm matte stone faces with a few well separated real pores, sharp chips and cracks, like a sharp photograph taken from three metres away. Neighbouring blocks differ softly in tone within warm grey-beige travertine: some a little more honey, some a little paler, some a little greyer; no orange, no strong contrast."
+ },
+ "f9173ad1": {
+  "normal": "0b10972e",
+  "depth": 9,
+  "tone": 0.6,
+  "layout": 0.75,
+  "atlas": 0,
+  "hole": null,
+  "text": "Ancient Roman city wall patched over centuries: courses of thin long bricks, irregular rubble stones and some bigger pale stones in thick lime mortar. Keep the position and outline of every brick and stone exactly as in the source, so that its existing normal map still fits. Redraw as terracotta and orange-brown thin bricks, ochre tufa, tan and beige limestone, each piece with its own tone, chipped edges, porous faces, deep crumbling sandy lime mortar with grit. The pale violet stones become pale warm travertine with pores, not brighter than now. No single eye-catching bright or dark spot, because the wall repeats often. IMPORTANT: no all-over fine grain, no curly, wormy or netlike noise, no speckle: draw clear shapes instead, calm matte stone faces with a few well separated real pores, sharp chips and cracks, like a sharp photograph taken from three metres away."
+ },
+ "25e213e4": {
+  "normal": "92fec080",
+  "depth": 8,
+  "tone": 0.6,
+  "layout": 0.75,
+  "atlas": 1,
+  "hole": null,
+  "text": "half of an aqueduct arch: on the left a fan of thin terracotta-pink arch bricks in three rings, in the middle long tapering dark stone voussoirs with thin joints, a narrow strip of blue-grey stone at the upper right edge and a plain grey empty area below it. The picture is squeezed two times horizontally, keep it. The wood-like fibres on the voussoirs are a defect of a bad enlargement: they are stone, not wood. Redraw the voussoirs as weathered warm grey-brown peperino and travertine, each with its own tone, with pores, pits, chisel marks, chipped edges and dark mortar joints; the bricks as thin old Roman terracotta bricks, each with its own tone, chipped, with recessed lime mortar. Keep the plain grey empty area plain grey."
+ },
+ "44be418b": {
+  "normal": "b1422d14",
+  "depth": 6,
+  "tone": 0.6,
+  "layout": 0.75,
+  "atlas": 1,
+  "hole": null,
+  "text": "part of a stone arch: large curved wedge-shaped voussoirs with a thin carved double groove along the inner arc, set in a wall of flat squared blocks; at the top a fluted pale keystone, a layered stone piece and plain stone, on the right a broken pale piece in front of fluting. Redraw as weathered warm grey-beige travertine and peperino, each block with its own tone: pores, tool marks, crisp grooves and flutes, chipped edges, hairline cracks, dirt in the joints. The white dots in the source are lichen: make them fewer, smaller, irregular pale grey-beige crusts."
+ },
+ "a8bb96f7": {
+  "normal": "1ef194a6",
+  "depth": 9,
+  "tone": 0.6,
+  "layout": 0.75,
+  "atlas": 0,
+  "hole": null,
+  "text": "rough broken rock face with fractured planes, cracks and ledges. Keep the position of the big rock planes, cracks and dark and light patches exactly as in the source, so that its existing normal map still fits. The melted smears in the source are a defect: they are sharp fractured stone. Redraw as warm grey-tan and ochre-brown tufa and limestone rock: crisp angular facets, layered splits, pores, small rubble and grit in the cracks, thin mineral veins, a little dust. No single eye-catching bright or dark spot, because the wall repeats often."
+ }
+}

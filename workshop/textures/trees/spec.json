@@ -1,0 +1,164 @@
+{
+ "0bbd550d": {
+  "normal": null,
+  "depth": 0,
+  "tone": 0.6,
+  "layout": 0.5,
+  "atlas": 1,
+  "hole": 255,
+  "text": "atlas of forest foliage in four quarters. Top left: a big branch with broad oval leaves. Top right: two flat low clumps of small bush leaves and one bigger round clump. Bottom left: a dense drooping conical spray of small narrow leaves on a short stem. Bottom right: a pine branch with long needle tufts. Every leaf, needle and twig is an individual sharp shape with its own tone, a visible midrib, slightly lighter edge or tip, and darker gaps between the layers; natural Mediterranean olive and mid green with a few yellowish leaves, no blur, no smears, no square blocks. Keep the overall brightness of the source, do not make it darker."
+ },
+ "4ddd8375": {
+  "normal": null,
+  "depth": 0,
+  "tone": 0.6,
+  "layout": 0.5,
+  "atlas": 1,
+  "hole": 255,
+  "text": "a wall of distant forest. The picture is upside down and must stay upside down: the trunks start at the top, the tree tops point down. Redraw the smeared foliage as clear layered crowns seen from far away: distinct clumps of leaves, twigs and branches, oaks, holm oaks and a few cypresses, visible trunks, darker depth between the crowns, warm muted olive green. Keep the outline of the tree tops and the overall brightness, not darker. No white specks, no square steps. Must tile left-right."
+ },
+ "d7f90755": {
+  "normal": null,
+  "depth": 0,
+  "tone": 0.6,
+  "layout": 0.5,
+  "atlas": 1,
+  "hole": 255,
+  "text": "a painted forest edge: keep the picture exactly as oriented in the source. Tall old trunks in the upper half with bright undergrowth between them, small stumps, a dark leafy bank below, whose lower edge is a ragged outline of leaves. Redraw as a clear real Italian oak wood: bark with ridges, distinct leaves and ferns, thin branches, dim depth behind. Keep every trunk in its place and the overall brightness. Must tile left-right."
+ },
+ "014d55bf": {
+  "normal": null,
+  "depth": 0,
+  "tone": 0.6,
+  "layout": 0.5,
+  "atlas": 1,
+  "hole": 255,
+  "text": "a wall of distant forest with a thin trunk and bare branches at the top. The picture is upside down and must stay upside down: the trunks start at the top, the tree tops point down. Redraw the smeared foliage as clear layered crowns seen from far away: distinct clumps of leaves, twigs and branches, oaks, holm oaks and a few cypresses, visible trunks, darker depth between the crowns, warm muted olive green. Keep the outline of the tree tops and the overall brightness, not darker. No white specks, no square steps. Must tile left-right."
+ },
+ "aafee5cd": {
+  "normal": null,
+  "depth": 0,
+  "tone": 0.6,
+  "layout": 0.5,
+  "atlas": 1,
+  "hole": 255,
+  "text": "a wall of distant forest with a thin trunk and bare branches at the top. The picture is upside down and must stay upside down: the trunks start at the top, the tree tops point down. Redraw the smeared foliage as clear layered crowns seen from far away: distinct clumps of leaves, twigs and branches, oaks, holm oaks and a few cypresses, visible trunks, darker depth between the crowns, warm muted olive green. Keep the outline of the tree tops and the overall brightness, not darker. No white specks, no square steps. Must tile left-right."
+ },
+ "a3e498a0": {
+  "normal": null,
+  "depth": 0,
+  "tone": 0.6,
+  "layout": 0.5,
+  "atlas": 1,
+  "hole": 255,
+  "text": "atlas of twigs. Top left: a dry brown pine twig with needle tufts. Top middle: a dense hanging cypress spray. Top right: a thin twig with sparse pale oval leaves. Bottom left: a dark green thuja or cedar spray with fine scales. Bottom right: a bare forked grey-brown branch with fine bark. Every leaf, needle and twig is an individual sharp shape with its own tone, a visible midrib, slightly lighter edge or tip, and darker gaps between the layers; natural Mediterranean olive and mid green with a few yellowish leaves, no blur, no smears, no square blocks. Keep the overall brightness of the source, do not make it darker."
+ },
+ "54785d11": {
+  "normal": "00c95e1e",
+  "depth": 6,
+  "tone": 0.6,
+  "layout": 0.75,
+  "atlas": 0,
+  "hole": null,
+  "text": "bark of an old fruit tree with thick vertical ridges. The melted waxy blobs in the source are a defect: make them real thick flaky bark plates, warm grey-brown. Keep the position of the furrows, cracks and ridges exactly as in the source, so that the existing relief still fits. Crisp fibres, layered flaky edges, small pale lichen, a trace of moss, fine cracks. Neutral light, no shine, no bright single spot."
+ },
+ "3d022110": {
+  "normal": "ee9e13e0",
+  "depth": 5,
+  "tone": 0.6,
+  "layout": 0.75,
+  "atlas": 0,
+  "hole": null,
+  "text": "bark of an old olive tree, fairly smooth, grey-brown, with long thin vertical cracks. Keep the position of the furrows, cracks and ridges exactly as in the source, so that the existing relief still fits. Crisp fibres, layered flaky edges, small pale lichen, a trace of moss, fine cracks. Neutral light, no shine, no bright single spot."
+ },
+ "9b558c48": {
+  "normal": "724c8ea7",
+  "depth": 5,
+  "tone": 0.6,
+  "layout": 0.75,
+  "atlas": 0,
+  "hole": null,
+  "text": "bark of an old olive tree, fairly smooth, darker brown, with long thin vertical cracks. Keep the position of the furrows, cracks and ridges exactly as in the source, so that the existing relief still fits. Crisp fibres, layered flaky edges, small pale lichen, a trace of moss, fine cracks. Neutral light, no shine, no bright single spot."
+ },
+ "8f7855cc": {
+  "normal": "3336859d",
+  "depth": 5,
+  "tone": 0.6,
+  "layout": 0.75,
+  "atlas": 0,
+  "hole": null,
+  "text": "bark of an old cedar, dark grey, with many small scaly plates and thin vertical stripes of green-grey lichen. Keep the position of the furrows, cracks and ridges exactly as in the source, so that the existing relief still fits. Crisp fibres, layered flaky edges, small pale lichen, a trace of moss, fine cracks. Neutral light, no shine, no bright single spot."
+ },
+ "53d2e804": {
+  "normal": "2ebc50ea",
+  "depth": 5,
+  "tone": 0.6,
+  "layout": 0.75,
+  "atlas": 1,
+  "hole": null,
+  "text": "four square bark samples in a 2 by 2 grid, with hard straight borders exactly in the middle. Top left: pale silvery grey fibrous bark with vertical cracks. Top right: one plain even dark brown colour, keep it plain. Bottom left: dark grey scaly bark with some lichen. Bottom right: thick cracked brown pine bark plates. Keep the position of the furrows, cracks and ridges exactly as in the source, so that the existing relief still fits. Crisp fibres, layered flaky edges, small pale lichen, a trace of moss, fine cracks. Neutral light, no shine, no bright single spot."
+ },
+ "9295c956": {
+  "normal": null,
+  "depth": 0,
+  "tone": 0.6,
+  "layout": 0.5,
+  "atlas": 1,
+  "hole": 255,
+  "text": "atlas of tree foliage. Upper left quarter: four round clumps of small leaves. Upper right quarter: two small trunks with bare spreading branches, one round brown fruit. Lower left quarter: a cedar or pine branch with long needle tufts. Lower right quarter: a long thin twig with sparse small oval leaves. Every leaf, needle and twig is an individual sharp shape with its own tone, a visible midrib, slightly lighter edge or tip, and darker gaps between the layers; natural Mediterranean olive and mid green with a few yellowish leaves, no blur, no smears, no square blocks. Keep the overall brightness of the source, do not make it darker."
+ },
+ "df55fd95": {
+  "normal": null,
+  "depth": 0,
+  "tone": 0.6,
+  "layout": 0.5,
+  "atlas": 1,
+  "hole": 255,
+  "text": "atlas of tree foliage. Upper left quarter: a big branch with broad oval leaves. Upper right quarter: four clumps of small leaves. Lower left quarter: a cypress branch with fine feathery scaly sprays. Lower right quarter: a bare brown twig, a small trunk with roots or branches, and one tall narrow cypress tree. Every leaf, needle and twig is an individual sharp shape with its own tone, a visible midrib, slightly lighter edge or tip, and darker gaps between the layers; natural Mediterranean olive and mid green with a few yellowish leaves, no blur, no smears, no square blocks. Keep the overall brightness of the source, do not make it darker."
+ },
+ "35783006": {
+  "normal": null,
+  "depth": 0,
+  "tone": 0.6,
+  "layout": 0.5,
+  "atlas": 1,
+  "hole": 255,
+  "text": "atlas of bush parts. Left two thirds: a dense hanging bush branch with narrow oval leaves. Right side from the top: a small cluster of pale blue flowers and one big pale blue five or six petal flower with a yellow centre, a fern-like twig with broad leaves, a fan of long thin grass blades. Every leaf, needle and twig is an individual sharp shape with its own tone, a visible midrib, slightly lighter edge or tip, and darker gaps between the layers; natural Mediterranean olive and mid green with a few yellowish leaves, no blur, no smears, no square blocks. Keep the overall brightness of the source, do not make it darker."
+ },
+ "924c53e2": {
+  "normal": null,
+  "depth": 0,
+  "tone": 0.6,
+  "layout": 0.5,
+  "atlas": 1,
+  "hole": 0,
+  "text": "atlas of garden plants, squeezed vertically. Top left: one big ribbed round leaf and a narrow plain green stem strip. Top right: a dark brownish dry ivy vine. Bottom right: a green ivy vine with lobed leaves and thin reddish stems. Middle left: a pale pink-violet lily flower and a small pale flower umbel. Bottom left: a plant with big pointed ribbed leaves. Every leaf, needle and twig is an individual sharp shape with its own tone, a visible midrib, slightly lighter edge or tip, and darker gaps between the layers; natural Mediterranean olive and mid green with a few yellowish leaves, no blur, no smears, no square blocks. Keep the overall brightness of the source, do not make it darker."
+ },
+ "3cc28cea": {
+  "normal": null,
+  "depth": 0,
+  "tone": 0.6,
+  "layout": 0.5,
+  "atlas": 1,
+  "hole": 255,
+  "text": "one dense hanging olive tree branch with many narrow lance-shaped leaves, green above and silvery grey-green below. Every leaf, needle and twig is an individual sharp shape with its own tone, a visible midrib, slightly lighter edge or tip, and darker gaps between the layers; natural Mediterranean olive and mid green with a few yellowish leaves, no blur, no smears, no square blocks. Keep the overall brightness of the source, do not make it darker."
+ },
+ "8d5faeec": {
+  "normal": null,
+  "depth": 0,
+  "tone": 0.6,
+  "layout": 0.5,
+  "atlas": 1,
+  "hole": 255,
+  "text": "atlas of far-away trees. Left: two umbrella pines, upside down, trunk at the top, and below them tiny copies of the same trees and thin fence lines. Top right: one wide round tree crown seen from above. Bottom right: five tall narrow cypresses, upside down, tips pointing down. Large clear leaf clumps with light tops and dark gaps, readable from far away. Olive to mid green. Keep the overall brightness, not darker. No glowing yellow dots, no blur."
+ },
+ "4428cea0": {
+  "normal": null,
+  "depth": 0,
+  "tone": 0.6,
+  "layout": 0.5,
+  "atlas": 1,
+  "hole": 255,
+  "text": "one olive twig, squeezed: a thin grey-brown stem dividing into several thin twigs, each with paired narrow lance-shaped leaves, green above and silvery grey-green below. Every leaf, needle and twig is an individual sharp shape with its own tone, a visible midrib, slightly lighter edge or tip, and darker gaps between the layers; natural Mediterranean olive and mid green with a few yellowish leaves, no blur, no smears, no square blocks. Keep the overall brightness of the source, do not make it darker."
+ }
+}
